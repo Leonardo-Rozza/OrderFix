@@ -1,0 +1,54 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+interface HeaderRule {
+  source: string;
+  headers: { key: string; value: string }[];
+}
+
+const config = JSON.parse(readFileSync(resolve(process.cwd(), 'vercel.json'), 'utf8')) as {
+  headers?: HeaderRule[];
+};
+
+const headerMap = (): Record<string, string> => {
+  const rule = config.headers?.find((h) => h.source === '/(.*)');
+  return Object.fromEntries((rule?.headers ?? []).map((h) => [h.key, h.value]));
+};
+
+describe('vercel.json security headers', () => {
+  it('sets the baseline security headers for every route', () => {
+    const headers = headerMap();
+    expect(headers['X-Frame-Options']).toBe('DENY');
+    expect(headers['X-Content-Type-Options']).toBe('nosniff');
+    expect(headers['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
+    expect(headers['Permissions-Policy']).toBe('camera=(), microphone=(), geolocation=(), payment=()');
+  });
+
+  it('does not duplicate HSTS (Vercel serves it)', () => {
+    expect(headerMap()['Strict-Transport-Security']).toBeUndefined();
+  });
+
+  it('enforces a strict CSP without unsafe script sources', () => {
+    const csp = headerMap()['Content-Security-Policy'];
+    expect(csp).toBeDefined();
+    const directives = Object.fromEntries(
+      csp.split(';').map((d) => d.trim()).filter(Boolean).map((d) => {
+        const [name, ...values] = d.split(/\s+/);
+        return [name, values.join(' ')];
+      }),
+    );
+    expect(directives['default-src']).toBe("'self'");
+    expect(directives['script-src']).toBe("'self'");
+    expect(directives['object-src']).toBe("'none'");
+    expect(directives['frame-ancestors']).toBe("'none'");
+    expect(directives['base-uri']).toBe("'self'");
+    expect(directives['form-action']).toBe("'self'");
+    expect(directives['style-src']).toContain('https://fonts.googleapis.com');
+    expect(directives['font-src']).toContain('https://fonts.gstatic.com');
+    expect(directives['img-src']).toContain('blob:');
+    expect(directives['connect-src']).toContain("'self'");
+    expect(directives).toHaveProperty('upgrade-insecure-requests');
+    expect(csp).not.toMatch(/script-src[^;]*unsafe/);
+  });
+});

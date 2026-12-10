@@ -50,7 +50,7 @@ describe('AccountLegalHistory', () => {
     expect(getAccountLegalHistory).toHaveBeenCalledWith(0, expect.any(AbortSignal));
   });
 
-  it.each([404, 503])('un fallo %s no muestra historial vacío y requiere reintento explícito', async (status) => {
+  it.each([500, 503])('un fallo %s no muestra historial vacío y requiere reintento explícito', async (status) => {
     vi.mocked(getAccountLegalHistory).mockRejectedValueOnce({ response: { status } }).mockResolvedValueOnce(history());
     const user = userEvent.setup();
     mount();
@@ -60,6 +60,17 @@ describe('AccountLegalHistory', () => {
     await user.click(screen.getByRole('button', { name: 'Reintentar historial' }));
     await screen.findByText(history().content[0].afirmacion);
     expect(getAccountLegalHistory).toHaveBeenCalledTimes(2);
+  });
+
+  it('oculta toda la sección sin reintentos cuando el historial responde 404', async () => {
+    vi.mocked(getAccountLegalHistory).mockRejectedValue({ response: { status: 404 } });
+    const { container } = mount();
+    await waitFor(() => expect(getAccountLegalHistory).toHaveBeenCalledOnce());
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Tu historial legal' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reintentar historial' })).not.toBeInTheDocument();
+    expect(getAccountLegalHistory).toHaveBeenCalledOnce();
   });
 
   it('explica una respuesta vacía válida', async () => {

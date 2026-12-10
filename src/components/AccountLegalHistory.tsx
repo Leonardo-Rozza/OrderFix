@@ -53,6 +53,8 @@ export const AccountLegalHistory = () => {
   });
   const changePage = (next: number) => { setOpened(null); setPage(next); };
   const loading = query.isPending || query.isFetching;
+  // 404: the backend does not expose the history, so the whole section is hidden (no error, no retry).
+  if (!loading && query.isError && (query.error as { response?: { status?: number } } | null)?.response?.status === 404) return null;
   const data = !loading && !query.isError ? query.data : undefined;
 
   return <section aria-labelledby={`${scope}-title`} className={`${card} min-w-0 space-y-4 p-4 sm:p-5`}>

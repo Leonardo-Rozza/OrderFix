@@ -13,24 +13,18 @@ vi.mock('../api/repairPhotos', async (original) => ({
 }));
 const id = '00000000-0000-4000-8000-000000000001';
 const snapshot: PhotoRequirements = {
-  locale: 'es-AR', requiredSetRevision: `sha256:${'a'.repeat(64)}`,
-  limites: { maxBytes: 8_000_000, mimeTypes: ['image/jpeg', 'image/png'] },
-  requisitos: [{ id, contexto: 'ATESTACION_FOTOS', tipoActo: 'DECLARACION', afirmacion: 'Cuento con autorización del cliente',
-    afirmacionSha256: 'b'.repeat(64), requerido: true, documentos: [{ id, tipo: 'ATESTACION_DATOS_CLIENTE', version: '1',
-      titulo: 'Condiciones de fotos', contenidoMarkdown: 'Texto íntegro <script>inactivo</script>', sha256: 'c'.repeat(64),
-      vigenteDesde: '2026-09-09T00:00:00Z', estado: 'VIGENTE', locale: 'es-AR' }] }],
+  atestacionTexto: 'Confirmo que el cliente autorizó registrar fotos de su equipo.',
+  limites: { maxBytes: 8_000_000, mimeTypes: ['image/jpeg', 'image/png'], maxFotos: 100 },
 };
 const file = new File(['a'], 'private-local.jpg', { type: 'image/jpeg' });
 const photo: PrivatePhoto = { id, momento: 'INGRESO', mimeType: 'image/jpeg', bytes: 1, sha256: 'd'.repeat(64), createdAt: '2026-09-09T00:01:00Z' };
 const photos = [{ file, momento: 'INGRESO' as const }];
 const attempt = (key: string): PhotoAttempt => ({ key, file, payload: {
-  nombre: file.name, mimeType: file.type, bytes: 1, sha256: 'd'.repeat(64), momento: 'INGRESO',
-  requiredSetRevision: snapshot.requiredSetRevision, aceptacionesLegales: [],
-  atestacion: { tipo: 'AUTORIZACION_DATOS_CLIENTE', alcances: ['FOTOS'], confirmada: true },
+  nombre: file.name, mimeType: file.type, bytes: 1, sha256: 'd'.repeat(64), momento: 'INGRESO', atestacion: { confirmada: true },
 } });
+const attestation = /Confirmo que el cliente autorizó registrar fotos de su equipo/;
 const confirm = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('checkbox', { name: /Cuento con autorización/ }));
-  await user.click(screen.getByRole('checkbox', { name: /Confirmo que cuento/ }));
+  await user.click(await screen.findByRole('checkbox', { name: attestation }));
 };
 beforeEach(() => {
   vi.resetAllMocks();
@@ -41,24 +35,21 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('PhotoUploadPanel', () => {
-  it('lee requisitos sin transmitir nombre/archivo y requiere ambas confirmaciones explícitas', async () => {
+  it('lee los límites sin transmitir nombre/archivo y requiere una única confirmación explícita', async () => {
     const user = userEvent.setup();
     const done = vi.fn();
-    const { container } = render(<PhotoUploadPanel repairId={9} photos={photos} onComplete={done} onBusyChange={vi.fn()} />);
+    render(<PhotoUploadPanel repairId={9} photos={photos} onComplete={done} onBusyChange={vi.fn()} />);
     const submit = await screen.findByRole('button', { name: 'Confirmar y guardar fotos' });
     expect(submit).toBeDisabled();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
     expect(getPhotoRequirements).toHaveBeenCalledWith(9, expect.any(AbortSignal));
     expect(preparePhotoAttempt).not.toHaveBeenCalled();
     expect(uploadPhotoAttempt).not.toHaveBeenCalled();
-    await user.click(screen.getByText('Condiciones de fotos · 1'));
-    expect(screen.getByText('Texto íntegro <script>inactivo</script>')).toBeVisible();
-    expect(container.querySelector('script')).toBeNull();
-    await user.click(screen.getByRole('checkbox', { name: /Cuento con autorización/ }));
-    expect(submit).toBeDisabled();
-    await user.click(screen.getByRole('checkbox', { name: /Confirmo que cuento/ }));
+    await user.click(screen.getByRole('checkbox', { name: attestation }));
+    expect(submit).toBeEnabled();
     await user.click(submit);
     await waitFor(() => expect(done).toHaveBeenCalledOnce());
-    expect(preparePhotoAttempt).toHaveBeenCalledWith(photos[0], snapshot, new Set([id]));
+    expect(preparePhotoAttempt).toHaveBeenCalledWith(photos[0], snapshot);
     expect(localStorage.length).toBe(0);
   });
   it('backend deshabilitado no transmite archivos y explica que la orden se conserva', async () => {
@@ -69,7 +60,7 @@ describe('PhotoUploadPanel', () => {
     expect(preparePhotoAttempt).not.toHaveBeenCalled();
     expect(uploadPhotoAttempt).not.toHaveBeenCalled();
   });
-  it('un error recuperable conserva exactamente el intento y bloquea edición de su consentimiento', async () => {
+  it('un error recuperable conserva exactamente el intento y bloquea la edición de la confirmación', async () => {
     const user = userEvent.setup();
     const done = vi.fn();
     vi.mocked(uploadPhotoAttempt).mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce(photo);
@@ -77,28 +68,27 @@ describe('PhotoUploadPanel', () => {
     await confirm(user);
     await user.click(screen.getByRole('button', { name: 'Confirmar y guardar fotos' }));
     await screen.findByText(/No se completó la carga/);
-    expect(screen.getByRole('checkbox', { name: /Confirmo que cuento/ })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: attestation })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Reintentar fotos' }));
     await waitFor(() => expect(done).toHaveBeenCalledOnce());
     expect(preparePhotoAttempt).toHaveBeenCalledOnce();
     expect(vi.mocked(uploadPhotoAttempt).mock.calls[0][1]).toBe(vi.mocked(uploadPhotoAttempt).mock.calls[1][1]);
   });
-  it('stale refresca las condiciones y exige nueva confirmación antes de crear otro intento', async () => {
+  it('ATESTACION_REQUERIDA refresca el panel y exige nueva confirmación antes de crear otro intento', async () => {
     const user = userEvent.setup();
-    const changed = { ...snapshot, requiredSetRevision: `sha256:${'e'.repeat(64)}` };
-    vi.mocked(getPhotoRequirements).mockResolvedValueOnce(snapshot).mockResolvedValueOnce(changed);
-    vi.mocked(uploadPhotoAttempt).mockRejectedValueOnce({ response: { status: 409, data: { code: 'REQUISITOS_LEGALES_DESACTUALIZADOS' } } }).mockResolvedValueOnce(photo);
+    vi.mocked(uploadPhotoAttempt).mockRejectedValueOnce({ response: { status: 422, data: { code: 'ATESTACION_REQUERIDA' } } }).mockResolvedValueOnce(photo);
     const done = vi.fn();
     render(<PhotoUploadPanel repairId={9} photos={photos} onComplete={done} onBusyChange={vi.fn()} />);
     await confirm(user);
     await user.click(screen.getByRole('button', { name: 'Confirmar y guardar fotos' }));
-    await screen.findByText(/Las condiciones cambiaron/);
-    expect(screen.getByRole('checkbox', { name: /Confirmo que cuento/ })).not.toBeChecked();
+    await screen.findByText(/Confirmá que el cliente autorizó/);
+    expect(getPhotoRequirements).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('checkbox', { name: attestation })).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Confirmar y guardar fotos' })).toBeDisabled();
     await confirm(user);
     await user.click(screen.getByRole('button', { name: 'Confirmar y guardar fotos' }));
     await waitFor(() => expect(done).toHaveBeenCalled());
-    expect(vi.mocked(preparePhotoAttempt).mock.calls[1][1]).toBe(changed);
+    expect(preparePhotoAttempt).toHaveBeenCalledTimes(2);
     expect(vi.mocked(uploadPhotoAttempt).mock.calls[0][1]).not.toBe(vi.mocked(uploadPhotoAttempt).mock.calls[1][1]);
   });
   it('un intento terminal conserva archivos y orden, solicita nueva autorización y no repite fotos completadas', async () => {
@@ -125,7 +115,7 @@ describe('PhotoUploadPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar y guardar fotos' }));
     await screen.findByText(/La intención anterior terminó/);
     expect(screen.getByText(/1 de 2 fotos guardadas/)).toBeVisible();
-    expect(screen.getByRole('checkbox', { name: /Confirmo que cuento/ })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: attestation })).not.toBeChecked();
     await confirm(user);
     await user.click(screen.getByRole('button', { name: 'Reintentar fotos' }));
     await waitFor(() => expect(done).toHaveBeenCalled());

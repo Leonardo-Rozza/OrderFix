@@ -16,8 +16,7 @@ interface Props {
 export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }: Props) => {
   const token = authStore((state) => state.token);
   const [snapshot, setSnapshot] = useState<PhotoRequirements | null>(null);
-  const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
-  const [contextConfirmed, setContextConfirmed] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const [confirmationLocked, setConfirmationLocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,8 +34,7 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
     controller.current = request;
     setSnapshot(null);
     setConfirmationLocked(false);
-    setConfirmed(new Set());
-    setContextConfirmed(false);
+    setConfirmed(false);
     setError(null);
     try {
       const value = await getPhotoRequirements(repairId, request.signal);
@@ -68,8 +66,7 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
   }, [retryAt]);
 
   const send = async () => {
-    if (lock.current || !snapshot || !contextConfirmed || retryAt
-      || snapshot.requisitos.some((item) => item.requerido && !confirmed.has(item.id))) return;
+    if (lock.current || !snapshot || !confirmed || retryAt) return;
     lock.current = true;
     setBusy(true);
     setConfirmationLocked(true);
@@ -82,7 +79,7 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
         currentIndex = index;
         let attempt = attempts.current.get(index);
         if (!attempt) {
-          attempt = await preparePhotoAttempt(photos[index], snapshot, confirmed);
+          attempt = await preparePhotoAttempt(photos[index], snapshot);
           request.signal.throwIfAborted();
           attempts.current.set(index, attempt);
         }
@@ -97,12 +94,12 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
       if (failure instanceof PhotoIntentTerminalError || code === 'INTENCION_FOTO_EXPIRADA') {
         attempts.current.delete(currentIndex);
         await load();
-        setError('La intención anterior terminó. La orden y las fotos guardadas se conservan. Revisá y confirmá nuevamente para crear un intento nuevo sólo para las fotos pendientes.');
-      } else if (code === 'REQUISITOS_LEGALES_DESACTUALIZADOS' || code === 'ATESTACION_REQUERIDA') {
+        setError('La intención anterior terminó. La orden y las fotos guardadas se conservan. Confirmá nuevamente la autorización para crear un intento nuevo sólo para las fotos pendientes.');
+      } else if (code === 'ATESTACION_REQUERIDA') {
         // Sólo descartar solicitudes que el servidor rechazó antes de crear una intención.
         for (const [index, attempt] of attempts.current) if (!attempt.intent) attempts.current.delete(index);
         await load();
-        setError('Las condiciones cambiaron. Revisá los documentos y confirmá nuevamente para esta orden.');
+        setError('Confirmá que el cliente autorizó registrar las fotos de su equipo para guardar esta orden.');
       } else if (code === 'OPERACION_EN_PROGRESO') {
         setRetryAt(Date.now() + Math.max(1, photoRetryAfterSeconds(failure)) * 1000);
         setError('La operación sigue en curso. Esperá un momento y reintentá las fotos con el mismo intento.');
@@ -124,37 +121,18 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
   return (
     <section aria-label="Confirmar fotos privadas" className="min-w-0 space-y-4">
       <p className="font-semibold">La orden ya está guardada. Falta confirmar y cargar las fotos.</p>
-      <p className="text-sm text-text-2">{completed} de {photos.length} fotos guardadas. Esta autorización corresponde únicamente a esta reparación.</p>
+      <p className="text-sm text-text-2">{completed} de {photos.length} fotos guardadas. La confirmación corresponde únicamente a esta reparación.</p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {!snapshot ? (
-        <button type="button" className={btnGhost} disabled={busy} onClick={() => void load()}>Reintentar requisitos de fotos</button>
+        <button type="button" className={btnGhost} disabled={busy} onClick={() => void load()}>Reintentar carga de fotos</button>
       ) : <>
-        {snapshot.requisitos.map((requirement) => (
-          <div key={requirement.id} className="min-w-0 space-y-2 rounded-lg border border-border p-3">
-            {requirement.documentos.map((document) => (
-              <details key={document.id} className="min-w-0">
-                <summary className="cursor-pointer break-words font-semibold">{document.titulo} · {document.version}</summary>
-                <div className="mt-2 whitespace-pre-wrap break-words text-sm text-text-2">{document.contenidoMarkdown}</div>
-              </details>
-            ))}
-            <label className="flex items-start gap-2 text-sm">
-              <input type="checkbox" checked={confirmed.has(requirement.id)} disabled={busy || confirmationLocked}
-                onChange={(event) => setConfirmed((previous) => {
-                  const next = new Set(previous);
-                  if (event.target.checked) next.add(requirement.id); else next.delete(requirement.id);
-                  return next;
-                })} />
-              <span>{requirement.afirmacion}{requirement.requerido ? ' (obligatorio)' : ' (opcional)'}</span>
-            </label>
-          </div>
-        ))}
         <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" checked={contextConfirmed} disabled={busy || confirmationLocked}
-            onChange={(event) => setContextConfirmed(event.target.checked)} />
-          <span>Confirmo que cuento con autorización para adjuntar estas fotos del cliente a esta reparación y que evité información ajena a su reparación.</span>
+          <input type="checkbox" checked={confirmed} disabled={busy || confirmationLocked}
+            onChange={(event) => setConfirmed(event.target.checked)} />
+          <span>{snapshot.atestacionTexto}</span>
         </label>
         <button type="button" className={btnPrimary} onClick={() => void send()}
-          disabled={busy || Boolean(retryAt) || !contextConfirmed || snapshot.requisitos.some((item) => item.requerido && !confirmed.has(item.id))}>
+          disabled={busy || Boolean(retryAt) || !confirmed}>
           {busy ? 'Guardando fotos…' : attempted ? 'Reintentar fotos' : 'Confirmar y guardar fotos'}
         </button>
       </>}

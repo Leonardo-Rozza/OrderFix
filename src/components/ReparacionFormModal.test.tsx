@@ -761,13 +761,8 @@ describe('ReparacionFormModal — edición segura de credenciales', () => {
 describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
   const requirementId = '00000000-0000-4000-8000-000000000001';
   const requirements: PhotoRequirements = {
-    locale: 'es-AR', requiredSetRevision: `sha256:${'a'.repeat(64)}`,
-    limites: { maxBytes: 8_000_000, mimeTypes: ['image/jpeg', 'image/png'] },
-    requisitos: [{ id: requirementId, contexto: 'ATESTACION_FOTOS', tipoActo: 'DECLARACION',
-      afirmacion: 'Autorizo las fotografías del cliente', afirmacionSha256: 'b'.repeat(64), requerido: true,
-      documentos: [{ id: requirementId, tipo: 'ATESTACION_DATOS_CLIENTE', version: '1', titulo: 'Fotos',
-        contenidoMarkdown: 'Condiciones para fotos', sha256: 'c'.repeat(64), vigenteDesde: '2026-09-09T00:00:00Z',
-        estado: 'VIGENTE', locale: 'es-AR' }] }],
+    atestacionTexto: 'Confirmo que el cliente autorizó registrar fotos de su equipo.',
+    limites: { maxBytes: 8_000_000, mimeTypes: ['image/jpeg', 'image/png'], maxFotos: 100 },
   };
   beforeEach(() => {
     URL.createObjectURL = vi.fn(() => 'blob:local-photo');
@@ -784,8 +779,7 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
     const selectedFile = new File(['photo'], 'local.jpg', { type: 'image/jpeg' });
     const retainedAttempt: PhotoAttempt = { key: requirementId, file: selectedFile, payload: {
       nombre: 'local.jpg', mimeType: 'image/jpeg', bytes: 5, sha256: 'd'.repeat(64), momento: 'INGRESO',
-      requiredSetRevision: requirements.requiredSetRevision, aceptacionesLegales: [],
-      atestacion: { tipo: 'AUTORIZACION_DATOS_CLIENTE', alcances: ['FOTOS'], confirmada: true },
+      atestacion: { confirmada: true },
     } };
     const savedPhoto: PrivatePhoto = { id: requirementId, momento: 'INGRESO', mimeType: 'image/jpeg',
       bytes: 5, sha256: 'd'.repeat(64), createdAt: '2026-09-09T00:01:00Z' };
@@ -827,8 +821,7 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(getPhotoRequirements).toHaveBeenCalledWith(9, expect.any(AbortSignal));
     expect(uploadPhotoAttempt).not.toHaveBeenCalled();
-    await user.click(await screen.findByRole('checkbox', { name: /Autorizo las fotografías/ }));
-    await user.click(screen.getByRole('checkbox', { name: /Confirmo que cuento/ }));
+    await user.click(await screen.findByRole('checkbox', { name: /Confirmo que el cliente autorizó registrar fotos/ }));
     await user.click(screen.getByRole('button', { name: 'Confirmar y guardar fotos' }));
     await screen.findByText(/No se completó la carga de fotos/);
     expect(creations).toBe(1);

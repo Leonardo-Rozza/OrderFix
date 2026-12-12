@@ -1,8 +1,11 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router';
+import { createTestQueryClient } from '../test/renderWithProviders';
 import { BottomNav } from './BottomNav';
+import { prefetchSection } from '../router/prefetch';
 
 const { useAuthMock, useFuncionesMock } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
@@ -12,6 +15,8 @@ const { useAuthMock, useFuncionesMock } = vi.hoisted(() => ({
 vi.mock('../store/auth.store', () => ({
   useAuth: useAuthMock,
 }));
+
+vi.mock('../router/prefetch', () => ({ prefetchSection: vi.fn() }));
 
 vi.mock('../api/queries/suscripcion.queries', () => ({
   useFunciones: useFuncionesMock,
@@ -23,10 +28,12 @@ const LocationProbe = () => {
 };
 
 const renderBottomNav = (path = '/dashboard') => render(
-  <MemoryRouter initialEntries={[path]}>
-    <BottomNav />
-    <LocationProbe />
-  </MemoryRouter>,
+  <QueryClientProvider client={createTestQueryClient()}>
+    <MemoryRouter initialEntries={[path]}>
+      <BottomNav />
+      <LocationProbe />
+    </MemoryRouter>
+  </QueryClientProvider>,
 );
 
 const openMore = async (path = '/dashboard') => {
@@ -208,5 +215,15 @@ describe('BottomNav', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('location')).toHaveTextContent('/repuestos');
+  });
+
+  it('pide la sección al tocar un destino de la barra o de la bandeja Más', async () => {
+    const { dialog } = await openMore();
+
+    fireEvent.touchStart(within(dialog).getByRole('link', { name: 'Repuestos' }));
+    expect(prefetchSection).toHaveBeenLastCalledWith(expect.anything(), '/repuestos');
+
+    fireEvent.pointerDown(screen.getAllByRole('link', { name: /Clientes/ })[0]);
+    expect(prefetchSection).toHaveBeenLastCalledWith(expect.anything(), '/clientes');
   });
 });

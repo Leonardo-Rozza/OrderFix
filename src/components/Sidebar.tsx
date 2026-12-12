@@ -4,12 +4,14 @@ import { isNavItemVisible, navItems } from '../config/nav';
 import { useAuth } from '../store/auth.store';
 import { useFunciones, useSuscripcionQuery } from '../api/queries/suscripcion.queries';
 import { useSessionIdentity } from '../hooks/useSessionIdentity';
+import { useSectionPrefetch } from '../hooks/useSectionPrefetch';
 import { getOfertaPro } from '../utils/ofertaPro';
 
 /** Sidebar de escritorio (oculto en mobile; en mobile se usa BottomNav). */
 export const Sidebar = ({ accountMode = false, restricted = false, previewMode = false }: { accountMode?: boolean; restricted?: boolean; previewMode?: boolean }) => {
   const { isAdmin } = useAuth();
   const identity = useSessionIdentity();
+  const prefetchHandlers = useSectionPrefetch();
   const funciones = useFunciones(!accountMode && !restricted);
   const { data: sus, isError } = useSuscripcionQuery(!accountMode && !restricted);
   const items = navItems.filter((item) => restricted ? item.key === 'cuenta' : previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones }));
@@ -71,6 +73,7 @@ export const Sidebar = ({ accountMode = false, restricted = false, previewMode =
             <NavLink
               key={item.key}
               to={item.path}
+              {...prefetchHandlers(item.path)}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${
                   isActive

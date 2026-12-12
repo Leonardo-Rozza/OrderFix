@@ -1,0 +1,151 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { dashboardQueryOptions } from '../api/queries/dashboard.queries';
+import { clientesListQueryOptions } from '../api/queries/clientes.queries';
+import { equiposListQueryOptions } from '../api/queries/equipos.queries';
+import { reparacionesBoardQueryOptions, reparacionesListQueryOptions } from '../api/queries/reparaciones.queries';
+import { repuestosListQueryOptions } from '../api/queries/repuestos.queries';
+import { inventarioListQueryOptions } from '../api/queries/inventario.queries';
+import { cajaQueryOptions } from '../api/queries/cobros.queries';
+import { usuariosQueryOptions } from '../api/queries/usuarios.queries';
+import { queryKeys } from '../api/queryKeys';
+import { FASES } from '../config/estados';
+import {
+  CLIENTES_DEFAULT_SORT,
+  DASHBOARD_CLIENTES_PARAMS,
+  EQUIPOS_DEFAULT_SORT,
+  LIST_PAGE_SIZE,
+  REPARACIONES_DEFAULT_SORT,
+} from '../config/lists';
+import { isMobileViewport } from '../lib/viewport';
+import { authStore } from '../store/auth.store';
+import { decodeToken, isTokenExpired, normalizeRole } from '../utils/jwt';
+import type { Perfil, Suscripcion } from '../types';
+import { pages, type PageName } from './pages';
+
+/** Página que atiende cada destino del menú. */
+const sectionPages: Record<string, PageName> = {
+  '/dashboard': 'dashboard',
+  '/clientes': 'clientes',
+  '/equipos': 'equipos',
+  '/reparaciones': 'reparaciones',
+  '/repuestos': 'repuestos',
+  '/inventario': 'inventario',
+  '/caja': 'caja',
+  '/usuarios': 'usuarios',
+  '/planes': 'planes',
+  '/cuenta': 'cuenta',
+};
+
+/** Una precarga nunca es un error para el usuario: si el chunk no baja, lo hará la navegación. */
+const loadChunk = (name: PageName) => {
+  void pages[name]().catch(() => undefined);
+};
+
+interface DataAccess {
+  isAdmin: boolean;
+  inventario: boolean;
+  cobros: boolean;
+}
+
+/**
+ * Sólo se piden datos cuando la caché ya demuestra que la sesión es operativa.
+ * Cualquier dato faltante se resuelve a favor de no pedir: un 402/403 de una
+ * precarga abriría el modal de plan o validaría la sesión sin que el usuario
+ * haya abierto nada.
+ */
+const dataAccess = (client: QueryClient): DataAccess | null => {
+  const { token, isAuthenticated } = authStore.getState();
+  if (!isAuthenticated || !token || isTokenExpired(token)) return null;
+  const perfil = client.getQueryData<Perfil>(queryKeys.perfil.all);
+  const suscripcion = client.getQueryData<Suscripcion>(queryKeys.suscripcion.all);
+  if (!perfil || !suscripcion) return null;
+  if (perfil.usuario.emailVerificado === false || perfil.accesoTaller === 'RESTRICTED') return null;
+  return {
+    isAdmin: normalizeRole(decodeToken(token)?.role) === 'ADMIN',
+    inventario: suscripcion.funciones?.inventario === true,
+    cobros: suscripcion.funciones?.cobros === true,
+  };
+};
+
+/**
+ * Pide los datos con los mismos parámetros que la primera carga de la página
+ * abierta desde el menú. Sin reintentos y con el fallo inline: ni toast ni modal.
+ */
+const prefetchData = (client: QueryClient, path: string, access: DataAccess) => {
+  const retry = false;
+  const firstPage = { q: '', page: 0, size: LIST_PAGE_SIZE };
+  switch (path) {
+    case '/dashboard':
+      void client.prefetchQuery({ ...dashboardQueryOptions('inline'), retry });
+      void client.prefetchQuery({ ...clientesListQueryOptions(DASHBOARD_CLIENTES_PARAMS), retry });
+      break;
+    case '/clientes':
+      void client.prefetchQuery({ ...clientesListQueryOptions({ ...firstPage, sort: CLIENTES_DEFAULT_SORT }), retry });
+      break;
+    case '/equipos':
+      void client.prefetchQuery({ ...equiposListQueryOptions({ ...firstPage, sort: EQUIPOS_DEFAULT_SORT }, 'inline'), retry });
+      break;
+    case '/reparaciones':
+      // Los contadores del tablero y de la lista salen del dashboard.
+      void client.prefetchQuery({ ...dashboardQueryOptions('inline'), retry });
+      if (isMobileViewport()) {
+        void client.prefetchQuery({
+          ...reparacionesListQueryOptions({ ...firstPage, sort: REPARACIONES_DEFAULT_SORT }, 'inline'),
+          retry,
+        });
+      } else {
+        // Primera etapa del tablero: sólo su primera página.
+        for (const estado of FASES[0].estados) {
+          void client.prefetchInfiniteQuery({ ...reparacionesBoardQueryOptions({ estado, q: '' }), retry });
+        }
+      }
+      break;
+    case '/repuestos':
+      void client.prefetchQuery({ ...repuestosListQueryOptions(firstPage, 'inline'), retry });
+      break;
+    case '/inventario':
+      if (access.inventario) void client.prefetchQuery({ ...inventarioListQueryOptions(firstPage, 'inline'), retry });
+      break;
+    case '/caja':
+      if (access.cobros) void client.prefetchQuery({ ...cajaQueryOptions({}, 'inline'), retry });
+      break;
+    case '/usuarios':
+      if (access.isAdmin) void client.prefetchQuery({ ...usuariosQueryOptions('inline'), retry });
+      break;
+    // Planes y Cuenta: sólo el chunk. Detalle de reparación, email, suscripción,
+    // legales, sesión de cuenta, contadores y datos de cobro nunca se precargan.
+  }
+};
+
+/** Baja el chunk de la sección y, si la sesión lo permite, los datos de su primera carga. */
+export const prefetchSection = (client: QueryClient, path: string) => {
+  const page = sectionPages[path];
+  if (!page) return;
+  loadChunk(page);
+  const access = dataAccess(client);
+  if (access) prefetchData(client, path, access);
+};
+
+/** Chunks de las secciones indicadas y del detalle de reparación (se abre desde casi todas). */
+export const preloadSectionChunks = (paths: readonly string[]) => {
+  for (const path of paths) {
+    const page = sectionPages[path];
+    if (page) loadChunk(page);
+  }
+  loadChunk('reparacionDetalle');
+};
+
+type NavigatorWithConnection = Navigator & { connection?: { saveData?: boolean } };
+
+/** Ejecuta `task` cuando el navegador está ocioso (Safari no tiene requestIdleCallback). Devuelve la cancelación. */
+export const whenIdle = (task: () => void): (() => void) => {
+  if (typeof window.requestIdleCallback === 'function') {
+    const handle = window.requestIdleCallback(task, { timeout: 5_000 });
+    return () => window.cancelIdleCallback(handle);
+  }
+  const handle = window.setTimeout(task, 2_000);
+  return () => window.clearTimeout(handle);
+};
+
+/** Quien pidió ahorrar datos no debe pagar descargas que no pidió. */
+export const saveDataEnabled = () => (navigator as NavigatorWithConnection).connection?.saveData === true;

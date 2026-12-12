@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router';
+import { createTestQueryClient } from '../test/renderWithProviders';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sidebar } from './Sidebar';
+import { prefetchSection } from '../router/prefetch';
 import type { Suscripcion } from '../types';
 
 const mocks = vi.hoisted(() => ({
@@ -43,14 +46,18 @@ vi.mock('../api/queries/suscripcion.queries', () => ({
   }),
 }));
 
+vi.mock('../router/prefetch', () => ({ prefetchSection: vi.fn() }));
+
 vi.mock('../hooks/useSessionIdentity', () => ({
   useSessionIdentity: () => mocks.identity,
 }));
 
 const renderSidebar = (path = '/dashboard') => render(
-  <MemoryRouter initialEntries={[path]}>
-    <Sidebar />
-  </MemoryRouter>,
+  <QueryClientProvider client={createTestQueryClient()}>
+    <MemoryRouter initialEntries={[path]}>
+      <Sidebar />
+    </MemoryRouter>
+  </QueryClientProvider>,
 );
 
 describe('Sidebar — identidad del taller', () => {
@@ -175,5 +182,17 @@ describe('Sidebar — identidad del taller', () => {
     expect(screen.getByText('7/25')).toBeVisible();
     expect(screen.getByRole('link', { name: new RegExp(label) })).toHaveAttribute('href', '/planes');
     expect(screen.queryByText('Pasar a PRO →')).not.toBeInTheDocument();
+  });
+
+  it('pide la sección al enfocar o tocar un link del menú sin cambiar su destino', () => {
+    renderSidebar();
+    const clientes = screen.getByRole('link', { name: /Clientes/ });
+
+    fireEvent.focus(clientes);
+    expect(prefetchSection).toHaveBeenLastCalledWith(expect.anything(), '/clientes');
+
+    fireEvent.pointerDown(screen.getByRole('link', { name: /Equipos/ }));
+    expect(prefetchSection).toHaveBeenLastCalledWith(expect.anything(), '/equipos');
+    expect(clientes).toHaveAttribute('href', '/clientes');
   });
 });

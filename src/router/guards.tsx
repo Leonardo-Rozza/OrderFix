@@ -5,6 +5,7 @@ import { authStore, useAuth } from '../store/auth.store';
 import { isTokenExpired } from '../utils/jwt';
 import { useSuscripcionQuery } from '../api/queries/suscripcion.queries';
 import { AccountRoute } from './AccountRoute';
+import { IdleChunkPreload } from './IdleChunkPreload';
 import { useAccountProfile } from './accountProfile';
 import { workshopClosureEnabled } from '../config/workshopClosure';
 import { Loader } from '../components/Loader';
@@ -24,7 +25,7 @@ const sesionValida = (token: string | null, isAuthenticated: boolean) => {
 
 /** No deja renderizar datos del taller hasta validar la sesión contra el backend. */
 const SessionGate = ({ children }: GuardProps) => {
-  const { isPending, isError, error, refetch } = useSuscripcionQuery();
+  const { data, isPending, isError, error, refetch } = useSuscripcionQuery();
   const status = isAxiosError(error) ? error.response?.status : undefined;
   const sesionInvalida = status === 401 || (status === 403 && !isEmailVerificationRequired(error));
 
@@ -64,7 +65,10 @@ const SessionGate = ({ children }: GuardProps) => {
     );
   }
 
-  return <LegalReacceptanceGate>{children}</LegalReacceptanceGate>;
+  return <>
+    <IdleChunkPreload funciones={data?.funciones} />
+    <LegalReacceptanceGate>{children}</LegalReacceptanceGate>
+  </>;
 };
 
 /** Protege rutas privadas: si no hay sesión válida, redirige a /login. */

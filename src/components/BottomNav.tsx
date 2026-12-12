@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router';
 import { isNavItemActive, isNavItemVisible, mobileMoreItems, mobileNavItems, navItems } from '../config/nav';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import { useAuth } from '../store/auth.store';
+import { useSectionPrefetch } from '../hooks/useSectionPrefetch';
 import { MobileMoreMenu } from './MobileMoreMenu';
 
 /** Barra de navegación inferior (solo mobile). */
@@ -10,6 +11,7 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
   const [moreOpen, setMoreOpen] = useState(false);
   const { pathname } = useLocation();
   const { isAdmin } = useAuth();
+  const prefetchHandlers = useSectionPrefetch();
   const funciones = useFunciones(!accountMode && !restricted);
   const items = restricted ? navItems.filter((item) => item.key === 'cuenta') : mobileNavItems;
   const visibleMoreItems = mobileMoreItems.filter((item) =>
@@ -24,6 +26,7 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
           <NavLink
             key={item.key}
             to={item.path}
+            {...prefetchHandlers(item.path)}
             className={({ isActive }) =>
               `flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${
                 isActive ? 'text-primary' : 'text-text-3'

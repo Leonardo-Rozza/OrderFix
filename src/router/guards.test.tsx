@@ -3,9 +3,10 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
-import { MemoryRouter, Routes, Route } from 'react-router';
+import { Link, MemoryRouter, Outlet, Routes, Route } from 'react-router';
 import { ProtectedRoute, PublicRoute, VerifiedEmailRoute } from './guards';
 import { AccountRoute } from './AccountRoute';
+import * as prefetch from './prefetch';
 import { apiClient, EMAIL_VERIFICATION_REQUIRED_EVENT } from '../api/axios';
 import { authStore } from '../store/auth.store';
 import { server, API } from '../test/server';
@@ -391,5 +392,36 @@ describe('PublicRoute', () => {
       </MemoryRouter>
     );
     expect(screen.getByText('FORM LOGIN')).toBeInTheDocument();
+  });
+});
+
+describe('precarga de chunks en reposo', () => {
+  const idle = () => vi.spyOn(prefetch, 'whenIdle').mockReturnValue(() => undefined);
+
+  it('se programa una sola vez aunque se navegue entre secciones operativas', async () => {
+    const scheduled = idle();
+    server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(suscripcion)));
+    authStore.getState().login(tokenVigente(), 'a@a.com', true);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/a']}><Routes>
+      <Route element={<ProtectedRoute><Outlet /></ProtectedRoute>}>
+        <Route path="/a" element={<Link to="/b">Ir a B</Link>} />
+        <Route path="/b" element={<p>SECCIÓN B</p>} />
+      </Route>
+    </Routes></MemoryRouter></QueryClientProvider>);
+    await userEvent.click(await screen.findByRole('link', { name: 'Ir a B' }));
+    expect(await screen.findByText('SECCIÓN B')).toBeInTheDocument();
+    expect(scheduled).toHaveBeenCalledTimes(1);
+  });
+
+  it('no se programa en páginas públicas ni en la vista previa sin verificar', async () => {
+    const scheduled = idle();
+    server.use(http.get(`${API}/perfil`, () => HttpResponse.json({ ...perfil, usuario: { ...perfil.usuario, emailVerificado: false } })));
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><PublicRoute><p>PÚBLICA</p></PublicRoute></MemoryRouter></QueryClientProvider>);
+    expect(screen.getByText('PÚBLICA')).toBeInTheDocument();
+    authStore.getState().login(tokenVigente(), 'a@a.com', false);
+    renderProtegida();
+    expect(await screen.findByText('Vista previa')).toBeInTheDocument();
+    expect(scheduled).not.toHaveBeenCalled();
   });
 });

@@ -17,6 +17,7 @@ import { useDeleteEquipoMutation } from '../api/mutations/equipos.mutations';
 import { useAuth } from '../store/auth.store';
 import { TIPOS_EQUIPO, TIPO_EQUIPO_LABEL, tipoEquipoLabel } from '../config/equipos';
 import { normalizeEnumParam, setCanonicalSearchParam } from '../lib/urlSearchParams';
+import { EQUIPOS_DEFAULT_SORT, LIST_PAGE_SIZE } from '../config/lists';
 import type { Equipo, TipoEquipo } from '../types';
 
 const EQUIPO_SORT_OPTIONS = [
@@ -26,8 +27,8 @@ const EQUIPO_SORT_OPTIONS = [
 ];
 
 const EQUIPO_LIST_PARAMS = {
-  size: 20,
-  defaultSort: 'id,desc',
+  size: LIST_PAGE_SIZE,
+  defaultSort: EQUIPOS_DEFAULT_SORT,
   allowedSorts: EQUIPO_SORT_OPTIONS.map(({ value }) => value),
   normalizeParams: (params) => { normalizeEnumParam(params, 'tipo', ['', ...TIPOS_EQUIPO], ''); },
 } satisfies UseListParamsOptions;

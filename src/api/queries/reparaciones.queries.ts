@@ -1,5 +1,11 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { useInfiniteQuery, useQuery, keepPreviousData } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+  useInfiniteQuery,
+  useQuery,
+} from '@tanstack/react-query';
 import { apiClient } from '../axios';
 import {
   requirePageMeta,
@@ -9,6 +15,7 @@ import {
   type ListParams,
 } from '../pagination';
 import { queryKeys } from '../queryKeys';
+import { BOARD_PAGE_SIZE, BOARD_SORT, LIST_GC_TIME } from '../../config/lists';
 import type {
   EstadoReparacion,
   Reparacion,
@@ -29,21 +36,25 @@ export interface ReparacionesBoardParams {
 
 export type ReparacionesBoardPage = Page<Reparacion> & { page: PageMeta };
 
-const REPARACIONES_BOARD_PAGE_SIZE = 20;
-const REPARACIONES_BOARD_SORT = 'id,desc';
-
 // Listado paginado + búsqueda + filtro por estado (server-side)
-const fetchReparaciones = async (params: ReparacionesParams): Promise<Page<Reparacion>> => {
+const fetchReparaciones = async (params: ReparacionesParams, errorMode?: 'inline'): Promise<Page<Reparacion>> => {
   const { data } = await apiClient.get<Page<Reparacion>>('/reparaciones', {
     params: { ...toQueryParams(params), estado: params.estado },
+    errorMode,
   });
   return data;
 };
 
+/** Definición única del listado; la precarga pasa `inline` para que un fallo no muestre toast. */
+export const reparacionesListQueryOptions = (params: ReparacionesParams, errorMode?: 'inline') => queryOptions({
+  queryKey: queryKeys.reparaciones.list(params),
+  queryFn: () => fetchReparaciones(params, errorMode),
+  gcTime: LIST_GC_TIME,
+});
+
 export const useReparacionesQuery = (params: ReparacionesParams, enabled = true) => {
   return useQuery({
-    queryKey: queryKeys.reparaciones.list(params),
-    queryFn: () => fetchReparaciones(params),
+    ...reparacionesListQueryOptions(params),
     enabled,
     placeholderData: keepPreviousData,
   });
@@ -79,16 +90,16 @@ const fetchReparacionesBoardPage = async ({
   };
 };
 
-/** Consulta incremental aislada de los listados tradicionales de reparaciones. */
-export const useReparacionesBoardInfiniteQuery = ({
+/** Definición única de una zona del tablero; la usan el hook y la precarga de la sección. */
+export const reparacionesBoardQueryOptions = ({
   estado,
   q,
-  size = REPARACIONES_BOARD_PAGE_SIZE,
-  sort = REPARACIONES_BOARD_SORT,
+  size = BOARD_PAGE_SIZE,
+  sort = BOARD_SORT,
 }: ReparacionesBoardParams) => {
   const normalizedQ = q.trim();
 
-  return useInfiniteQuery({
+  return infiniteQueryOptions({
     queryKey: queryKeys.reparaciones.board(estado, {
       q: normalizedQ,
       size,
@@ -103,13 +114,18 @@ export const useReparacionesBoardInfiniteQuery = ({
       signal,
     }),
     initialPageParam: 0,
-    getNextPageParam: (lastPage) => (
+    getNextPageParam: (lastPage: ReparacionesBoardPage) => (
       lastPage.page.number + 1 < lastPage.page.totalPages
         ? lastPage.page.number + 1
         : undefined
     ),
+    gcTime: LIST_GC_TIME,
   });
 };
+
+/** Consulta incremental aislada de los listados tradicionales de reparaciones. */
+export const useReparacionesBoardInfiniteQuery = (params: ReparacionesBoardParams) =>
+  useInfiniteQuery(reparacionesBoardQueryOptions(params));
 
 // Reparaciones de un equipo (sub-listado: array simple)
 const fetchReparacionesPorEquipo = async (equipoId: number): Promise<Reparacion[]> => {

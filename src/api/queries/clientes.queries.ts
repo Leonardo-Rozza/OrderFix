@@ -1,4 +1,4 @@
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery, keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { apiClient } from '../axios';
 import {
   requirePageMeta,
@@ -9,6 +9,7 @@ import {
 import { queryKeys } from '../queryKeys';
 import type { Cliente } from '../../types';
 import type { AsyncComboboxSource } from '../../components/AsyncCombobox';
+import { LIST_GC_TIME } from '../../config/lists';
 
 const CLIENTES_OPTIONS_SORT = 'nombre,asc';
 
@@ -49,10 +50,16 @@ const fetchClientes = async (params: ListParams): Promise<Page<Cliente>> => {
   return data;
 };
 
+/** Definición única del listado: la comparten el hook y la precarga de la sección. */
+export const clientesListQueryOptions = (params: ListParams) => queryOptions({
+  queryKey: queryKeys.clientes.list(params),
+  queryFn: () => fetchClientes(params),
+  gcTime: LIST_GC_TIME,
+});
+
 export const useClientesQuery = (params: ListParams) => {
   return useQuery({
-    queryKey: queryKeys.clientes.list(params),
-    queryFn: () => fetchClientes(params),
+    ...clientesListQueryOptions(params),
     placeholderData: keepPreviousData,
   });
 };

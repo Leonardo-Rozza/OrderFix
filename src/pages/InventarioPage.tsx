@@ -15,9 +15,10 @@ import { useInventarioQuery } from '../api/queries/inventario.queries';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import { useDeleteArticuloMutation } from '../api/mutations/inventario.mutations';
 import { useAuth } from '../store/auth.store';
+import { LIST_PAGE_SIZE } from '../config/lists';
 import type { Articulo } from '../types';
 
-const INVENTARIO_LIST_OPTIONS = { size: 20 } as const;
+const INVENTARIO_LIST_OPTIONS = { size: LIST_PAGE_SIZE } as const;
 
 export const InventarioPage = () => {
   const { inventario } = useFunciones();

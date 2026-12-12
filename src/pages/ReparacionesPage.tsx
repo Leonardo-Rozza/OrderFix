@@ -32,13 +32,13 @@ import {
   normalizeFlagParam,
   setCanonicalSearchParam,
 } from '../lib/urlSearchParams';
+import { BOARD_PAGE_SIZE, LIST_PAGE_SIZE, REPARACIONES_DEFAULT_SORT } from '../config/lists';
+import { MOBILE_VIEWPORT_QUERY, isMobileViewport } from '../lib/viewport';
 import type { EstadoReparacion, Reparacion } from '../types';
 import { projectReparacionesBoardPages } from '../lib/reparacionesBoard';
 
 type Vista = 'board' | 'list';
 type Filtro = EstadoReparacion | 'TODOS';
-
-const BOARD_PAGE_SIZE = 20;
 
 const REPARACION_SORT_OPTIONS = [
   { value: 'id,desc', label: 'Más recientes' },
@@ -66,19 +66,18 @@ const normalizeReparacionParams = composeSearchParamsNormalizers(
 );
 
 const REPARACION_LIST_PARAMS = {
-  size: 20,
-  defaultSort: 'id,desc',
+  size: LIST_PAGE_SIZE,
+  defaultSort: REPARACIONES_DEFAULT_SORT,
   allowedSorts: REPARACION_SORT_OPTIONS.map(({ value }) => value),
   normalizeParams: normalizeReparacionParams,
 } satisfies UseListParamsOptions;
 
-const mobileQuery = '(max-width: 1023px)';
 const subscribeViewport = (onChange: () => void) => {
-  const media = window.matchMedia?.(mobileQuery);
+  const media = window.matchMedia?.(MOBILE_VIEWPORT_QUERY);
   media?.addEventListener('change', onChange);
   return () => media?.removeEventListener('change', onChange);
 };
-const mobileSnapshot = () => window.matchMedia?.(mobileQuery).matches ?? false;
+const mobileSnapshot = isMobileViewport;
 const desktopSnapshot = () => false;
 
 export const ReparacionesPage = () => {

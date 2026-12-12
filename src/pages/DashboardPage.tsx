@@ -11,6 +11,7 @@ import { PagoChip } from '../components/PagoChip';
 import { ExportExcelButton } from '../components/ExportExcelButton';
 import { useDashboardQuery } from '../api/queries/dashboard.queries';
 import { useClientesQuery } from '../api/queries/clientes.queries';
+import { DASHBOARD_CLIENTES_PARAMS } from '../config/lists';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import { useSessionIdentity } from '../hooks/useSessionIdentity';
 
@@ -58,7 +59,7 @@ export const DashboardPage = () => {
     isLoading: clientesLoading,
     isError: clientesError,
     refetch: refetchClientes,
-  } = useClientesQuery({ page: 0, size: 1 });
+  } = useClientesQuery(DASHBOARD_CLIENTES_PARAMS);
   const { inventario } = useFunciones();
   const clientesTotal = clientesPage?.page?.totalElements;
   const dashboardReady = !isLoading && !isError && stats !== undefined

@@ -12,9 +12,10 @@ import { usePageBounds } from '../hooks/usePageBounds';
 import { useRepuestosQuery } from '../api/queries/repuestos.queries';
 import { useDeleteRepuestoMutation } from '../api/mutations/repuestos.mutations';
 import { useAuth } from '../store/auth.store';
+import { LIST_PAGE_SIZE } from '../config/lists';
 import type { Repuesto } from '../types';
 
-const REPUESTOS_LIST_OPTIONS = { size: 20 } as const;
+const REPUESTOS_LIST_OPTIONS = { size: LIST_PAGE_SIZE } as const;
 
 export const RepuestosPage = () => {
   const { q, onSearch, page, setPage, replacePage, debouncedQ, size } = useListParams(REPUESTOS_LIST_OPTIONS);

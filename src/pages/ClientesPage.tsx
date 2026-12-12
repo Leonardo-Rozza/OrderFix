@@ -15,6 +15,7 @@ import { usePageBounds } from '../hooks/usePageBounds';
 import { useClientesQuery } from '../api/queries/clientes.queries';
 import { useDeleteClienteMutation } from '../api/mutations/clientes.mutations';
 import { useAuth } from '../store/auth.store';
+import { CLIENTES_DEFAULT_SORT, LIST_PAGE_SIZE } from '../config/lists';
 import type { Cliente } from '../types';
 
 const CLIENTE_SORT_OPTIONS = [
@@ -25,8 +26,8 @@ const CLIENTE_SORT_OPTIONS = [
 ];
 
 const CLIENTE_LIST_PARAMS = {
-  size: 20,
-  defaultSort: 'nombre,asc',
+  size: LIST_PAGE_SIZE,
+  defaultSort: CLIENTES_DEFAULT_SORT,
   allowedSorts: CLIENTE_SORT_OPTIONS.map(({ value }) => value),
 } satisfies UseListParamsOptions;
 

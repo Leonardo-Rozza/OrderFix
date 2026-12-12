@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { apiClient } from '../axios';
 import { queryKeys } from '../queryKeys';
 import type { DashboardStats } from '../../types';
@@ -9,9 +9,12 @@ const fetchDashboard = async (errorMode?: 'inline'): Promise<DashboardStats> => 
   return data;
 };
 
+/** Definición única de las métricas; la precarga pasa `inline` para que un fallo no muestre toast. */
+export const dashboardQueryOptions = (errorMode?: 'inline') => queryOptions({
+  queryKey: queryKeys.dashboard.all,
+  queryFn: () => fetchDashboard(errorMode),
+});
+
 export const useDashboardQuery = (errorMode?: 'inline') => {
-  return useQuery({
-    queryKey: queryKeys.dashboard.all,
-    queryFn: () => fetchDashboard(errorMode),
-  });
+  return useQuery(dashboardQueryOptions(errorMode));
 };

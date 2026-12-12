@@ -1,4 +1,4 @@
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery, keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { apiClient } from '../axios';
 import {
   requirePageMeta,
@@ -50,15 +50,20 @@ export const inventarioOptionsSource = {
 } satisfies AsyncComboboxSource<number, ArticuloOptionMeta>;
 
 // Listado de inventario paginado + búsqueda (server-side)
-const fetchInventario = async (params: ListParams): Promise<Page<Articulo>> => {
-  const { data } = await apiClient.get<Page<Articulo>>('/inventario', { params: toQueryParams(params) });
+const fetchInventario = async (params: ListParams, errorMode?: 'inline'): Promise<Page<Articulo>> => {
+  const { data } = await apiClient.get<Page<Articulo>>('/inventario', { params: toQueryParams(params), errorMode });
   return data;
 };
 
+/** Definición única del listado; la precarga pasa `inline` para que un fallo no muestre toast. */
+export const inventarioListQueryOptions = (params: ListParams, errorMode?: 'inline') => queryOptions({
+  queryKey: queryKeys.inventario.list(params),
+  queryFn: () => fetchInventario(params, errorMode),
+});
+
 export const useInventarioQuery = (params: ListParams, enabled = true) => {
   return useQuery({
-    queryKey: queryKeys.inventario.list(params),
-    queryFn: () => fetchInventario(params),
+    ...inventarioListQueryOptions(params),
     enabled,
     placeholderData: keepPreviousData,
   });

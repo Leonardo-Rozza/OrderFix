@@ -1,4 +1,4 @@
-import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { useQuery, keepPreviousData, queryOptions } from '@tanstack/react-query';
 import { apiClient } from '../axios';
 import {
   requirePageMeta,
@@ -9,6 +9,7 @@ import { queryKeys, type EquiposQueryParams } from '../queryKeys';
 import type { Equipo, TipoEquipo } from '../../types';
 import { tipoEquipoLabel } from '../../config/equipos';
 import type { AsyncComboboxSource } from '../../components/AsyncCombobox';
+import { LIST_GC_TIME } from '../../config/lists';
 
 const EQUIPOS_OPTIONS_SORT = 'id,desc';
 
@@ -51,17 +52,24 @@ export const equiposOptionsSource = {
 } satisfies AsyncComboboxSource<number, { tipo: TipoEquipo }>;
 
 // Listado paginado + búsqueda (server-side)
-const fetchEquipos = async (params: EquiposQueryParams): Promise<Page<Equipo>> => {
+const fetchEquipos = async (params: EquiposQueryParams, errorMode?: 'inline'): Promise<Page<Equipo>> => {
   const { data } = await apiClient.get<Page<Equipo>>('/equipos', {
     params: { ...toQueryParams(params), ...(params.tipo ? { tipo: params.tipo } : {}) },
+    errorMode,
   });
   return data;
 };
 
+/** Definición única del listado; la precarga pasa `inline` para que un fallo no muestre toast. */
+export const equiposListQueryOptions = (params: EquiposQueryParams, errorMode?: 'inline') => queryOptions({
+  queryKey: queryKeys.equipos.list(params),
+  queryFn: () => fetchEquipos(params, errorMode),
+  gcTime: LIST_GC_TIME,
+});
+
 export const useEquiposQuery = (params: EquiposQueryParams) => {
   return useQuery({
-    queryKey: queryKeys.equipos.list(params),
-    queryFn: () => fetchEquipos(params),
+    ...equiposListQueryOptions(params),
     placeholderData: keepPreviousData,
   });
 };

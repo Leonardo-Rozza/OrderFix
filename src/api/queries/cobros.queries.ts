@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { apiClient } from '../axios';
 import { queryKeys } from '../queryKeys';
 import type { CajaResumen, CobrosReparacion, ResumenDigital } from '../../types';
@@ -41,15 +41,17 @@ export const useResumenDigitalQuery = (reparacionId: number | undefined) => {
 export const useReciboQuery = useResumenDigitalQuery;
 
 // Caja por período (sin params = hoy)
-const fetchCaja = async (rango: { desde?: string; hasta?: string }): Promise<CajaResumen> => {
-  const { data } = await apiClient.get<CajaResumen>('/caja', { params: rango });
+const fetchCaja = async (rango: { desde?: string; hasta?: string }, errorMode?: 'inline'): Promise<CajaResumen> => {
+  const { data } = await apiClient.get<CajaResumen>('/caja', { params: rango, errorMode });
   return data;
 };
 
+/** Definición única de la caja por período; la precarga pasa `inline` para que un fallo no muestre toast. */
+export const cajaQueryOptions = (rango: { desde?: string; hasta?: string }, errorMode?: 'inline') => queryOptions({
+  queryKey: queryKeys.caja.range(rango),
+  queryFn: () => fetchCaja(rango, errorMode),
+});
+
 export const useCajaQuery = (rango: { desde?: string; hasta?: string }, enabled = true) => {
-  return useQuery({
-    queryKey: queryKeys.caja.range(rango),
-    queryFn: () => fetchCaja(rango),
-    enabled,
-  });
+  return useQuery({ ...cajaQueryOptions(rango), enabled });
 };

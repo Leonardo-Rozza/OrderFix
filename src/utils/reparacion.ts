@@ -1,5 +1,5 @@
 import { ESTADOS_CERRADOS, transicionesDesde } from '../config/estados';
-import type { EstadoReparacion, Foto, MomentoFoto, Reparacion, ReparacionCreate } from '../types';
+import type { EstadoReparacion, Foto, MomentoFoto, Reparacion } from '../types';
 
 /** Etiqueta del equipo de una reparación (campos denormalizados del backend). */
 export const equipoLabel = (r: Reparacion): string => {
@@ -50,34 +50,4 @@ export const esEliminable = (r: Pick<Reparacion, 'eliminable'>): boolean => r.el
 export const saldoAlEntregar = (r: Reparacion, precioFinal: number | undefined): number => {
   const manoDeObra = precioFinal ?? r.precioFinal ?? r.precioEstimado ?? 0;
   return Math.max(0, manoDeObra + (r.totalRepuestos ?? 0) - (r.cobrado ?? 0));
-};
-
-/**
- * Cuerpo de un PUT que conserva la orden tal como está y cambia sólo lo indicado.
- * Se usa para entregar con precio final cuando el backend todavía no lo tiene cargado:
- * PATCH /estado no acepta precio. No manda técnico ni credenciales, que así se conservan.
- */
-export const actualizacionDesde = (r: Reparacion, cambios: Partial<ReparacionCreate>): ReparacionCreate => {
-  const cuenta = r.tieneCuentaVinculada ?? 'NINGUNA';
-  return {
-    equipoId: r.equipoId,
-    descripcionProblema: r.descripcionProblema,
-    estado: r.estado,
-    precioEstimado: r.precioEstimado ?? undefined,
-    precioFinal: r.precioFinal ?? undefined,
-    fechaIngreso: r.fechaIngreso ?? undefined,
-    fechaEstimadaEntrega: r.fechaEstimadaEntrega ?? undefined,
-    accesorios: r.accesorios ?? undefined,
-    condicionesIngreso: r.condicionesIngreso ?? undefined,
-    observaciones: r.observaciones ?? undefined,
-    mojado: r.mojado ?? false,
-    trabajoEnPlaca: r.trabajoEnPlaca ?? false,
-    noTesteableAlIngreso: r.noTesteableAlIngreso ?? false,
-    tieneBloqueoPantalla: r.tieneBloqueoPantalla ?? false,
-    tieneCuentaVinculada: cuenta,
-    clienteConoceCredenciales: cuenta !== 'NINGUNA' && r.clienteConoceCredenciales === true,
-    garantiaDias: r.garantiaDias ?? undefined,
-    garantiaCondiciones: r.garantiaCondiciones ?? undefined,
-    ...cambios,
-  };
 };

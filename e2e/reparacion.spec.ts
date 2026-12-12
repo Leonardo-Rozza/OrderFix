@@ -79,7 +79,7 @@ test('entregar una orden sin precio final lo pide en el mismo diálogo y acepta 
 
   await expect(page.getByText('Orden cerrada: no cambia más de estado.')).toBeVisible();
   expect(escrituras).toHaveLength(1);
-  expect(escrituras[0]).toMatchObject({ metodo: 'PUT', ruta: '/api/reparaciones/1', cuerpo: { estado: 'ENTREGADO', precioFinal: 0 } });
+  expect(escrituras[0]).toEqual({ metodo: 'PATCH', ruta: '/api/reparaciones/1/estado', cuerpo: { estado: 'ENTREGADO', precioFinal: 0 } });
 });
 
 test('una orden entregada no se edita ni se elimina y explica por qué', async ({ page, context }) => {

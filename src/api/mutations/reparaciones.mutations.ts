@@ -14,7 +14,6 @@ import {
   reconcileReparacionDeleted,
 } from '../cacheConsistency';
 import { queryKeys } from '../queryKeys';
-import { actualizacionDesde } from '../../utils/reparacion';
 
 // Crear reparación
 const createReparacion = async (reparacion: ReparacionCreate): Promise<Reparacion> => {
@@ -38,19 +37,14 @@ const updateReparacion = async (reparacion: ReparacionUpdate): Promise<Reparacio
 interface CambioEstado {
   id: number;
   estado: EstadoReparacion;
-  /** Entrega de una orden sin precio final: se guarda el precio y el estado en el mismo request. */
-  entrega?: { reparacion: Reparacion; precioFinal: number };
+  /** Al entregar sin precio final cargado: se guarda junto con el estado, en el mismo request. */
+  precioFinal?: number;
 }
 
-// Cambiar el estado: PATCH { estado }. Si la orden no tiene precio final y se entrega, el
-// backend sólo lo recibe en el PUT completo, así que se manda la orden tal cual con el precio.
-const cambiarEstado = async ({ id, estado, entrega }: CambioEstado): Promise<Reparacion> => {
-  if (entrega) {
-    const body = actualizacionDesde(entrega.reparacion, { estado, precioFinal: entrega.precioFinal });
-    const { data } = await apiClient.put<Reparacion>(`/reparaciones/${id}`, body);
-    return data;
-  }
-  const { data } = await apiClient.patch<Reparacion>(`/reparaciones/${id}/estado`, { estado });
+// Cambiar el estado: PATCH { estado, precioFinal? } (el precio sólo viaja si se cargó uno).
+const cambiarEstado = async ({ id, estado, precioFinal }: CambioEstado): Promise<Reparacion> => {
+  const body = precioFinal === undefined ? { estado } : { estado, precioFinal };
+  const { data } = await apiClient.patch<Reparacion>(`/reparaciones/${id}/estado`, body);
   return data;
 };
 

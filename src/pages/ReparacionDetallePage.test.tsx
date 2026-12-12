@@ -561,7 +561,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       expect(dialog).toHaveTextContent(/queda cancelada.*historial.*ya no se puede editar/);
       await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
       expect(mocks.cambiarEstado).toHaveBeenCalledWith(
-        { id: 7, estado: 'CANCELADO', entrega: undefined },
+        { id: 7, estado: 'CANCELADO', precioFinal: undefined },
         expect.objectContaining({ onSuccess: expect.any(Function) }),
       );
     });
@@ -592,7 +592,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       await user.type(within(dialog).getByLabelText(/Precio final/), '0');
       await user.click(within(dialog).getByRole('button', { name: 'Entregar' }));
       expect(mocks.cambiarEstado).toHaveBeenCalledWith(
-        { id: 7, estado: 'ENTREGADO', entrega: { reparacion: expect.objectContaining({ id: 7 }), precioFinal: 0 } },
+        { id: 7, estado: 'ENTREGADO', precioFinal: 0 },
         expect.anything(),
       );
     });

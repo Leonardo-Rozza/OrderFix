@@ -117,28 +117,23 @@ describe('useCambiarEstadoMutation (confirmada por servidor)', () => {
     expect(estadoDetalle()).toBe('INGRESADO');
   });
 
-  it('entregar una orden sin precio final manda el precio y el estado en un solo PUT, sin tocar el resto', async () => {
+  it('entregar una orden sin precio final manda estado y precio en un solo PATCH', async () => {
     let body: Record<string, unknown> | undefined;
-    let patches = 0;
+    let puts = 0;
     server.use(
-      http.patch(`${API}/reparaciones/1/estado`, () => { patches += 1; return HttpResponse.json(baseRep); }),
-      http.put(`${API}/reparaciones/1`, async ({ request }) => {
+      http.put(`${API}/reparaciones/1`, () => { puts += 1; return HttpResponse.json(baseRep); }),
+      http.patch(`${API}/reparaciones/1/estado`, async ({ request }) => {
         body = await request.json() as Record<string, unknown>;
         return HttpResponse.json({ ...baseRep, estado: 'ENTREGADO', precioFinal: 0 });
       }),
     );
     const { result, estadoDetalle } = setup();
 
-    act(() => result.current.mutate({
-      id: 1,
-      estado: 'ENTREGADO',
-      entrega: { reparacion: { ...baseRep, estado: 'COMPLETADO', accesorios: 'Cargador' }, precioFinal: 0 },
-    }));
+    act(() => result.current.mutate({ id: 1, estado: 'ENTREGADO', precioFinal: 0 }));
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(patches).toBe(0);
-    expect(body).toMatchObject({ equipoId: 10, descripcionProblema: 'x', estado: 'ENTREGADO', precioFinal: 0, accesorios: 'Cargador' });
-    expect(body).not.toHaveProperty('id');
+    expect(puts).toBe(0);
+    expect(body).toEqual({ estado: 'ENTREGADO', precioFinal: 0 });
     expect(estadoDetalle()).toBe('ENTREGADO');
   });
 

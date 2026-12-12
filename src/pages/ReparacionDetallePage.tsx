@@ -273,7 +273,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
       {
         id: rep.id,
         estado,
-        entrega: precioFinal === undefined ? undefined : { reparacion: rep, precioFinal },
+        precioFinal,
       },
       {
         onSuccess: () => {

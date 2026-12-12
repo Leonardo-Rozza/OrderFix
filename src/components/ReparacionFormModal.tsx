@@ -240,7 +240,8 @@ export const ReparacionFormModal = ({
   const conoceCredenciales = watch('clienteConoceCredenciales');
   // Sólo lo que se puede elegir hoy: al crear, los tres estados de arranque; al editar, el actual y sus destinos.
   const estadosDisponibles = editing
-    ? [editing.estado, ...transicionesDe(editing)].map((estado) => getEstadoMeta(estado))
+    // Entregar se hace desde "Cambiar estado": ahí se pide el precio y se confirma el saldo.
+    ? [editing.estado, ...transicionesDe(editing).filter((estado) => estado !== 'ENTREGADO')].map((estado) => getEstadoMeta(estado))
     : ESTADOS_INICIALES.map((estado) => ESTADOS[estado]);
   const estadoElegido = watch('estado');
 

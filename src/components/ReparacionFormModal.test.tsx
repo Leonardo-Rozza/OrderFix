@@ -755,44 +755,20 @@ describe('ReparacionFormModal — edición segura de credenciales', () => {
     expect(body).not.toHaveProperty('patronDesbloqueo');
   });
 
-  it('limpia al entregar y restaura desde el detalle si el backend rechaza el cambio', async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    const onLimpiarCredenciales = vi.fn();
-    const onRefetchCredenciales = vi.fn().mockResolvedValue(credencialesGuardadas);
-    let body: Record<string, unknown> | undefined;
-    server.use(
-      http.put(`${API}/reparaciones/15`, async ({ request }) => {
-        body = await request.json() as Record<string, unknown>;
-        return HttpResponse.json({ message: 'Transición rechazada' }, { status: 409 });
-      }),
-    );
-
+  it('el formulario de edición no ofrece Entregado: se entrega desde "Cambiar estado"', async () => {
     renderUI(
       <ReparacionFormModal
         isOpen
-        onClose={onClose}
-        editing={{ ...reparacionEnEdicion, estado: 'COMPLETADO' }}
+        onClose={vi.fn()}
+        editing={{ ...reparacionEnEdicion, estado: 'COMPLETADO', transicionesPermitidas: ['EN_PROCESO', 'ENTREGADO', 'ABANDONADO'] }}
         credenciales={credencialesGuardadas}
-        onLimpiarCredenciales={onLimpiarCredenciales}
-        onRefetchCredenciales={onRefetchCredenciales}
       />,
     );
-    await user.click(screen.getByText('Detalles de ingreso (opcional)', { exact: true }));
-    await user.selectOptions(screen.getByLabelText(/^estado$/i), 'ENTREGADO');
-    await user.type(screen.getByLabelText('Precio final'), '5000');
-    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
 
-    await waitFor(() => expect(onLimpiarCredenciales).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(onRefetchCredenciales).toHaveBeenCalledTimes(1));
-    expect(await screen.findByLabelText(/pin \/ contraseña/i)).toHaveValue('1234');
-    expect(screen.getByLabelText(/patrón de desbloqueo/i)).toHaveValue('L invertida');
-    expect(body).not.toHaveProperty('pinDesbloqueo');
-    expect(body).not.toHaveProperty('patronDesbloqueo');
-    expect(onClose).not.toHaveBeenCalled();
+    const valores = within(screen.getByLabelText(/^estado$/i)).getAllByRole('option').map((o) => (o as HTMLOptionElement).value);
+    expect(valores).toEqual(['COMPLETADO', 'EN_PROCESO', 'ABANDONADO']);
   });
 });
-
 
 describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
   const requirementId = '00000000-0000-4000-8000-000000000001';

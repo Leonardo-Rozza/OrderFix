@@ -169,7 +169,7 @@ export const ReparacionesPage = () => {
       {
         id: reparacion.id,
         estado,
-        entrega: precioFinal === undefined ? undefined : { reparacion, precioFinal },
+        precioFinal,
       },
       {
         onSuccess: () => {

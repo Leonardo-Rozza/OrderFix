@@ -4,7 +4,7 @@ import { defaultPerfil, futureToken, mockApi, seedAuth } from './helpers';
 const id = '10000000-0000-4000-8000-000000000001';
 const status = { id, estado: 'READY', expiresAt: '2042-01-01T00:00:00Z', reused: false };
 const password = 'solo-prueba-exportacion';
-const emptyHistory = { content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 } };
+const emptyHistory: unknown[] = [];
 
 for (const width of [1280, 320]) {
   test(`exportación protegida ADMIN ${width}px: ZIP, recuperación y Excel con confirmaciones nuevas`, async ({ page, context }, testInfo) => {
@@ -15,7 +15,7 @@ for (const width of [1280, 320]) {
     let requested = false, ready = false, polls = 0, grants = 0, zipDownloads = 0, excelDownloads = 0;
     const proofs: string[] = [];
     const purposes: string[] = [];
-    await page.route('**/api/aceptaciones-legales?*', (route) => route.fulfill({ json: emptyHistory }));
+    await page.route('**/api/legales/aceptaciones', (route) => route.fulfill({ json: emptyHistory }));
     await page.route('**/api/exportaciones/actual', (route) => route.fulfill({ json: {
       habilitada: true, exportacion: requested ? { ...status, estado: ready ? 'READY' : 'QUEUED' } : null,
     } }));
@@ -117,7 +117,7 @@ test('exportación: empleado no ve acceso ni consulta rutas administrativas', as
   await page.route('**/api/perfil', (route) => route.fulfill({ json: {
     ...defaultPerfil, usuario: { ...defaultPerfil.usuario, role: 'USER' },
   } }));
-  await page.route('**/api/aceptaciones-legales?*', (route) => route.fulfill({ json: emptyHistory }));
+  await page.route('**/api/legales/aceptaciones', (route) => route.fulfill({ json: emptyHistory }));
   const calls: string[] = [];
   page.on('request', (request) => { if (/\/api\/(exportaciones|export\/excel|cuenta\/reauthenticaciones)/.test(request.url())) calls.push(request.url()); });
   await page.goto('/cuenta/exportacion');

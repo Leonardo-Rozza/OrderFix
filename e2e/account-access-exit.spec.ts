@@ -38,9 +38,7 @@ const mockAccount = async (
         email: role === 'USER' ? 'tecnica@taller.test' : 'titular@taller.test', role, emailVerificado: true },
       taller: { id: 1, nombre: 'Taller de celulares del barrio', telefono: null },
     } });
-    if (path === '/api/aceptaciones-legales') return route.fulfill({ json: {
-      content: [], page: { size: 20, number: 0, totalElements: 0, totalPages: 0 },
-    } });
+    if (path === '/api/legales/aceptaciones') return route.fulfill({ json: [] });
     return route.fulfill({ status: 503, json: { message: 'Solicitud inesperada en Cuenta' } });
   });
   return seen;

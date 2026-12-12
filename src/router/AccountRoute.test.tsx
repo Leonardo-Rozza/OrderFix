@@ -7,6 +7,8 @@ import { http, HttpResponse } from 'msw';
 import { server, API } from '../test/server';
 import { authStore } from '../store/auth.store';
 import { AccountRoute } from './AccountRoute';
+import { ProtectedRoute } from './guards';
+import { queryClient as appQueryClient } from '../api/queryClient';
 import { useAccountProfile } from './accountProfile';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { PERFIL_KEY } from '../api/queries/perfil.queries';
@@ -27,10 +29,11 @@ const Identity = () => {
   const profile = useAccountProfile();
   return <><p>Perfil privado: {profile.usuario.email}</p><p>Acceso: {profile.accesoTaller ?? 'anterior'}</p></>;
 };
-const mount = (layout = false, client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => ({
+const mount = (layout = false, client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  purpose: 'account' | 'session' = 'account') => ({
   client,
   ...render(<QueryClientProvider client={client}><MemoryRouter initialEntries={['/cuenta']}><Routes>
-    <Route path="/cuenta" element={<AccountRoute>{layout
+    <Route path="/cuenta" element={<AccountRoute purpose={purpose}>{layout
       ? <DashboardLayout accountMode title="Cuenta"><Identity /></DashboardLayout> : <Identity />}</AccountRoute>} />
     <Route path="/login" element={<p>LOGIN</p>} />
   </Routes></MemoryRouter></QueryClientProvider>),
@@ -166,5 +169,174 @@ describe('acceso independiente a Cuenta', () => {
     await act(async () => { release(); await pending; });
     expect(screen.queryByText('Perfil privado: ana@taller.test')).not.toBeInTheDocument();
     expect(client.getQueryData<Perfil>(PERFIL_KEY)?.usuario.email).toBe('bea@taller.test');
+  });
+});
+
+/** Deja el perfil en caché como lo hace la app: una sesión validada previamente con este token. */
+const cached = async (client: QueryClient, value: Partial<Perfil> & { accesoTaller?: 'OPERATIVE' | 'RESTRICTED' } = {}) => {
+  // Una sola respuesta: las siguientes llegan al handler propio de cada test.
+  server.use(http.get(`${API}/perfil`, () => HttpResponse.json({ ...profile, ...value }), { once: true }));
+  const warm = render(<QueryClientProvider client={client}><MemoryRouter>
+    <AccountRoute purpose="session"><p>CALENTADO</p></AccountRoute></MemoryRouter></QueryClientProvider>);
+  await screen.findByText('CALENTADO');
+  warm.unmount();
+};
+const slowProfile = (body: () => Response | Promise<Response> = () => HttpResponse.json(profile)) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let requests = 0;
+  server.use(http.get(`${API}/perfil`, async () => { requests++; await gate; return body(); }));
+  return { release, requests: () => requests };
+};
+
+describe('Cuenta conserva el shell mientras valida', () => {
+  it('con perfil en caché muestra menú, título y esqueleto, pero no el contenido hasta validar', async () => {
+    const { release } = slowProfile();
+    authStore.getState().login(token(), profile.usuario.email);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await cached(client);
+    const { container } = mount(true, client);
+    expect(screen.getByRole('status')).toHaveTextContent('Validando acceso a Cuenta…');
+    expect(screen.getAllByRole('navigation', { name: 'Principal' }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { name: 'Cuenta' })).toBeInTheDocument();
+    expect(container.querySelector('main .ofx-skel')).not.toBeNull();
+    expect(screen.queryByText(/Perfil privado:/)).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByText('Perfil privado: ana@taller.test')).toBeInTheDocument();
+  });
+
+  it('el menú de espera respeta un perfil en caché restringido', async () => {
+    const { release } = slowProfile();
+    authStore.getState().login(token(), profile.usuario.email);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await cached(client, { accesoTaller: 'RESTRICTED' });
+    mount(true, client);
+    expect(screen.getByText('Validando acceso a Cuenta…')).toBeInTheDocument();
+    const links = screen.getAllByRole('link');
+    expect(links.some((link) => link.getAttribute('href') === '/cuenta')).toBe(true);
+    expect(links.every((link) => ['#contenido', '/cuenta'].includes(link.getAttribute('href')!))).toBe(true);
+    release();
+    expect(await screen.findByText('Acceso: anterior')).toBeInTheDocument();
+  });
+
+  it('sin perfil en caché sigue mostrando sólo el Loader', async () => {
+    const { release } = slowProfile();
+    authStore.getState().login(token(), profile.usuario.email);
+    mount(true);
+    expect(screen.getByText('Validando acceso a Cuenta…')).toBeInTheDocument();
+    expect(screen.queryByText('Saltar al contenido')).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByText('Perfil privado: ana@taller.test')).toBeInTheDocument();
+  });
+});
+
+describe('sesión validada en segundo plano', () => {
+  it('renderiza al instante con el perfil en caché y lo revalida de verdad', async () => {
+    const { release, requests } = slowProfile(() => HttpResponse.json({ ...profile, usuario: { ...profile.usuario, username: 'Ana Nueva' } }));
+    authStore.getState().login(token(), profile.usuario.email);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    await cached(client);
+    const Name = () => <p>Nombre: {useAccountProfile().usuario.username}</p>;
+    render(<QueryClientProvider client={client}><MemoryRouter><AccountRoute purpose="session"><Name /></AccountRoute></MemoryRouter></QueryClientProvider>);
+    expect(screen.getByText('Nombre: Ana')).toBeInTheDocument();
+    await waitFor(() => expect(requests()).toBe(1));
+    release();
+    expect(await screen.findByText('Nombre: Ana Nueva')).toBeInTheDocument();
+    expect(client.getQueryData<Perfil>(PERFIL_KEY)?.usuario.username).toBe('Ana Nueva');
+  });
+
+  it('sin caché espera la validación y un primer fallo muestra la pantalla de error', async () => {
+    server.use(http.get(`${API}/perfil`, () => new HttpResponse(null, { status: 503 })));
+    authStore.getState().login(token(), profile.usuario.email);
+    mount(false, undefined, 'session');
+    expect(await screen.findByText('No pudimos validar tu sesión')).toBeInTheDocument();
+    expect(screen.queryByText(/Perfil privado:/)).not.toBeInTheDocument();
+  });
+
+  it('un fallo no auth en segundo plano conserva la pantalla en lugar de reemplazarla', async () => {
+    server.use(http.get(`${API}/perfil`, () => new HttpResponse(null, { status: 503 })));
+    authStore.getState().login(token(), profile.usuario.email);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await cached(client);
+    mount(false, client, 'session');
+    await waitFor(() => expect(client.getQueryCache().find({ queryKey: ['account-session'], exact: false })?.state.status).toBe('error'));
+    expect(screen.getByText('Perfil privado: ana@taller.test')).toBeInTheDocument();
+    expect(screen.queryByText('No pudimos validar tu sesión')).not.toBeInTheDocument();
+    expect(authStore.getState().isAuthenticated).toBe(true);
+  });
+
+  it.each([401, 403])('un %s en segundo plano sí cierra la sesión', async (status) => {
+    server.use(http.get(`${API}/perfil`, () => new HttpResponse(null, { status })));
+    authStore.getState().login(token(), profile.usuario.email);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await cached(client);
+    mount(false, client, 'session');
+    expect(await screen.findByText('LOGIN')).toBeInTheDocument();
+    expect(authStore.getState().isAuthenticated).toBe(false);
+  });
+
+  it('el propósito account mantiene la pantalla de error ante un fallo posterior', async () => {
+    server.use(http.get(`${API}/perfil`, () => new HttpResponse(null, { status: 503 })));
+    authStore.getState().login(token(), profile.usuario.email);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await cached(client);
+    mount(false, client);
+    expect(await screen.findByText('No pudimos validar tu cuenta')).toBeInTheDocument();
+  });
+
+  it('la caché nunca cruza identidades: logout y cambio de usuario la vacían', async () => {
+    authStore.getState().login(token(), profile.usuario.email);
+    appQueryClient.setQueryData(PERFIL_KEY, profile);
+    authStore.getState().logout();
+    expect(appQueryClient.getQueryData(PERFIL_KEY)).toBeUndefined();
+
+    authStore.getState().login(token(), profile.usuario.email);
+    appQueryClient.setQueryData(PERFIL_KEY, profile);
+    authStore.getState().login(token('bea@taller.test'), 'bea@taller.test');
+    expect(appQueryClient.getQueryData(PERFIL_KEY)).toBeUndefined();
+
+    const { release } = slowProfile(() => HttpResponse.json({ ...profile, usuario: { ...profile.usuario, email: 'bea@taller.test' } }));
+    mount(false, appQueryClient, 'session');
+    expect(screen.queryByText(/ana@taller.test/)).not.toBeInTheDocument();
+    expect(screen.getByText('Validando sesión…')).toBeInTheDocument();
+    release();
+    expect(await screen.findByText('Perfil privado: bea@taller.test')).toBeInTheDocument();
+  });
+});
+
+describe('revalidación que cambia el acceso', () => {
+  const protectedMount = (client: QueryClient) => render(<QueryClientProvider client={client}>
+    <MemoryRouter initialEntries={['/priv']}><Routes>
+      <Route path="/priv" element={<ProtectedRoute><p>PRIVADO</p></ProtectedRoute>} />
+      <Route path="/cuenta" element={<p>CUENTA</p>} />
+      <Route path="/login" element={<p>LOGIN</p>} />
+    </Routes></MemoryRouter></QueryClientProvider>);
+  const subscription = () => http.get(`${API}/suscripcion`, () => HttpResponse.json({
+    plan: 'FREE', estado: 'ACTIVA', fechaInicio: '2026-08-01', fechaFinTrial: null, proximoCobro: null,
+    reparacionesEsteMes: 0, limiteReparacionesMes: 20, funciones: { inventario: false, cobros: false, empleadosMultiples: false },
+  }));
+
+  it('un perfil restringido tras revalidar redirige a Cuenta aunque la caché dijera operativo', async () => {
+    const { release } = slowProfile(() => HttpResponse.json({ ...profile, accesoTaller: 'RESTRICTED' }));
+    server.use(subscription());
+    authStore.getState().login(token(), profile.usuario.email);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await cached(client, { accesoTaller: 'OPERATIVE' });
+    protectedMount(client);
+    release();
+    expect(await screen.findByText('CUENTA')).toBeInTheDocument();
+  });
+
+  it('un email no verificado tras revalidar muestra la vista previa', async () => {
+    const { release } = slowProfile(() => HttpResponse.json({ ...profile, usuario: { ...profile.usuario, emailVerificado: false } }));
+    server.use(subscription());
+    authStore.getState().login(token(), profile.usuario.email);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await cached(client);
+    protectedMount(client);
+    release();
+    await waitFor(() => expect(screen.queryByText('PRIVADO')).not.toBeInTheDocument());
+    expect(screen.queryByText('CUENTA')).not.toBeInTheDocument();
+    expect(await screen.findByText('Tu taller está a un paso')).toBeInTheDocument();
   });
 });

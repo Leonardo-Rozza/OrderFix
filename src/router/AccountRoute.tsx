@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { EMAIL_VERIFICATION_REQUIRED_EVENT } from '../api/axios';
 import { queryKeys } from '../api/queryKeys';
@@ -9,6 +9,7 @@ import { authStore, useAuth } from '../store/auth.store';
 import { isTokenExpired } from '../utils/jwt';
 import { ErrorState } from '../components/ErrorState';
 import { Loader } from '../components/Loader';
+import { DashboardLayout } from '../layouts/DashboardLayout';
 import { AccountProfileContext, AccountSessionStatusContext } from './accountProfile';
 import type { Perfil } from '../types';
 
@@ -16,17 +17,28 @@ const operationalRoots = new Set<string>(Object.entries(queryKeys)
   .filter(([name]) => name !== 'perfil' && name !== 'seguimiento' && name !== 'suscripcion')
   .flatMap(([, keys]) => [keys.all[0], ...('details' in keys ? [keys.details[0]] : [])]));
 
+/** Token con el que se escribió el perfil en caché: otro token no reutiliza ese perfil. */
+const profileOwner = new WeakMap<QueryClient, string>();
+
 const AccountSession = ({ token, children, purpose }: { token: string; children: ReactNode; purpose: 'account' | 'session' }) => {
   // Una entrada a Cuenta siempre exige una observación nueva. No guarda tokens
   // en query keys ni reutiliza el perfil visual que puede seguir fresco en caché.
   const [scope] = useState(() => crypto.randomUUID());
   const client = useQueryClient();
+  // El perfil en caché sólo se publica en el shell de espera (account) o como
+  // dato inicial de una sesión que se revalida igual. authStore vacía la caché
+  // al cambiar de identidad, por lo que nunca cruza cuentas.
+  const cachedState = client.getQueryState<Perfil>(PERFIL_KEY);
+  const cachedProfile = profileOwner.get(client) === token ? cachedState : undefined;
   const profile = useQuery({
     queryKey: ['account-session', scope],
+    ...(purpose === 'session' && cachedProfile?.data
+      ? { initialData: cachedProfile.data, initialDataUpdatedAt: cachedProfile.dataUpdatedAt } : {}),
     queryFn: async ({ signal }) => {
       const data = await fetchPerfil(signal, 20_000);
       if (!signal.aborted && authStore.getState().token === token) {
         client.setQueryData(PERFIL_KEY, data);
+        profileOwner.set(client, token);
       }
       return data;
     },
@@ -66,13 +78,30 @@ const AccountSession = ({ token, children, purpose }: { token: string; children:
   }, [client, profile.data?.usuario.emailVerificado]);
 
   if (invalid) return <Navigate to="/login" replace />;
-  if (profile.isPending) return (
-    <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
-      <Loader size="lg" />
-      <span className="sr-only">{purpose === 'account' ? 'Validando acceso a Cuenta…' : 'Validando sesión…'}</span>
-    </div>
-  );
-  if (profile.isError) return (
+  if (profile.isPending) {
+    const label = purpose === 'account' ? 'Validando acceso a Cuenta…' : 'Validando sesión…';
+    // Con perfil en caché la espera conserva el shell; el contenido sigue esperando al perfil fresco.
+    if (purpose === 'account' && cachedProfile?.data) return (
+      <AccountProfileContext value={cachedProfile.data}>
+        <DashboardLayout accountMode title="Cuenta">
+          <div role="status" aria-live="polite" className="space-y-4">
+            <span className="sr-only">{label}</span>
+            <div className="ofx-skel h-8 w-48 max-w-full rounded-lg" />
+            <div className="ofx-skel h-40 w-full rounded-2xl" />
+            <div className="ofx-skel h-24 w-full rounded-2xl" />
+          </div>
+        </DashboardLayout>
+      </AccountProfileContext>
+    );
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-live="polite">
+        <Loader size="lg" />
+        <span className="sr-only">{label}</span>
+      </div>
+    );
+  }
+  // En sesión, un fallo de revalidación con datos no reemplaza la app (se perdería lo que el usuario escribe).
+  if (profile.isError && (purpose === 'account' || !profile.data)) return (
     <div className="mx-auto max-w-lg px-4 text-center">
       <ErrorState title={purpose === 'account' ? 'No pudimos validar tu cuenta' : 'No pudimos validar tu sesión'}
         message="Revisá tu conexión e intentá de nuevo. Tu sesión sigue abierta."

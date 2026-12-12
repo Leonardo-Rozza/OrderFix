@@ -8,6 +8,7 @@ import { AccountRoute } from './AccountRoute';
 import { useAccountProfile } from './accountProfile';
 import { workshopClosureEnabled } from '../config/workshopClosure';
 import { Loader } from '../components/Loader';
+import { LegalReacceptanceGate } from '../components/LegalReacceptanceGate';
 import { ErrorState } from '../components/ErrorState';
 import { isEmailVerificationRequired } from '../api/axios';
 import { EmailVerificationPreview, UnverifiedSubscriptionPage } from '../pages/EmailVerificationPreview';
@@ -63,7 +64,7 @@ const SessionGate = ({ children }: GuardProps) => {
     );
   }
 
-  return <>{children}</>;
+  return <LegalReacceptanceGate>{children}</LegalReacceptanceGate>;
 };
 
 /** Protege rutas privadas: si no hay sesión válida, redirige a /login. */

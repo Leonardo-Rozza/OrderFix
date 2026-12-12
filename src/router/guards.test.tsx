@@ -61,7 +61,10 @@ beforeEach(() => {
   flags.enabled = false;
   authStore.getState().logout();
   window.history.pushState({}, '', '/login');
-  server.use(http.get(`${API}/perfil`, () => HttpResponse.json(perfil)));
+  server.use(
+    http.get(`${API}/perfil`, () => HttpResponse.json(perfil)),
+    http.get(`${API}/legales/pendientes`, () => HttpResponse.json([])),
+  );
 });
 
 describe('ProtectedRoute', () => {
@@ -310,6 +313,36 @@ describe('ProtectedRoute', () => {
     expect(await screen.findByText('LOGIN')).toBeInTheDocument();
     expect(validacionesSuscripcion).toBeLessThanOrEqual(1);
     expect(authStore.getState().isAuthenticated).toBe(false);
+  });
+});
+
+describe('ProtectedRoute con documentos legales pendientes', () => {
+  const pendingDoc = {
+    id: 7, tipo: 'TERMINOS', version: '2.0', titulo: 'Términos y Condiciones', sha256: 'a'.repeat(64),
+    publicadoEn: '2026-12-11T12:00:00Z', contenido: '# x',
+  };
+
+  it('muestra la pantalla de reaceptación sobre la operación una vez validada la sesión', async () => {
+    server.use(
+      http.get(`${API}/suscripcion`, () => HttpResponse.json(suscripcion)),
+      http.get(`${API}/legales/pendientes`, () => HttpResponse.json([pendingDoc])),
+    );
+    authStore.getState().login(tokenVigente(), 'a@a.com', true);
+    renderProtegida();
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Términos y Condiciones');
+  });
+
+  it('un taller restringido va a Cuenta sin pantalla de reaceptación ni consulta de pendientes', async () => {
+    let asked = 0;
+    server.use(
+      http.get(`${API}/perfil`, () => HttpResponse.json({ ...perfil, accesoTaller: 'RESTRICTED' })),
+      http.get(`${API}/legales/pendientes`, () => { asked++; return HttpResponse.json([pendingDoc]); }),
+    );
+    authStore.getState().login(tokenVigente(), 'a@a.com', true);
+    renderProtegida();
+    expect(await screen.findByText('CUENTA')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(asked).toBe(0);
   });
 });
 

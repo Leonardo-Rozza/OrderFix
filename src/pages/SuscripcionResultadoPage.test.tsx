@@ -51,7 +51,10 @@ beforeEach(() => {
     `header.${btoa(JSON.stringify({ role: 'ROLE_ADMIN', tallerId: 1, exp: Math.floor(Date.now() / 1000) + 3600 }))}.signature`,
     'mp-probe@taller.invalid',
   );
-  server.use(http.get(`${API}/perfil`, () => HttpResponse.json(perfil)));
+  server.use(
+    http.get(`${API}/perfil`, () => HttpResponse.json(perfil)),
+    http.get(`${API}/legales/pendientes`, () => HttpResponse.json([])),
+  );
 });
 
 afterEach(() => {

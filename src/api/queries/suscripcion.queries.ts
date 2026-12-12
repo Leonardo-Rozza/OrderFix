@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { sessionKey } from '../../utils/jwt';
 import { authStore } from '../../store/auth.store';
 import { chargeGeneration } from '../../utils/pendingCharge';
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -14,7 +15,7 @@ export const SUSCRIPCION_KEY = queryKeys.suscripcion.all;
 
 export const fetchSuscripcion = async (signal?: AbortSignal): Promise<Suscripcion> => {
   const session = captureSubscriptionSession();
-  if (!session.authenticated || !session.token) throw new CanceledError('Subscription requires a current session');
+  if (!session.authenticated || !session.sessionId) throw new CanceledError('Subscription requires a current session');
   const { data } = await apiClient.get<Suscripcion>('/suscripcion', { signal, subscriptionSession: session });
   if (!isSubscriptionSessionCurrent(session)) throw new CanceledError('Subscription session changed');
   return data;
@@ -36,10 +37,10 @@ export const suscripcionQueryOptions = (client: QueryClient) => queryOptions({
 
 export const useSubscriptionExpiry = (enabled = true) => {
   const client = useQueryClient();
-  const token = authStore(state => state.token);
+  const session = authStore(state => sessionKey(state.token));
   const authenticated = authStore(state => state.isAuthenticated);
   const generation = authStore(() => chargeGeneration());
-  useEffect(() => enabled && authenticated && token ? observeSubscriptionExpiry(client) : undefined, [client, enabled, token, authenticated, generation]);
+  useEffect(() => enabled && authenticated && session ? observeSubscriptionExpiry(client) : undefined, [client, enabled, session, authenticated, generation]);
 };
 export const useSuscripcionQuery = (enabled = true) => {
   const client = useQueryClient();

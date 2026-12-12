@@ -17,7 +17,7 @@ import { showError, showSuccess } from '../../utils/toast';
 
 
 const login = (tallerId = 1) => authStore.getState().login(
-  `header.${btoa(JSON.stringify({ sub: 'a@a.com', tallerId, exp: Date.now() / 1000 + 3600 }))}.sig`, 'a@a.com',
+  `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', tallerId, exp: Date.now() / 1000 + 3600 }))}.sig`, 'a@a.com',
 );
 const variables = (monto: number) => {
   const account = chargeAccount(authStore.getState().token, true)!;

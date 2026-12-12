@@ -9,6 +9,15 @@ const payload = { monto: 500, metodo: 'EFECTIVO' as const, referencia: '  OP-1 '
 beforeEach(() => { vi.restoreAllMocks(); sessionStorage.clear(); purgePendingCharges(); });
 
 describe('pending charge recovery', () => {
+  it('keeps the same account identity when the token is renewed inside one session', () => {
+    const claims = { sid: 's1', auth_time: 1, sub: 'a@example.com', tallerId: 2 };
+    const first = `header.${btoa(JSON.stringify({ ...claims, iat: 100, exp: Date.now() / 1000 + 600 }))}.one`;
+    const renewed = `header.${btoa(JSON.stringify({ ...claims, iat: 400, exp: Date.now() / 1000 + 900 }))}.two`;
+    expect(first).not.toBe(renewed);
+    expect(chargeAccountIdentity(renewed, true)).toBe(chargeAccountIdentity(first, true));
+    expect(chargeAccount(renewed, true)).toBe(chargeAccount(first, true));
+  });
+
   it('separates stable account identity from the exact expiry boundary', () => {
     const now = 2_000_000_000_000;
     const clock = vi.spyOn(Date, 'now').mockReturnValue(now);

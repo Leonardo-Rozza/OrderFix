@@ -18,7 +18,7 @@ vi.mock('../components/ThemeToggle', () => ({ ThemeToggle: () => null }));
 
 const token = (email = 'ana@taller.test', expired = false) => {
   const encode = (data: object) => btoa(JSON.stringify(data)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-  return `${encode({ alg: 'HS256' })}.${encode({ sub: email, role: 'ROLE_ADMIN', tallerId: 1,
+  return `${encode({ alg: 'HS256' })}.${encode({ sid: `session-${email}`, auth_time: 1, sub: email, role: 'ROLE_ADMIN', tallerId: 1,
     exp: Math.floor(Date.now() / 1000) + (expired ? -60 : 3600) })}.firma`;
 };
 const profile: Perfil = {
@@ -147,6 +147,20 @@ describe('acceso independiente a Cuenta', () => {
     release();
     expect(await screen.findByText('Perfil privado: bea@taller.test')).toBeInTheDocument();
     expect(requests).toBe(2);
+  });
+
+  it('renovar el token de la misma sesión no reinicia la validación ni la pantalla', async () => {
+    let requests = 0;
+    server.use(http.get(`${API}/perfil`, () => { requests++; return HttpResponse.json(profile); }));
+    authStore.getState().login(token(), profile.usuario.email);
+    mount();
+    expect(await screen.findByText('Perfil privado: ana@taller.test')).toBeInTheDocument();
+    const renewed = `${token().split('.').slice(0, 2).join('.')}.renovado`;
+    act(() => authStore.getState().renewSession(renewed, profile.usuario.email));
+    expect(authStore.getState().token).toBe(renewed);
+    expect(screen.getByText('Perfil privado: ana@taller.test')).toBeInTheDocument();
+    expect(screen.queryByText('Validando acceso a Cuenta…')).not.toBeInTheDocument();
+    expect(requests).toBe(1);
   });
 
   it('cancela el perfil pendiente al cambiar identidad e ignora su respuesta tardía', async () => {

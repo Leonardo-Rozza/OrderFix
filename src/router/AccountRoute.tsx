@@ -6,7 +6,7 @@ import { EMAIL_VERIFICATION_REQUIRED_EVENT } from '../api/axios';
 import { queryKeys } from '../api/queryKeys';
 import { fetchPerfil, PERFIL_KEY } from '../api/queries/perfil.queries';
 import { authStore, useAuth } from '../store/auth.store';
-import { isTokenExpired } from '../utils/jwt';
+import { isTokenExpired, sessionKey } from '../utils/jwt';
 import { ErrorState } from '../components/ErrorState';
 import { Loader } from '../components/Loader';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -17,10 +17,10 @@ const operationalRoots = new Set<string>(Object.entries(queryKeys)
   .filter(([name]) => name !== 'perfil' && name !== 'seguimiento' && name !== 'suscripcion')
   .flatMap(([, keys]) => [keys.all[0], ...('details' in keys ? [keys.details[0]] : [])]));
 
-/** Token con el que se escribió el perfil en caché: otro token no reutiliza ese perfil. */
+/** Sesión (sid) con la que se escribió el perfil en caché: otra sesión no reutiliza ese perfil. */
 const profileOwner = new WeakMap<QueryClient, string>();
 
-const AccountSession = ({ token, children, purpose }: { token: string; children: ReactNode; purpose: 'account' | 'session' }) => {
+const AccountSession = ({ sessionId, children, purpose }: { sessionId: string; children: ReactNode; purpose: 'account' | 'session' }) => {
   // Una entrada a Cuenta siempre exige una observación nueva. No guarda tokens
   // en query keys ni reutiliza el perfil visual que puede seguir fresco en caché.
   const [scope] = useState(() => crypto.randomUUID());
@@ -29,7 +29,7 @@ const AccountSession = ({ token, children, purpose }: { token: string; children:
   // dato inicial de una sesión que se revalida igual. authStore vacía la caché
   // al cambiar de identidad, por lo que nunca cruza cuentas.
   const cachedState = client.getQueryState<Perfil>(PERFIL_KEY);
-  const cachedProfile = profileOwner.get(client) === token ? cachedState : undefined;
+  const cachedProfile = profileOwner.get(client) === sessionId ? cachedState : undefined;
   // Un perfil viejo que bloquea el acceso no decide: pudo restaurarse el taller o
   // verificarse el email, y redirigir con ese dato expulsaría a un usuario habilitado.
   const grantsAccess = cachedProfile?.data?.accesoTaller !== 'RESTRICTED'
@@ -40,9 +40,9 @@ const AccountSession = ({ token, children, purpose }: { token: string; children:
       ? { initialData: cachedProfile.data, initialDataUpdatedAt: cachedProfile.dataUpdatedAt } : {}),
     queryFn: async ({ signal }) => {
       const data = await fetchPerfil(signal, 20_000);
-      if (!signal.aborted && authStore.getState().token === token) {
+      if (!signal.aborted && sessionKey(authStore.getState().token) === sessionId) {
         client.setQueryData(PERFIL_KEY, data);
-        profileOwner.set(client, token);
+        profileOwner.set(client, sessionId);
       }
       return data;
     },
@@ -56,12 +56,12 @@ const AccountSession = ({ token, children, purpose }: { token: string; children:
   const invalid = status === 401 || status === 403;
 
   useEffect(() => {
-    if (invalid && authStore.getState().token === token) authStore.getState().logout();
-  }, [invalid, token]);
+    if (invalid && sessionKey(authStore.getState().token) === sessionId) authStore.getState().logout();
+  }, [invalid, sessionId]);
 
   useEffect(() => {
     const onVerificationRequired = (event: Event) => {
-      if ((event as CustomEvent<{ token: string }>).detail?.token !== token || authStore.getState().token !== token) return;
+      if ((event as CustomEvent<{ sessionId: string }>).detail?.sessionId !== sessionId || sessionKey(authStore.getState().token) !== sessionId) return;
       const key = ['account-session', scope];
       void client.cancelQueries({ queryKey: key });
       const pending = (previous: Perfil | undefined) => previous
@@ -72,7 +72,7 @@ const AccountSession = ({ token, children, purpose }: { token: string; children:
     };
     window.addEventListener(EMAIL_VERIFICATION_REQUIRED_EVENT, onVerificationRequired);
     return () => window.removeEventListener(EMAIL_VERIFICATION_REQUIRED_EVENT, onVerificationRequired);
-  }, [client, scope, token]);
+  }, [client, scope, sessionId]);
 
   useEffect(() => {
     if (profile.data?.usuario.emailVerificado !== false) return;
@@ -127,6 +127,7 @@ const AccountSession = ({ token, children, purpose }: { token: string; children:
 export const AccountRoute = ({ children, purpose = 'account' }: { children: ReactNode; purpose?: 'account' | 'session' }) => {
   const { token, isAuthenticated } = useAuth();
   if (!isAuthenticated || !token || isTokenExpired(token)) return <Navigate to="/login" replace />;
-  // También descarta lectores/historial pendientes al cambiar el token.
-  return <AccountSession key={token} token={token} purpose={purpose}>{children}</AccountSession>;
+  // También descarta lectores/historial pendientes al cambiar de sesión; renovar el token no la cambia.
+  const sessionId = sessionKey(token)!;
+  return <AccountSession key={sessionId} sessionId={sessionId} purpose={purpose}>{children}</AccountSession>;
 };

@@ -9,6 +9,7 @@ import { useRetryAfter } from '../hooks/useRetryAfter';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
+import { sessionKey } from '../utils/jwt';
 
 type Action = 'request' | 'zip' | 'excel';
 const statusCopy: Record<AccountExportStatus['estado'], { title: string; detail: string }> = {
@@ -42,7 +43,7 @@ const dateTime = (value: string) => new Intl.DateTimeFormat('es-AR', {
 const AdminExportPage = () => {
   const { taller, accesoTaller } = useAccountProfile();
   const restricted = accesoTaller === 'RESTRICTED';
-  const [session] = useState(() => authStore.getState().token);
+  const [session] = useState(() => sessionKey(authStore.getState().token));
   const [current, setCurrent] = useState<CurrentAccountExport | null>(null);
   const [reading, setReading] = useState(true);
   const [readMessage, setReadMessage] = useState('');
@@ -61,7 +62,7 @@ const AdminExportPage = () => {
   const retry = useRetryAfter();
   const startRetryAfter = retry.startRetryAfter;
   const alive = useCallback((controller: AbortController) => !controller.signal.aborted
-    && authStore.getState().token === session, [session]);
+    && sessionKey(authStore.getState().token) === session, [session]);
 
   const refresh = useCallback(async (id?: string) => {
     if (readRequest.current || operation.current) return;
@@ -102,7 +103,7 @@ const AdminExportPage = () => {
     const visibilityChanged = () => setVisible(document.visibilityState !== 'hidden');
     document.addEventListener('visibilitychange', visibilityChanged);
     const unsubscribe = authStore.subscribe((state) => {
-      if (state.token !== session) {
+      if (sessionKey(state.token) !== session) {
         readRequest.current?.abort(); operation.current?.abort(); requestKey.current = null;
       }
     });

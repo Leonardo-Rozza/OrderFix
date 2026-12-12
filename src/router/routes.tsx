@@ -7,6 +7,7 @@ import { NavigationProgress } from '../components/NavigationProgress';
 import { ReciboCompatRedirect } from './ReciboCompatRedirect';
 import { AccountRoute } from './AccountRoute';
 import { pages } from './pages';
+import { SessionKeeper } from '../components/SessionKeeper';
 
 /** `lazy` de ruta: la pantalla anterior sigue visible mientras baja el chunk de la siguiente. */
 const page = <M, K extends keyof M>(load: () => Promise<M>, name: K): NonNullable<RouteObject['lazy']> =>
@@ -84,7 +85,7 @@ export const routes: RouteObject[] = [
   {
     // Cada pantalla abre desde arriba y "atrás" recupera la posición; los filtros
     // en la URL navegan con preventScrollReset.
-    element: <><NavigationProgress /><Outlet /><ScrollRestoration /></>,
+    element: <><NavigationProgress /><SessionKeeper /><Outlet /><ScrollRestoration /></>,
     errorElement: <RouteError />,
     HydrateFallback: AppLoading,
     children: appRoutes,

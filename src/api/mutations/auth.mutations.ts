@@ -3,6 +3,7 @@ import type { AuthResponse, LoginRequest, RegisterRequest } from '../../types';
 import { getErrorMessage, showError, showSuccess } from '../../utils/toast';
 import { getRetryAfterSeconds } from '../../utils/retryAfter';
 import { publicClient } from '../axios';
+import { noteTokenReceipt } from '../../utils/serverClock';
 import { hasApiErrorCode } from '../errors';
 import { LEGAL_OUTDATED_CODE } from '../legal';
 
@@ -13,11 +14,13 @@ const authErrorMessage = (error: unknown, fallback: string) =>
 
 const loginUser = async (credentials: LoginRequest): Promise<AuthResponse> => {
   const { data } = await publicClient.post<AuthResponse>('/auth/login', credentials);
+  noteTokenReceipt(data.token);
   return data;
 };
 
 const registerTaller = async (input: RegisterRequest): Promise<AuthResponse> => {
   const { data } = await publicClient.post<AuthResponse>('/auth/register', input);
+  noteTokenReceipt(data.token);
   return data;
 };
 

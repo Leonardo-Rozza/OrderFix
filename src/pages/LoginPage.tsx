@@ -27,9 +27,16 @@ const closureNotices = {
   RESTORED: 'La restauración fue confirmada. Iniciá sesión otra vez para consultar el estado actual del taller.',
   UNKNOWN: 'No pudimos confirmar el resultado de la operación. Iniciá sesión de nuevo para consultar el estado actual antes de volver a intentarlo.',
 } as const;
-type LoginEntryState = { workshopClosureNotice?: unknown; accessDeactivated?: unknown; from?: { pathname?: unknown } };
+type LoginEntryState = { workshopClosureNotice?: unknown; accessDeactivated?: unknown; sessionExpired?: unknown; from?: { pathname?: unknown } };
 const closureNotice = (value: unknown): string | null =>
   value === 'CLOSED' || value === 'RESTORED' || value === 'UNKNOWN' ? closureNotices[value] : null;
+
+const sessionNotices = {
+  idle: 'Cerramos tu sesión por inactividad. Ingresá de nuevo.',
+  max: 'Tu sesión venció. Ingresá de nuevo.',
+} as const;
+const sessionNotice = (value: unknown): string | null =>
+  value === 'idle' || value === 'max' ? sessionNotices[value] : null;
 
 export const LoginPage = () => {
   const navigate = useNavigate();
@@ -40,13 +47,14 @@ export const LoginPage = () => {
   // Si el guard redirigió sin estado tras un logout, el handoff en memoria trae el aviso.
   const [entryState] = useState<LoginEntryState | null>(() => location.state ?? peekLoginHandoff());
   const [notice] = useState(() => closureNotice(entryState?.workshopClosureNotice));
+  const expiredNotice = sessionNotice(entryState?.sessionExpired);
   const accessDeactivated = entryState?.accessDeactivated === true;
   const returnToClosure = entryState?.from?.pathname === '/cuenta/cierre';
 
   useEffect(() => clearLoginHandoff(), []);
 
   useEffect(() => {
-    if (entryState?.workshopClosureNotice === undefined) return;
+    if (entryState?.workshopClosureNotice === undefined && entryState?.sessionExpired === undefined) return;
     // El aviso vive en esta pantalla una vez; el historial sólo conserva la ruta
     // fija de regreso, nunca contraseñas, confirmaciones o un resultado supuesto.
     navigate(location.pathname, { replace: true,
@@ -81,6 +89,8 @@ export const LoginPage = () => {
           <p className="mb-6 text-[14.5px] text-text-2">Ingresá con tu cuenta del taller.</p>
 
           {notice && <p role="status" className="mb-5 rounded-lg bg-surface-2 p-3 text-sm leading-6 text-text-2">{notice}</p>}
+
+          {expiredNotice && <p role="status" className="mb-5 rounded-lg bg-surface-2 p-3 text-sm leading-6 text-text-2">{expiredNotice}</p>}
 
           {accessDeactivated && <p role="status" className="mb-5 rounded-lg bg-surface-2 p-3 text-sm leading-6 text-text-2">
             Tu acceso fue desactivado. Tus sesiones anteriores ya no permiten ingresar.

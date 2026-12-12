@@ -3,6 +3,7 @@ import { chargeAccount, type ChargeSession } from '../utils/pendingCharge';
 import axios, { AxiosError, AxiosHeaders } from 'axios';
 import type { InternalAxiosRequestConfig } from 'axios';
 import { authStore, isChargeSessionCurrent } from '../store/auth.store';
+import { sessionKey } from '../utils/jwt';
 import { getErrorMessage, showError } from '../utils/toast';
 import { captureError } from '../lib/sentry';
 import { releaseUnsavedChangesGuards } from '../lib/unsavedChangesLifecycle';
@@ -37,9 +38,17 @@ export const isEmailVerificationRequired = (error: unknown) =>
   axios.isAxiosError(error) && error.response?.status === 403 &&
   error.response.data?.code === 'EMAIL_NO_VERIFICADO';
 
+/** True si el header Authorization enviado pertenece a la sesión actual (aunque el token se haya renovado). */
+const sentBySession = (sent: unknown) => {
+  const current = sessionKey(authStore.getState().token);
+  return !!current && typeof sent === 'string' && sent.startsWith('Bearer ')
+    && sessionKey(sent.slice('Bearer '.length)) === current;
+};
+
 const notifyEmailVerificationRequired = (token: string) => {
-  if (authStore.getState().token === token) {
-    window.dispatchEvent(new CustomEvent(EMAIL_VERIFICATION_REQUIRED_EVENT, { detail: { token } }));
+  const sessionId = sessionKey(token);
+  if (sessionId && sessionKey(authStore.getState().token) === sessionId) {
+    window.dispatchEvent(new CustomEvent(EMAIL_VERIFICATION_REQUIRED_EVENT, { detail: { sessionId } }));
   }
 };
 
@@ -62,6 +71,15 @@ export const publicClient = axios.create({
 // Cliente aislado para comprobar la vigencia de una sesión después de un 403.
 // No usa el interceptor de respuesta de apiClient, por lo que no recursa.
 const sessionValidationClient = axios.create({
+  baseURL: API_BASE_URL,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+/**
+ * Cliente aislado para renovar el token (POST /auth/refresh). Sin interceptores:
+ * un 401/403 acá no debe cerrar la sesión por su cuenta, lo decide el keeper.
+ */
+export const refreshClient = axios.create({
   baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
 });
@@ -102,7 +120,7 @@ const closeInvalidSession = () => {
 
 const validateBaseSession = (token: string | null, resource: '/perfil' | '/suscripcion', subscriptionSession?: SubscriptionSession): Promise<SessionValidationResult> => {
   if (!token) return Promise.resolve('invalida');
-  if (pendingSessionValidation?.token === token && pendingSessionValidation.resource === resource
+  if (pendingSessionValidation && sessionKey(pendingSessionValidation.token) === sessionKey(token) && pendingSessionValidation.resource === resource
     && pendingSessionValidation.subscriptionSession?.generation === subscriptionSession?.generation) return pendingSessionValidation.promise;
 
   const promise = sessionValidationClient
@@ -176,7 +194,7 @@ apiClient.interceptors.response.use(
     if (isEmailVerificationRequired(error)) {
       const token = authStore.getState().token;
       const sent = AxiosHeaders.from(error.config?.headers).get('Authorization');
-      if (token && sent === `Bearer ${token}`) notifyEmailVerificationRequired(token);
+      if (token && sentBySession(sent)) notifyEmailVerificationRequired(token);
       throw error;
     }
 
@@ -189,9 +207,8 @@ apiClient.interceptors.response.use(
     if (accountRead) {
       // El interceptor corre antes que el catch de la pantalla. Una respuesta
       // de otra sesión no puede cerrar la identidad nueva ni liberar sus guards.
-      const currentToken = authStore.getState().token;
       const sentAuthorization = AxiosHeaders.from(error.config?.headers).get('Authorization');
-      if (!currentToken || sentAuthorization !== `Bearer ${currentToken}`) throw error;
+      if (!sentBySession(sentAuthorization)) throw error;
     }
     const status = error.response?.status;
 
@@ -213,7 +230,7 @@ apiClient.interceptors.response.use(
         const validation = await validateBaseSession(token, accountRead ? '/perfil' : '/suscripcion', error.config?.subscriptionSession);
 
         // Si la identidad cambió mientras validábamos, no afectamos la nueva sesión.
-        if (authStore.getState().token === token
+        if (sessionKey(authStore.getState().token) === sessionKey(token)
           && (!error.config?.subscriptionSession || isSubscriptionSessionCurrent(error.config.subscriptionSession))
           && (!error.config?.chargeSession || isChargeSessionCurrent(error.config.chargeSession))
           && (!error.config?.repairEmailSession || isChargeSessionCurrent(error.config.repairEmailSession))) {

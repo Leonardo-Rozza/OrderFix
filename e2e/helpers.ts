@@ -4,8 +4,25 @@ import type { BrowserContext, Page } from '@playwright/test';
 const b64url = (o: object) =>
   Buffer.from(JSON.stringify(o)).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
 
-export const futureToken = (role = 'ROLE_ADMIN') =>
-  `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'admin@mvgr.com', role, tallerId: 1, exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
+export interface TokenOptions {
+  /** Seconds the token stays valid after `iat` (default 1 h). */
+  lifetimeSec?: number;
+  /** Issue instant in epoch seconds (default: now). */
+  iat?: number;
+  sid?: string;
+  /** Login instant in epoch seconds (default: `iat`). */
+  authTime?: number;
+}
+
+/** Access token shaped like the real ones: session id, login instant, iat and exp. */
+export const futureToken = (role = 'ROLE_ADMIN', options: TokenOptions = {}) => {
+  const iat = options.iat ?? Math.floor(Date.now() / 1000);
+  return `${b64url({ alg: 'HS256' })}.${b64url({
+    sub: 'admin@mvgr.com', role, tallerId: 1,
+    sid: options.sid ?? 'e2e-session', auth_time: options.authTime ?? iat,
+    iat, exp: iat + (options.lifetimeSec ?? 3600),
+  })}.firma`;
+};
 
 /** Inyecta sesión en localStorage (formato de zustand persist) antes de cargar la app. */
 export const seedAuth = async (
@@ -294,6 +311,16 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
     // Auth
     if (pathname.endsWith('/api/auth/login') && method === 'POST') {
       return route.fulfill({ json: { token: futureToken(), type: 'Bearer', email: 'admin@mvgr.com' } });
+    }
+
+    // Renovación de sesión: mismo sid y auth_time, exp corrida hacia adelante.
+    if (pathname.endsWith('/api/auth/refresh') && method === 'POST') {
+      const current = (req.headers()['authorization'] ?? '').replace('Bearer ', '');
+      const claims = JSON.parse(Buffer.from(current.split('.')[1] ?? 'e30', 'base64url').toString()) as { sid?: string; auth_time?: number };
+      return route.fulfill({ json: {
+        token: futureToken('ROLE_ADMIN', { sid: claims.sid, authTime: claims.auth_time, lifetimeSec: 1800 }),
+        type: 'Bearer', email: 'admin@mvgr.com', emailVerificado: true,
+      } });
     }
 
     // Referencias públicas del taller y QR autenticado.

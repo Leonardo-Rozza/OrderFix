@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { apiClient } from '../axios';
 import { queryKeys } from '../queryKeys';
 import { authStore } from '../../store/auth.store';
-import { isTokenExpired } from '../../utils/jwt';
+import { isTokenExpired, sessionKey } from '../../utils/jwt';
 import type { Perfil } from '../../types';
 
 export const PERFIL_KEY = queryKeys.perfil.all;
@@ -39,14 +39,15 @@ export const fetchPerfil = async (signal?: AbortSignal, timeout?: number): Promi
 export const refreshCurrentSessionProfile = async (client: QueryClient): Promise<Perfil | null> => {
   const { token, isAuthenticated } = authStore.getState();
   if (!isAuthenticated || !token || isTokenExpired(token)) return null;
+  const session = sessionKey(token);
 
   try {
     const data = await fetchPerfil(undefined, 20_000);
-    if (authStore.getState().token !== token) return null;
+    if (sessionKey(authStore.getState().token) !== session) return null;
     client.setQueryData(PERFIL_KEY, data);
     return data;
   } finally {
-    if (authStore.getState().token === token) {
+    if (sessionKey(authStore.getState().token) === session) {
       await Promise.all([
         client.invalidateQueries({ queryKey: PERFIL_KEY, refetchType: 'none' }),
         client.invalidateQueries({ queryKey: ['account-session'] }),

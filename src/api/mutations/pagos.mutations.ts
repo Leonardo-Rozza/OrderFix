@@ -46,7 +46,7 @@ export const useCancelarSuscripcionMutation = () => {
   return useMutation({
     mutationFn: async () => {
       const session = captureSubscriptionSession();
-      if (!session.authenticated || !session.token) throw new CanceledError('Cancellation requires a current session');
+      if (!session.authenticated || !session.sessionId) throw new CanceledError('Cancellation requires a current session');
       const { data } = await apiClient.post<Suscripcion>('/pagos/suscripcion/cancelar', undefined, {
         subscriptionSession: session,
       });

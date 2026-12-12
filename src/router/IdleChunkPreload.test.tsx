@@ -5,7 +5,7 @@ import { IdleChunkPreload } from './IdleChunkPreload';
 import { pages, type PageName } from './pages';
 
 const b64url = (o: object) => btoa(JSON.stringify(o)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-const tokenWithRole = (role: string) => `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'a@a.com', role, exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
+const tokenWithRole = (role: string) => `${b64url({ alg: 'HS256' })}.${b64url({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', role, exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
 
 const loaders = {} as Record<PageName, ReturnType<typeof vi.spyOn>>;
 const loaded = () => (Object.keys(loaders) as PageName[]).filter((name) => loaders[name].mock.calls.length > 0).sort();

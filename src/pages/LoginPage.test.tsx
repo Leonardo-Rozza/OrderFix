@@ -38,7 +38,7 @@ beforeEach(() => {
   window.history.replaceState({}, '', '/login');
   server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([])));
   server.use(http.post(`${API}/auth/login`, () => HttpResponse.json({
-    token: `header.${btoa(JSON.stringify({ role: 'ROLE_ADMIN', tallerId: 1, exp: 4_000_000_000 }))}.signature`,
+    token: `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, role: 'ROLE_ADMIN', tallerId: 1, exp: 4_000_000_000 }))}.signature`,
     email: profile.usuario.email, emailVerificado: true, type: 'Bearer',
   })));
 });
@@ -114,5 +114,29 @@ describe('Login con documentos legales', () => {
     mount(undefined);
     await userEvent.type(screen.getByLabelText('Email', { exact: true }), 'a@b.co');
     expect(screen.queryByRole('navigation', { name: 'Documentos legales' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['idle', 'Cerramos tu sesión por inactividad. Ingresá de nuevo.'],
+    ['max', 'Tu sesión venció. Ingresá de nuevo.'],
+  ])('avisa una sola vez el cierre de sesión (%s)', async (reason, message) => {
+    const router = mount({ sessionExpired: reason });
+    expect(screen.getByRole('status')).toHaveTextContent(message);
+    await waitFor(() => expect(router.state.location.state).toBeNull());
+    expect(screen.getByRole('status')).toHaveTextContent(message);
+    await act(async () => { await router.navigate('/dashboard'); });
+    await act(async () => { await router.navigate('/login'); });
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+  });
+
+  it('toma el aviso de inactividad del handoff en memoria si el guard redirigió sin estado', () => {
+    handOffLoginState({ sessionExpired: 'idle' });
+    mount(undefined);
+    expect(screen.getByRole('status')).toHaveTextContent('Cerramos tu sesión por inactividad.');
+  });
+
+  it('ignora un motivo de cierre desconocido', () => {
+    mount({ sessionExpired: 'otro' });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

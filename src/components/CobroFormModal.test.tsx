@@ -19,7 +19,7 @@ import { showError } from '../utils/toast';
 describe('CobroFormModal', () => {
   beforeEach(() => {
     sessionStorage.clear();
-    authStore.getState().login(`header.${btoa(JSON.stringify({ sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`, 'a@a.com');
+    authStore.getState().login(`header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`, 'a@a.com');
     vi.mocked(showError).mockClear();
   });
 
@@ -226,7 +226,7 @@ describe('recuperación de cobros pendientes', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     sessionStorage.clear();
-    authStore.getState().login(`header.${btoa(JSON.stringify({ sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`, 'a@a.com');
+    authStore.getState().login(`header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`, 'a@a.com');
   });
 
   it.each([402, 403, 404, 409, 429, 500, 0])('conserva payload y UUID después del error incierto %s y de recargar', async (status) => {
@@ -316,7 +316,7 @@ describe('recuperación de cobros pendientes', () => {
 
 it('un pago confirmado permite otra operación genuina del mismo importe con otro UUID', async () => {
   sessionStorage.clear();
-  authStore.getState().login(`header.${btoa(JSON.stringify({ sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`, 'a@a.com');
+  authStore.getState().login(`header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`, 'a@a.com');
   const bodies: Record<string, unknown>[] = [];
   server.use(http.post(`${API}/reparaciones/9/cobros`, async ({ request }) => {
     bodies.push(await request.json() as Record<string, unknown>);
@@ -337,7 +337,7 @@ it('un pago confirmado permite otra operación genuina del mismo importe con otr
 
 it('una confirmación tardía no cierra ni limpia el intento de una nueva sesión de la misma cuenta', async () => {
   sessionStorage.clear();
-  const token = `header.${btoa(JSON.stringify({ sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`;
+  const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`;
   authStore.getState().login(token, 'a@a.com');
   const account = chargeAccount(token, true)!;
   let release!: () => void;

@@ -15,6 +15,7 @@ vi.mock('../../utils/toast', async (original) => ({
 }));
 let tokenExpiry = 0;
 const token = (email = 'owner@synthetic.invalid') => `header.${btoa(JSON.stringify({
+  sid: 'test-session', auth_time: 1,
   sub: email, tallerId: 1, role: 'ROLE_ADMIN', exp: tokenExpiry,
 }))}.signature`;
 const login = (email = 'owner@synthetic.invalid') => authStore.getState().login(token(email), email);

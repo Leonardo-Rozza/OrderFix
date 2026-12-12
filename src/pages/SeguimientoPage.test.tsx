@@ -52,6 +52,7 @@ describe('SeguimientoPage — identidad pública', () => {
       taller: { id: 99, nombre: 'Otro taller de la sesión', telefono: null },
     };
     const payload = btoa(JSON.stringify({
+      sid: 'test-session', auth_time: 1,
       sub: perfil.usuario.email, tallerId: perfil.taller.id, role: 'ROLE_ADMIN',
       exp: Math.floor(Date.now() / 1000) + 3600,
     })).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');

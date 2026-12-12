@@ -35,3 +35,41 @@ export const normalizeRole = (role: string | null | undefined): Rol | null => {
   const normalized = role.trim().toUpperCase().replace(/^ROLE_/, '');
   return normalized === 'ADMIN' || normalized === 'USER' ? normalized : null;
 };
+
+/** Id de sesión (`sid`): estable mientras la sesión se renueva, a diferencia del string del token. */
+export const getSessionId = (token: string | null | undefined): string | null => {
+  const sid = decodeToken(token)?.sid;
+  return typeof sid === 'string' && sid.trim() ? sid : null;
+};
+
+/**
+ * Clave de identidad de sesión para comparaciones en memoria: el `sid` cuando
+ * existe (sobrevive a las renovaciones del token) y, sólo para tokens opacos
+ * sin claims, el propio string. Nunca persiste ni se envía al servidor.
+ */
+export const sessionKey = (token: string | null | undefined): string | null =>
+  token ? getSessionId(token) ?? token : null;
+
+/** El servidor rechaza tokens sin `sid` ni `auth_time`; el cliente también los descarta. */
+export const hasSessionClaims = (token: string | null | undefined): boolean => {
+  const claims = decodeToken(token);
+  return getSessionId(token) !== null && typeof claims?.auth_time === 'number' && Number.isFinite(claims.auth_time);
+};
+
+/** Instante de vencimiento (ms) o null si el token no lo declara. */
+export const tokenExpiresAt = (token: string | null | undefined): number | null => {
+  const exp = decodeToken(token)?.exp;
+  return typeof exp === 'number' && Number.isFinite(exp) ? exp * 1000 : null;
+};
+
+/** Instante de emisión (ms) o null si el token no lo declara. */
+export const tokenIssuedAt = (token: string | null | undefined): number | null => {
+  const iat = decodeToken(token)?.iat;
+  return typeof iat === 'number' && Number.isFinite(iat) ? iat * 1000 : null;
+};
+
+/** Instante de login (ms): el tope absoluto de la sesión se cuenta desde acá. */
+export const sessionStartedAt = (token: string | null | undefined): number | null => {
+  const authTime = decodeToken(token)?.auth_time;
+  return typeof authTime === 'number' && Number.isFinite(authTime) ? authTime * 1000 : null;
+};

@@ -17,7 +17,7 @@ vi.mock('../components/ThemeToggle', () => ({ ThemeToggle: () => null }));
 
 // JWT de mentira con el exp dado (segundos).
 const b64url = (o: object) => btoa(JSON.stringify(o)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-const makeToken = (expSec: number) => `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'a@a.com', exp: expSec })}.firma`;
+const makeToken = (expSec: number) => `${b64url({ alg: 'HS256' })}.${b64url({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', exp: expSec })}.firma`;
 const tokenVigente = () => makeToken(Math.floor(Date.now() / 1000) + 3600);
 const tokenVencido = () => makeToken(Math.floor(Date.now() / 1000) - 60);
 
@@ -141,7 +141,7 @@ describe('ProtectedRoute', () => {
     authStore.getState().login(tokenVigente(), 'a@a.com', true);
     renderProtegida();
     expect(await screen.findByText('PRIVADO')).toBeVisible();
-    act(() => window.dispatchEvent(new CustomEvent(EMAIL_VERIFICATION_REQUIRED_EVENT, { detail: { token: 'anterior' } })));
+    act(() => window.dispatchEvent(new CustomEvent(EMAIL_VERIFICATION_REQUIRED_EVENT, { detail: { sessionId: 'anterior' } })));
     expect(screen.getByText('PRIVADO')).toBeVisible();
     expect(screen.queryByText('Vista previa')).not.toBeInTheDocument();
   });

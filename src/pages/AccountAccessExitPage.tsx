@@ -11,6 +11,7 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { releaseUnsavedChangesGuards } from '../lib/unsavedChangesLifecycle';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
+import { sessionKey } from '../utils/jwt';
 import { handOffLoginState } from '../store/loginHandoff';
 
 const EmployeeAccessExit = () => {
@@ -47,7 +48,7 @@ const EmployeeAccessExit = () => {
       return;
     }
     const controller = new AbortController();
-    const token = authStore.getState().token;
+    const token = sessionKey(authStore.getState().token);
     request.current = controller;
     setPending(true);
     setMessage('');
@@ -57,7 +58,7 @@ const EmployeeAccessExit = () => {
     setConfirmed(false);
     try {
       await attempt;
-      if (controller.signal.aborted || authStore.getState().token !== token) return;
+      if (controller.signal.aborted || sessionKey(authStore.getState().token) !== token) return;
       releaseUnsavedChangesGuards();
       const loginState = { accessDeactivated: true };
       // El guard puede redirigir a /login sin estado; la constancia viaja también en memoria.
@@ -65,7 +66,7 @@ const EmployeeAccessExit = () => {
       authStore.getState().logout();
       navigate('/login', { replace: true, state: loginState, flushSync: true });
     } catch (error) {
-      if (controller.signal.aborted || authStore.getState().token !== token) return;
+      if (controller.signal.aborted || sessionKey(authStore.getState().token) !== token) return;
       const status = isAxiosError(error) ? error.response?.status : undefined;
       const code = isAxiosError(error) ? error.response?.data?.code : undefined;
       if (retry.startRetryAfter(error)) setMessage('Demasiados intentos. Esperá antes de volver a confirmar.');
@@ -79,7 +80,7 @@ const EmployeeAccessExit = () => {
       }
     } finally {
       if (request.current === controller) request.current = null;
-      if (!controller.signal.aborted && authStore.getState().token === token) setPending(false);
+      if (!controller.signal.aborted && sessionKey(authStore.getState().token) === token) setPending(false);
     }
   };
 

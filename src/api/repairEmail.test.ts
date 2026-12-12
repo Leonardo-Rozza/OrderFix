@@ -9,7 +9,7 @@ import {
 } from './repairEmail';
 
 const login = (workshop = 3, subject = 'technician@workshop.test') => {
-  const token = `header.${btoa(JSON.stringify({ sub: subject, tallerId: workshop, exp: Date.now() / 1000 + 3600 }))}.sig`;
+  const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: subject, tallerId: workshop, exp: Date.now() / 1000 + 3600 }))}.sig`;
   authStore.getState().login(token, subject);
   return captureRepairEmailSession()!;
 };

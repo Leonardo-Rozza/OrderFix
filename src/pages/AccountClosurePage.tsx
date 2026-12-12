@@ -12,6 +12,7 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { releaseUnsavedChangesGuards } from '../lib/unsavedChangesLifecycle';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
+import { sessionKey } from '../utils/jwt';
 import { handOffLoginState } from '../store/loginHandoff';
 
 const dateTime = (value: string) => new Intl.DateTimeFormat('es-AR', {
@@ -45,7 +46,7 @@ const ClosureUnavailable = () => {
 const AdminWorkshopClosure = () => {
   const navigate = useNavigate();
   const { taller } = useAccountProfile();
-  const [session] = useState(() => authStore.getState().token);
+  const [session] = useState(() => sessionKey(authStore.getState().token));
   const [status, setStatus] = useState<WorkshopClosureStatus | null>(null);
   const [reading, setReading] = useState(true);
   const [readMessage, setReadMessage] = useState('');
@@ -72,7 +73,7 @@ const AdminWorkshopClosure = () => {
       discardLabel: pending ? 'Esperando respuesta' : 'Volver sin confirmar',
     },
   });
-  const isCurrentSession = useCallback(() => mounted.current && authStore.getState().token === session, [session]);
+  const isCurrentSession = useCallback(() => mounted.current && sessionKey(authStore.getState().token) === session, [session]);
   const returnToLogin = useCallback((notice?: 'CLOSED' | 'RESTORED' | 'UNKNOWN') => {
     if (!isCurrentSession()) return;
     releaseUnsavedChangesGuards();

@@ -26,7 +26,7 @@ vi.mock('../layouts/DashboardLayout', () => ({
 vi.mock('../components/DatosCobroCard', () => ({ DatosCobroCard: () => null }));
 
 const b64url = (o: object) => btoa(JSON.stringify(o)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-const makeToken = (role: string, expSec: number) => `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'a@a.com', role, exp: expSec })}.firma`;
+const makeToken = (role: string, expSec: number) => `${b64url({ alg: 'HS256' })}.${b64url({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', role, exp: expSec })}.firma`;
 const inOneHour = () => Math.floor(Date.now() / 1000) + 3600;
 
 const perfil: Perfil = {

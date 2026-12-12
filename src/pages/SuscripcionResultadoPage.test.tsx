@@ -48,7 +48,7 @@ const renderReturn = () => {
 beforeEach(() => {
   queryClient.clear();
   authStore.getState().login(
-    `header.${btoa(JSON.stringify({ role: 'ROLE_ADMIN', tallerId: 1, exp: Math.floor(Date.now() / 1000) + 3600 }))}.signature`,
+    `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, role: 'ROLE_ADMIN', tallerId: 1, exp: Math.floor(Date.now() / 1000) + 3600 }))}.signature`,
     'mp-probe@taller.invalid',
   );
   server.use(

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { decodeToken, isTokenExpired, normalizeRole } from '../utils/jwt';
+import { decodeToken, hasSessionClaims, isTokenExpired, normalizeRole, sessionKey } from '../utils/jwt';
 import { chargeAccountIdentity, chargeGeneration, purgePendingCharges, type ChargeSession } from '../utils/pendingCharge';
 import { queryClient } from '../api/queryClient';
 
@@ -11,9 +11,13 @@ interface AuthState {
   emailVerificado: boolean | null;
   isAuthenticated: boolean;
   login: (token: string, email: string, emailVerificado?: boolean) => void;
+  /** Cambia el token de la misma sesión sin vaciar cachés ni cobros pendientes. */
+  renewSession: (token: string, email?: string, emailVerificado?: boolean) => void;
   marcarEmailVerificado: () => void;
   logout: () => void;
 }
+
+export const AUTH_STORAGE_KEY = 'ordenfix-auth';
 
 const sessionIdentity = (token: string | null, email: string | null) => {
   if (!email) return null;
@@ -45,6 +49,20 @@ export const authStore = create<AuthState>()(
         set({ token, email, emailVerificado: emailVerificado ?? null, isAuthenticated: true });
       },
 
+      renewSession: (token: string, email?: string, emailVerificado?: boolean) => {
+        const actual = get();
+        if (!actual.isAuthenticated || sessionKey(actual.token) !== sessionKey(token)) {
+          // Otra sesión (o ninguna): se comporta como un login normal.
+          get().login(token, email ?? actual.email ?? '', emailVerificado ?? actual.emailVerificado ?? undefined);
+          return;
+        }
+        set({
+          token,
+          email: email ?? actual.email,
+          emailVerificado: emailVerificado ?? actual.emailVerificado,
+        });
+      },
+
       marcarEmailVerificado: () => {
         set({ emailVerificado: true });
       },
@@ -56,10 +74,11 @@ export const authStore = create<AuthState>()(
       },
     }),
     {
-      name: 'ordenfix-auth',
-      // Al cargar: si el token persistido venció, cerrar sesión (evita sesión fantasma).
+      name: AUTH_STORAGE_KEY,
+      // Al cargar: si el token persistido venció o es anterior a las sesiones
+      // deslizantes (sin sid/auth_time), cerrar sesión (evita sesión fantasma).
       onRehydrateStorage: () => (state) => {
-        if (state?.token && isTokenExpired(state.token)) {
+        if (state?.token && (isTokenExpired(state.token) || !hasSessionClaims(state.token))) {
           state.logout();
         }
       },
@@ -67,13 +86,40 @@ export const authStore = create<AuthState>()(
   )
 );
 
+/**
+ * Cross-tab sync: a renewal, login or logout in one tab reaches the others via
+ * the `storage` event on the persisted key. Returns the unsubscribe function.
+ */
+export const startCrossTabSync = () => {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== AUTH_STORAGE_KEY && event.key !== null) return;
+    let persisted: Partial<AuthState> | null = null;
+    try {
+      persisted = event.newValue ? (JSON.parse(event.newValue) as { state?: Partial<AuthState> }).state ?? null : null;
+    } catch {
+      persisted = null;
+    }
+    const current = authStore.getState();
+    const token = persisted?.token ?? null;
+    if (!persisted || !token || !persisted.email || isTokenExpired(token) || !hasSessionClaims(token)) {
+      if (current.isAuthenticated) current.logout();
+      return;
+    }
+    if (token === current.token) return;
+    if (current.isAuthenticated) current.renewSession(token, persisted.email, persisted.emailVerificado ?? undefined);
+    else current.login(token, persisted.email, persisted.emailVerificado ?? undefined);
+  };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
+};
+
 // Selector hook para componentes
 export const useAuth = () => {
-  const { token, email, emailVerificado, isAuthenticated, login, marcarEmailVerificado, logout } = authStore();
+  const { token, email, emailVerificado, isAuthenticated, login, renewSession, marcarEmailVerificado, logout } = authStore();
   // El backend manda "ROLE_ADMIN" / "ROLE_USER"; la UI trabaja con ADMIN / USER.
   const role = normalizeRole(decodeToken(token)?.role);
   const isAdmin = role === 'ADMIN';
-  return { token, email, emailVerificado, role, isAdmin, isAuthenticated, login, marcarEmailVerificado, logout };
+  return { token, email, emailVerificado, role, isAdmin, isAuthenticated, login, renewSession, marcarEmailVerificado, logout };
 };
 
 /** Scope-only guard: backend authorization remains authoritative. */

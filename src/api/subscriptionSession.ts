@@ -1,18 +1,20 @@
 import { authStore } from '../store/auth.store';
 import { chargeGeneration } from '../utils/pendingCharge';
+import { sessionKey } from '../utils/jwt';
 
 /** Scope fence only; server authorization and entitlement remain authoritative. */
 export interface SubscriptionSession {
-  token: string | null;
+  /** `sid` of the session; unaffected by token renewals. */
+  sessionId: string | null;
   authenticated: boolean;
   generation: number;
 }
 export const captureSubscriptionSession = (): SubscriptionSession => {
   const auth = authStore.getState();
-  return { token: auth.token, authenticated: auth.isAuthenticated, generation: chargeGeneration() };
+  return { sessionId: sessionKey(auth.token), authenticated: auth.isAuthenticated, generation: chargeGeneration() };
 };
 export const isSubscriptionSessionCurrent = (session: SubscriptionSession) => {
   const auth = authStore.getState();
-  return auth.token === session.token && auth.isAuthenticated === session.authenticated
+  return sessionKey(auth.token) === session.sessionId && auth.isAuthenticated === session.authenticated
     && chargeGeneration() === session.generation;
 };

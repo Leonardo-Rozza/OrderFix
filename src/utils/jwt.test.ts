@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { decodeToken, isTokenExpired, normalizeRole } from './jwt';
+import {
+  decodeToken, getSessionId, hasSessionClaims, isTokenExpired, normalizeRole, sessionKey, sessionStartedAt,
+  tokenExpiresAt, tokenIssuedAt,
+} from './jwt';
 
 // Arma un JWT de mentira (header.payload.signature) con el payload dado.
 const b64url = (obj: object) =>
@@ -46,5 +49,42 @@ describe('normalizeRole', () => {
   it('rechaza coincidencias parciales y roles desconocidos', () => {
     expect(normalizeRole('ROLE_NOT_ADMIN')).toBeNull();
     expect(normalizeRole('SUPERUSER')).toBeNull();
+  });
+});
+
+describe('claims de sesión deslizante', () => {
+  const full = makeToken({ sid: 'abc-123', auth_time: 1_700_000_000, iat: 1_700_000_100, exp: 1_700_001_900 });
+
+  it('lee sid, vencimiento, emisión y login en milisegundos', () => {
+    expect(getSessionId(full)).toBe('abc-123');
+    expect(tokenExpiresAt(full)).toBe(1_700_001_900_000);
+    expect(tokenIssuedAt(full)).toBe(1_700_000_100_000);
+    expect(sessionStartedAt(full)).toBe(1_700_000_000_000);
+  });
+
+  it('devuelve null cuando el claim falta o es inválido', () => {
+    const bare = makeToken({ sub: 'x', sid: '  ', exp: 'mañana' });
+    expect(getSessionId(bare)).toBeNull();
+    expect(tokenExpiresAt(bare)).toBeNull();
+    expect(tokenIssuedAt(bare)).toBeNull();
+    expect(sessionStartedAt(bare)).toBeNull();
+    expect(getSessionId(null)).toBeNull();
+  });
+
+  it('exige sid y auth_time juntos', () => {
+    expect(hasSessionClaims(full)).toBe(true);
+    expect(hasSessionClaims(makeToken({ sid: 'a' }))).toBe(false);
+    expect(hasSessionClaims(makeToken({ auth_time: 1 }))).toBe(false);
+    expect(hasSessionClaims('opaco')).toBe(false);
+  });
+
+  it('la clave de sesión sobrevive a una renovación y distingue sesiones', () => {
+    const renewed = makeToken({ sid: 'abc-123', auth_time: 1_700_000_000, iat: 1_700_000_900, exp: 1_700_002_700 });
+    const other = makeToken({ sid: 'otra', auth_time: 1_700_000_000, exp: 1_700_001_900 });
+    expect(full).not.toBe(renewed);
+    expect(sessionKey(full)).toBe(sessionKey(renewed));
+    expect(sessionKey(full)).not.toBe(sessionKey(other));
+    expect(sessionKey('opaco')).toBe('opaco');
+    expect(sessionKey(null)).toBeNull();
   });
 });

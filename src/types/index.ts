@@ -29,7 +29,13 @@ export interface TokenClaims {
   sub: string; // email
   role?: string;
   tallerId?: number;
+  /** Issued-at, epoch seconds. */
+  iat?: number;
   exp?: number;
+  /** Session id: stable for the whole session, kept across token renewals. */
+  sid?: string;
+  /** Login instant, epoch seconds, kept across token renewals. */
+  auth_time?: number;
 }
 
 /** Identidad visible de la sesión autenticada (GET /api/perfil). */

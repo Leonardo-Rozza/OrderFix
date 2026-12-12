@@ -1,12 +1,13 @@
 import { chargeAccount, chargeGeneration, prepareCharge, readPendingCharge } from '../utils/pendingCharge';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { authStore, isChargeSessionCurrent, useAuth } from './auth.store';
+import { authStore, isChargeSessionCurrent, startCrossTabSync, useAuth } from './auth.store';
+import { captureSubscriptionSession, isSubscriptionSessionCurrent } from '../api/subscriptionSession';
 import { queryClient } from '../api/queryClient';
 
 const b64url = (o: object) => btoa(JSON.stringify(o)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
 const makeToken = (role: string, tallerId = 1) =>
-  `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'a@a.com', role, tallerId, exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
+  `${b64url({ alg: 'HS256' })}.${b64url({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', role, tallerId, exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
 
 beforeEach(() => {
   authStore.getState().logout();
@@ -182,7 +183,7 @@ describe('authStore — recuperación de cobros', () => {
     if (change === 'tenant') authStore.getState().login(makeToken('ROLE_ADMIN', 2), 'a@a.com');
     if (change === 'role') authStore.getState().login(makeToken('ROLE_USER'), 'a@a.com');
     if (change === 'subject') {
-      const token = `header.${b64url({ sub: 'another@example.com', tallerId: 1, role: 'ROLE_ADMIN', exp: Date.now() / 1000 + 3600 })}.sig`;
+      const token = `header.${b64url({ sid: 'test-session', auth_time: 1, sub: 'another@example.com', tallerId: 1, role: 'ROLE_ADMIN', exp: Date.now() / 1000 + 3600 })}.sig`;
       authStore.getState().login(token, 'a@a.com');
     }
     expect(readPendingCharge(account, 9)).toBeNull();
@@ -196,5 +197,97 @@ describe('authStore — recuperación de cobros', () => {
     const saved = prepareCharge(account, 9, { monto: 500, metodo: 'EFECTIVO' });
     authStore.getState().login(token, 'a@a.com');
     expect(readPendingCharge(account, 9)).toEqual(saved);
+  });
+});
+
+const tokenOf = (sid: string, iat: number, extra: object = {}) =>
+  `${b64url({ alg: 'HS256' })}.${b64url({
+    sid, auth_time: 1, iat, sub: 'a@a.com', role: 'ROLE_ADMIN', tallerId: 1, exp: Math.floor(Date.now() / 1000) + 3600, ...extra,
+  })}.firma`;
+
+describe('authStore — renovación de sesión', () => {
+  it('cambia el token sin purgar cobros pendientes ni vaciar la caché', () => {
+    const first = tokenOf('s1', 100);
+    authStore.getState().login(first, 'a@a.com', true);
+    const account = chargeAccount(first, true)!;
+    const saved = prepareCharge(account, 9, { monto: 500, metodo: 'EFECTIVO' });
+    const generation = chargeGeneration();
+    const session = captureSubscriptionSession();
+    queryClient.setQueryData(['clientes'], [{ id: 1 }]);
+
+    const renewed = tokenOf('s1', 200);
+    authStore.getState().renewSession(renewed, 'a@a.com', true);
+
+    expect(authStore.getState()).toMatchObject({ token: renewed, email: 'a@a.com', emailVerificado: true, isAuthenticated: true });
+    expect(chargeGeneration()).toBe(generation);
+    expect(readPendingCharge(account, 9)).toEqual(saved);
+    expect(queryClient.getQueryData(['clientes'])).toEqual([{ id: 1 }]);
+    expect(isChargeSessionCurrent({ account, generation })).toBe(true);
+    expect(isSubscriptionSessionCurrent(session)).toBe(true);
+  });
+
+  it('si el sid cambia se comporta como un login: cambia de cuenta y purga', () => {
+    authStore.getState().login(tokenOf('s1', 100), 'a@a.com');
+    queryClient.setQueryData(['clientes'], [{ id: 1 }]);
+    const generation = chargeGeneration();
+    authStore.getState().renewSession(tokenOf('s2', 100, { sub: 'b@b.com', tallerId: 2 }), 'b@b.com');
+    expect(authStore.getState().email).toBe('b@b.com');
+    expect(chargeGeneration()).toBeGreaterThan(generation);
+    expect(queryClient.getQueryData(['clientes'])).toBeUndefined();
+  });
+
+  it('descarta al rehidratar un token sin sid o sin auth_time', async () => {
+    const legacy = `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'a@a.com', exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
+    localStorage.setItem('ordenfix-auth', JSON.stringify({ state: { token: legacy, email: 'a@a.com', emailVerificado: true, isAuthenticated: true }, version: 0 }));
+    await authStore.persist.rehydrate();
+    expect(authStore.getState()).toMatchObject({ token: null, isAuthenticated: false });
+  });
+
+  it('conserva al rehidratar un token con claims de sesión', async () => {
+    const valid = tokenOf('s1', 100);
+    localStorage.setItem('ordenfix-auth', JSON.stringify({ state: { token: valid, email: 'a@a.com', emailVerificado: true, isAuthenticated: true }, version: 0 }));
+    await authStore.persist.rehydrate();
+    expect(authStore.getState()).toMatchObject({ token: valid, isAuthenticated: true });
+  });
+});
+
+describe('authStore — sincronización entre pestañas', () => {
+  const persisted = (token: string | null) => JSON.stringify({
+    state: { token, email: token ? 'a@a.com' : null, emailVerificado: true, isAuthenticated: !!token }, version: 0,
+  });
+  const emit = (newValue: string | null, key = 'ordenfix-auth') =>
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue }));
+  let stop: () => void;
+  beforeEach(() => { stop = startCrossTabSync(); });
+  afterEach(() => stop());
+
+  it('una renovación en otra pestaña actualiza el token sin purgar', () => {
+    authStore.getState().login(tokenOf('s1', 100), 'a@a.com');
+    queryClient.setQueryData(['clientes'], [{ id: 1 }]);
+    const renewed = tokenOf('s1', 200);
+    emit(persisted(renewed));
+    expect(authStore.getState().token).toBe(renewed);
+    expect(queryClient.getQueryData(['clientes'])).toEqual([{ id: 1 }]);
+  });
+
+  it('un logout en otra pestaña cierra la sesión acá', () => {
+    authStore.getState().login(tokenOf('s1', 100), 'a@a.com');
+    emit(persisted(null));
+    expect(authStore.getState()).toMatchObject({ token: null, isAuthenticated: false });
+  });
+
+  it('un login en otra pestaña abre la sesión acá', () => {
+    const token = tokenOf('s9', 100);
+    emit(persisted(token));
+    expect(authStore.getState()).toMatchObject({ token, isAuthenticated: true });
+  });
+
+  it('ignora otras claves y valores corruptos o sin claims de sesión', () => {
+    const token = tokenOf('s1', 100);
+    authStore.getState().login(token, 'a@a.com');
+    emit(persisted(tokenOf('s2', 100)), 'otra-clave');
+    expect(authStore.getState().token).toBe(token);
+    emit(persisted('opaco-sin-claims'));
+    expect(authStore.getState().isAuthenticated).toBe(false);
   });
 });

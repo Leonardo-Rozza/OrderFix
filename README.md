@@ -223,6 +223,9 @@ npm run lint         # Ejecuta ESLint para verificar código
 
 ## 📁 Estructura del Proyecto
 
+> **Reglas de código:** ver [CONVENTIONS.md](CONVENTIONS.md). El código migra módulo por módulo a
+> `src/features/<funcionalidad>`; el árbol de abajo es histórico y no refleja todos los archivos.
+
 ```
 mvgr-reparaciones-frontend/
 ├── public/                 # Archivos estáticos

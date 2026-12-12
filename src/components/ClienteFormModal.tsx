@@ -10,12 +10,14 @@ import {
   useCreateClienteMutation,
   useUpdateClienteMutation,
 } from '../api/mutations/clientes.mutations';
+import { esTelefonoValido, MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX } from '../utils/telefono';
 import type { Cliente, ClienteCreate, ClienteUpdate } from '../types';
 
 const schema = z.object({
   nombre: z.string().trim().min(1, 'El nombre es requerido').max(60, 'Máximo 60 caracteres'),
   apellido: z.string().trim().min(1, 'El apellido es requerido').max(60, 'Máximo 60 caracteres'),
-  telefono: z.string().trim().min(1, 'El teléfono es requerido').max(20, 'Máximo 20 caracteres'),
+  telefono: z.string().trim().min(1, 'El teléfono es requerido').max(TELEFONO_MAX, `Máximo ${TELEFONO_MAX} caracteres`)
+    .refine(esTelefonoValido, MENSAJE_TELEFONO_INVALIDO),
   email: z.string().trim().max(120).refine(
     (value) => value === '' || z.string().email().safeParse(value).success,
     'Email inválido',

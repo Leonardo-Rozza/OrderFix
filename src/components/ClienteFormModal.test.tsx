@@ -42,6 +42,21 @@ describe('ClienteFormModal', () => {
     expect(await screen.findByText(/el nombre es requerido/i)).toBeInTheDocument();
   });
 
+  it('rechaza un teléfono con letras antes de enviar y explica el formato', async () => {
+    const user = userEvent.setup();
+    let llamado = false;
+    server.use(http.post(`${API}/clientes`, () => { llamado = true; return HttpResponse.json({ id: 1 }); }));
+    renderUI(<ClienteFormModal isOpen onClose={vi.fn()} editing={null} />);
+
+    await user.type(screen.getByLabelText(/^nombre/i), 'Pedro');
+    await user.type(screen.getByLabelText(/apellido/i), 'Gómez');
+    await user.type(screen.getByLabelText(/teléfono/i), 'abc');
+    await user.click(screen.getByRole('button', { name: /crear cliente/i }));
+
+    expect(await screen.findByText('Ingresá un teléfono válido, por ejemplo 11 5555-0000')).toBeVisible();
+    expect(llamado).toBe(false);
+  });
+
   it('conserva los datos al seguir editando y cierra sólo al confirmar el descarte', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

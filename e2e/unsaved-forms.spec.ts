@@ -283,16 +283,16 @@ test('reparación rápida: Back descarta hacia Dashboard sin competir con ?nuevo
   await expect(dialog).toBeHidden();
 });
 
-test('reparación parcial: avisa que la orden existe sin exponer credenciales', async ({
+test('reparación con error al crear: conserva lo escrito, sin exponer credenciales, y descarta sólo al confirmar', async ({
   page,
   context,
 }) => {
   await setup(page, context);
   await page.route((url) => (
     url.origin === 'http://localhost:8080'
-    && /\/api\/reparaciones\/999$/.test(url.pathname)
+    && /\/api\/reparaciones\/ingreso-rapido$/.test(url.pathname)
   ), async (route) => {
-    if (route.request().method() !== 'PUT') return route.fallback();
+    if (route.request().method() !== 'POST') return route.fallback();
     return route.fulfill({ status: 500, json: { message: 'Falla temporal' } });
   });
   await page.goto('/reparaciones?nuevo=1');
@@ -307,27 +307,28 @@ test('reparación parcial: avisa que la orden existe sin exponer credenciales', 
   const patron = form.locator('#patronDesbloqueo');
   await patron.fill('SECRETO-NO-MOSTRAR');
 
-  const failedDetails = page.waitForResponse((response) => (
-    response.request().method() === 'PUT'
-    && /\/api\/reparaciones\/999$/.test(new URL(response.url()).pathname)
+  const failedCreate = page.waitForResponse((response) => (
+    response.request().method() === 'POST'
+    && /\/api\/reparaciones\/ingreso-rapido$/.test(new URL(response.url()).pathname)
     && response.status() === 500
   ));
   await form.getByRole('button', { name: 'Crear reparación', exact: true }).click();
-  await failedDetails;
-  await expect(form.getByRole('button', { name: 'Reintentar detalles', exact: true })).toBeEnabled();
+  await failedCreate;
 
-  await form.getByRole('button', { name: 'Cerrar y completar después', exact: true }).click();
+  // No se creó nada: el formulario sigue abierto con todo lo escrito y se puede reintentar.
+  await expect(form.getByRole('button', { name: 'Crear reparación', exact: true })).toBeEnabled();
+  await expect(form.getByLabel(/^Nombre/)).toHaveValue('Ana');
+  await expect(patron).toHaveValue('SECRETO-NO-MOSTRAR');
+
+  await form.getByRole('button', { name: 'Cancelar', exact: true }).click();
   const dialog = discardDialog(page);
-  await expect(dialog).toContainText('La orden ya existe y no se va a eliminar ni duplicar.');
-  await expect(dialog).toContainText('Sólo se descartarán los detalles locales');
+  await expect(dialog).toBeVisible();
   await expect(dialog).not.toContainText('SECRETO-NO-MOSTRAR');
-  await expect(dialog.getByRole('button', { name: 'Cerrar y completar después', exact: true }))
-    .toBeVisible();
-
   await dialog.getByRole('button', { name: 'Seguir editando', exact: true }).click();
   await expect(patron).toHaveValue('SECRETO-NO-MOSTRAR');
-  await form.getByRole('button', { name: 'Cerrar y completar después', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Cerrar y completar después', exact: true }).click();
+
+  await form.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Descartar cambios', exact: true }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.locator('[data-modal-layer="base"]')).toHaveCount(0);
   await expect(page).toHaveURL(/\/reparaciones$/);

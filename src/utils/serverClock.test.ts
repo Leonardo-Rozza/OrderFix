@@ -31,3 +31,26 @@ describe('serverClock', () => {
     expect(serverNow()).toBe(5_000_000);
   });
 });
+
+describe('serverClock persistence', () => {
+  afterEach(() => { localStorage.clear(); vi.resetModules(); });
+
+  it('survives a module reload', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(10_000_000 + 600_000);
+    noteTokenReceipt(tokenIssuedAt(10_000));
+    expect(localStorage.getItem('ordenfix-clock-offset')).toBe('-600000');
+    vi.resetModules();
+    const reloaded = await import('./serverClock');
+    expect(reloaded.serverNow()).toBe(10_000_000);
+  });
+
+  it('ignores and later overwrites an unparseable stored value', async () => {
+    localStorage.setItem('ordenfix-clock-offset', 'basura');
+    vi.resetModules();
+    const fresh = await import('./serverClock');
+    vi.useFakeTimers(); vi.setSystemTime(5_000_000);
+    expect(fresh.serverNow()).toBe(5_000_000);
+    fresh.noteTokenReceipt(tokenIssuedAt(4_000));
+    expect(localStorage.getItem('ordenfix-clock-offset')).toBe('-1000000');
+  });
+});

@@ -1,4 +1,5 @@
 import type { Rol, TokenClaims } from '../types';
+import { serverNow } from './serverTime';
 
 /**
  * Decodifica el payload de un JWT sin validar la firma.
@@ -22,11 +23,11 @@ export const decodeToken = (token: string | null | undefined): TokenClaims | nul
   }
 };
 
-/** True si el token expiró (campo exp en segundos). */
+/** True si el token expiró (campo exp en segundos), según la hora estimada del servidor. */
 export const isTokenExpired = (token: string | null | undefined): boolean => {
   const claims = decodeToken(token);
   if (!claims?.exp) return false;
-  return claims.exp * 1000 <= Date.now();
+  return claims.exp * 1000 <= serverNow();
 };
 
 /** Normaliza los claims Spring Security sin aceptar coincidencias parciales. */

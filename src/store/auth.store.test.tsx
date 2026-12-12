@@ -291,3 +291,34 @@ describe('authStore — sincronización entre pestañas', () => {
     expect(authStore.getState().isAuthenticated).toBe(false);
   });
 });
+
+describe('authStore — vencimiento por hora del servidor', () => {
+  afterEach(() => { localStorage.removeItem('ordenfix-clock-offset'); vi.resetModules(); vi.useRealTimers(); });
+
+  it('con el reloj 40 min adelantado y el offset persistido, un token válido rehidratado no cierra la sesión', async () => {
+    const serverNowMs = Date.now();
+    const iat = Math.floor(serverNowMs / 1000);
+    const valid = `${b64url({ alg: 'HS256' })}.${b64url({ sid: 's1', auth_time: iat, iat, exp: iat + 1800, sub: 'a@a.com', tallerId: 1 })}.firma`;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(serverNowMs + 40 * 60_000);
+    localStorage.setItem('ordenfix-clock-offset', String(-40 * 60_000));
+    localStorage.setItem('ordenfix-auth', JSON.stringify({ state: { token: valid, email: 'a@a.com', emailVerificado: true, isAuthenticated: true }, version: 0 }));
+    vi.resetModules();
+    const { authStore: fresh } = await import('./auth.store');
+    await fresh.persist.rehydrate();
+    expect(fresh.getState()).toMatchObject({ token: valid, isAuthenticated: true });
+  });
+
+  it('sin offset persistido el mismo reloj adelantado sí lo vence (control)', async () => {
+    const serverNowMs = Date.now();
+    const iat = Math.floor(serverNowMs / 1000);
+    const valid = `${b64url({ alg: 'HS256' })}.${b64url({ sid: 's1', auth_time: iat, iat, exp: iat + 1800, sub: 'a@a.com', tallerId: 1 })}.firma`;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(serverNowMs + 40 * 60_000);
+    localStorage.setItem('ordenfix-auth', JSON.stringify({ state: { token: valid, email: 'a@a.com', emailVerificado: true, isAuthenticated: true }, version: 0 }));
+    vi.resetModules();
+    const { authStore: fresh } = await import('./auth.store');
+    await fresh.persist.rehydrate();
+    expect(fresh.getState().isAuthenticated).toBe(false);
+  });
+});

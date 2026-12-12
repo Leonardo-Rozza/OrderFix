@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { CobroCreate } from '../types';
 import { decodeToken } from './jwt';
+import { serverNow } from './serverTime';
 
 const PREFIX = 'ordenfix:pending-charge:v1:';
 let generation = 0;
@@ -34,7 +35,7 @@ export const chargeAccountIdentity = (token: string | null, authenticated: boole
 /** UI access and new dispatch additionally require an unexpired token. */
 export const chargeAccount = (token: string | null, authenticated: boolean): string | null => {
   const claims = decodeToken(token);
-  if (typeof claims?.exp !== 'number' || !Number.isFinite(claims.exp) || claims.exp * 1000 <= Date.now()) return null;
+  if (typeof claims?.exp !== 'number' || !Number.isFinite(claims.exp) || claims.exp * 1000 <= serverNow()) return null;
   return chargeAccountIdentity(token, authenticated);
 };
 

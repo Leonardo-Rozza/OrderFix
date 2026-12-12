@@ -125,6 +125,30 @@ const defaultSeguimiento = {
   },
 };
 
+/** Transiciones del backend (TransicionesEstado): los fixtures traen las reglas que calcula el servidor. */
+const TRANSICIONES: Record<string, string[]> = {
+  INGRESADO: ['EN_DIAGNOSTICO', 'PRESUPUESTADO', 'EN_PROCESO', 'CANCELADO'],
+  EN_DIAGNOSTICO: ['PRESUPUESTADO', 'NO_REPARABLE', 'CANCELADO'],
+  PRESUPUESTADO: ['EN_PROCESO', 'LISTO_SIN_REPARAR', 'CANCELADO'],
+  EN_PROCESO: ['ESPERANDO_REPUESTO', 'ESPERANDO_ADICIONAL', 'COMPLETADO', 'NO_REPARABLE', 'LISTO_SIN_REPARAR'],
+  ESPERANDO_REPUESTO: ['EN_PROCESO', 'NO_REPARABLE', 'CANCELADO'],
+  ESPERANDO_ADICIONAL: ['EN_PROCESO', 'COMPLETADO', 'LISTO_SIN_REPARAR'],
+  NO_REPARABLE: ['LISTO_SIN_REPARAR'],
+  COMPLETADO: ['EN_PROCESO', 'ENTREGADO', 'ABANDONADO'],
+  LISTO_SIN_REPARAR: ['ENTREGADO', 'ABANDONADO'],
+  ENTREGADO: [],
+  ABANDONADO: [],
+  CANCELADO: [],
+};
+
+/** `editable`, `eliminable` y `transicionesPermitidas` según el estado; lo explícito en el fixture manda. */
+const reglasDe = (estado: unknown) => ({
+  editable: (TRANSICIONES[String(estado)] ?? []).length > 0,
+  eliminable: false,
+  transicionesPermitidas: TRANSICIONES[String(estado)] ?? [],
+});
+const conReglas = <T extends { estado?: unknown }>(reparacion: T) => ({ ...reglasDe(reparacion.estado), ...reparacion });
+
 const defaultReparacionDetalle = {
   id: 1,
   equipoId: 1,
@@ -268,7 +292,7 @@ export interface MockData {
 /** Mockea toda la API (/api/**) a nivel de red, así los E2E no dependen del backend. */
 export const mockApi = async (page: Page, data: MockData = {}) => {
   const { reparaciones = [], equipos = [], clientes = [], repuestos = [], articulos = [] } = data;
-  const reparacionDetalle = { ...defaultReparacionDetalle, ...(data.reparacionDetalle ?? {}) };
+  const reparacionDetalle: Record<string, unknown> = conReglas({ ...defaultReparacionDetalle, ...(data.reparacionDetalle ?? {}) });
   const reparacionesEquipo = data.reparacionesEquipo ?? [];
   const repuestosReparacion = data.repuestosReparacion ?? [];
   const presupuestos = data.presupuestos ?? [];
@@ -366,14 +390,15 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
     // Update de reparación (PUT)
     if (/\/api\/reparaciones\/\d+$/.test(pathname) && method === 'PUT') {
       const id = Number(pathname.match(/reparaciones\/(\d+)$/)![1]);
-      return route.fulfill({ json: { id, ...(req.postDataJSON() as object) } });
+      const body = req.postDataJSON() as { estado?: unknown };
+      return route.fulfill({ json: { ...reglasDe(body.estado), id, ...body } });
     }
 
     // Cambiar estado: el siguiente GET debe reflejar la transición confirmada.
     if (/\/api\/reparaciones\/\d+\/estado$/.test(pathname) && method === 'PATCH') {
       const id = Number(pathname.match(/reparaciones\/(\d+)\/estado/)![1]);
       const estado = (req.postDataJSON() as { estado?: string })?.estado;
-      Object.assign(reparacionDetalle, { id, estado });
+      Object.assign(reparacionDetalle, { id, estado, ...reglasDe(estado) });
       return route.fulfill({ json: reparacionDetalle });
     }
 
@@ -470,7 +495,7 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
       return route.fulfill({ json: repuestosReparacion });
     }
     if (/\/api\/reparaciones\/equipo\/\d+$/.test(pathname) && method === 'GET') {
-      return route.fulfill({ json: reparacionesEquipo });
+      return route.fulfill({ json: (reparacionesEquipo as { estado?: unknown }[]).map(conReglas) });
     }
 
     // Detalle denormalizado (equipo + cliente), después de sus subrecursos.
@@ -500,7 +525,7 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
       const items = estado
         ? (reparaciones as { estado?: string }[]).filter((r) => r.estado === estado)
         : reparaciones;
-      return route.fulfill({ json: pageOf(items, url) });
+      return route.fulfill({ json: pageOf((items as { estado?: unknown }[]).map(conReglas), url) });
     }
     if (pathname.endsWith('/api/equipos') && method === 'GET') return route.fulfill({ json: pageOf(equipos, url) });
     const equiposClienteMatch = pathname.match(/\/api\/equipos\/cliente\/(\d+)$/);

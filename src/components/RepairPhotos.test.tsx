@@ -94,4 +94,20 @@ describe('RepairPhotos', () => {
     if (change === 'sesión') act(() => authStore.setState({ token: null }));
   });
 
+  it('en una orden cerrada se pueden ver las fotos pero no eliminarlas, y se explica por qué', async () => {
+    const user = userEvent.setup();
+    render(<RepairPhotos repairId={9} editable={false} />);
+    const motivo = 'Las órdenes entregadas, canceladas o abandonadas no se editan, para que el historial y lo cobrado queden como estaban.';
+    expect(screen.getByText(new RegExp(motivo))).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Ver fotos privadas' }));
+    await user.click(await screen.findByRole('button', { name: 'Ver foto' }));
+    await screen.findByAltText('Foto privada del ingreso');
+
+    const eliminar = screen.getByRole('button', { name: 'Eliminar foto' });
+    expect(eliminar).toHaveAttribute('aria-disabled', 'true');
+    expect(eliminar).toHaveAttribute('title', motivo);
+    await user.click(eliminar);
+    expect(screen.queryByRole('button', { name: 'Confirmar eliminación' })).not.toBeInTheDocument();
+    expect(deletePrivatePhoto).not.toHaveBeenCalled();
+  });
 });

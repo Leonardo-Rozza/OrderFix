@@ -8,13 +8,14 @@ import { Pagination } from '../components/Pagination';
 import { SortSelect } from '../components/SortSelect';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
-import { btnPrimary, btnGhost } from '../components/ui';
-import { Modal, FormActions } from '../components/Modal';
+import { btnPrimary } from '../components/ui';
 import { Select } from '../components/Select';
-import { getEstadoMeta, transicionesDesde, ESTADOS_LIST, FASES } from '../config/estados';
+import { CambioEstadoModal, type CambioEstado } from '../components/CambioEstadoModal';
+import { getEstadoMeta, ESTADOS_LIST, FASES } from '../config/estados';
+import { ORDEN_CERRADA_SIN_CAMBIOS } from '../config/reparacionReglas';
 import type { EstadoMeta, FaseMeta } from '../config/estados';
 import { formatMoney } from '../utils/format';
-import { equipoLabel, clienteLabel, ordenLabel } from '../utils/reparacion';
+import { equipoLabel, clienteLabel, ordenLabel, transicionesDe } from '../utils/reparacion';
 import { PagoChip } from '../components/PagoChip';
 import { useListParams, type UseListParamsOptions } from '../hooks/useListParams';
 import { usePageBounds } from '../hooks/usePageBounds';
@@ -26,6 +27,7 @@ import { queryKeys } from '../api/queryKeys';
 import { useDashboardQuery } from '../api/queries/dashboard.queries';
 import { useReparacionesStateCountsQuery } from '../api/queries/reparacionesCounts.queries';
 import { useCambiarEstadoMutation } from '../api/mutations/reparaciones.mutations';
+import { useFunciones } from '../api/queries/suscripcion.queries';
 import {
   composeSearchParamsNormalizers,
   normalizeEnumParam,
@@ -102,8 +104,8 @@ export const ReparacionesPage = () => {
   const transitionLock = useRef(false);
   const [transitionInFlight, setTransitionInFlight] = useState(false);
   const transitionPending = cambiarEstado.isPending || transitionInFlight;
-  const [changing, setChanging] = useState<Reparacion | null>(null);
-  const [nextState, setNextState] = useState<EstadoReparacion | ''>('');
+  const { cobros: cobrosHabilitado } = useFunciones();
+  const [changing, setChanging] = useState<{ reparacion: Reparacion; estadoInicial?: EstadoReparacion } | null>(null);
   const [transitionNotice, setTransitionNotice] = useState<{ order: string; fase: FaseMeta; estado: EstadoReparacion } | null>(null);
   const noticeRef = useRef<HTMLButtonElement>(null);
 
@@ -159,12 +161,16 @@ export const ReparacionesPage = () => {
     }
   }, [transitionNotice]);
 
-  const requestStateChange = (reparacion: Reparacion, estado: EstadoReparacion) => {
+  const requestStateChange = (reparacion: Reparacion, { estado, precioFinal }: CambioEstado) => {
     if (transitionLock.current || cambiarEstado.isPending) return;
     transitionLock.current = true;
     setTransitionInFlight(true);
     cambiarEstado.mutate(
-      { id: reparacion.id, estado },
+      {
+        id: reparacion.id,
+        estado,
+        entrega: precioFinal === undefined ? undefined : { reparacion, precioFinal },
+      },
       {
         onSuccess: () => {
           setChanging(null);
@@ -178,15 +184,17 @@ export const ReparacionesPage = () => {
       },
     );
   };
+  const chooseState = (r: Reparacion, estadoInicial?: EstadoReparacion) => {
+    setTransitionNotice(null);
+    setChanging({ reparacion: r, estadoInicial });
+  };
   const advance = (r: Reparacion) => {
     if (transitionLock.current || cambiarEstado.isPending) return;
     const next = getEstadoMeta(r.estado).next;
-    if (next) requestStateChange(r, next);
-  };
-  const chooseState = (r: Reparacion) => {
-    setTransitionNotice(null);
-    setChanging(r);
-    setNextState(getEstadoMeta(r.estado).next ?? transicionesDesde(r.estado)[0] ?? '');
+    if (!next || !transicionesDe(r).includes(next)) return;
+    // Entregar pide precio final y confirmar saldo: se resuelve en el diálogo de cambio de estado.
+    if (next === 'ENTREGADO') chooseState(r, next);
+    else requestStateChange(r, { estado: next });
   };
 
   const allCountsKnown = ESTADOS_LIST.every(({ key }) => counts?.[key] !== undefined);
@@ -323,23 +331,15 @@ export const ReparacionesPage = () => {
         )}
       </div>
 
-      <Modal isOpen={changing !== null} onClose={() => setChanging(null)} title="Cambiar estado" size="sm" preventClose={transitionPending} restoreFocusOnClose={transitionNotice === null}>
-        {changing && (
-          <form onSubmit={(event) => { event.preventDefault(); if (nextState && transicionesDesde(changing.estado).includes(nextState)) requestStateChange(changing, nextState); }} className="space-y-4">
-            <p className="break-words text-[13px] text-text-2">{ordenLabel(changing)} · {equipoLabel(changing)}<br />Estado actual: {getEstadoMeta(changing.estado).label}</p>
-            <div>
-              <label htmlFor="nuevo-estado" className="mb-1.5 block text-[13px] font-bold">Nuevo estado</label>
-              <Select id="nuevo-estado" value={nextState} onChange={(event) => setNextState(event.target.value as EstadoReparacion)} disabled={transitionPending}>
-                {transicionesDesde(changing.estado).map((estado) => <option key={estado} value={estado}>{getEstadoMeta(estado).label}</option>)}
-              </Select>
-            </div>
-            <FormActions>
-              <button type="button" className={btnGhost} onClick={() => setChanging(null)} disabled={transitionPending}>Cancelar</button>
-              <button type="submit" className={btnPrimary} disabled={transitionPending || !nextState}>{transitionPending ? 'Guardando…' : 'Guardar estado'}</button>
-            </FormActions>
-          </form>
-        )}
-      </Modal>
+      <CambioEstadoModal
+        reparacion={changing?.reparacion ?? null}
+        estadoInicial={changing?.estadoInicial}
+        controlaCobros={cobrosHabilitado}
+        pending={transitionPending}
+        onClose={() => setChanging(null)}
+        onConfirm={(cambio) => changing && requestStateChange(changing.reparacion, cambio)}
+        restoreFocusOnClose={transitionNotice === null}
+      />
 
       <ReparacionFormModal
         isOpen={formOpen}
@@ -565,13 +565,17 @@ const EstadoZona = ({
                     </span>
                     <PagoChip estadoPago={r.estadoPago} saldo={r.saldo} excedente={r.excedente} requiereRevision={r.requiereRevision} />
                   </div>
-                  {transicionesDesde(r.estado).length > 0 && (
+                  {transicionesDe(r).length === 0 ? (
+                    <p className="pointer-events-none relative z-10 mt-3 border-t border-border pt-3 text-[12px] text-text-3">
+                      {ORDEN_CERRADA_SIN_CAMBIOS}
+                    </p>
+                  ) : (
                     <div className="relative z-20 mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
                       <button type="button" aria-label={`Cambiar estado de ${ordenLabel(r)}`} onClick={() => onChangeState(r)} disabled={interactionsDisabled}
                         className="min-h-11 rounded-lg px-2 text-[12px] font-bold text-text-2 transition hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60">
                         Cambiar estado
                       </button>
-                      {meta.next && (
+                      {meta.next && transicionesDe(r).includes(meta.next) && (
                         <button type="button" onClick={() => onAdvance(r)} disabled={interactionsDisabled} aria-busy={interactionsDisabled}
                           className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-[12px] font-bold text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60">
                           Avanzar
@@ -751,7 +755,7 @@ const Lista = ({
                 </div>
               </div>
               <div className="pointer-events-none relative z-10 w-[80px] text-right font-mono text-[13.5px] font-bold sm:w-[96px]">{formatMoney(r.total ?? r.precioFinal ?? r.precioEstimado)}</div>
-              {meta.next ? (
+              {meta.next && transicionesDe(r).includes(meta.next) ? (
                 <button
                   type="button"
                   aria-label="Avanzar estado" title="Avanzar estado"

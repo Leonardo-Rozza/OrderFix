@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   isAdmin: true,
   cobrosEnabled: true,
   loading: false,
+  override: null as Reparacion | null,
 }));
 
 const reparacion: Reparacion = {
@@ -45,7 +46,7 @@ vi.mock('../layouts/DashboardLayout', () => ({
 
 vi.mock('../api/queries/reparaciones.queries', () => ({
   useReparacionQuery: () => ({
-    data: mocks.loading ? undefined : reparacion,
+    data: mocks.loading ? undefined : (mocks.override ?? reparacion),
     isLoading: mocks.loading,
     isError: false,
     refetch: vi.fn(),
@@ -94,7 +95,9 @@ vi.mock('../components/RepairEmailStatusCard', () => ({
   RepairEmailStatusCard: ({ repairId }: { repairId: number }) => <section aria-label="Notificación por email">Estado de email {repairId}</section>,
 }));
 
-vi.mock('../components/ReparacionFormModal', () => ({ ReparacionFormModal: () => null }));
+vi.mock('../components/ReparacionFormModal', () => ({
+  ReparacionFormModal: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div role="dialog" aria-label="Editar reparación" /> : null),
+}));
 vi.mock('../components/RepuestoFormModal', () => ({
   RepuestoFormModal: ({
     isOpen,
@@ -118,7 +121,16 @@ vi.mock('../components/CobroAnulacionModal', () => ({
   ),
 }));
 vi.mock('../components/ReclamoGarantiaModal', () => ({ ReclamoGarantiaModal: () => null }));
-vi.mock('../components/ConfirmDialog', () => ({ ConfirmDialog: () => null }));
+vi.mock('../components/ConfirmDialog', () => ({
+  ConfirmDialog: ({ isOpen, title, message, confirmLabel, onConfirm }: {
+    isOpen: boolean; title: string; message: string; confirmLabel?: string; onConfirm: () => void;
+  }) => (isOpen ? (
+    <div role="dialog" aria-label={title}>
+      <p>{message}</p>
+      <button type="button" onClick={onConfirm}>{confirmLabel ?? 'Eliminar'}</button>
+    </div>
+  ) : null),
+}));
 
 import { authStore } from '../store/auth.store';
 import { chargeAccount, prepareCharge } from '../utils/pendingCharge';
@@ -168,6 +180,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     mocks.isAdmin = true;
     mocks.cobrosEnabled = true;
     mocks.loading = false;
+    mocks.override = null;
     sessionStorage.clear();
     authStore.getState().logout();
   });
@@ -185,7 +198,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       expect(email).toHaveTextContent('Estado de email 7');
       expect(whatsapp.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(screen.getByRole('link', { name: 'Ver página →' })).toHaveAttribute('href', '/seguimiento/synthetic-tracking');
-      expect(screen.getByLabelText('Cambiar estado')).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Cambiar estado' })).toBeEnabled();
     } finally { reparacion.clienteTelefono = phone; reparacion.codigoSeguimiento = code; }
   });
 
@@ -212,7 +225,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     expect(container.querySelector('.animate-spin')).toBeNull();
     expect(screen.getByRole('button', { name: 'Volver al tablero' })).toBeEnabled();
     expect(screen.queryByRole('region', { name: 'Cobros' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Cambiar estado')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cambiar estado' })).not.toBeInTheDocument();
   });
 
   it('muestra loaders locales, no inventa vacíos ni importes y bloquea las acciones dependientes', () => {
@@ -425,13 +438,13 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     fireEvent.click(advance);
 
     expect(mocks.cambiarEstado).toHaveBeenCalledTimes(1);
-    expect(screen.getByLabelText('Cambiar estado')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cambiar estado' })).toBeDisabled();
     expect(advance).toBeDisabled();
 
     const callbacks = mocks.cambiarEstado.mock.calls[0]?.[1] as { onSettled?: () => void };
     act(() => callbacks.onSettled?.());
 
-    expect(screen.getByLabelText('Cambiar estado')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Cambiar estado' })).toBeEnabled();
     expect(advance).toBeEnabled();
   });
 
@@ -466,5 +479,122 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
 
     expect(screen.queryByRole('dialog', { name: 'Editor de repuesto simulado' }))
       .not.toBeInTheDocument();
+  });
+
+  describe('reglas visibles antes de actuar', () => {
+    const cerrada: Reparacion = {
+      ...reparacion, estado: 'ENTREGADO', precioFinal: 40000, editable: false, eliminable: false, transicionesPermitidas: [],
+    };
+    const motivoCerrada = 'Las órdenes entregadas, canceladas o abandonadas no se editan, para que el historial y lo cobrado queden como estaban.';
+    const motivoNoEliminable = 'Solo se eliminan órdenes recién ingresadas, sin cobros, presupuestos ni repuestos. Para sacarla del tablero, cancelala.';
+
+    it('una orden cerrada no se edita: el botón explica por qué, con un texto que se lee también en el celular', async () => {
+      const user = userEvent.setup();
+      mocks.override = cerrada;
+      renderPage();
+
+      const editar = screen.getByRole('button', { name: 'Editar' });
+      expect(editar).toHaveAttribute('aria-disabled', 'true');
+      expect(editar).toHaveAttribute('title', motivoCerrada);
+      expect(editar).toHaveAccessibleDescription(motivoCerrada);
+      expect(screen.getAllByText(motivoCerrada).length).toBeGreaterThan(0);
+      await user.click(editar);
+      expect(screen.queryByRole('dialog', { name: 'Editar reparación' })).not.toBeInTheDocument();
+    });
+
+    it('una orden cerrada oculta el selector de estado y dice que no cambia más', () => {
+      mocks.override = cerrada;
+      renderPage();
+
+      expect(screen.getByText('Orden cerrada: no cambia más de estado.')).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Cambiar estado' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Marcar como/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Cancelar orden' })).not.toBeInTheDocument();
+    });
+
+    it('lo cobrado y la garantía siguen disponibles en una orden cerrada', () => {
+      mocks.override = { ...cerrada, garantiaFin: '2999-01-01', garantiaVigente: true, garantiaInicio: '2026-09-01' };
+      mocks.useRepuestosQuery.mockReturnValue(successResult([], mocks.refetchRepuestos));
+      mocks.usePresupuestosQuery.mockReturnValue(successResult([], mocks.refetchPresupuestos));
+      mocks.useCobrosQuery.mockReturnValue(successResult({
+        total: 40000, cobrado: 0, saldo: 40000, excedente: 0, requiereRevision: false, pagado: false, cobros: [],
+      }, mocks.refetchCobros));
+      renderPage();
+
+      expect(screen.getByRole('button', { name: 'Reclamo en garantía' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Registrar cobro' })).toBeEnabled();
+    });
+
+    it('en una orden editable, Editar abre el formulario', async () => {
+      mocks.override = { ...reparacion, editable: true, eliminable: false, transicionesPermitidas: ['EN_DIAGNOSTICO', 'CANCELADO'] };
+      renderPage();
+
+      const editar = screen.getByRole('button', { name: 'Editar' });
+      expect(editar).not.toHaveAttribute('aria-disabled');
+      await userEvent.click(editar);
+      expect(screen.getByRole('dialog', { name: 'Editar reparación' })).toBeInTheDocument();
+    });
+
+    it('Eliminar sólo está habilitado cuando el backend dice que se puede', () => {
+      mocks.override = { ...reparacion, editable: true, eliminable: true, transicionesPermitidas: ['EN_DIAGNOSTICO', 'CANCELADO'] };
+      renderPage();
+
+      const eliminar = screen.getByRole('button', { name: 'Eliminar' });
+      expect(eliminar).not.toHaveAttribute('aria-disabled');
+      expect(screen.queryByText(motivoNoEliminable)).not.toBeInTheDocument();
+    });
+
+    it('si no se puede eliminar, lo explica y ofrece cancelar la orden', async () => {
+      const user = userEvent.setup();
+      mocks.override = { ...reparacion, editable: true, eliminable: false, transicionesPermitidas: ['EN_DIAGNOSTICO', 'CANCELADO'] };
+      renderPage();
+
+      const eliminar = screen.getByRole('button', { name: 'Eliminar' });
+      expect(eliminar).toHaveAttribute('aria-disabled', 'true');
+      expect(eliminar).toHaveAttribute('title', motivoNoEliminable);
+      expect(eliminar).toHaveAccessibleDescription(motivoNoEliminable);
+      await user.click(eliminar);
+      expect(screen.queryByRole('dialog', { name: 'Eliminar reparación' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Cancelar orden' }));
+      const dialog = screen.getByRole('dialog', { name: 'Cancelar orden' });
+      expect(dialog).toHaveTextContent(/queda cancelada.*historial.*ya no se puede editar/);
+      await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+      expect(mocks.cambiarEstado).toHaveBeenCalledWith(
+        { id: 7, estado: 'CANCELADO', entrega: undefined },
+        expect.objectContaining({ onSuccess: expect.any(Function) }),
+      );
+    });
+
+    it('confirmar la eliminación dice qué se borra y que no se puede deshacer', async () => {
+      const user = userEvent.setup();
+      mocks.override = { ...reparacion, editable: true, eliminable: true, transicionesPermitidas: ['EN_DIAGNOSTICO', 'CANCELADO'] };
+      renderPage();
+
+      await user.click(screen.getByRole('button', { name: 'Eliminar' }));
+
+      expect(screen.getByRole('dialog', { name: 'Eliminar reparación' })).toHaveTextContent(
+        /Se elimina la orden ORD-2026-0007 \(Apple iPhone 13\) para siempre.*no se puede deshacer/,
+      );
+    });
+
+    it('el selector de estado ofrece sólo lo permitido y avanzar a Entregado pasa por el diálogo', async () => {
+      const user = userEvent.setup();
+      mocks.override = { ...reparacion, estado: 'COMPLETADO', editable: true, eliminable: false, transicionesPermitidas: ['EN_PROCESO', 'ENTREGADO', 'ABANDONADO'] };
+      renderPage();
+
+      await user.click(screen.getByRole('button', { name: /Marcar como entregado/i }));
+
+      expect(mocks.cambiarEstado).not.toHaveBeenCalled();
+      const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });
+      expect(within(dialog).getAllByRole('radio')).toHaveLength(3);
+      expect(within(dialog).getByRole('radio', { name: 'Entregado' })).toBeChecked();
+      await user.type(within(dialog).getByLabelText(/Precio final/), '0');
+      await user.click(within(dialog).getByRole('button', { name: 'Entregar' }));
+      expect(mocks.cambiarEstado).toHaveBeenCalledWith(
+        { id: 7, estado: 'ENTREGADO', entrega: { reparacion: expect.objectContaining({ id: 7 }), precioFinal: 0 } },
+        expect.anything(),
+      );
+    });
   });
 });

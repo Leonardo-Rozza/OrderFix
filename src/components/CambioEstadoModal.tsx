@@ -1,0 +1,166 @@
+import { useId, useState, type FormEvent } from 'react';
+import { FormActions, Modal } from './Modal';
+import { FormField } from './FormField';
+import { MoneyInput } from './MoneyInput';
+import { btnGhost, btnPrimary } from './ui';
+import { getEstadoMeta } from '../config/estados';
+import { AYUDA_PRECIO_FINAL } from '../config/reparacionReglas';
+import { formatMoney } from '../utils/format';
+import { equipoLabel, ordenLabel, saldoAlEntregar, transicionesDe } from '../utils/reparacion';
+import type { EstadoReparacion, Reparacion } from '../types';
+
+export interface CambioEstado {
+  estado: EstadoReparacion;
+  /** Sólo cuando se entrega una orden que todavía no tiene precio final. */
+  precioFinal?: number;
+}
+
+interface Props {
+  /** La orden a cambiar; `null` mantiene el diálogo cerrado. */
+  reparacion: Reparacion | null;
+  /** Estado que aparece elegido al abrir (por ejemplo, el siguiente del camino normal). */
+  estadoInicial?: EstadoReparacion;
+  /** Con cobros habilitados, entregar con saldo pendiente pide una confirmación. */
+  controlaCobros: boolean;
+  pending: boolean;
+  onClose: () => void;
+  onConfirm: (cambio: CambioEstado) => void;
+  restoreFocusOnClose?: boolean;
+}
+
+/**
+ * Cambio de estado: sólo ofrece los estados permitidos, cada uno con su descripción. Al
+ * entregar pide el precio final si falta y avisa si queda saldo pendiente de cobro.
+ */
+export const CambioEstadoModal = ({ reparacion, ...props }: Props) => (
+  <Modal
+    isOpen={reparacion !== null}
+    onClose={props.onClose}
+    title="Cambiar estado"
+    size="sm"
+    preventClose={props.pending}
+    restoreFocusOnClose={props.restoreFocusOnClose}
+  >
+    {reparacion && <CambioEstadoForm key={reparacion.id} reparacion={reparacion} {...props} />}
+  </Modal>
+);
+
+const CambioEstadoForm = ({
+  reparacion, estadoInicial, controlaCobros, pending, onClose, onConfirm,
+}: Props & { reparacion: Reparacion }) => {
+  const destinos = transicionesDe(reparacion);
+  const prefijo = useId();
+  const [estado, setEstado] = useState<EstadoReparacion | undefined>(() =>
+    estadoInicial && destinos.includes(estadoInicial) ? estadoInicial : getEstadoMeta(reparacion.estado).next ?? destinos[0]);
+  const [precio, setPrecio] = useState<number | ''>('');
+  const [errorPrecio, setErrorPrecio] = useState<string>();
+  const [confirmandoSaldo, setConfirmandoSaldo] = useState<number | null>(null);
+
+  const entrega = estado === 'ENTREGADO';
+  const pidePrecio = entrega && reparacion.precioFinal == null;
+
+  const confirmar = () => {
+    if (!estado) return;
+    onConfirm({ estado, precioFinal: pidePrecio ? Number(precio) : undefined });
+  };
+
+  const enviar = (event: FormEvent) => {
+    event.preventDefault();
+    if (!estado || pending) return;
+    if (pidePrecio && precio === '') {
+      setErrorPrecio('Cargá el precio final para entregar. ' + AYUDA_PRECIO_FINAL);
+      return;
+    }
+    if (entrega && controlaCobros && confirmandoSaldo === null) {
+      const saldo = saldoAlEntregar(reparacion, pidePrecio ? Number(precio) : undefined);
+      if (saldo > 0) {
+        setConfirmandoSaldo(saldo);
+        return;
+      }
+    }
+    confirmar();
+  };
+
+  if (confirmandoSaldo !== null) {
+    return (
+      <form onSubmit={enviar} className="space-y-4">
+        <p role="alert" className="rounded-lg bg-warning-soft px-3 py-2.5 text-[14px] font-semibold text-warning">
+          Se entrega con {formatMoney(confirmandoSaldo)} pendiente de cobro. ¿Confirmás la entrega?
+        </p>
+        <p className="text-[13px] text-text-2">
+          Lo pendiente queda registrado y se puede cobrar después, aunque la orden ya esté entregada.
+        </p>
+        <FormActions>
+          <button type="button" className={btnGhost} onClick={() => setConfirmandoSaldo(null)} disabled={pending}>Volver</button>
+          <button type="button" className={btnPrimary} onClick={confirmar} disabled={pending}>
+            {pending ? 'Guardando…' : 'Confirmar entrega'}
+          </button>
+        </FormActions>
+      </form>
+    );
+  }
+
+  return (
+    <form onSubmit={enviar} className="space-y-4" noValidate>
+      <p className="break-words text-[13px] text-text-2">
+        {ordenLabel(reparacion)} · {equipoLabel(reparacion)}
+        <br />
+        Estado actual: {getEstadoMeta(reparacion.estado).label}
+      </p>
+      <fieldset className="m-0 min-w-0 space-y-2 border-0 p-0" disabled={pending}>
+        <legend className="mb-1.5 block text-[13px] font-bold">Nuevo estado</legend>
+        {destinos.map((destino) => {
+          const meta = getEstadoMeta(destino);
+          const elegido = estado === destino;
+          return (
+            <label
+              key={destino}
+              className={`flex min-h-11 cursor-pointer touch-manipulation items-start gap-3 rounded-lg border px-3 py-2.5 transition has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-[var(--ring)] ${
+                elegido ? 'border-primary bg-primary-soft' : 'border-border bg-surface hover:bg-surface-2'
+              }`}
+            >
+              <input
+                type="radio"
+                name="nuevo-estado"
+                value={destino}
+                checked={elegido}
+                onChange={() => { setEstado(destino); setErrorPrecio(undefined); }}
+                aria-labelledby={`${prefijo}-${destino}-nombre`}
+                aria-describedby={`${prefijo}-${destino}-descripcion`}
+                className="mt-1 h-4 w-4 shrink-0 accent-[var(--primary)]"
+              />
+              <span className="min-w-0">
+                <span id={`${prefijo}-${destino}-nombre`} className="block text-[14px] font-bold">{meta.label}</span>
+                <span id={`${prefijo}-${destino}-descripcion`} className="block text-[12.5px] text-text-2">{meta.descripcion}</span>
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
+      {pidePrecio && (
+        <FormField label="Precio final" required error={errorPrecio} htmlFor="entrega-precio-final">
+          {(accessibility) => (
+            <>
+              <MoneyInput
+                id="entrega-precio-final"
+                value={precio}
+                onChange={(value) => { setPrecio(value); setErrorPrecio(undefined); }}
+                hasError={Boolean(errorPrecio)}
+                aria-invalid={accessibility['aria-invalid']}
+                aria-describedby={['entrega-precio-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}
+                disabled={pending}
+              />
+              <p id="entrega-precio-ayuda" className="text-[12.5px] text-text-3">{AYUDA_PRECIO_FINAL}</p>
+            </>
+          )}
+        </FormField>
+      )}
+      <FormActions>
+        <button type="button" className={btnGhost} onClick={onClose} disabled={pending}>Cancelar</button>
+        <button type="submit" className={btnPrimary} disabled={pending || !estado}>
+          {pending ? 'Guardando…' : entrega ? 'Entregar' : 'Guardar estado'}
+        </button>
+      </FormActions>
+    </form>
+  );
+};

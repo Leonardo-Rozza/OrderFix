@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { EstadoBadge } from '../components/EstadoBadge';
-import { Select } from '../components/Select';
+import { CambioEstadoModal, type CambioEstado } from '../components/CambioEstadoModal';
 import { ReparacionFormModal } from '../components/ReparacionFormModal';
 import { RepairEmailStatusCard } from '../components/RepairEmailStatusCard';
 import { RepairPhotos } from '../components/RepairPhotos';
@@ -16,10 +16,11 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { metodoLabel } from '../config/cobros';
 import { Loader } from '../components/Loader';
 import { ErrorState } from '../components/ErrorState';
-import { btnGhost, btnDanger, card, inputClass } from '../components/ui';
-import { getEstadoMeta, transicionesDesde } from '../config/estados';
+import { btnGhost, btnDanger, card } from '../components/ui';
+import { getEstadoMeta } from '../config/estados';
+import { MOTIVO_NO_ELIMINABLE, MOTIVO_ORDEN_CERRADA, ORDEN_CERRADA_SIN_CAMBIOS } from '../config/reparacionReglas';
 import { formatMoney, formatDate, formatDateTime, iniciales } from '../utils/format';
-import { equipoLabel, clienteLabel, ordenLabel, fotosPorMomento } from '../utils/reparacion';
+import { equipoLabel, clienteLabel, ordenLabel, fotosPorMomento, esEditable, esEliminable, transicionesDe } from '../utils/reparacion';
 import { PagoChip } from '../components/PagoChip';
 import { apiClient } from '../api/axios';
 import type { WhatsappLink } from '../types';
@@ -170,6 +171,8 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
 
   const [editOpen, setEditOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [cancelarOpen, setCancelarOpen] = useState(false);
+  const [cambioEstado, setCambioEstado] = useState<{ estadoInicial?: EstadoReparacion } | null>(null);
   const [repuestoOpen, setRepuestoOpen] = useState(false);
   const [editingRepuesto, setEditingRepuesto] = useState<Repuesto | null>(null);
   const [repuestoToDelete, setRepuestoToDelete] = useState<Repuesto | null>(null);
@@ -249,7 +252,13 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
       `Cuenta ${cuentaLabel(rep.tieneCuentaVinculada)} ${rep.clienteConoceCredenciales ? '(con credenciales)' : '(sin credenciales)'}`,
   ].filter(Boolean) as string[];
 
-  const cambiarEstadoSeguro = (estado: EstadoReparacion) => {
+  const transiciones = transicionesDe(rep);
+  const editable = esEditable(rep);
+  const eliminable = esEliminable(rep);
+  const puedeCancelar = transiciones.includes('CANCELADO');
+  const siguiente = next && transiciones.includes(next) ? next : null;
+
+  const cambiarEstadoSeguro = ({ estado, precioFinal }: CambioEstado) => {
     if (
       estado === rep.estado ||
       cambiarEstado.isPending ||
@@ -261,8 +270,16 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
     const entregando = estado === 'ENTREGADO';
     if (entregando) limpiarCredenciales();
     cambiarEstado.mutate(
-      { id: rep.id, estado },
       {
+        id: rep.id,
+        estado,
+        entrega: precioFinal === undefined ? undefined : { reparacion: rep, precioFinal },
+      },
+      {
+        onSuccess: () => {
+          setCambioEstado(null);
+          setCancelarOpen(false);
+        },
         onError: () => {
           if (!entregando) return;
           // El rollback de secretos nunca usa una snapshot en cache: vuelve a
@@ -277,8 +294,10 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
     );
   };
 
-  const handleEstadoSelect = (estado: EstadoReparacion) => {
-    cambiarEstadoSeguro(estado);
+  // Entregar pide precio final y confirmar saldo: pasa siempre por el diálogo de cambio de estado.
+  const avanzar = (destino: EstadoReparacion) => {
+    if (destino === 'ENTREGADO') setCambioEstado({ estadoInicial: destino });
+    else cambiarEstadoSeguro({ estado: destino });
   };
 
   // El backend arma el mensaje + link de seguimiento; abrimos la pestaña en el
@@ -528,7 +547,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
               </div>
             )}
 
-            <RepairPhotos key={`photos-${rep.id}-${editOpen}`} repairId={rep.id} />
+            <RepairPhotos key={`photos-${rep.id}-${editOpen}`} repairId={rep.id} editable={editable} />
 
             {/* Presupuestos */}
             <section
@@ -860,36 +879,34 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
             </div>
 
             <div className={`${card} p-5`}>
-              <label htmlFor="estado-reparacion" className="mb-2 block text-[12px] font-extrabold uppercase tracking-wide text-text-3">Cambiar estado</label>
-              <Select
-                id="estado-reparacion"
-                value={rep.estado}
-                onChange={(e) => handleEstadoSelect(e.target.value as EstadoReparacion)}
-                disabled={estadoTransitionInFlight || cambiarEstado.isPending}
-                className={`${inputClass()} cursor-pointer`}
-                containerClassName="mb-2.5"
-              >
-                {/* Solo el estado actual + las transiciones legales (un salto ilegal daría 409). */}
-                {[rep.estado, ...transicionesDesde(rep.estado)].map((k) => {
-                  const e = getEstadoMeta(k);
-                  return (
-                    <option key={e.key} value={e.key}>
-                      {e.label}
-                    </option>
-                  );
-                })}
-              </Select>
-              {next && (
-                <button
-                  onClick={() => cambiarEstadoSeguro(next)}
-                  disabled={estadoTransitionInFlight || cambiarEstado.isPending}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-primary py-3 text-[14px] font-bold text-primary-fg shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60 sm:min-h-0"
-                >
-                  Marcar como {getEstadoMeta(next).label.toLowerCase()}
-                  <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m9 6 6 6-6 6" />
-                  </svg>
-                </button>
+              <div className="mb-2 text-[12px] font-extrabold uppercase tracking-wide text-text-3">Estado de la orden</div>
+              {transiciones.length > 0 ? (
+                <>
+                  <p className="mb-3 text-[13px] text-text-2">{meta.descripcion}</p>
+                  {siguiente && (
+                    <button
+                      type="button"
+                      onClick={() => avanzar(siguiente)}
+                      disabled={estadoTransitionInFlight || cambiarEstado.isPending}
+                      className="mb-2.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-primary py-3 text-[14px] font-bold text-primary-fg shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60 sm:min-h-0"
+                    >
+                      Marcar como {getEstadoMeta(siguiente).label.toLowerCase()}
+                      <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="m9 6 6 6-6 6" />
+                      </svg>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setCambioEstado({})}
+                    disabled={estadoTransitionInFlight || cambiarEstado.isPending}
+                    className={`${btnGhost} w-full`}
+                  >
+                    Cambiar estado
+                  </button>
+                </>
+              ) : (
+                <p className="text-[13.5px] font-semibold text-text-2">{ORDEN_CERRADA_SIN_CAMBIOS}</p>
               )}
               <button
                 onClick={avisarWhatsapp}
@@ -964,21 +981,42 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
             )}
 
             <div className="flex gap-2.5">
-              <button className={`${btnGhost} flex-1`} onClick={() => setEditOpen(true)}>
-                <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <button
+                type="button"
+                className={`${btnGhost} flex-1 ${editable ? '' : 'cursor-not-allowed opacity-60'}`}
+                aria-disabled={!editable || undefined}
+                aria-describedby={editable ? undefined : 'editar-ayuda'}
+                title={editable ? undefined : MOTIVO_ORDEN_CERRADA}
+                onClick={() => { if (editable) setEditOpen(true); }}
+              >
+                <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
                 </svg>
                 Editar
               </button>
               {isAdmin && (
-                <button className={`${btnDanger} flex-1`} onClick={() => setConfirmOpen(true)}>
-                  <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                <button
+                  type="button"
+                  className={`${btnDanger} flex-1 ${eliminable ? '' : 'cursor-not-allowed opacity-60'}`}
+                  aria-disabled={!eliminable || undefined}
+                  aria-describedby={eliminable ? undefined : 'eliminar-ayuda'}
+                  title={eliminable ? undefined : MOTIVO_NO_ELIMINABLE}
+                  onClick={() => { if (eliminable) setConfirmOpen(true); }}
+                >
+                  <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
                   </svg>
                   Eliminar
                 </button>
               )}
             </div>
+            {puedeCancelar && (
+              <button type="button" className={btnGhost} onClick={() => setCancelarOpen(true)}>
+                Cancelar orden
+              </button>
+            )}
+            {!editable && <p id="editar-ayuda" className="text-[12.5px] text-text-3">{MOTIVO_ORDEN_CERRADA}</p>}
+            {isAdmin && !eliminable && <p id="eliminar-ayuda" className="text-[12.5px] text-text-3">{MOTIVO_NO_ELIMINABLE}</p>}
           </div>
         </div>
       </div>
@@ -994,14 +1032,37 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
       <ConfirmDialog
         isOpen={confirmOpen}
         title="Eliminar reparación"
-        message={`¿Seguro que querés eliminar la reparación ${ordenLabel(rep)}? Esta acción no se puede deshacer.`}
+        message={`Se elimina la orden ${ordenLabel(rep)} (${equipoNombre}) para siempre: no queda en el historial y no se puede deshacer. Si solo querés sacarla del tablero, cancelala.`}
         loading={deleteMutation.isPending}
         onClose={() => setConfirmOpen(false)}
         onConfirm={async () => {
-          await deleteMutation.mutateAsync(rep.id);
+          try {
+            await deleteMutation.mutateAsync(rep.id);
+            navigate('/reparaciones');
+          } catch {
+            // El aviso ya explica el motivo; se vuelve a leer la orden por si cambió desde que se abrió.
+            void refetch();
+          }
           setConfirmOpen(false);
-          navigate('/reparaciones');
         }}
+      />
+      <ConfirmDialog
+        isOpen={cancelarOpen}
+        title="Cancelar orden"
+        message={`La orden ${ordenLabel(rep)} queda cancelada: se conserva en el historial, pero ya no se puede editar ni cambiar de estado.`}
+        confirmLabel="Cancelar orden"
+        cancelLabel="Volver"
+        loading={cambiarEstado.isPending}
+        onClose={() => setCancelarOpen(false)}
+        onConfirm={() => cambiarEstadoSeguro({ estado: 'CANCELADO' })}
+      />
+      <CambioEstadoModal
+        reparacion={cambioEstado ? rep : null}
+        estadoInicial={cambioEstado?.estadoInicial}
+        controlaCobros={cobrosHabilitado}
+        pending={estadoTransitionInFlight || cambiarEstado.isPending}
+        onClose={() => setCambioEstado(null)}
+        onConfirm={cambiarEstadoSeguro}
       />
 
       <RepuestoFormModal

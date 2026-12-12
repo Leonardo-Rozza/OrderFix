@@ -739,12 +739,13 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     const { router } = renderPage(['/reparaciones?vista=board&extra=1']);
     await user.click(screen.getByRole('button', { name: 'Cambiar estado de ORD-2026-0007' }));
     const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });
-    const select = within(dialog).getByRole('combobox', { name: 'Nuevo estado' });
+    const opciones = within(dialog).getAllByRole('radio');
 
-    expect(within(select).getAllByRole('option').map((option) => (option as HTMLOptionElement).value).filter(Boolean)).toEqual([
+    expect(opciones.map((option) => (option as HTMLInputElement).value)).toEqual([
       'EN_DIAGNOSTICO', 'PRESUPUESTADO', 'EN_PROCESO', 'CANCELADO',
     ]);
-    await user.selectOptions(select, 'PRESUPUESTADO');
+    expect(within(dialog).getByRole('radio', { name: /Presupuestado/ })).toHaveAccessibleDescription(/precio al cliente/);
+    await user.click(within(dialog).getByRole('radio', { name: /Presupuestado/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Guardar estado' }));
 
     expect(mocks.mutate).toHaveBeenCalledOnce();
@@ -774,12 +775,62 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     renderPage(['/reparaciones?vista=board']);
     await user.click(screen.getByRole('button', { name: 'Cambiar estado de ORD-2026-0007' }));
     const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });
-    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Nuevo estado' }), 'PRESUPUESTADO');
+    await user.click(within(dialog).getByRole('radio', { name: /Presupuestado/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Guardar estado' }));
 
     expect(screen.getByRole('dialog', { name: 'Cambiar estado' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ver Aprobación' })).not.toBeInTheDocument();
     expect(phaseButton('Ingreso')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('ofrece sólo las transiciones que informa el backend, con la descripción de cada una', async () => {
+    const user = userEvent.setup();
+    mocks.boardStates.set('INGRESADO', {
+      pages: [boardPage(0, [makeReparacion(7, { transicionesPermitidas: ['EN_PROCESO', 'CANCELADO'] })], 1, 1)],
+      nextAttempts: [],
+    });
+    renderPage(['/reparaciones?vista=board']);
+    await user.click(screen.getByRole('button', { name: 'Cambiar estado de ORD-2026-0007' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });
+    expect(within(dialog).getAllByRole('radio').map((radio) => (radio as HTMLInputElement).value))
+      .toEqual(['EN_PROCESO', 'CANCELADO']);
+    expect(within(dialog).getByRole('radio', { name: 'En proceso' })).toHaveAccessibleDescription('Se está reparando.');
+    expect(dialog).not.toHaveTextContent(/EN_PROCESO|CANCELADO/);
+  });
+
+  it('en una orden cerrada no hay selector de estado y explica por qué', () => {
+    mocks.boardStates.set('ENTREGADO', {
+      pages: [boardPage(0, [makeReparacion(9, { estado: 'ENTREGADO', transicionesPermitidas: [] })], 1, 1)],
+      nextAttempts: [],
+    });
+    mocks.counts = stateCounts({ ENTREGADO: 1 });
+    renderPage(['/reparaciones?vista=board&etapa=CERRADAS']);
+
+    const card = screen.getByTestId('card-9');
+    expect(within(card).getByText('Orden cerrada: no cambia más de estado.')).toBeVisible();
+    expect(within(card).queryByRole('button', { name: /Cambiar estado/ })).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: 'Avanzar' })).not.toBeInTheDocument();
+  });
+
+  it('avanzar hacia Entregado pasa por el diálogo para pedir el precio final, sin cambiar el estado a ciegas', async () => {
+    const user = userEvent.setup();
+    mocks.boardStates.set('COMPLETADO', {
+      pages: [boardPage(0, [makeReparacion(11, { estado: 'COMPLETADO', precioFinal: null })], 1, 1)],
+      nextAttempts: [],
+    });
+    mocks.counts = stateCounts({ COMPLETADO: 1 });
+    renderPage(['/reparaciones?vista=board&etapa=LISTO']);
+
+    await user.click(screen.getByRole('button', { name: 'Avanzar' }));
+
+    expect(mocks.mutate).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });
+    expect(within(dialog).getByRole('radio', { name: 'Entregado' })).toBeChecked();
+    expect(within(dialog).getByLabelText(/Precio final/)).toBeVisible();
+    await user.click(within(dialog).getByRole('button', { name: 'Entregar' }));
+    expect(await within(dialog).findByText(/Cargá el precio final para entregar/)).toBeVisible();
+    expect(mocks.mutate).not.toHaveBeenCalled();
   });
 
   it('usa Etapas por defecto en desktop sin escribir una preferencia en la URL', () => {

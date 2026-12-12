@@ -3,6 +3,7 @@ import { deletePrivatePhoto, getPrivatePhoto, listPrivatePhotos, type PrivatePho
 import { authStore } from '../store/auth.store';
 import { BlobImage } from './BlobImage';
 import { btnGhost, card } from './ui';
+import { MOTIVO_ORDEN_CERRADA } from '../config/reparacionReglas';
 
 /** Sólo existe mientras una foto está abierta: desmontar aborta la lectura y libera el Blob. */
 const PhotoContent = ({ repairId, photo }: { repairId: number; photo: PrivatePhoto }) => {
@@ -27,8 +28,8 @@ const PhotoContent = ({ repairId, photo }: { repairId: number; photo: PrivatePho
   </>;
 };
 
-const Photo = ({ repairId, photo, open, onToggle, onDeleted }: {
-  repairId: number; photo: PrivatePhoto; open: boolean; onToggle: () => void; onDeleted: () => void;
+const Photo = ({ repairId, photo, open, editable, onToggle, onDeleted }: {
+  repairId: number; photo: PrivatePhoto; open: boolean; editable: boolean; onToggle: () => void; onDeleted: () => void;
 }) => {
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -59,17 +60,20 @@ const Photo = ({ repairId, photo, open, onToggle, onDeleted }: {
       <p className="text-sm">¿Eliminar definitivamente esta foto privada?</p>
       <button type="button" className={btnGhost} disabled={deleting} onClick={() => void remove()}>{deleting ? 'Eliminando…' : 'Confirmar eliminación'}</button>
       <button type="button" className={btnGhost} disabled={deleting} onClick={() => setConfirmDelete(false)}>Conservar foto</button>
-    </div> : <button type="button" className={btnGhost} onClick={() => setConfirmDelete(true)}>Eliminar foto</button>}
+    </div> : <button type="button" className={btnGhost} aria-disabled={!editable || undefined}
+      title={editable ? undefined : MOTIVO_ORDEN_CERRADA}
+      onClick={() => { if (editable) setConfirmDelete(true); }}>Eliminar foto</button>}
   </article>;
 };
 
-export const RepairPhotos = ({ repairId }: { repairId: number }) => {
+/** `editable` false: la orden está cerrada y sus fotos no cambian (se pueden seguir viendo). */
+export const RepairPhotos = ({ repairId, editable = true }: { repairId: number; editable?: boolean }) => {
   const token = authStore((state) => state.token);
   // Cambiar reparación o sesión destruye todo el estado privado antes de renderizar la nueva galería.
-  return <RepairPhotosSession key={`${repairId}:${token ?? ''}`} repairId={repairId} />;
+  return <RepairPhotosSession key={`${repairId}:${token ?? ''}`} repairId={repairId} editable={editable} />;
 };
 
-const RepairPhotosSession = ({ repairId }: { repairId: number }) => {
+const RepairPhotosSession = ({ repairId, editable }: { repairId: number; editable: boolean }) => {
   const [open, setOpen] = useState(false);
   const [photos, setPhotos] = useState<PrivatePhoto[] | null>(null);
   const [openedId, setOpenedId] = useState<string | null>(null);
@@ -85,14 +89,16 @@ const RepairPhotosSession = ({ repairId }: { repairId: number }) => {
   }, [repairId, open, reload]);
   return <section aria-label="Fotos privadas" className={`${card} min-w-0 space-y-3 p-5`}>
     <h2 className="font-extrabold">Fotos privadas</h2>
-    <p className="text-sm text-text-3">Acceso exclusivo del taller. Para agregar fotos, editá la reparación.</p>
+    <p className="text-sm text-text-3">
+      Acceso exclusivo del taller. {editable ? 'Para agregar fotos, editá la reparación.' : MOTIVO_ORDEN_CERRADA}
+    </p>
     <button type="button" className={btnGhost} onClick={() => {
       setPhotos(null); setOpenedId(null); setError(false); setOpen(true); setReload((value) => value + 1);
     }}>Ver fotos privadas</button>
     {open && !photos && !error && <p role="status">Cargando fotos privadas…</p>}
     {error && <p role="alert">La lectura privada no está disponible. Podés reintentar desde Ver fotos privadas.</p>}
     {photos?.length === 0 && <p>No hay fotos privadas guardadas.</p>}
-    {photos?.map((photo) => <Photo key={photo.id} repairId={repairId} photo={photo} open={openedId === photo.id}
+    {photos?.map((photo) => <Photo key={photo.id} repairId={repairId} photo={photo} open={openedId === photo.id} editable={editable}
       onToggle={() => setOpenedId((current) => current === photo.id ? null : photo.id)}
       onDeleted={() => {
         if (openedId === photo.id) setOpenedId(null);

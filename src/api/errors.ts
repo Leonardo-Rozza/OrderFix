@@ -1,5 +1,6 @@
 import axios from 'axios';
 import type { ApiErrorBody } from '../types';
+import { AYUDA_PRECIO_FINAL, MOTIVO_NO_ELIMINABLE, MOTIVO_ORDEN_CERRADA } from '../config/reparacionReglas';
 
 /** Extrae el contrato de error sin acoplar formularios a la forma interna de Axios. */
 export const getApiErrorBody = (error: unknown): ApiErrorBody | undefined => {
@@ -15,11 +16,9 @@ export const hasApiErrorCode = (error: unknown, code: string) =>
  * Es el único lugar donde se traduce un código: nunca se muestran nombres de enum.
  */
 const MENSAJES_POR_CODIGO: Record<string, string> = {
-  REPARACION_CERRADA:
-    'Las órdenes entregadas, canceladas o abandonadas no se editan, para que el historial y lo cobrado queden como estaban.',
-  PRECIO_FINAL_REQUERIDO: 'Para entregar la orden cargá el precio final. Usá $0 para garantías o trabajos sin cargo.',
-  REPARACION_NO_ELIMINABLE:
-    'Solo se eliminan órdenes recién ingresadas, sin cobros, presupuestos ni repuestos. Para sacarla del tablero, cancelala.',
+  REPARACION_CERRADA: MOTIVO_ORDEN_CERRADA,
+  PRECIO_FINAL_REQUERIDO: `Para entregar la orden cargá el precio final. ${AYUDA_PRECIO_FINAL}`,
+  REPARACION_NO_ELIMINABLE: MOTIVO_NO_ELIMINABLE,
   ESTADO_INICIAL_INVALIDO: 'Una orden nueva solo puede empezar como Ingresado, En diagnóstico o En proceso.',
   TRANSICION_INVALIDA: 'Ese cambio de estado no está permitido desde el estado actual. Actualizá la pantalla y probá de nuevo.',
   VALOR_DEMASIADO_LARGO: 'Alguno de los textos es demasiado largo. Acortalo e intentá de nuevo.',

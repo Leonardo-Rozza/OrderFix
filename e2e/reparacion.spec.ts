@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { mockApi, seedAuth } from './helpers';
 
 for (const cobrosHabilitados of [false, true]) {
-  test(`entrega sin cobros registrados, con módulo ${cobrosHabilitados ? 'habilitado' : 'deshabilitado'}`, async ({ page, context }) => {
+  test(`entrega con precio final cargado, con módulo de cobros ${cobrosHabilitados ? 'habilitado' : 'deshabilitado'}`, async ({ page, context }) => {
     await seedAuth(context);
     await mockApi(page, {
       suscripcion: {
@@ -28,26 +28,76 @@ for (const cobrosHabilitados of [false, true]) {
     });
 
     await page.goto('/reparaciones/1');
-    const cambiarEstado = page.getByLabel('Cambiar estado', { exact: true });
-    await expect(cambiarEstado).toHaveValue('COMPLETADO');
     if (cobrosHabilitados) {
       await expect(page.getByRole('button', { name: 'Registrar cobro', exact: true })).toBeEnabled();
     } else {
       await expect(page.getByRole('region', { name: 'Cobros', exact: true })).toHaveCount(0);
     }
 
-    const entrega = page.waitForRequest((request) => (
-      new URL(request.url()).pathname === '/api/reparaciones/1/estado'
-      && request.method() === 'PATCH'
-    ));
-    await cambiarEstado.selectOption('ENTREGADO');
-    expect((await entrega).postDataJSON()).toEqual({ estado: 'ENTREGADO' });
-    await expect(cambiarEstado).toHaveValue('ENTREGADO');
+    await page.getByRole('button', { name: /Marcar como entregado/i }).click();
+    const dialog = page.getByRole('dialog', { name: 'Cambiar estado', exact: true });
+    await expect(dialog.getByRole('radio', { name: 'Entregado', exact: true })).toBeChecked();
+    // Ya tiene precio final: no se vuelve a pedir.
+    await expect(dialog.getByLabel(/Precio final/)).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Entregar', exact: true }).click();
+    if (cobrosHabilitados) {
+      await expect(dialog.getByRole('alert')).toContainText('Se entrega con $ 50.000 pendiente de cobro. ¿Confirmás la entrega?');
+      await dialog.getByRole('button', { name: 'Confirmar entrega', exact: true }).click();
+    }
+
+    await expect(page.getByText('Orden cerrada: no cambia más de estado.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByText('Pendiente de cobro $ 50.000', { exact: true })).toBeVisible();
     expect(escrituras).toEqual(['/api/reparaciones/1/estado']);
     if (!cobrosHabilitados) expect(consultasCobros).toEqual([]);
   });
 }
+
+test('entregar una orden sin precio final lo pide en el mismo diálogo y acepta $0', async ({ page, context }) => {
+  await seedAuth(context);
+  await mockApi(page, {
+    reparacionDetalle: { estado: 'COMPLETADO', precioFinal: null, total: 0, cobrado: 0, saldo: 0, fechaEntrega: null },
+  });
+  const escrituras: Array<{ metodo: string; ruta: string; cuerpo: Record<string, unknown> | null }> = [];
+  page.on('request', (request) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) {
+      escrituras.push({ metodo: request.method(), ruta: new URL(request.url()).pathname, cuerpo: request.postDataJSON() as Record<string, unknown> | null });
+    }
+  });
+
+  await page.goto('/reparaciones/1');
+  await page.getByRole('button', { name: /Marcar como entregado/i }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cambiar estado', exact: true });
+  await expect(dialog.getByText('Usá $0 para garantías o trabajos sin cargo.')).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Entregar', exact: true }).click();
+  await expect(dialog.getByText(/Cargá el precio final para entregar/)).toBeVisible();
+  expect(escrituras).toEqual([]);
+
+  await dialog.getByLabel(/Precio final/).fill('0');
+  await dialog.getByRole('button', { name: 'Entregar', exact: true }).click();
+
+  await expect(page.getByText('Orden cerrada: no cambia más de estado.')).toBeVisible();
+  expect(escrituras).toHaveLength(1);
+  expect(escrituras[0]).toMatchObject({ metodo: 'PUT', ruta: '/api/reparaciones/1', cuerpo: { estado: 'ENTREGADO', precioFinal: 0 } });
+});
+
+test('una orden entregada no se edita ni se elimina y explica por qué', async ({ page, context }) => {
+  await seedAuth(context);
+  await mockApi(page);
+
+  await page.goto('/reparaciones/1');
+
+  const editar = page.getByRole('button', { name: 'Editar', exact: true });
+  const eliminar = page.getByRole('button', { name: 'Eliminar', exact: true });
+  await expect(editar).toHaveAttribute('aria-disabled', 'true');
+  await expect(eliminar).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByText('Las órdenes entregadas, canceladas o abandonadas no se editan, para que el historial y lo cobrado queden como estaban.').first()).toBeVisible();
+  await expect(page.getByText('Solo se eliminan órdenes recién ingresadas, sin cobros, presupuestos ni repuestos. Para sacarla del tablero, cancelala.')).toBeVisible();
+  await editar.click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Cambiar estado', exact: true })).toHaveCount(0);
+});
 
 test('alta rápida: crea una reparación en un paso desde ?nuevo=1', async ({ page, context }) => {
   await seedAuth(context);

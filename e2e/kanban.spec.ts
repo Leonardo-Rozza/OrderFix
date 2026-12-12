@@ -60,7 +60,8 @@ test('etapas: cambia el estado por modal y permite abrir el destino sin cambiar 
   await expect(page.getByTestId('col-EN_PROCESO')).toHaveCount(0);
   await page.getByRole('button', { name: 'Cambiar estado de ORD-2026-0001', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Cambiar estado', exact: true });
-  await dialog.getByRole('combobox', { name: 'Nuevo estado', exact: true }).selectOption('EN_PROCESO');
+  await expect(dialog.getByRole('radio')).toHaveCount(4);
+  await dialog.getByRole('radio', { name: 'En proceso', exact: true }).check();
   const patchPromise = page.waitForRequest(
     (r) => /\/reparaciones\/1\/estado$/.test(r.url()) && r.method() === 'PATCH'
   );

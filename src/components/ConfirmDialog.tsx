@@ -6,6 +6,7 @@ interface ConfirmDialogProps {
   title: string;
   message: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   loading?: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -17,6 +18,7 @@ export const ConfirmDialog = ({
   title,
   message,
   confirmLabel = 'Eliminar',
+  cancelLabel = 'Cancelar',
   loading = false,
   onConfirm,
   onClose,
@@ -30,7 +32,7 @@ export const ConfirmDialog = ({
     footer={(
       <FormActions>
         <button type="button" className={btnGhost} onClick={onClose} disabled={loading}>
-          Cancelar
+          {cancelLabel}
         </button>
         <button type="button" className={btnDanger} onClick={onConfirm} disabled={loading}>
           {loading ? 'Procesando…' : confirmLabel}

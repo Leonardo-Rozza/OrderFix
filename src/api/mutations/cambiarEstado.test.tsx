@@ -5,7 +5,14 @@ import type { ReactNode } from 'react';
 import { http, HttpResponse } from 'msw';
 import { server, API } from '../../test/server';
 import { useCambiarEstadoMutation } from './reparaciones.mutations';
+import { showError } from '../../utils/toast';
 import type { Reparacion } from '../../types';
+
+vi.mock('../../utils/toast', async (original) => ({
+  ...await original<typeof import('../../utils/toast')>(),
+  showError: vi.fn(),
+  showSuccess: vi.fn(),
+}));
 
 const baseRep: Reparacion = {
   id: 1,
@@ -108,5 +115,45 @@ describe('useCambiarEstadoMutation (confirmada por servidor)', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(estadoEnCache()).toBe('INGRESADO');
     expect(estadoDetalle()).toBe('INGRESADO');
+  });
+
+  it('entregar una orden sin precio final manda el precio y el estado en un solo PUT, sin tocar el resto', async () => {
+    let body: Record<string, unknown> | undefined;
+    let patches = 0;
+    server.use(
+      http.patch(`${API}/reparaciones/1/estado`, () => { patches += 1; return HttpResponse.json(baseRep); }),
+      http.put(`${API}/reparaciones/1`, async ({ request }) => {
+        body = await request.json() as Record<string, unknown>;
+        return HttpResponse.json({ ...baseRep, estado: 'ENTREGADO', precioFinal: 0 });
+      }),
+    );
+    const { result, estadoDetalle } = setup();
+
+    act(() => result.current.mutate({
+      id: 1,
+      estado: 'ENTREGADO',
+      entrega: { reparacion: { ...baseRep, estado: 'COMPLETADO', accesorios: 'Cargador' }, precioFinal: 0 },
+    }));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(patches).toBe(0);
+    expect(body).toMatchObject({ equipoId: 10, descripcionProblema: 'x', estado: 'ENTREGADO', precioFinal: 0, accesorios: 'Cargador' });
+    expect(body).not.toHaveProperty('id');
+    expect(estadoDetalle()).toBe('ENTREGADO');
+  });
+
+  it('un error por código se informa con el mensaje claro, no con el texto crudo', async () => {
+    server.use(
+      http.patch(`${API}/reparaciones/1/estado`, () => HttpResponse.json(
+        { code: 'PRECIO_FINAL_REQUERIDO', message: 'Para entregar la orden cargá el precio final (puede ser 0).' },
+        { status: 409 },
+      )),
+    );
+    const { result } = setup();
+
+    act(() => result.current.mutate({ id: 1, estado: 'ENTREGADO' }));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(showError).toHaveBeenCalledWith(expect.stringContaining('Usá $0 para garantías o trabajos sin cargo'));
   });
 });

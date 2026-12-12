@@ -163,6 +163,10 @@ export const RegisterPage = () => {
                 {consentError && <p id="registro-legal-error" role="alert" className={errClass}>{consentError}</p>}
               </div>
             )}
+            {!consentRequired && consentError && (
+              // The backend requires consent but its documents could not be read: never fail silently.
+              <p role="alert" className={errClass}>No pudimos cargar los documentos legales que hay que aceptar. Intentá de nuevo en unos minutos.</p>
+            )}
             <button
               type="submit"
               disabled={busy || retryAfter.isCoolingDown || !legal.isSuccess}

@@ -170,6 +170,20 @@ describe('registro', () => {
     expect(bodies).toEqual([registration]);
   });
 
+  it('explains the failure when the backend requires consent but the documents cannot be read', async () => {
+    server.use(
+      http.get(`${API}/legales/documentos`, () => new HttpResponse(null, { status: 403 })),
+      http.post(`${API}/auth/register`, () => HttpResponse.json(
+        { status: 409, code: 'DOCUMENTOS_LEGALES_DESACTUALIZADOS', message: 'Desactualizados' }, { status: 409 })),
+    );
+    renderPage();
+    const user = await fill();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Crear taller' })).toBeEnabled());
+    await submit(user);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/No pudimos cargar los documentos legales/);
+    expect(screen.getByLabelText('Email')).toHaveValue(registration.email);
+  });
+
   it('links to the published documents in the footer and hides them when nothing is published', async () => {
     documents(published);
     const first = renderPage();

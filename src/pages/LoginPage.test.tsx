@@ -8,6 +8,7 @@ import { LoginPage } from './LoginPage';
 import { AccountRoute } from '../router/AccountRoute';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
+import { clearLoginHandoff, handOffLoginState, peekLoginHandoff } from '../store/loginHandoff';
 import { API, server } from '../test/server';
 
 vi.mock('../components/AuthAside', () => ({ AuthAside: () => null }));
@@ -32,6 +33,7 @@ const mount = (state: unknown) => {
   return router;
 };
 beforeEach(() => {
+  clearLoginHandoff();
   authStore.getState().logout();
   window.history.replaceState({}, '', '/login');
   server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([])));
@@ -77,6 +79,20 @@ describe('Login después de cerrar o restaurar el taller', () => {
   it('conserva el aviso existente de baja personal', () => {
     mount({ accessDeactivated: true });
     expect(screen.getByText(/Tu acceso fue desactivado/)).toBeVisible();
+  });
+
+  it('muestra una vez el aviso entregado en memoria cuando el guard redirigió sin estado', () => {
+    handOffLoginState({ accessDeactivated: true });
+    mount(null);
+    expect(screen.getByText(/Tu acceso fue desactivado/)).toBeVisible();
+    expect(peekLoginHandoff()).toBeNull();
+  });
+
+  it('recupera del handoff el aviso de cierre y el regreso a Cierre', async () => {
+    handOffLoginState({ workshopClosureNotice: 'CLOSED', from: { pathname: '/cuenta/cierre' } });
+    const router = mount(null);
+    expect(screen.getByText(/El cierre fue confirmado/)).toBeVisible();
+    await waitFor(() => expect(router.state.location.state).toEqual({ from: { pathname: '/cuenta/cierre' } }));
   });
 });
 

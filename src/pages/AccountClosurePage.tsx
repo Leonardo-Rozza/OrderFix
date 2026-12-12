@@ -12,6 +12,7 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { releaseUnsavedChangesGuards } from '../lib/unsavedChangesLifecycle';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
+import { handOffLoginState } from '../store/loginHandoff';
 
 const dateTime = (value: string) => new Intl.DateTimeFormat('es-AR', {
   dateStyle: 'long', timeStyle: 'short',
@@ -75,10 +76,11 @@ const AdminWorkshopClosure = () => {
   const returnToLogin = useCallback((notice?: 'CLOSED' | 'RESTORED' | 'UNKNOWN') => {
     if (!isCurrentSession()) return;
     releaseUnsavedChangesGuards();
+    const loginState = { ...(notice ? { workshopClosureNotice: notice } : {}), from: { pathname: '/cuenta/cierre' } };
+    // El guard puede redirigir a /login sin estado; el aviso y el regreso viajan también en memoria.
+    handOffLoginState(loginState);
     authStore.getState().logout();
-    navigate('/login', { replace: true, flushSync: true, state: {
-      ...(notice ? { workshopClosureNotice: notice } : {}), from: { pathname: '/cuenta/cierre' },
-    } });
+    navigate('/login', { replace: true, flushSync: true, state: loginState });
   }, [isCurrentSession, navigate]);
 
   const refreshStatus = useCallback(async () => {

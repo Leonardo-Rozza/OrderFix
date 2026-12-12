@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useLoginMutation } from '../api/mutations/auth.mutations';
 import { useAuth } from '../store/auth.store';
+import { clearLoginHandoff, peekLoginHandoff } from '../store/loginHandoff';
 import { AuthAside } from '../components/AuthAside';
 import { Logo } from '../components/Logo';
 import { PasswordInput } from '../components/PasswordInput';
@@ -26,6 +27,7 @@ const closureNotices = {
   RESTORED: 'La restauración fue confirmada. Iniciá sesión otra vez para consultar el estado actual del taller.',
   UNKNOWN: 'No pudimos confirmar el resultado de la operación. Iniciá sesión de nuevo para consultar el estado actual antes de volver a intentarlo.',
 } as const;
+type LoginEntryState = { workshopClosureNotice?: unknown; accessDeactivated?: unknown; from?: { pathname?: unknown } };
 const closureNotice = (value: unknown): string | null =>
   value === 'CLOSED' || value === 'RESTORED' || value === 'UNKNOWN' ? closureNotices[value] : null;
 
@@ -35,16 +37,21 @@ export const LoginPage = () => {
   const { login } = useAuth();
   const loginMutation = useLoginMutation();
   const retryAfter = useRetryAfter();
-  const [notice] = useState(() => closureNotice(location.state?.workshopClosureNotice));
-  const returnToClosure = location.state?.from?.pathname === '/cuenta/cierre';
+  // Si el guard redirigió sin estado tras un logout, el handoff en memoria trae el aviso.
+  const [entryState] = useState<LoginEntryState | null>(() => location.state ?? peekLoginHandoff());
+  const [notice] = useState(() => closureNotice(entryState?.workshopClosureNotice));
+  const accessDeactivated = entryState?.accessDeactivated === true;
+  const returnToClosure = entryState?.from?.pathname === '/cuenta/cierre';
+
+  useEffect(() => clearLoginHandoff(), []);
 
   useEffect(() => {
-    if (location.state?.workshopClosureNotice === undefined) return;
+    if (entryState?.workshopClosureNotice === undefined) return;
     // El aviso vive en esta pantalla una vez; el historial sólo conserva la ruta
     // fija de regreso, nunca contraseñas, confirmaciones o un resultado supuesto.
     navigate(location.pathname, { replace: true,
       state: returnToClosure ? { from: { pathname: '/cuenta/cierre' } } : null });
-  }, [location.pathname, location.state?.workshopClosureNotice, navigate, returnToClosure]);
+  }, [entryState, location.pathname, navigate, returnToClosure]);
 
   const {
     register,
@@ -75,7 +82,7 @@ export const LoginPage = () => {
 
           {notice && <p role="status" className="mb-5 rounded-lg bg-surface-2 p-3 text-sm leading-6 text-text-2">{notice}</p>}
 
-          {location.state?.accessDeactivated === true && <p role="status" className="mb-5 rounded-lg bg-surface-2 p-3 text-sm leading-6 text-text-2">
+          {accessDeactivated && <p role="status" className="mb-5 rounded-lg bg-surface-2 p-3 text-sm leading-6 text-text-2">
             Tu acceso fue desactivado. Tus sesiones anteriores ya no permiten ingresar.
           </p>}
 

@@ -11,6 +11,7 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { releaseUnsavedChangesGuards } from '../lib/unsavedChangesLifecycle';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
+import { handOffLoginState } from '../store/loginHandoff';
 
 const EmployeeAccessExit = () => {
   const { usuario, taller } = useAccountProfile();
@@ -58,9 +59,11 @@ const EmployeeAccessExit = () => {
       await attempt;
       if (controller.signal.aborted || authStore.getState().token !== token) return;
       releaseUnsavedChangesGuards();
+      const loginState = { accessDeactivated: true };
+      // El guard puede redirigir a /login sin estado; la constancia viaja también en memoria.
+      handOffLoginState(loginState);
       authStore.getState().logout();
-      // Confirmar la navegación junto con el logout evita que el guard la reemplace sin la constancia.
-      navigate('/login', { replace: true, state: { accessDeactivated: true }, flushSync: true });
+      navigate('/login', { replace: true, state: loginState, flushSync: true });
     } catch (error) {
       if (controller.signal.aborted || authStore.getState().token !== token) return;
       const status = isAxiosError(error) ? error.response?.status : undefined;

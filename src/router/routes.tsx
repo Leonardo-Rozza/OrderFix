@@ -1,0 +1,90 @@
+import { Navigate, Outlet, type RouteObject } from 'react-router';
+import type { ComponentType } from 'react';
+import { ProtectedRoute, PublicRoute, VerifiedEmailRoute } from './guards';
+import { RouteError } from '../components/RouteError';
+import { AppLoading } from '../components/AppLoading';
+import { NavigationProgress } from '../components/NavigationProgress';
+import { ReciboCompatRedirect } from './ReciboCompatRedirect';
+import { AccountRoute } from './AccountRoute';
+import { pages } from './pages';
+
+/** `lazy` de ruta: la pantalla anterior sigue visible mientras baja el chunk de la siguiente. */
+const page = <M, K extends keyof M>(load: () => Promise<M>, name: K): NonNullable<RouteObject['lazy']> =>
+  async () => ({ Component: (await load())[name] as ComponentType });
+
+const redirectToDashboard = <Navigate to="/dashboard" replace />;
+
+// Los guards son rutas de layout: se montan una vez y las páginas hijas cambian dentro.
+const accountRoutes: RouteObject[] = [
+  {
+    element: <VerifiedEmailRoute><Outlet /></VerifiedEmailRoute>,
+    children: [
+      { path: '/cuenta/cierre', lazy: page(pages.cuentaCierre, 'AccountClosurePage') },
+      { path: '/cuenta/exportacion', lazy: page(pages.cuentaExportacion, 'AccountExportPage') },
+    ],
+  },
+  { path: '/cuenta/baja-acceso', lazy: page(pages.cuentaBajaAcceso, 'AccountAccessExitPage') },
+  { path: '/cuenta', lazy: page(pages.cuenta, 'AccountPage') },
+];
+
+const publicRoutes: RouteObject[] = [
+  { path: '/login', lazy: page(pages.login, 'LoginPage') },
+  { path: '/register', lazy: page(pages.register, 'RegisterPage') },
+  { path: '/olvide-password', lazy: page(pages.olvidePassword, 'OlvidePasswordPage') },
+];
+
+const protectedRoutes: RouteObject[] = [
+  { path: '/dashboard', lazy: page(pages.dashboard, 'DashboardPage') },
+  { path: '/clientes', lazy: page(pages.clientes, 'ClientesPage') },
+  { path: '/equipos', lazy: page(pages.equipos, 'EquiposPage') },
+  { path: '/reparaciones', lazy: page(pages.reparaciones, 'ReparacionesPage') },
+  { path: '/reparaciones/:id', lazy: page(pages.reparacionDetalle, 'ReparacionDetallePage') },
+  { path: '/reparaciones/:id/resumen', lazy: page(pages.resumenDigital, 'ResumenDigitalPage') },
+  { path: '/reparaciones/:id/recibo', element: <ReciboCompatRedirect /> },
+  { path: '/repuestos', lazy: page(pages.repuestos, 'RepuestosPage') },
+  { path: '/planes', lazy: page(pages.planes, 'PlanesPage') },
+  { path: '/suscripcion/resultado', lazy: page(pages.suscripcionResultado, 'SuscripcionResultadoPage') },
+  { path: '/usuarios', lazy: page(pages.usuarios, 'UsuariosPage') },
+  { path: '/inventario', lazy: page(pages.inventario, 'InventarioPage') },
+  { path: '/caja', lazy: page(pages.caja, 'CajaPage') },
+];
+
+const appRoutes: RouteObject[] = [
+  { element: <AccountRoute><Outlet /></AccountRoute>, children: accountRoutes },
+  { element: <PublicRoute><Outlet /></PublicRoute>, children: publicRoutes },
+  // Llega desde el link del email; debe funcionar con o sin sesión abierta.
+  { path: '/reset-password', lazy: page(pages.resetPassword, 'ResetPasswordPage') },
+  // Ídem: el link del email de bienvenida se puede abrir estando logueado o no.
+  { path: '/verificar-email', lazy: page(pages.verificarEmail, 'VerificarEmailPage') },
+  { element: <ProtectedRoute><Outlet /></ProtectedRoute>, children: protectedRoutes },
+  // Seguimiento público: accesible sin sesión (lo abre el cliente del taller)
+  { path: '/seguimiento/:codigo', lazy: page(pages.seguimiento, 'SeguimientoPage') },
+  // Documentos legales públicos: se leen con o sin sesión.
+  {
+    path: '/terminos',
+    lazy: async () => {
+      const { LegalTypePage } = await pages.legal();
+      return { element: <LegalTypePage tipo="TERMINOS" /> };
+    },
+  },
+  {
+    path: '/privacidad',
+    lazy: async () => {
+      const { LegalTypePage } = await pages.legal();
+      return { element: <LegalTypePage tipo="PRIVACIDAD" /> };
+    },
+  },
+  { path: '/legales/:id', lazy: page(pages.legal, 'LegalVersionPage') },
+  { path: '/', element: redirectToDashboard },
+  { path: '*', element: redirectToDashboard },
+];
+
+// Ruta raíz con errorElement: cualquier error de render o de descarga cae en una pantalla amigable.
+export const routes: RouteObject[] = [
+  {
+    element: <><NavigationProgress /><Outlet /></>,
+    errorElement: <RouteError />,
+    HydrateFallback: AppLoading,
+    children: appRoutes,
+  },
+];

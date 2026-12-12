@@ -1,18 +1,30 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouteError, useNavigate, isRouteErrorResponse } from 'react-router';
 import * as Sentry from '@sentry/react';
 import { Logo } from './Logo';
 import { btnPrimary, btnGhost } from './ui';
+import { AppLoading } from './AppLoading';
+import { claimChunkReload, isStaleChunkError } from '../utils/staleChunk';
 
 /** Pantalla de error amigable (errorElement del router) en lugar de la cruda de React Router. */
 export const RouteError = () => {
   const error = useRouteError();
   const navigate = useNavigate();
 
-  // Reporta a Sentry los errores de render capturados por el router.
+  const staleChunk = isStaleChunkError(error);
+  // Una versión nueva dejó sin servir el chunk viejo: se recarga una única vez.
+  const [reloading] = useState(() => staleChunk && claimChunkReload());
+
   useEffect(() => {
+    if (reloading) {
+      window.location.reload();
+      return;
+    }
+    // Reporta a Sentry los errores de render capturados por el router.
     if (error) Sentry.captureException(error);
-  }, [error]);
+  }, [error, reloading]);
+
+  if (reloading) return <AppLoading label="Actualizando la aplicación…" />;
 
   const detalle = isRouteErrorResponse(error)
     ? `${error.status} ${error.statusText}`
@@ -28,11 +40,15 @@ export const RouteError = () => {
         </div>
         <h1 className="text-[20px] font-extrabold">Algo salió mal</h1>
         <p className="mt-2 text-[14px] text-text-2">
-          Tuvimos un problema al mostrar esta pantalla. Podés reintentar o volver al inicio.
+          {staleChunk
+            ? 'Hay una versión nueva de la aplicación y no pudimos cargar esta pantalla. Reintentá para actualizarla.'
+            : 'Tuvimos un problema al mostrar esta pantalla. Podés reintentar o volver al inicio.'}
         </p>
-        <pre className="ofx-scroll mt-4 max-h-28 min-w-0 max-w-full overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface-2 p-3 text-left font-mono text-[12px] text-text-3">
-          {detalle}
-        </pre>
+        {!staleChunk && (
+          <pre className="ofx-scroll mt-4 max-h-28 min-w-0 max-w-full overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface-2 p-3 text-left font-mono text-[12px] text-text-3">
+            {detalle}
+          </pre>
+        )}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
           <button type="button" className={btnPrimary} onClick={() => window.location.reload()}>
             Reintentar

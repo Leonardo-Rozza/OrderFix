@@ -1,0 +1,32 @@
+/**
+ * Cargadores de página: un único mapa nombre -> import dinámico. Las rutas los
+ * usan con `lazy` y cualquier precarga futura debe llamar a los mismos para
+ * compartir el chunk. No importar páginas de forma estática en otro lugar.
+ */
+export const pages = {
+  login: () => import('../pages/LoginPage'),
+  register: () => import('../pages/RegisterPage'),
+  olvidePassword: () => import('../pages/OlvidePasswordPage'),
+  resetPassword: () => import('../pages/ResetPasswordPage'),
+  verificarEmail: () => import('../pages/VerificarEmailPage'),
+  dashboard: () => import('../pages/DashboardPage'),
+  clientes: () => import('../pages/ClientesPage'),
+  equipos: () => import('../pages/EquiposPage'),
+  reparaciones: () => import('../pages/ReparacionesPage'),
+  reparacionDetalle: () => import('../pages/ReparacionDetallePage'),
+  resumenDigital: () => import('../pages/ResumenDigitalPage'),
+  repuestos: () => import('../pages/RepuestosPage'),
+  planes: () => import('../pages/PlanesPage'),
+  suscripcionResultado: () => import('../pages/SuscripcionResultadoPage'),
+  usuarios: () => import('../pages/UsuariosPage'),
+  inventario: () => import('../pages/InventarioPage'),
+  caja: () => import('../pages/CajaPage'),
+  seguimiento: () => import('../pages/SeguimientoPage'),
+  legal: () => import('../pages/LegalDocumentPage'),
+  cuenta: () => import('../pages/AccountPage'),
+  cuentaBajaAcceso: () => import('../pages/AccountAccessExitPage'),
+  cuentaExportacion: () => import('../pages/AccountExportPage'),
+  cuentaCierre: () => import('../pages/AccountClosurePage'),
+} as const;
+
+export type PageName = keyof typeof pages;

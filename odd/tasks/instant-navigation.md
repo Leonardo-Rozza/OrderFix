@@ -1,6 +1,6 @@
 # Instant navigation
 
-**Status:** in progress. Branch `feat/instant-navigation`, cut from `main` at `faf9b15`.
+**Status:** implemented and verified; independent review pending. Branch `feat/instant-navigation`, cut from `main` at `faf9b15`.
 
 ## Objective
 
@@ -34,11 +34,11 @@ Moving between sections must feel immediate, and opening the app must download o
 
 ## Tasks
 
-- [ ] **N1 Split routes.** Guards become layout routes with `<Outlet />`; every page uses route `lazy` through one shared loader map. Root `HydrateFallback`, delayed navigation progress bar, one-time reload for stale chunks.
-- [ ] **N2 Keep the shell around Cuenta.** With a cached profile, `AccountRoute` shows the shell plus a content skeleton while validating. For `purpose="session"` it renders from the cached profile and revalidates in the background; a failed background check does not replace the screen.
-- [ ] **N3 Prefetch.** Page chunks when idle; section data on hover, focus and pointer down, with the exact key of the page's first render. `queryOptions` extracted and shared by hook and prefetch. `gcTime` 30 minutes for clientes, equipos, repuestos, reparaciones (list and board).
-- [ ] **N4 Detail skeleton and scroll.** Skeleton for the repair detail; `ScrollRestoration` at the root.
-- [ ] **N5 Verify.** Full checks, bundle comparison, and a real browser pass against a mock API.
+- [x] **N1 Split routes.** Guards become layout routes with `<Outlet />`; every page uses route `lazy` through one shared loader map. Root `HydrateFallback`, delayed navigation progress bar, one-time reload for stale chunks.
+- [x] **N2 Keep the shell around Cuenta.** With a cached profile, `AccountRoute` shows the shell plus a content skeleton while validating. For `purpose="session"` it renders from the cached profile and revalidates in the background; a failed background check does not replace the screen.
+- [x] **N3 Prefetch.** Page chunks when idle; section data on hover, focus and pointer down, with the exact key of the page's first render. `queryOptions` extracted and shared by hook and prefetch. `gcTime` 30 minutes for clientes, equipos, repuestos, reparaciones (list and board).
+- [x] **N4 Detail skeleton and scroll.** Skeleton for the repair detail; `ScrollRestoration` at the root.
+- [x] **N5 Verify.** Full checks, bundle comparison, and a real browser pass against a mock API.
 
 ## Acceptance
 
@@ -60,3 +60,31 @@ Engram mirror: pending, its tools are unavailable in this session.
 
 ## Evidence
 
+| Task | Commits | Route |
+| --- | --- | --- |
+| N1 | `b7f8d2e`, `89943dd` | delegated writer; vendor split inline |
+| N2 | `141852b`, `455998a` | delegated writer; correction inline after reading the diff |
+| N3 | `eaf05f9`, `61f6a5a` | delegated writer, interrupted when the external disk unmounted; finished inline |
+| N4 | `c980168` | inline |
+
+**Correction accepted during N2:** a cached profile that denies access (restricted workshop, unverified email) never decides. Redirecting from stale data would expel a user whose access was just restored.
+
+**Checks on `c980168`:** vitest 129 files / 1317 tests, typecheck and `eslint src e2e-real` clean, build without size warnings. After the last full run only a type import in `prefetch.test.tsx` changed; `src/router` and the detail page tests were rerun (115/115).
+
+**Initial JS (gzip):** about 289 kB before, 178 kB after. App code downloaded again on each deploy: 194 kB before, 37 kB after plus the pages opened.
+
+**Real browser pass** (production build, fake API with 400 ms latency, desktop viewport):
+
+| Step | Screen | Data |
+| --- | --- | --- |
+| Section hovered 600 ms, then clicked | 12 to 28 ms | same moment, one request |
+| Section clicked without hover | 11 ms | 422 ms, skeleton meanwhile |
+| Cuenta | 14 ms, menu always present | 428 ms |
+| Back from Cuenta to a section | 12 ms | same moment, `/perfil` in the background |
+
+Also observed: the tracking page downloads no panel page; a new page opens at the top and Back restores the position; a missing chunk reloads the app exactly once, then shows the retry screen, and retry recovers.
+
+**Not run:** Playwright suites (CI runs `e2e/` after a push) and a touch device. `npm run test:release` was not rerun.
+**Known limit:** a stale board with several loaded pages refetches all of them on hover, as it already did on mount.
+
+**Review:** `faf9b15..c980168` assessed medium, `slice_budget_reached`, 2174 lines. Pending the user's consent.

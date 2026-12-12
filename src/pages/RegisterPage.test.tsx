@@ -1,9 +1,9 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authStore } from '../store/auth.store';
 import { API, server } from '../test/server';
 import { RegisterPage } from './RegisterPage';
@@ -50,6 +50,7 @@ const fill = async () => {
 const submit = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Crear taller' }));
 
 beforeEach(() => authStore.getState().logout());
+afterEach(() => focusManager.setFocused(undefined));
 
 describe('registro', () => {
   it('without published documents it registers exactly as before: no checkbox, same payload', async () => {
@@ -133,6 +134,40 @@ describe('registro', () => {
     await user.click(screen.getByRole('checkbox'));
     await submit(user);
     expect(await screen.findByText('Taller abierto')).toBeInTheDocument();
+  });
+
+  it('unchecks when a background refetch brings a version the user has not accepted', async () => {
+    let list = published;
+    server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json(list)));
+    const bodies = captureRegister();
+    renderPage();
+    const user = await fill();
+    await user.click(await screen.findByRole('checkbox'));
+    expect(screen.getByRole('checkbox')).toBeChecked();
+
+    list = [doc(9, 'TERMINOS'), doc(8, 'PRIVACIDAD')];
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => expect(screen.getByRole('checkbox')).not.toBeChecked());
+    await submit(user);
+    expect(screen.getByText(/Tenés que aceptar/)).toBeInTheDocument();
+    expect(bodies).toEqual([]);
+
+    await user.click(screen.getByRole('checkbox'));
+    await submit(user);
+    expect(await screen.findByText('Taller abierto')).toBeInTheDocument();
+    expect(bodies).toEqual([{ ...registration, documentosAceptados: [9, 8] }]);
+  });
+
+  it.each([[403], [404]])('registers as before when an older backend answers %s for the documents', async (status) => {
+    server.use(http.get(`${API}/legales/documentos`, () => new HttpResponse(null, { status })));
+    const bodies = captureRegister();
+    renderPage();
+    const user = await fill();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Crear taller' })).toBeEnabled());
+    await submit(user);
+    expect(await screen.findByText('Taller abierto')).toBeInTheDocument();
+    expect(bodies).toEqual([registration]);
   });
 
   it('links to the published documents in the footer and hides them when nothing is published', async () => {

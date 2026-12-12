@@ -1,8 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AccountProfileContext } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
 import { API, server } from '../test/server';
@@ -33,6 +33,8 @@ const renderGate = (acceso: 'OPERATIVE' | 'RESTRICTED' = 'OPERATIVE') => {
 };
 
 beforeEach(() => authStore.setState({ token: 'tok', email: 'ana@test.com', isAuthenticated: true }));
+
+afterEach(() => focusManager.setFocused(undefined));
 
 describe('LegalReacceptanceGate', () => {
   it('blocks with the pending documents, requires the checkbox, accepts and disappears', async () => {
@@ -136,6 +138,20 @@ describe('LegalReacceptanceGate', () => {
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(screen.getByRole('button', { name: 'Aceptar y continuar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('unchecks when a background refetch brings a version the user has not accepted', async () => {
+    let pending = [doc(7, 'TERMINOS')];
+    server.use(http.get(`${API}/legales/pendientes`, () => HttpResponse.json(pending)));
+    renderGate();
+    await userEvent.click(await screen.findByRole('checkbox'));
+    expect(screen.getByRole('button', { name: 'Aceptar y continuar' })).toBeEnabled();
+
+    pending = [doc(9, 'TERMINOS')];
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => expect(screen.getByRole('checkbox')).not.toBeChecked());
+    expect(screen.getByRole('button', { name: 'Aceptar y continuar' })).toBeDisabled();
   });
 
   it('lets a workshop that became restricted (423) through instead of trapping the user', async () => {

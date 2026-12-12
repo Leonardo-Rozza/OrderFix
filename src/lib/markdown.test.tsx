@@ -29,6 +29,7 @@ describe('Markdown', () => {
   it.each([
     '[x](javascript:alert(1))', '[x](JaVaScRiPt:alert(1))', '[x](//evil.example/path)', '[x](/\\evil.example)',
     '[x](data:text/html,hi)', '[x](vbscript:x)', '[x]( javascript:alert(1))',
+    '[x](/\t/evil.example)', '[x](/\u0000/evil.example)',
   ])('drops the unsafe link %s but keeps its text', (source) => {
     const c = html(source);
     expect(c.querySelector('a')).toBeNull();

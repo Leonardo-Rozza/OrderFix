@@ -9,6 +9,8 @@ import { Fragment, type ReactNode } from 'react';
 
 /** Relative paths ("/x", never "//x" or "/\x") and https URLs are the only links allowed. */
 const safeHref = (href: string): { href: string; external: boolean } | null => {
+  // Browsers strip tabs and newlines while parsing, which would turn "/<tab>/x" into "//x".
+  if (/[\s\p{Cc}]/u.test(href)) return null;
   if (/^\/(?![/\\])/.test(href)) return { href, external: false };
   if (/^https:\/\/[^\s]+$/i.test(href)) return { href, external: true };
   return null;

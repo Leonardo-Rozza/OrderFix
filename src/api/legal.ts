@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios';
 import { z } from 'zod';
 import { apiClient, publicClient } from './axios';
 
@@ -35,10 +36,22 @@ export type LegalAcceptance = z.infer<typeof acceptanceSchema>;
 /** Public reader route of the current document of a type. */
 export const legalPath = (tipo: LegalDocumentType) => (tipo === 'TERMINOS' ? '/terminos' : '/privacidad');
 
-/** Public: an empty list means nothing is published and the app behaves as before. */
+/** Identifies an exact set of versions, so consent given to one set never carries over to another. */
+export const documentSetKey = (documents: LegalDocument[]) => documents.map(({ id }) => id).sort((a, b) => a - b).join(',');
+
+/**
+ * Public: an empty list means nothing is published and the app behaves as before.
+ * A backend without this endpoint answers 403 or 404, which means the same. This is safe:
+ * the backend rejects any registration that lacks the published documents.
+ */
 export const getPublishedDocuments = async (signal?: AbortSignal): Promise<LegalDocument[]> => {
-  const { data } = await publicClient.get<unknown>('/legales/documentos', { signal, timeout: 15_000 });
-  return z.array(documentSchema).parse(data);
+  try {
+    const { data } = await publicClient.get<unknown>('/legales/documentos', { signal, timeout: 15_000 });
+    return z.array(documentSchema).parse(data);
+  } catch (error) {
+    if (isAxiosError(error) && [403, 404].includes(error.response?.status ?? 0)) return [];
+    throw error;
+  }
 };
 
 /** Public: any published or historical version by id (404 when it does not exist). */

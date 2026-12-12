@@ -10,7 +10,7 @@ import { Logo } from '../components/Logo';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 import { hasApiErrorCode } from '../api/errors';
-import { LEGAL_OUTDATED_CODE, legalPath } from '../api/legal';
+import { documentSetKey, LEGAL_OUTDATED_CODE, legalPath } from '../api/legal';
 import { useLegalDocumentsQuery } from '../api/queries/legal.queries';
 import { LegalFooterLinks } from '../components/LegalLinks';
 
@@ -37,7 +37,10 @@ export const RegisterPage = () => {
   const legal = useLegalDocumentsQuery();
   const documents = legal.data ?? [];
   const consentRequired = documents.length > 0;
-  const [accepted, setAccepted] = useState(false);
+  const documentSet = documentSetKey(documents);
+  // Bound to the exact versions shown: a background refetch with new ones unchecks the box.
+  const [acceptedSet, setAcceptedSet] = useState<string | null>(null);
+  const accepted = consentRequired && acceptedSet === documentSet;
   const [consentError, setConsentError] = useState<string | null>(null);
   const inFlight = useRef(false);
   const [sending, setSending] = useState(false);
@@ -75,7 +78,7 @@ export const RegisterPage = () => {
     } catch (error) {
       if (hasApiErrorCode(error, LEGAL_OUTDATED_CODE)) {
         // The documents changed under the user: they must read and accept the new ones.
-        setAccepted(false);
+        setAcceptedSet(null);
         setConsentError('Actualizamos los documentos legales. Revisalos y volvé a aceptarlos para continuar.');
         void legal.refetch();
       } else {
@@ -145,7 +148,7 @@ export const RegisterPage = () => {
               <div>
                 <div className="flex items-start gap-2.5">
                   <input id="registro-legal" type="checkbox" checked={accepted} disabled={busy}
-                    onChange={(event) => { setAccepted(event.target.checked); if (event.target.checked) setConsentError(null); }}
+                    onChange={(event) => { setAcceptedSet(event.target.checked ? documentSet : null); if (event.target.checked) setConsentError(null); }}
                     aria-invalid={!!consentError} aria-describedby={consentError ? 'registro-legal-error' : undefined}
                     className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--primary)]" />
                   <label htmlFor="registro-legal" className="text-[13.5px] leading-snug text-text-2">

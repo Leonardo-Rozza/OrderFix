@@ -6,6 +6,13 @@ export const MOTIVO_ORDEN_CERRADA =
 export const MOTIVO_NO_ELIMINABLE =
   'Solo se eliminan órdenes recién ingresadas, sin cobros, presupuestos ni repuestos. Para sacarla del tablero, cancelala.';
 
+/** Una orden cerrada no se puede cancelar, así que no se le sugiere. */
+export const MOTIVO_NO_ELIMINABLE_CERRADA =
+  'Solo se eliminan órdenes recién ingresadas, sin cobros, presupuestos ni repuestos.';
+
+export const MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA =
+  'La orden está cerrada: no se agregan ni cambian repuestos ni presupuestos, para que lo cobrado quede como estaba.';
+
 export const AYUDA_PRECIO_FINAL = 'Usá $0 para garantías o trabajos sin cargo.';
 
 export const ORDEN_CERRADA_SIN_CAMBIOS = 'Orden cerrada: no cambia más de estado.';

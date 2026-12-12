@@ -9,6 +9,8 @@ import { formatMoney } from '../utils/format';
 import { equipoLabel, ordenLabel, saldoAlEntregar, transicionesDe } from '../utils/reparacion';
 import type { EstadoReparacion, Reparacion } from '../types';
 
+const DESCRIPCION_VOLVER_A_REPARAR = 'Volver a reparar: se encontró una falla antes de entregar.';
+
 export interface CambioEstado {
   estado: EstadoReparacion;
   /** Sólo cuando se entrega una orden que todavía no tiene precio final. */
@@ -131,7 +133,7 @@ const CambioEstadoForm = ({
               />
               <span className="min-w-0">
                 <span id={`${prefijo}-${destino}-nombre`} className="block text-[14px] font-bold">{meta.label}</span>
-                <span id={`${prefijo}-${destino}-descripcion`} className="block text-[12.5px] text-text-2">{meta.descripcion}</span>
+                <span id={`${prefijo}-${destino}-descripcion`} className="block text-[12.5px] text-text-2">{reparacion.estado === 'COMPLETADO' && destino === 'EN_PROCESO' ? DESCRIPCION_VOLVER_A_REPARAR : meta.descripcion}</span>
               </span>
             </label>
           );

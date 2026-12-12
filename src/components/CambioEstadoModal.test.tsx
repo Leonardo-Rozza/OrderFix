@@ -44,10 +44,16 @@ describe('CambioEstadoModal', () => {
 
     const radios = within(dialog).getAllByRole('radio');
     expect(radios.map((radio) => radio.getAttribute('value'))).toEqual(['EN_PROCESO', 'ENTREGADO', 'ABANDONADO']);
-    expect(within(dialog).getByRole('radio', { name: 'En proceso' })).toHaveAccessibleDescription(
-      'Se está reparando.',
-    );
+    expect(within(dialog).getByRole('radio', { name: 'Entregado' })).toHaveAccessibleDescription(/\S/);
     expect(dialog).not.toHaveTextContent(/[A-Z]{2,}_[A-Z_]+/);
+  });
+
+  it('desde Completado, volver a En proceso se explica como una falla encontrada antes de entregar', () => {
+    const { dialog } = renderModal(completado);
+
+    expect(within(dialog).getByRole('radio', { name: 'En proceso' })).toHaveAccessibleDescription(
+      'Volver a reparar: se encontró una falla antes de entregar.',
+    );
   });
 
   it('describe cada destino con el texto del taller (Listo sin reparar)', () => {

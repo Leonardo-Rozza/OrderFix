@@ -78,6 +78,8 @@ const REPARACION_ACTIVA = {
 
 const SMOKE_DATA = {
   suscripcion: PRO_SUSCRIPCION,
+  // El detalle por defecto es una orden entregada (cerrada): para abrir los formularios hace falta una activa.
+  reparacionDetalle: { estado: 'EN_PROCESO', fechaEntrega: null },
   clientes: [CLIENTE],
   equipos: [EQUIPO],
   articulos: [ARTICULO],

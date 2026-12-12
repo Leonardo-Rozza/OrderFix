@@ -18,7 +18,7 @@ import { Loader } from '../components/Loader';
 import { ErrorState } from '../components/ErrorState';
 import { btnGhost, btnDanger, card } from '../components/ui';
 import { getEstadoMeta } from '../config/estados';
-import { MOTIVO_NO_ELIMINABLE, MOTIVO_ORDEN_CERRADA, ORDEN_CERRADA_SIN_CAMBIOS } from '../config/reparacionReglas';
+import { MOTIVO_NO_ELIMINABLE, MOTIVO_NO_ELIMINABLE_CERRADA, MOTIVO_ORDEN_CERRADA, MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA, ORDEN_CERRADA_SIN_CAMBIOS } from '../config/reparacionReglas';
 import { formatMoney, formatDate, formatDateTime, iniciales } from '../utils/format';
 import { equipoLabel, clienteLabel, ordenLabel, fotosPorMomento, esEditable, esEliminable, transicionesDe } from '../utils/reparacion';
 import { PagoChip } from '../components/PagoChip';
@@ -256,6 +256,8 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
   const editable = esEditable(rep);
   const eliminable = esEliminable(rep);
   const puedeCancelar = transiciones.includes('CANCELADO');
+  // Una orden cerrada no se puede cancelar: no se le sugiere.
+  const motivoNoEliminable = puedeCancelar ? MOTIVO_NO_ELIMINABLE : MOTIVO_NO_ELIMINABLE_CERRADA;
   const siguiente = next && transiciones.includes(next) ? next : null;
 
   const cambiarEstadoSeguro = ({ estado, precioFinal }: CambioEstado) => {
@@ -395,18 +397,23 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
                   <path d="m7.5 4.27 9 5.15M21 8l-9 5-9-5 9-5 9 5zM3 8v8l9 5 9-5V8M12 13v8" />
                 </svg>
                 <h2 id="repuestos-section-title">Repuestos</h2>
+                <span className="ml-auto" title={editable ? undefined : MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA}>
                 <button
                   type="button"
-                  onClick={openNewRepuesto}
+                  onClick={() => { if (editable) openNewRepuesto(); }}
                   disabled={!repuestosSuccess}
-                  className="ml-auto inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-disabled={!editable || undefined}
+                  aria-describedby={editable ? undefined : 'repuestos-cerrada'}
+                  className={`${editable ? '' : 'cursor-not-allowed opacity-50 '}inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50`}
                 >
                   <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 5v14M5 12h14" />
                   </svg>
                   Agregar
                 </button>
+                </span>
               </div>
+              {!editable && <p id="repuestos-cerrada" className="border-b border-border px-5 py-2 text-[12.5px] text-text-3">{MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA}</p>}
               {repuestosPending ? (
                 <SectionLoader label="repuestos" />
               ) : repuestosError ? (
@@ -428,9 +435,11 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
                       <div className="flex w-full justify-end gap-1 opacity-100 transition sm:w-auto sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                         <button
                           type="button"
-                          aria-label="Editar" title="Editar"
-                          onClick={() => openEditRepuesto(rp)}
-                          className="grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:h-8 sm:w-8"
+                          aria-label="Editar" title={editable ? 'Editar' : MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA}
+                          aria-disabled={!editable || undefined}
+                          aria-describedby={editable ? undefined : 'repuestos-cerrada'}
+                          onClick={() => { if (editable) openEditRepuesto(rp); }}
+                          className={`${editable ? '' : 'cursor-not-allowed opacity-50 '}grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:h-8 sm:w-8`}
                         >
                           <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
                             <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
@@ -439,9 +448,11 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
                         {isAdmin && (
                           <button
                             type="button"
-                            aria-label="Eliminar" title="Eliminar"
-                            onClick={() => setRepuestoToDelete(rp)}
-                            className="grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-danger hover:text-danger focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:h-8 sm:w-8"
+                            aria-label="Eliminar" title={editable ? 'Eliminar' : MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA}
+                            aria-disabled={!editable || undefined}
+                            aria-describedby={editable ? undefined : 'repuestos-cerrada'}
+                            onClick={() => { if (editable) setRepuestoToDelete(rp); }}
+                            className={`${editable ? '' : 'cursor-not-allowed opacity-50 '}grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-danger hover:text-danger focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:h-8 sm:w-8`}
                           >
                             <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
                               <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
@@ -560,18 +571,23 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M9 13h6 M9 17h6" />
                 </svg>
                 <h2 id="presupuestos-section-title">Presupuestos</h2>
+                <span className="ml-auto" title={editable ? undefined : MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA}>
                 <button
                   type="button"
-                  onClick={() => setPresupuestoOpen(true)}
+                  onClick={() => { if (editable) setPresupuestoOpen(true); }}
                   disabled={!presupuestosSuccess}
-                  className="ml-auto inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-disabled={!editable || undefined}
+                  aria-describedby={editable ? undefined : 'presupuestos-cerrada'}
+                  className={`${editable ? '' : 'cursor-not-allowed opacity-50 '}inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50`}
                 >
                   <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 5v14M5 12h14" />
                   </svg>
                   Nuevo
                 </button>
+                </span>
               </div>
+              {!editable && <p id="presupuestos-cerrada" className="border-b border-border px-5 py-2 text-[12.5px] text-text-3">{MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA}</p>}
               {presupuestosPending ? (
                 <SectionLoader label="presupuestos" />
               ) : presupuestosError ? (
@@ -636,7 +652,10 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
                           <button
                             type="button"
                             disabled={responderPresupuesto.isPending}
-                            onClick={() => responderPresupuesto.mutate({ presupuestoId: p.id, accion: 'aprobar' })}
+                            aria-disabled={!editable || undefined}
+                            aria-describedby={editable ? undefined : 'presupuestos-cerrada'}
+                            title={editable ? undefined : MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA}
+                            onClick={() => { if (editable) responderPresupuesto.mutate({ presupuestoId: p.id, accion: 'aprobar' }); }}
                             className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-success transition hover:border-success disabled:opacity-50"
                           >
                             Aprobar
@@ -644,7 +663,10 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
                           <button
                             type="button"
                             disabled={responderPresupuesto.isPending}
-                            onClick={() => responderPresupuesto.mutate({ presupuestoId: p.id, accion: 'rechazar' })}
+                            aria-disabled={!editable || undefined}
+                            aria-describedby={editable ? undefined : 'presupuestos-cerrada'}
+                            title={editable ? undefined : MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA}
+                            onClick={() => { if (editable) responderPresupuesto.mutate({ presupuestoId: p.id, accion: 'rechazar' }); }}
                             className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-danger hover:text-danger disabled:opacity-50"
                           >
                             Rechazar
@@ -659,7 +681,10 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
                           <button
                             type="button"
                             disabled={represupuestarPresupuesto.isPending}
-                            onClick={() => represupuestarPresupuesto.mutate({ presupuestoId: p.id })}
+                            aria-disabled={!editable || undefined}
+                            aria-describedby={editable ? undefined : 'presupuestos-cerrada'}
+                            title={editable ? undefined : MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA}
+                            onClick={() => { if (editable) represupuestarPresupuesto.mutate({ presupuestoId: p.id }); }}
                             className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:opacity-50"
                           >
                             <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
@@ -981,12 +1006,12 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
             )}
 
             <div className="flex gap-2.5">
+              <span className="flex flex-1" title={editable ? undefined : MOTIVO_ORDEN_CERRADA}>
               <button
                 type="button"
-                className={`${btnGhost} flex-1 ${editable ? '' : 'cursor-not-allowed opacity-60'}`}
+                className={`${btnGhost} w-full ${editable ? '' : 'cursor-not-allowed opacity-60'}`}
                 aria-disabled={!editable || undefined}
                 aria-describedby={editable ? undefined : 'editar-ayuda'}
-                title={editable ? undefined : MOTIVO_ORDEN_CERRADA}
                 onClick={() => { if (editable) setEditOpen(true); }}
               >
                 <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -994,13 +1019,14 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
                 </svg>
                 Editar
               </button>
+              </span>
               {isAdmin && (
+                <span className="flex flex-1" title={eliminable ? undefined : motivoNoEliminable}>
                 <button
                   type="button"
-                  className={`${btnDanger} flex-1 ${eliminable ? '' : 'cursor-not-allowed opacity-60'}`}
+                  className={`${btnDanger} w-full ${eliminable ? '' : 'cursor-not-allowed opacity-60'}`}
                   aria-disabled={!eliminable || undefined}
                   aria-describedby={eliminable ? undefined : 'eliminar-ayuda'}
-                  title={eliminable ? undefined : MOTIVO_NO_ELIMINABLE}
                   onClick={() => { if (eliminable) setConfirmOpen(true); }}
                 >
                   <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1008,6 +1034,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
                   </svg>
                   Eliminar
                 </button>
+                </span>
               )}
             </div>
             {puedeCancelar && (
@@ -1016,7 +1043,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
               </button>
             )}
             {!editable && <p id="editar-ayuda" className="text-[12.5px] text-text-3">{MOTIVO_ORDEN_CERRADA}</p>}
-            {isAdmin && !eliminable && <p id="eliminar-ayuda" className="text-[12.5px] text-text-3">{MOTIVO_NO_ELIMINABLE}</p>}
+            {isAdmin && !eliminable && <p id="eliminar-ayuda" className="text-[12.5px] text-text-3">{motivoNoEliminable}</p>}
           </div>
         </div>
       </div>

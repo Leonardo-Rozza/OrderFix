@@ -105,7 +105,8 @@ describe('RepairPhotos', () => {
 
     const eliminar = screen.getByRole('button', { name: 'Eliminar foto' });
     expect(eliminar).toHaveAttribute('aria-disabled', 'true');
-    expect(eliminar).toHaveAttribute('title', motivo);
+    expect(eliminar.parentElement).toHaveAttribute('title', motivo);
+    expect(eliminar).toHaveAccessibleDescription(expect.stringContaining(motivo));
     await user.click(eliminar);
     expect(screen.queryByRole('button', { name: 'Confirmar eliminación' })).not.toBeInTheDocument();
     expect(deletePrivatePhoto).not.toHaveBeenCalled();

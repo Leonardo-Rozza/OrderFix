@@ -495,11 +495,44 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
 
       const editar = screen.getByRole('button', { name: 'Editar' });
       expect(editar).toHaveAttribute('aria-disabled', 'true');
-      expect(editar).toHaveAttribute('title', motivoCerrada);
+      expect(editar.parentElement).toHaveAttribute('title', motivoCerrada);
+      expect(editar).not.toHaveAttribute('title');
       expect(editar).toHaveAccessibleDescription(motivoCerrada);
       expect(screen.getAllByText(motivoCerrada).length).toBeGreaterThan(0);
       await user.click(editar);
       expect(screen.queryByRole('dialog', { name: 'Editar reparación' })).not.toBeInTheDocument();
+    });
+
+    it('en una orden cerrada, Eliminar no sugiere cancelar (una orden cerrada no se cancela)', () => {
+      mocks.override = cerrada;
+      renderPage();
+
+      const eliminar = screen.getByRole('button', { name: 'Eliminar' });
+      expect(eliminar).toHaveAccessibleDescription('Solo se eliminan órdenes recién ingresadas, sin cobros, presupuestos ni repuestos.');
+    });
+
+    it('en una orden cerrada no se agregan ni cambian repuestos ni presupuestos, y se explica por qué', async () => {
+      const user = userEvent.setup();
+      mocks.override = cerrada;
+      mocks.useRepuestosQuery.mockReturnValue(successResult([
+        { id: 5, nombre: 'Pantalla', descripcion: null, precio: 1000, reparacionId: 7 },
+      ], mocks.refetchRepuestos));
+      renderPage();
+      const motivo = 'La orden está cerrada: no se agregan ni cambian repuestos ni presupuestos, para que lo cobrado quede como estaba.';
+
+      const repuestos = screen.getByRole('region', { name: 'Repuestos' });
+      const presupuestos = screen.getByRole('region', { name: 'Presupuestos' });
+      for (const boton of [
+        within(repuestos).getByRole('button', { name: 'Agregar' }),
+        within(repuestos).getByRole('button', { name: 'Editar' }),
+        within(presupuestos).getByRole('button', { name: 'Nuevo' }),
+      ]) {
+        expect(boton).toHaveAttribute('aria-disabled', 'true');
+        expect(boton).toHaveAccessibleDescription(motivo);
+      }
+      expect(screen.getByRole('button', { name: 'Agregar' })).toHaveAttribute('aria-disabled', 'true');
+      await user.click(screen.getByRole('button', { name: 'Agregar' }));
+      expect(screen.queryByRole('dialog', { name: /repuesto/i })).not.toBeInTheDocument();
     });
 
     it('una orden cerrada oculta el selector de estado y dice que no cambia más', () => {
@@ -551,7 +584,8 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
 
       const eliminar = screen.getByRole('button', { name: 'Eliminar' });
       expect(eliminar).toHaveAttribute('aria-disabled', 'true');
-      expect(eliminar).toHaveAttribute('title', motivoNoEliminable);
+      expect(eliminar.parentElement).toHaveAttribute('title', motivoNoEliminable);
+      expect(eliminar).not.toHaveAttribute('title');
       expect(eliminar).toHaveAccessibleDescription(motivoNoEliminable);
       await user.click(eliminar);
       expect(screen.queryByRole('dialog', { name: 'Eliminar reparación' })).not.toBeInTheDocument();

@@ -60,9 +60,9 @@ const Photo = ({ repairId, photo, open, editable, onToggle, onDeleted }: {
       <p className="text-sm">¿Eliminar definitivamente esta foto privada?</p>
       <button type="button" className={btnGhost} disabled={deleting} onClick={() => void remove()}>{deleting ? 'Eliminando…' : 'Confirmar eliminación'}</button>
       <button type="button" className={btnGhost} disabled={deleting} onClick={() => setConfirmDelete(false)}>Conservar foto</button>
-    </div> : <button type="button" className={btnGhost} aria-disabled={!editable || undefined}
-      title={editable ? undefined : MOTIVO_ORDEN_CERRADA}
-      onClick={() => { if (editable) setConfirmDelete(true); }}>Eliminar foto</button>}
+    </div> : <span title={editable ? undefined : MOTIVO_ORDEN_CERRADA} className="inline-block"><button type="button" className={btnGhost} aria-disabled={!editable || undefined}
+      aria-describedby={editable ? undefined : `fotos-ayuda-${repairId}`}
+      onClick={() => { if (editable) setConfirmDelete(true); }}>Eliminar foto</button></span>}
   </article>;
 };
 
@@ -89,7 +89,7 @@ const RepairPhotosSession = ({ repairId, editable }: { repairId: number; editabl
   }, [repairId, open, reload]);
   return <section aria-label="Fotos privadas" className={`${card} min-w-0 space-y-3 p-5`}>
     <h2 className="font-extrabold">Fotos privadas</h2>
-    <p className="text-sm text-text-3">
+    <p id={`fotos-ayuda-${repairId}`} className="text-sm text-text-3">
       Acceso exclusivo del taller. {editable ? 'Para agregar fotos, editá la reparación.' : MOTIVO_ORDEN_CERRADA}
     </p>
     <button type="button" className={btnGhost} onClick={() => {

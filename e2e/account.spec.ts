@@ -40,7 +40,7 @@ for (const role of ['ADMIN', 'USER'] as const) {
       await page.goto('/cuenta');
       await expect(page.getByRole('heading', { name: 'Tu cuenta' })).toBeVisible();
       await expect(page.getByText(/No pudimos consultar tu historial legal/)).toBeVisible();
-      await expect(page.getByText('No hay registros legales para tu usuario.')).toHaveCount(0);
+      await expect(page.getByText('Todavía no aceptaste documentos.')).toHaveCount(0);
       await expect(page.locator('main').getByText('cuenta.personal.con.un.nombre.largo@taller-prueba.test', { exact: true })).toBeVisible();
       await expect(page.locator('main').getByText(role === 'ADMIN' ? 'Titular del taller' : 'Empleado', { exact: true })).toBeVisible();
       await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
@@ -85,5 +85,5 @@ test('un fallo comercial deja un acceso a Cuenta que valida el perfil', async ({
   await page.getByRole('link', { name: 'Ir a Cuenta y privacidad' }).click();
   await expect(page).toHaveURL(/\/cuenta$/);
   await expect(page.getByRole('heading', { name: 'Tu cuenta' })).toBeVisible();
-  await expect(page.getByText('No hay registros legales para tu usuario.')).toBeVisible();
+  await expect(page.getByText('Todavía no aceptaste documentos.')).toBeVisible();
 });

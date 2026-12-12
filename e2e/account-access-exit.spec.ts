@@ -30,6 +30,12 @@ const mockAccount = async (
     const request = route.request();
     const path = new URL(request.url()).pathname;
     seen.push(`${request.method()} ${path}`);
+    // Catálogo legal público: viaja sin el token de sesión por diseño.
+    if (path === '/api/legales/documentos') {
+      expect(request.method()).toBe('GET');
+      expect(request.headers().authorization).toBeUndefined();
+      return route.fulfill({ json: [] });
+    }
     expect(request.headers().authorization).toBe(`Bearer ${token}`);
     if (path === exitPath) return onExit(route, request);
     expect(request.method()).toBe('GET');

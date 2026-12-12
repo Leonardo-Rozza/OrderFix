@@ -786,6 +786,9 @@ test('resumen digital: adapta columnas, textos largos, montos y QR sin overflow'
 
 test('registro: controles táctiles sin zoom ni overflow horizontal', async ({ page }) => {
   await page.goto('/register');
+  // evaluateAll no reintenta: medir recién cuando el formulario ya está renderizado.
+  await expect(page.getByRole('heading', { name: 'Creá tu taller' })).toBeVisible();
+  await expect(page.locator('button[type="submit"]')).toBeVisible();
 
   await expectNoHorizontalOverflow(page);
   const controls = await editableMetrics(page, 'input, button[type="submit"]');

@@ -30,9 +30,13 @@ const AccountSession = ({ token, children, purpose }: { token: string; children:
   // al cambiar de identidad, por lo que nunca cruza cuentas.
   const cachedState = client.getQueryState<Perfil>(PERFIL_KEY);
   const cachedProfile = profileOwner.get(client) === token ? cachedState : undefined;
+  // Un perfil viejo que bloquea el acceso no decide: pudo restaurarse el taller o
+  // verificarse el email, y redirigir con ese dato expulsaría a un usuario habilitado.
+  const grantsAccess = cachedProfile?.data?.accesoTaller !== 'RESTRICTED'
+    && cachedProfile?.data?.usuario.emailVerificado !== false;
   const profile = useQuery({
     queryKey: ['account-session', scope],
-    ...(purpose === 'session' && cachedProfile?.data
+    ...(purpose === 'session' && cachedProfile?.data && grantsAccess
       ? { initialData: cachedProfile.data, initialDataUpdatedAt: cachedProfile.dataUpdatedAt } : {}),
     queryFn: async ({ signal }) => {
       const data = await fetchPerfil(signal, 20_000);

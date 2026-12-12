@@ -41,7 +41,7 @@ export const RouteError = () => {
         <h1 className="text-[20px] font-extrabold">Algo salió mal</h1>
         <p className="mt-2 text-[14px] text-text-2">
           {staleChunk
-            ? 'Hay una versión nueva de la aplicación y no pudimos cargar esta pantalla. Reintentá para actualizarla.'
+            ? 'No pudimos descargar esta pantalla. Revisá tu conexión y reintentá.'
             : 'Tuvimos un problema al mostrar esta pantalla. Podés reintentar o volver al inicio.'}
         </p>
         {!staleChunk && (

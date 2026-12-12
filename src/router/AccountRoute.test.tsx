@@ -327,6 +327,23 @@ describe('revalidación que cambia el acceso', () => {
     expect(await screen.findByText('CUENTA')).toBeInTheDocument();
   });
 
+  it.each([
+    ['restringido', { accesoTaller: 'RESTRICTED' as const }],
+    ['sin email verificado', { usuario: { ...profile.usuario, emailVerificado: false } }],
+  ])('un perfil en caché %s no decide el acceso: espera la respuesta nueva', async (_, blocked) => {
+    const { release } = slowProfile();
+    server.use(subscription());
+    authStore.getState().login(token(), profile.usuario.email);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await cached(client, blocked);
+    protectedMount(client);
+    expect(screen.getByText('Validando sesión…')).toBeInTheDocument();
+    expect(screen.queryByText('CUENTA')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tu taller está a un paso')).not.toBeInTheDocument();
+    release();
+    expect(await screen.findByText('PRIVADO')).toBeInTheDocument();
+  });
+
   it('un email no verificado tras revalidar muestra la vista previa', async () => {
     const { release } = slowProfile(() => HttpResponse.json({ ...profile, usuario: { ...profile.usuario, emailVerificado: false } }));
     server.use(subscription());

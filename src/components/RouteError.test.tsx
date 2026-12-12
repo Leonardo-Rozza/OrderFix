@@ -51,7 +51,7 @@ describe('RouteError — chunks viejos tras un deploy', () => {
     sessionStorage.setItem('ordenfix:chunk-reload', String(Date.now() - 5_000));
     await renderError(staleChunk());
     expect(reload).not.toHaveBeenCalled();
-    expect(screen.getByText(/versión nueva/i)).toBeInTheDocument();
+    expect(screen.getByText(/Revisá tu conexión/)).toBeInTheDocument();
     expect(screen.queryByText(/dynamically imported/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
     expect(Sentry.captureException).toHaveBeenCalledTimes(1);
@@ -67,7 +67,7 @@ describe('RouteError — chunks viejos tras un deploy', () => {
     setOnline(false);
     await renderError(staleChunk());
     expect(reload).not.toHaveBeenCalled();
-    expect(screen.getByText(/versión nueva/i)).toBeInTheDocument();
+    expect(screen.getByText(/Revisá tu conexión/)).toBeInTheDocument();
   });
 
   it('si sessionStorage falla no recarga automáticamente (no puede garantizar que no haya bucle)', async () => {
@@ -75,7 +75,7 @@ describe('RouteError — chunks viejos tras un deploy', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('denied'); });
     await renderError(staleChunk());
     expect(reload).not.toHaveBeenCalled();
-    expect(screen.getByText(/versión nueva/i)).toBeInTheDocument();
+    expect(screen.getByText(/Revisá tu conexión/)).toBeInTheDocument();
   });
 
   it('un error normal queda igual: detalle visible, reportado y sin recarga', async () => {

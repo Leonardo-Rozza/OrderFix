@@ -19,29 +19,42 @@ No hay flag de build. Al abrir `/register`, la app lee `GET /api/legales/documen
 Los textos se muestran con un renderizador Markdown propio y seguro (sin HTML crudo; sólo enlaces
 relativos o https). El historial de aceptaciones está en Cuenta.
 
-También recorre titular y empleados: alta de USER desde una cuenta TRIAL, login y operación con
-clientes, restricciones por rol, aislamiento entre talleres y pérdida de acceso al desactivar.
-Conserva los seis casos de registro y dos recorridos de empleados (escritorio y móvil 320 px).
-Agrega cuatro recorridos de reparación: presupuesto aprobado o rechazado desde el seguimiento
-público y entrega sin cobros, en ambos dispositivos. Usa talleres sintéticos FREE/ACTIVA para
-comprobar el módulo deshabilitado y el consumo del cupo; esa preparación no prueba el vencimiento
-del trial. Esas reparaciones conservan cero cobros registrados.
+### Recorridos con navegador real
 
-Otros dos recorridos comprueban el módulo opcional en TRIAL: entrega antes de registrar cobros,
-carga externa manual por un USER, anulación reservada al titular y nueva carga corregida. El
-historial conserva el movimiento anulado y la vista por período cuenta sólo el activo. PostgreSQL
-verifica importes, pertenencia y auditoría, sin registros nuevos en las tablas de pagos del proveedor.
-Son catorce casos en total. El filtro de login sigue activo con límite de 20 sólo en el laboratorio.
-Los dos casos de cobros también verifican el resumen digital por titular y empleado: documento
-informativo, importes declarados, exclusión del anulado y de observaciones internas, y rechazo de
-accesos ajenos o sin sesión. El seguimiento público conserva sus datos mínimos. Estas lecturas no
-agregan escrituras ni acreditan todavía fotos privadas, borrado remoto o consentimiento contextual.
+```sh
+npm run test:e2e:real
+```
 
-Este laboratorio utiliza identidades, claves y textos técnicos de prueba. No envía email ni activa
-Mercado Pago; no publica borradores legales ni apunta a staging/producción. Los casos de red cortan
-deliberadamente una lectura o descartan una respuesta real 201 para comprobar la recuperación.
-Las respuestas de negocio y la sesión provienen del backend. La configuración de navegador exige
-la URL local y el reporte del harness, por lo que no se ejecuta directamente contra una API remota.
+Requiere Java 21 (`JAVA_HOME`), Docker activo, dependencias npm y el backend hermano `../mvrg-backend`
+(`ORDENFIX_BACKEND_DIR` indica otra ruta). Playwright necesita su Chromium instalado
+(`npx playwright install chromium`; no se instala solo). El runner compila el backend y ejecuta
+únicamente `JourneysBrowserE2E`, que levanta PostgreSQL descartable (Testcontainers), publica dos documentos
+legales sintéticos, arranca Spring Boot en un puerto loopback aleatorio y lanza Playwright con Vite en
+`127.0.0.1:5175` (`playwright.real.config.ts`, specs en `e2e-real/`). Al terminar, el harness verifica en la
+base lo que el navegador hizo, incluida la evidencia de aceptación (`legal_acceptance`).
+
+Recorridos (escritorio y móvil 320 px, salvo el último):
+
+- **Registro** (`registro.spec.ts`): casilla obligatoria y sin tildar, enlaces que abren `/terminos` en otra
+  pestaña, alta con sesión real, historial de aceptaciones con enlaces a cada versión, recuperación de contraseña
+  por correo, y registro bloqueado con reintento cuando falla la lectura de los documentos.
+- **Empleados** (`empleados.spec.ts`): alta de USER desde una cuenta TRIAL, restricciones por rol, aislamiento
+  entre talleres y pérdida de acceso al desactivar. El empleado ve la pantalla de reaceptación en su primer
+  ingreso y su historial lista sólo lo que aceptó él.
+- **Reparaciones** (`reparacion.spec.ts`): presupuesto aprobado o rechazado desde el seguimiento público y
+  entrega sin cobros en talleres FREE/ACTIVA sintéticos (no prueba el vencimiento del trial).
+- **Cobros** (`cobros.spec.ts`): carga externa manual por un USER, anulación reservada al titular y nueva carga
+  corregida, con historial y resumen digital. PostgreSQL verifica importes, pertenencia y auditoría, sin
+  registros en las tablas de pagos del proveedor.
+- **Reaceptación** (`gate.spec.ts`, proyecto `gate`, al final): una versión nueva de los términos bloquea el
+  área operativa hasta aceptarla; Cuenta nunca se bloquea. El navegador pide la publicación al harness mediante un
+  directorio de control.
+
+El filtro de login sigue activo con límite de 60 sólo en el laboratorio. El laboratorio usa identidades, claves y
+textos técnicos de prueba; no envía email ni activa Mercado Pago ni apunta a staging/producción. La configuración
+exige la URL local y el reporte del harness, por lo que no se ejecuta directamente contra una API remota.
+Estado: los specs se listan (`playwright test -c playwright.real.config.ts --list`) pero todavía no se
+ejecutaron de punta a punta en esta máquina por falta de navegador instalado.
 
 El recorrido de fotos privadas tiene un laboratorio separado:
 

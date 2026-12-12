@@ -19,9 +19,11 @@ export default defineConfig({
       output: {
         // Separar dependencias grandes del bundle de la app para mejorar el cacheo.
         manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router'],
+          'react-vendor': ['react', 'react-dom', 'react-dom/client', 'react-router'],
           'data-vendor': ['@tanstack/react-query', 'axios'],
-          'form-vendor': ['react-hook-form', '@hookform/resolvers', 'zod'],
+          // zod valida respuestas desde el arranque; los formularios se cargan con cada pantalla.
+          'zod-vendor': ['zod'],
+          'form-vendor': ['react-hook-form', '@hookform/resolvers'],
           'sentry-vendor': ['@sentry/react'],
         },
       },

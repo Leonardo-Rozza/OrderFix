@@ -9,9 +9,10 @@ import { AuthAside } from '../components/AuthAside';
 import { Logo } from '../components/Logo';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
-import { registrationConsentMode } from '../api/registrationConsent';
-import { useRegistrationConsent } from '../hooks/useRegistrationConsent';
-import { RegistrationConsent } from '../components/RegistrationConsent';
+import { hasApiErrorCode } from '../api/errors';
+import { LEGAL_OUTDATED_CODE, legalPath } from '../api/legal';
+import { useLegalDocumentsQuery } from '../api/queries/legal.queries';
+import { LegalFooterLinks } from '../components/LegalLinks';
 
 const registerSchema = z.object({
   nombreTaller: z.string().trim().min(1, 'El nombre del taller es requerido').max(120, 'Máximo 120 caracteres'),
@@ -31,11 +32,13 @@ const errClass = 'mt-1.5 text-[12.5px] text-danger-fg';
 export const RegisterPage = () => {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const mode = registrationConsentMode();
-  const consent = useRegistrationConsent(mode === 'consent');
-  const registerMutation = useRegisterMutation(mode === 'consent' ? { errorMode: 'inline' } : undefined);
-  const legacyRetry = useRetryAfter();
-  const retryAfter = mode === 'consent' ? consent.retry : legacyRetry;
+  const registerMutation = useRegisterMutation();
+  const retryAfter = useRetryAfter();
+  const legal = useLegalDocumentsQuery();
+  const documents = legal.data ?? [];
+  const consentRequired = documents.length > 0;
+  const [accepted, setAccepted] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
   const inFlight = useRef(false);
   const [sending, setSending] = useState(false);
   const { reset } = registerMutation;
@@ -49,8 +52,12 @@ export const RegisterPage = () => {
   const busy = isSubmitting || sending;
 
   const onSubmit = async (data: RegisterFormData) => {
-    if (inFlight.current || mode === 'invalid' || retryAfter.isCoolingDown
-      || (mode === 'consent' && !consent.ready)) return;
+    if (inFlight.current || retryAfter.isCoolingDown || !legal.isSuccess) return;
+    if (consentRequired && !accepted) {
+      setConsentError('Tenés que aceptar los documentos para crear tu taller.');
+      return;
+    }
+    setConsentError(null);
     inFlight.current = true;
     setSending(true);
     try {
@@ -60,13 +67,20 @@ export const RegisterPage = () => {
         email: data.email.trim(),
         password: data.password,
         telefonoTaller: data.telefonoTaller || undefined,
+        ...(consentRequired ? { documentosAceptados: documents.map((document) => document.id) } : {}),
       };
-      const res = await registerMutation.mutateAsync(mode === 'consent' ? consent.submission(registration) : registration);
+      const res = await registerMutation.mutateAsync(registration);
       login(res.token, res.email, res.emailVerificado);
       navigate('/dashboard', { replace: true });
     } catch (error) {
-      if (mode === 'consent') await consent.failed(error);
-      else retryAfter.startRetryAfter(error);
+      if (hasApiErrorCode(error, LEGAL_OUTDATED_CODE)) {
+        // The documents changed under the user: they must read and accept the new ones.
+        setAccepted(false);
+        setConsentError('Actualizamos los documentos legales. Revisalos y volvé a aceptarlos para continuar.');
+        void legal.refetch();
+      } else {
+        retryAfter.startRetryAfter(error);
+      }
     } finally {
       inFlight.current = false;
       setSending(false);
@@ -85,7 +99,7 @@ export const RegisterPage = () => {
           <h1 className="mb-1.5 mt-[18px] text-[26px] font-extrabold tracking-tight">Creá tu taller</h1>
           <p className="mb-6 text-[14.5px] text-text-2">Empezá gratis. 14 días de prueba, sin tarjeta.</p>
 
-          <form onSubmit={handleSubmit(onSubmit)} onChange={mode === 'consent' ? consent.edited : undefined} noValidate className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
             <div>
               <label htmlFor="registro-taller" className={labelClass}>Nombre del taller</label>
               <input disabled={busy} id="registro-taller" placeholder="CelExpress" {...register('nombreTaller')} className={fieldClass} aria-invalid={!!errors.nombreTaller} aria-describedby={errors.nombreTaller ? 'registro-taller-error' : undefined} />
@@ -117,12 +131,38 @@ export const RegisterPage = () => {
               {errors.password && <p id="registro-password-error" role="alert" className={errClass}>{errors.password.message}</p>}
             </div>
 
-            {mode === 'consent' && <RegistrationConsent consent={consent} disabled={busy} />}
-            {mode === 'invalid' && <p role="alert" className={errClass}>El registro no está disponible por un problema de configuración. Intentá nuevamente más tarde.</p>}
-            {mode === 'consent' && consent.message && <p role="alert" className="text-sm text-text-2">{consent.message}</p>}
+            {legal.isPending && <p role="status" className="text-[13px] text-text-3">Cargando condiciones…</p>}
+            {legal.isError && (
+              <div role="alert" className="rounded-md bg-danger-soft p-3 text-[13px] text-danger-fg">
+                <p>No pudimos cargar los documentos legales, por eso no podemos crear tu taller todavía.</p>
+                <button type="button" onClick={() => void legal.refetch()} disabled={legal.isFetching}
+                  className="mt-2 min-h-11 rounded-md border border-border-strong bg-surface px-4 text-[13px] font-bold text-text">
+                  Reintentar
+                </button>
+              </div>
+            )}
+            {consentRequired && (
+              <div>
+                <div className="flex items-start gap-2.5">
+                  <input id="registro-legal" type="checkbox" checked={accepted} disabled={busy}
+                    onChange={(event) => { setAccepted(event.target.checked); if (event.target.checked) setConsentError(null); }}
+                    aria-invalid={!!consentError} aria-describedby={consentError ? 'registro-legal-error' : undefined}
+                    className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--primary)]" />
+                  <label htmlFor="registro-legal" className="text-[13.5px] leading-snug text-text-2">
+                    Acepto {documents.map((document, index) => (
+                      <span key={document.id}>
+                        {index > 0 && ' y '}{document.tipo === 'TERMINOS' ? 'los ' : 'la '}
+                        <a href={legalPath(document.tipo)} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">{document.titulo}</a>
+                      </span>
+                    ))}.
+                  </label>
+                </div>
+                {consentError && <p id="registro-legal-error" role="alert" className={errClass}>{consentError}</p>}
+              </div>
+            )}
             <button
               type="submit"
-              disabled={busy || retryAfter.isCoolingDown || mode === 'invalid' || (mode === 'consent' && !consent.ready)}
+              disabled={busy || retryAfter.isCoolingDown || !legal.isSuccess}
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-primary py-3.5 text-[15px] font-bold text-primary-fg shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60"
             >
               {retryAfter.isCoolingDown
@@ -144,6 +184,7 @@ export const RegisterPage = () => {
               Iniciá sesión
             </Link>
           </p>
+          <LegalFooterLinks />
         </div>
       </div>
     </div>

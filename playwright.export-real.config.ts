@@ -20,7 +20,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run dev -- --config vite.export-real.config.ts --host 127.0.0.1 --port 5177 --strictPort',
-    env: { VITE_REGISTRATION_CONSENT: 'false', VITE_API_BASE_URL: api.origin, VITE_API_URL: '', VITE_SENTRY_DSN: '' },
+    env: { VITE_API_BASE_URL: api.origin, VITE_API_URL: '', VITE_SENTRY_DSN: '' },
     url: 'http://127.0.0.1:5177', reuseExistingServer: false, timeout: 60_000,
   },
 });

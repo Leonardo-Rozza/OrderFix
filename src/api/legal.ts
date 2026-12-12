@@ -32,6 +32,9 @@ export type LegalDocument = z.infer<typeof documentSchema>;
 export type LegalDocumentType = LegalDocument['tipo'];
 export type LegalAcceptance = z.infer<typeof acceptanceSchema>;
 
+/** Public reader route of the current document of a type. */
+export const legalPath = (tipo: LegalDocumentType) => (tipo === 'TERMINOS' ? '/terminos' : '/privacidad');
+
 /** Public: an empty list means nothing is published and the app behaves as before. */
 export const getPublishedDocuments = async (signal?: AbortSignal): Promise<LegalDocument[]> => {
   const { data } = await publicClient.get<unknown>('/legales/documentos', { signal, timeout: 15_000 });

@@ -6,38 +6,18 @@ Sistema de gestión de reparaciones desarrollado con React, TypeScript y Vite. A
 concentra el backlog vigente, dependencias y evidencia. [DEPLOY.md](DEPLOY.md) conserva
 la configuración operativa; las actas locales no acreditan un despliegue aprobado.
 
-## Registro con consentimiento
+## Documentos legales y consentimiento
 
-`VITE_REGISTRATION_CONSENT=true` habilita la lectura de condiciones y las confirmaciones explícitas
-en `/register`. Requiere el GET público de requisitos publicado y el consentimiento de registro
-habilitado en backend. Ausente/`false` conserva el rollout legacy; un valor inválido bloquea el registro.
-El flag frontend no reemplaza el enforcement del servidor. No activarlo con borradores ni antes de
-verificar la configuración y publicación en staging.
+No hay flag de build. Al abrir `/register`, la app lee `GET /api/legales/documentos`:
 
-La pantalla conserva clave y payload sólo en memoria para recuperar una respuesta perdida. Cambiar
-datos o revisar condiciones inicia otro intento; una versión nueva exige confirmar de nuevo.
-Los documentos recibidos se muestran completos como texto seguro, sin ejecutar HTML.
+- Lista vacía (nada publicado): el registro es el de siempre, sin casilla.
+- Con documentos: una casilla obligatoria, sin tildar, con enlaces a `/terminos` y `/privacidad`;
+  el alta envía `documentosAceptados`. Si la lectura falla, el envío queda bloqueado con reintento.
+- Un usuario con documentos pendientes (`GET /api/legales/pendientes`) ve una pantalla bloqueante
+  para volver a aceptar. No se muestra a talleres restringidos ni si el pedido falla.
 
-Prueba de navegador del rollout activo, con servidor aislado en 5174 y API simulada:
-
-```sh
-npx playwright test --config=playwright.registration.config.ts --workers=2
-```
-
-El [plan de salida inicial](docs/plans/2026-09-08-salida-inicial-alcance-y-cierre.md) distingue esta
-evidencia local del recorrido pendiente en staging con backend y PostgreSQL reales.
-
-Prueba completa con servidor HTTP real y PostgreSQL 16 descartable:
-
-```sh
-npm run test:e2e:registration-real
-```
-
-Requiere Java 21 (`JAVA_HOME`), Docker activo, dependencias npm instaladas y el backend hermano
-`../mvrg-backend`; `ORDENFIX_BACKEND_DIR` permite indicar otra ruta. El runner compila los tests y
-ejecuta únicamente `LegalRegistrationBrowserE2E`. Ese harness crea la base, arranca Spring Boot
-en un puerto aleatorio de loopback, ejecuta Playwright en escritorio/móvil y valida la evidencia
-persistida antes de cerrar los recursos. Vite usa `127.0.0.1:5175` y no reutiliza servidores ajenos.
+Los textos se muestran con un renderizador Markdown propio y seguro (sin HTML crudo; sólo enlaces
+relativos o https). El historial de aceptaciones está en Cuenta.
 
 También recorre titular y empleados: alta de USER desde una cuenta TRIAL, login y operación con
 clientes, restricciones por rol, aislamiento entre talleres y pérdida de acceso al desactivar.

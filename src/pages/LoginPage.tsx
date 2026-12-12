@@ -9,6 +9,7 @@ import { AuthAside } from '../components/AuthAside';
 import { Logo } from '../components/Logo';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
+import { LegalFooterLinks } from '../components/LegalLinks';
 
 const loginSchema = z.object({
   email: z.string().trim().min(1, 'El email es requerido').email('Email inválido'),
@@ -146,6 +147,7 @@ export const LoginPage = () => {
               Creá tu taller
             </Link>
           </p>
+          <LegalFooterLinks />
         </div>
       </div>
     </div>

@@ -34,6 +34,7 @@ const mount = (state: unknown) => {
 beforeEach(() => {
   authStore.getState().logout();
   window.history.replaceState({}, '', '/login');
+  server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([])));
   server.use(http.post(`${API}/auth/login`, () => HttpResponse.json({
     token: `header.${btoa(JSON.stringify({ role: 'ROLE_ADMIN', tallerId: 1, exp: 4_000_000_000 }))}.signature`,
     email: profile.usuario.email, emailVerificado: true, type: 'Bearer',
@@ -76,5 +77,26 @@ describe('Login después de cerrar o restaurar el taller', () => {
   it('conserva el aviso existente de baja personal', () => {
     mount({ accessDeactivated: true });
     expect(screen.getByText(/Tu acceso fue desactivado/)).toBeVisible();
+  });
+});
+
+describe('Login con documentos legales', () => {
+  const published = (tipo: string, id: number, titulo: string) => ({
+    id, tipo, version: '1.0', titulo, sha256: 'a'.repeat(64), publicadoEn: '2026-12-11T12:00:00Z', contenido: '# x',
+  });
+
+  it('links to the published documents and shows nothing when none is published', async () => {
+    server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([
+      published('TERMINOS', 1, 'Términos y Condiciones'), published('PRIVACIDAD', 2, 'Política de Privacidad'),
+    ])));
+    mount(undefined);
+    expect(await screen.findByRole('link', { name: 'Términos y Condiciones' })).toHaveAttribute('href', '/terminos');
+    expect(screen.getByRole('link', { name: 'Política de Privacidad' })).toHaveAttribute('href', '/privacidad');
+  });
+
+  it('shows no legal links when nothing is published', async () => {
+    mount(undefined);
+    await userEvent.type(screen.getByLabelText('Email', { exact: true }), 'a@b.co');
+    expect(screen.queryByRole('navigation', { name: 'Documentos legales' })).not.toBeInTheDocument();
   });
 });

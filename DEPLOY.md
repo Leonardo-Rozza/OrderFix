@@ -73,8 +73,7 @@ consumidor y publicación acreditada; no basta con el datasource principal:
 | `ordenfix.legal.registration-consent.enabled` | `false` | Escritor `ordenfix.legal.registration-consent.*`, keyrings y metadata propios |
 | `ordenfix.legal.registration-enforcement.enabled` | `false` | Consentimiento y ambas lecturas públicas habilitados; frontend compatible ya comprobado |
 
-Primero lectores/publicación → consentimiento → frontend con
-`VITE_REGISTRATION_CONSENT=true` → prueba del registro y replay → enforcement.
+Primero lectores/publicación → consentimiento → prueba del registro y replay → enforcement.
 Con enforcement apagado, el request legacy sólo es válido si faltan los tres elementos
 legales; con enforcement activo ese request devuelve `428`. Un bloque legal completo
 con consentimiento apagado devuelve `503`, sin alta. El [contrato backend](../mvrg-backend/FRONTEND_INTEGRATION.md)
@@ -108,7 +107,6 @@ publicación definitiva, prueba en staging y recuperación:
    | Variable | Valor |
    |---|---|
    | `VITE_API_BASE_URL` | `https://TU-BACKEND.onrender.com` (con o sin `/api`, el front lo normaliza solo; debe ser HTTPS público) |
-   | `VITE_REGISTRATION_CONSENT` | `true` para el candidato público, coordinado con lectores, consentimiento y enforcement backend según la secuencia anterior |
    | `VITE_LEGAL_EMAIL` | contacto legal público que coincide con la publicación aprobada |
    | `VITE_PRIVACY_EMAIL` | canal público para ejercer derechos sobre datos personales |
    | `VITE_SUPPORT_EMAIL` | canal público de soporte y gestiones |

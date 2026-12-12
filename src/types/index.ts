@@ -12,6 +12,8 @@ export interface RegisterRequest {
   nombreAdmin: string;
   email: string;
   password: string;
+  /** Ids of the published legal documents; only sent when documents are published. */
+  documentosAceptados?: number[];
 }
 
 export interface AuthResponse {

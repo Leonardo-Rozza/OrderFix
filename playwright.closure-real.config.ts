@@ -20,7 +20,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npm run dev -- --config vite.closure-real.config.ts --host 127.0.0.1 --port 5178 --strictPort',
-    env: { VITE_WORKSHOP_CLOSURE_ENABLED: 'true', VITE_REGISTRATION_CONSENT: 'false', VITE_API_BASE_URL: api.origin, VITE_API_URL: '', VITE_SENTRY_DSN: '' },
+    env: { VITE_WORKSHOP_CLOSURE_ENABLED: 'true', VITE_API_BASE_URL: api.origin, VITE_API_URL: '', VITE_SENTRY_DSN: '' },
     url: 'http://127.0.0.1:5178', reuseExistingServer: false, timeout: 60_000,
   },
 });

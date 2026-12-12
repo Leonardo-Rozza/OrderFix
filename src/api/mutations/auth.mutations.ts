@@ -3,7 +3,8 @@ import type { AuthResponse, LoginRequest, RegisterRequest } from '../../types';
 import { getErrorMessage, showError, showSuccess } from '../../utils/toast';
 import { getRetryAfterSeconds } from '../../utils/retryAfter';
 import { publicClient } from '../axios';
-import type { RegistrationAttempt } from '../registrationConsent';
+import { hasApiErrorCode } from '../errors';
+import { LEGAL_OUTDATED_CODE } from '../legal';
 
 const authErrorMessage = (error: unknown, fallback: string) =>
   getRetryAfterSeconds(error) != null
@@ -15,12 +16,8 @@ const loginUser = async (credentials: LoginRequest): Promise<AuthResponse> => {
   return data;
 };
 
-const registerTaller = async (input: RegisterRequest | RegistrationAttempt): Promise<AuthResponse> => {
-  const { data } = 'payload' in input
-    ? await publicClient.post<AuthResponse>('/auth/register', input.payload, {
-      headers: { 'Idempotency-Key': input.idempotencyKey }, timeout: 40_000,
-    })
-    : await publicClient.post<AuthResponse>('/auth/register', input);
+const registerTaller = async (input: RegisterRequest): Promise<AuthResponse> => {
+  const { data } = await publicClient.post<AuthResponse>('/auth/register', input);
   return data;
 };
 
@@ -36,7 +33,7 @@ export const useLoginMutation = () => {
   });
 };
 
-export const useRegisterMutation = (options?: { errorMode: 'inline' }) => {
+export const useRegisterMutation = () => {
   return useMutation({
     mutationFn: registerTaller,
     retry: false,
@@ -45,7 +42,8 @@ export const useRegisterMutation = (options?: { errorMode: 'inline' }) => {
       showSuccess('¡Taller creado! Bienvenido a OrdenFix');
     },
     onError: (error) => {
-      if (options?.errorMode !== 'inline') showError(authErrorMessage(error, 'No se pudo crear el taller'));
+      // The register page explains outdated legal documents inline and refetches them.
+      if (!hasApiErrorCode(error, LEGAL_OUTDATED_CODE)) showError(authErrorMessage(error, 'No se pudo crear el taller'));
     },
   });
 };

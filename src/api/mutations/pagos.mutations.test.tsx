@@ -26,7 +26,7 @@ const setup = () => {
 };
 
 beforeEach(() => {
-  const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: 'owner@synthetic.invalid', tallerId: 1, role: 'ROLE_ADMIN', exp: Math.floor(Date.now() / 1000) + 3600 }))}.signature`;
+  const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'owner@synthetic.invalid', tallerId: 1, role: 'ROLE_ADMIN', exp: Math.floor(Date.now() / 1000) + 3600 }))}.signature`;
   authStore.getState().login(token, 'owner@synthetic.invalid');
   vi.mocked(showError).mockClear();
 });

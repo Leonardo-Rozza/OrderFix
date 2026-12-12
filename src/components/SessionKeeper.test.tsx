@@ -6,7 +6,6 @@ import { authStore } from '../store/auth.store';
 import { clearLoginHandoff, peekLoginHandoff } from '../store/loginHandoff';
 import { queryClient } from '../api/queryClient';
 import { noteTokenReceipt, resetServerClock } from '../utils/serverClock';
-import { LAST_ACTIVITY_KEY } from '../utils/sessionActivity';
 import type { RefreshOutcome } from '../api/sessionRefresh';
 
 const refreshMock = vi.hoisted(() => vi.fn());
@@ -91,7 +90,6 @@ describe('SessionKeeper — renovación por actividad', () => {
       act(() => { window.dispatchEvent(new Event(name)); });
       expect(refreshMock, name).toHaveBeenCalledTimes(1);
     }
-    expect(localStorage.getItem(LAST_ACTIVITY_KEY)).not.toBeNull();
   });
 
   it('al volver visible la pestaña cuenta como actividad', async () => {
@@ -231,6 +229,16 @@ describe('SessionKeeper — aviso e inactividad', () => {
     mount();
     await advance(29 * MIN);
     expect(screen.getByRole('button', { name: 'Seguir conectado' })).toHaveFocus();
+  });
+});
+
+describe('SessionKeeper — vencimientos lejanos', () => {
+  it('un exp a más de 24,8 días no desborda el timer ni cierra la sesión', async () => {
+    authStore.getState().login(tokenOf(40 * 24 * 60 * MIN), 'a@a.com');
+    mount();
+    await advance(5 * MIN);
+    expect(authStore.getState().isAuthenticated).toBe(true);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
 

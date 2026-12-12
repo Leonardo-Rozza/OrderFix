@@ -18,7 +18,7 @@ const profile: Perfil = {
   taller: { id: 1, nombre: 'Taller Ana', telefono: null },
 };
 const login = () => {
-  const payload = btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: profile.usuario.email, tallerId: 1, role: 'ROLE_ADMIN', exp: Math.floor(Date.now() / 1000) + 3600 }))
+  const payload = btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, sub: profile.usuario.email, tallerId: 1, role: 'ROLE_ADMIN', exp: Math.floor(Date.now() / 1000) + 3600 }))
     .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
   authStore.getState().login(`eyJhbGciOiJIUzI1NiJ9.${payload}.firma-test`, profile.usuario.email, false);
 };

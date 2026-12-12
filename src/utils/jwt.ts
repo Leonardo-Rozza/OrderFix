@@ -51,10 +51,11 @@ export const getSessionId = (token: string | null | undefined): string | null =>
 export const sessionKey = (token: string | null | undefined): string | null =>
   token ? getSessionId(token) ?? token : null;
 
-/** El servidor rechaza tokens sin `sid` ni `auth_time`; el cliente también los descarta. */
+/** El servidor rechaza tokens sin `sid`/`auth_time`; el cliente también los descarta, y exige `iat`/`exp` numéricos para poder medir vigencia. */
 export const hasSessionClaims = (token: string | null | undefined): boolean => {
   const claims = decodeToken(token);
-  return getSessionId(token) !== null && typeof claims?.auth_time === 'number' && Number.isFinite(claims.auth_time);
+  return getSessionId(token) !== null
+    && [claims?.auth_time, claims?.iat, claims?.exp].every((value) => typeof value === 'number' && Number.isFinite(value));
 };
 
 /** Instante de vencimiento (ms) o null si el token no lo declara. */

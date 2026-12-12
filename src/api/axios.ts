@@ -18,6 +18,8 @@ declare module 'axios' {
     repairEmailSession?: ChargeSession;
     /** La superficie que hace el GET muestra su propio error y acción de reintento. */
     errorMode?: 'inline';
+    /** Marca un reintento tras renovarse el token mientras la request estaba en vuelo. */
+    sessionRetried?: boolean;
     /** Las consultas de Cuenta comprueban el 403 sin depender de la suscripción. */
     sessionValidation?: 'profile' | 'closure';
   }
@@ -120,7 +122,7 @@ const closeInvalidSession = () => {
 
 const validateBaseSession = (token: string | null, resource: '/perfil' | '/suscripcion', subscriptionSession?: SubscriptionSession): Promise<SessionValidationResult> => {
   if (!token) return Promise.resolve('invalida');
-  if (pendingSessionValidation && sessionKey(pendingSessionValidation.token) === sessionKey(token) && pendingSessionValidation.resource === resource
+  if (pendingSessionValidation && pendingSessionValidation.token === token && pendingSessionValidation.resource === resource
     && pendingSessionValidation.subscriptionSession?.generation === subscriptionSession?.generation) return pendingSessionValidation.promise;
 
   const promise = sessionValidationClient
@@ -211,6 +213,18 @@ apiClient.interceptors.response.use(
       if (!sentBySession(sentAuthorization)) throw error;
     }
     const status = error.response?.status;
+
+    // La request salió con un token que una renovación ya reemplazó (mismo sid):
+    // el rechazo corresponde al token viejo, no a la sesión. Se reintenta una vez
+    // con el vigente en lugar de cerrar una sesión válida.
+    if ((status === 401 || status === 403) && error.config && !error.config.sessionRetried) {
+      const sent = AxiosHeaders.from(error.config.headers).get('Authorization');
+      const sentToken = typeof sent === 'string' && sent.startsWith('Bearer ') ? sent.slice('Bearer '.length) : null;
+      const current = authStore.getState().token;
+      if (sentToken && current && sentToken !== current && sessionKey(sentToken) === sessionKey(current)) {
+        return apiClient.request({ ...error.config, sessionRetried: true });
+      }
+    }
 
     if (status === 401) {
       // Token inválido o vencido → cerrar sesión

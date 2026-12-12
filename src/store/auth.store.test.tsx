@@ -7,7 +7,7 @@ import { queryClient } from '../api/queryClient';
 
 const b64url = (o: object) => btoa(JSON.stringify(o)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
 const makeToken = (role: string, tallerId = 1) =>
-  `${b64url({ alg: 'HS256' })}.${b64url({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', role, tallerId, exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
+  `${b64url({ alg: 'HS256' })}.${b64url({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'a@a.com', role, tallerId, exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
 
 beforeEach(() => {
   authStore.getState().logout();
@@ -183,7 +183,7 @@ describe('authStore — recuperación de cobros', () => {
     if (change === 'tenant') authStore.getState().login(makeToken('ROLE_ADMIN', 2), 'a@a.com');
     if (change === 'role') authStore.getState().login(makeToken('ROLE_USER'), 'a@a.com');
     if (change === 'subject') {
-      const token = `header.${b64url({ sid: 'test-session', auth_time: 1, sub: 'another@example.com', tallerId: 1, role: 'ROLE_ADMIN', exp: Date.now() / 1000 + 3600 })}.sig`;
+      const token = `header.${b64url({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'another@example.com', tallerId: 1, role: 'ROLE_ADMIN', exp: Date.now() / 1000 + 3600 })}.sig`;
       authStore.getState().login(token, 'a@a.com');
     }
     expect(readPendingCharge(account, 9)).toBeNull();
@@ -236,6 +236,12 @@ describe('authStore — renovación de sesión', () => {
     expect(queryClient.getQueryData(['clientes'])).toBeUndefined();
   });
 
+  it('termina la sesión si ni la respuesta ni el store tienen email', () => {
+    authStore.setState({ token: tokenOf('s1', 100), email: null, isAuthenticated: true });
+    authStore.getState().renewSession(tokenOf('s1', 200));
+    expect(authStore.getState()).toMatchObject({ token: null, isAuthenticated: false });
+  });
+
   it('descarta al rehidratar un token sin sid o sin auth_time', async () => {
     const legacy = `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'a@a.com', exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
     localStorage.setItem('ordenfix-auth', JSON.stringify({ state: { token: legacy, email: 'a@a.com', emailVerificado: true, isAuthenticated: true }, version: 0 }));
@@ -264,10 +270,19 @@ describe('authStore — sincronización entre pestañas', () => {
   it('una renovación en otra pestaña actualiza el token sin purgar', () => {
     authStore.getState().login(tokenOf('s1', 100), 'a@a.com');
     queryClient.setQueryData(['clientes'], [{ id: 1 }]);
-    const renewed = tokenOf('s1', 200);
+    const renewed = tokenOf('s1', 200, { exp: Math.floor(Date.now() / 1000) + 3700 });
     emit(persisted(renewed));
     expect(authStore.getState().token).toBe(renewed);
     expect(queryClient.getQueryData(['clientes'])).toEqual([{ id: 1 }]);
+  });
+
+  it('para la misma sesión nunca adopta un token con exp igual o anterior', () => {
+    const current = tokenOf('s1', 300, { exp: Math.floor(Date.now() / 1000) + 3700 });
+    authStore.getState().login(current, 'a@a.com');
+    emit(persisted(tokenOf('s1', 200, { exp: Math.floor(Date.now() / 1000) + 3600 })));
+    expect(authStore.getState().token).toBe(current);
+    emit(persisted(tokenOf('s1', 250, { exp: Math.floor(Date.now() / 1000) + 3700 })));
+    expect(authStore.getState().token).toBe(current);
   });
 
   it('un logout en otra pestaña cierra la sesión acá', () => {

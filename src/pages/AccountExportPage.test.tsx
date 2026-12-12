@@ -22,7 +22,7 @@ const status = { id, estado: 'READY', expiresAt: '2042-01-01T00:00:00Z', reused:
 const password = 'clave-de-prueba';
 const proof = 'a'.repeat(43);
 const login = (suffix = 'firma') => authStore.getState().login(
-  `header.${btoa(JSON.stringify({ sid: `session-${suffix}`, auth_time: 1, role: 'ROLE_ADMIN', exp: 4_000_000_000 }))}.${suffix}`, 'ana@taller.test',
+  `header.${btoa(JSON.stringify({ sid: `session-${suffix}`, auth_time: 1, iat: 1, role: 'ROLE_ADMIN', exp: 4_000_000_000 }))}.${suffix}`, 'ana@taller.test',
 );
 const setup = () => render(<MemoryRouter><AccountExportPage /></MemoryRouter>);
 const fillConfirmation = async () => {

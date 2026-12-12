@@ -17,7 +17,7 @@ vi.mock('../components/ThemeToggle', () => ({ ThemeToggle: () => null }));
 
 // JWT de mentira con el exp dado (segundos).
 const b64url = (o: object) => btoa(JSON.stringify(o)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-const makeToken = (expSec: number) => `${b64url({ alg: 'HS256' })}.${b64url({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', exp: expSec })}.firma`;
+const makeToken = (expSec: number) => `${b64url({ alg: 'HS256' })}.${b64url({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'a@a.com', exp: expSec })}.firma`;
 const tokenVigente = () => makeToken(Math.floor(Date.now() / 1000) + 3600);
 const tokenVencido = () => makeToken(Math.floor(Date.now() / 1000) - 60);
 

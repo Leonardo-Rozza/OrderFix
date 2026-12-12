@@ -10,7 +10,7 @@ beforeEach(() => { vi.restoreAllMocks(); sessionStorage.clear(); purgePendingCha
 
 describe('pending charge recovery', () => {
   it('keeps the same account identity when the token is renewed inside one session', () => {
-    const claims = { sid: 's1', auth_time: 1, sub: 'a@example.com', tallerId: 2 };
+    const claims = { sid: 's1', auth_time: 1, iat: 1, sub: 'a@example.com', tallerId: 2 };
     const first = `header.${btoa(JSON.stringify({ ...claims, iat: 100, exp: Date.now() / 1000 + 600 }))}.one`;
     const renewed = `header.${btoa(JSON.stringify({ ...claims, iat: 400, exp: Date.now() / 1000 + 900 }))}.two`;
     expect(first).not.toBe(renewed);

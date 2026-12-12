@@ -14,7 +14,7 @@ vi.mock('../../utils/toast', () => ({ showSuccess: vi.fn(), showError: vi.fn(), 
 import { showSuccess, showError } from '../../utils/toast';
 
 const login = (workshop = 3) => {
-  const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: 'technician@workshop.test', tallerId: workshop, exp: Date.now() / 1000 + 3600 }))}.sig`;
+  const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'technician@workshop.test', tallerId: workshop, exp: Date.now() / 1000 + 3600 }))}.sig`;
   authStore.getState().login(token, 'technician@workshop.test');
   return captureRepairEmailSession()!;
 };

@@ -5,7 +5,7 @@ import { ExportExcelButton } from './ExportExcelButton';
 import { authStore } from '../store/auth.store';
 
 const login = (role = 'ROLE_ADMIN') => authStore.getState().login(
-  `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, role, exp: 4_000_000_000 }))}.signature`, 'prueba@taller.invalid',
+  `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, role, exp: 4_000_000_000 }))}.signature`, 'prueba@taller.invalid',
 );
 
 describe('ExportExcelButton — acceso protegido', () => {

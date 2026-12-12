@@ -6,7 +6,7 @@ import { handOffLoginState } from '../store/loginHandoff';
 import { releaseUnsavedChangesGuards } from '../lib/unsavedChangesLifecycle';
 import { getSessionId, hasSessionClaims, tokenExpiresAt, tokenIssuedAt } from '../utils/jwt';
 import { serverNow } from '../utils/serverClock';
-import { ACTIVITY_EVENTS, recordActivity } from '../utils/sessionActivity';
+import { ACTIVITY_EVENTS } from '../utils/sessionActivity';
 import { FormActions, Modal } from './Modal';
 import { btnPrimary } from './ui';
 
@@ -16,7 +16,8 @@ export const RENEW_AFTER_MS = 60_000;
 export const WARNING_BEFORE_MS = 120_000;
 /** Shorter tokens never warn: the dialog would open as soon as they are issued. */
 const MIN_LIFETIME_FOR_WARNING_MS = 240_000;
-const ACTIVITY_THROTTLE_MS = 1_000;
+/** setTimeout overflows (and fires at once) past this; longer waits are re-evaluated. */
+const MAX_TIMER_MS = 2 ** 31 - 1;
 const RETRY_AFTER_FAILURE_MS = 10_000;
 export type SessionEndReason = 'idle' | 'max';
 
@@ -30,7 +31,6 @@ export const SessionKeeper = () => {
   const [warning, setWarning] = useState(false);
   const [renewFailed, setRenewFailed] = useState(false);
   const [renewing, setRenewing] = useState(false);
-  const lastActivityWrite = useRef(0);
   const lastFailure = useRef(0);
   // The server caps `exp` at login + max lifetime: when a renewal did not move it
   // forward, the end of this session is the cap, not inactivity.
@@ -91,11 +91,11 @@ export const SessionKeeper = () => {
       const warnAt = expiresAt - WARNING_BEFORE_MS;
       if (canWarn && now >= warnAt) {
         setWarning(true);
-        timer = setTimeout(evaluate, expiresAt - now);
+        timer = setTimeout(evaluate, Math.min(expiresAt - now, MAX_TIMER_MS));
       } else {
         setWarning(false);
         setRenewFailed(false);
-        timer = setTimeout(evaluate, (canWarn ? warnAt : expiresAt) - now);
+        timer = setTimeout(evaluate, Math.min((canWarn ? warnAt : expiresAt) - now, MAX_TIMER_MS));
       }
     };
     evaluate();
@@ -114,19 +114,9 @@ export const SessionKeeper = () => {
   // Real user input (not background polling) keeps the session alive.
   useEffect(() => {
     if (!active) return;
-    const onActivity = () => {
-      const now = Date.now();
-      if (now - lastActivityWrite.current >= ACTIVITY_THROTTLE_MS) {
-        lastActivityWrite.current = now;
-        recordActivity(now);
-      }
-      maybeRenew();
-    };
+    const onActivity = () => maybeRenew();
     const onVisible = () => {
-      if (document.visibilityState === 'hidden') return;
-      lastActivityWrite.current = Date.now();
-      recordActivity();
-      maybeRenew();
+      if (document.visibilityState !== 'hidden') maybeRenew();
     };
     ACTIVITY_EVENTS.forEach((name) => window.addEventListener(name, onActivity, { capture: true, passive: true }));
     document.addEventListener('visibilitychange', onVisible);

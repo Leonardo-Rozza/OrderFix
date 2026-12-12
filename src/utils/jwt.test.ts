@@ -75,6 +75,8 @@ describe('claims de sesión deslizante', () => {
     expect(hasSessionClaims(full)).toBe(true);
     expect(hasSessionClaims(makeToken({ sid: 'a' }))).toBe(false);
     expect(hasSessionClaims(makeToken({ auth_time: 1 }))).toBe(false);
+    expect(hasSessionClaims(makeToken({ sid: 'a', auth_time: 1, exp: 2 }))).toBe(false); // sin iat
+    expect(hasSessionClaims(makeToken({ sid: 'a', auth_time: 1, iat: 1 }))).toBe(false); // sin exp
     expect(hasSessionClaims('opaco')).toBe(false);
   });
 

@@ -18,7 +18,7 @@ vi.mock('../components/ThemeToggle', () => ({ ThemeToggle: () => null }));
 
 const token = (email = 'ana@taller.test', expired = false) => {
   const encode = (data: object) => btoa(JSON.stringify(data)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-  return `${encode({ alg: 'HS256' })}.${encode({ sid: `session-${email}`, auth_time: 1, sub: email, role: 'ROLE_ADMIN', tallerId: 1,
+  return `${encode({ alg: 'HS256' })}.${encode({ sid: `session-${email}`, auth_time: 1, iat: 1, sub: email, role: 'ROLE_ADMIN', tallerId: 1,
     exp: Math.floor(Date.now() / 1000) + (expired ? -60 : 3600) })}.firma`;
 };
 const profile: Perfil = {

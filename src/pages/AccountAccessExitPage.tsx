@@ -48,7 +48,7 @@ const EmployeeAccessExit = () => {
       return;
     }
     const controller = new AbortController();
-    const token = sessionKey(authStore.getState().token);
+    const session = sessionKey(authStore.getState().token);
     request.current = controller;
     setPending(true);
     setMessage('');
@@ -58,7 +58,7 @@ const EmployeeAccessExit = () => {
     setConfirmed(false);
     try {
       await attempt;
-      if (controller.signal.aborted || sessionKey(authStore.getState().token) !== token) return;
+      if (controller.signal.aborted || sessionKey(authStore.getState().token) !== session) return;
       releaseUnsavedChangesGuards();
       const loginState = { accessDeactivated: true };
       // El guard puede redirigir a /login sin estado; la constancia viaja también en memoria.
@@ -66,7 +66,7 @@ const EmployeeAccessExit = () => {
       authStore.getState().logout();
       navigate('/login', { replace: true, state: loginState, flushSync: true });
     } catch (error) {
-      if (controller.signal.aborted || sessionKey(authStore.getState().token) !== token) return;
+      if (controller.signal.aborted || sessionKey(authStore.getState().token) !== session) return;
       const status = isAxiosError(error) ? error.response?.status : undefined;
       const code = isAxiosError(error) ? error.response?.data?.code : undefined;
       if (retry.startRetryAfter(error)) setMessage('Demasiados intentos. Esperá antes de volver a confirmar.');
@@ -80,7 +80,7 @@ const EmployeeAccessExit = () => {
       }
     } finally {
       if (request.current === controller) request.current = null;
-      if (!controller.signal.aborted && sessionKey(authStore.getState().token) === token) setPending(false);
+      if (!controller.signal.aborted && sessionKey(authStore.getState().token) === session) setPending(false);
     }
   };
 

@@ -190,7 +190,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
   });
 
   it.each(['paid', 'excess', 'unavailable', 'plan'])('permite abrir la recuperación sin habilitar nuevos cobros: %s', async (state) => {
-    const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`;
+    const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`;
     authStore.getState().login(token, 'a@a.com');
     prepareCharge(chargeAccount(token, true)!, 7, { monto: 500, metodo: 'EFECTIVO' });
     mocks.cobrosEnabled = state !== 'plan';

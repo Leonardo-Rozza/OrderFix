@@ -23,14 +23,14 @@ const b64url = (value: object) =>
   btoa(JSON.stringify(value)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
 
 const adminToken = `${b64url({ alg: 'HS256' })}.${b64url({
-  sid: 'test-session', auth_time: 1,
+  sid: 'test-session', auth_time: 1, iat: 1,
   sub: 'admin@ordenfix.test', tallerId: 1,
   role: 'ROLE_ADMIN',
   exp: Math.floor(Date.now() / 1000) + 3600,
 })}.firma`;
 
 const employeeToken = `${b64url({ alg: 'HS256' })}.${b64url({
-  sid: 'test-session', auth_time: 1,
+  sid: 'test-session', auth_time: 1, iat: 1,
   sub: 'empleado@ordenfix.test', tallerId: 1,
   role: 'ROLE_USER',
   exp: Math.floor(Date.now() / 1000) + 3600,

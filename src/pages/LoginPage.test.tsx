@@ -38,7 +38,7 @@ beforeEach(() => {
   window.history.replaceState({}, '', '/login');
   server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([])));
   server.use(http.post(`${API}/auth/login`, () => HttpResponse.json({
-    token: `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, role: 'ROLE_ADMIN', tallerId: 1, exp: 4_000_000_000 }))}.signature`,
+    token: `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, role: 'ROLE_ADMIN', tallerId: 1, exp: 4_000_000_000 }))}.signature`,
     email: profile.usuario.email, emailVerificado: true, type: 'Bearer',
   })));
 });

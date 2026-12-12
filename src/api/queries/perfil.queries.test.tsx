@@ -15,7 +15,7 @@ const b64url = (value: object) => btoa(JSON.stringify(value))
   .replace(/\//g, '_');
 
 const tokenVigente = () => `${b64url({ alg: 'HS256' })}.${b64url({
-  sid: 'test-session', auth_time: 1,
+  sid: 'test-session', auth_time: 1, iat: 1,
   sub: 'juan@celexpress.com',
   role: 'ROLE_ADMIN',
   tallerId: 7,

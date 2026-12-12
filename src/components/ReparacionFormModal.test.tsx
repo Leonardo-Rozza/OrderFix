@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 const adminToken = `header.${btoa(JSON.stringify({
-  sid: 'test-session', auth_time: 1,
+  sid: 'test-session', auth_time: 1, iat: 1,
   role: 'ROLE_ADMIN',
   exp: Math.floor(Date.now() / 1000) + 3600,
 }))}.firma`;
@@ -479,7 +479,7 @@ describe('ReparacionFormModal — technician assignment policy', () => {
   it('never resubmits a hidden assignment for USER', async () => {
     const user = userEvent.setup();
     const requests = setupUpdate();
-    const userToken = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, role: 'ROLE_USER', exp: Math.floor(Date.now() / 1000) + 3600 }))}.firma`;
+    const userToken = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, role: 'ROLE_USER', exp: Math.floor(Date.now() / 1000) + 3600 }))}.firma`;
     authStore.getState().login(userToken, 'employee@ordenfix.test');
     renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={assigned} />);
     expect(screen.queryByLabelText('Técnico asignado')).not.toBeInTheDocument();

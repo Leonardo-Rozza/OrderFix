@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { decodeToken, hasSessionClaims, isTokenExpired, normalizeRole, sessionKey } from '../utils/jwt';
+import { decodeToken, hasSessionClaims, isTokenExpired, normalizeRole, sessionKey, tokenExpiresAt } from '../utils/jwt';
 import { chargeAccountIdentity, chargeGeneration, purgePendingCharges, type ChargeSession } from '../utils/pendingCharge';
 import { queryClient } from '../api/queryClient';
 
@@ -51,14 +51,17 @@ export const authStore = create<AuthState>()(
 
       renewSession: (token: string, email?: string, emailVerificado?: boolean) => {
         const actual = get();
+        const nextEmail = email ?? actual.email;
+        // Sin email no hay identidad que conservar: la sesión no puede seguir.
+        if (!nextEmail) { get().logout(); return; }
         if (!actual.isAuthenticated || sessionKey(actual.token) !== sessionKey(token)) {
           // Otra sesión (o ninguna): se comporta como un login normal.
-          get().login(token, email ?? actual.email ?? '', emailVerificado ?? actual.emailVerificado ?? undefined);
+          get().login(token, nextEmail, emailVerificado ?? actual.emailVerificado ?? undefined);
           return;
         }
         set({
           token,
-          email: email ?? actual.email,
+          email: nextEmail,
           emailVerificado: emailVerificado ?? actual.emailVerificado,
         });
       },
@@ -106,6 +109,10 @@ export const startCrossTabSync = () => {
       return;
     }
     if (token === current.token) return;
+    // Same session: adopt only a token that extends the current one, so tabs
+    // renewing at once never ping-pong an older token back.
+    if (current.isAuthenticated && sessionKey(token) === sessionKey(current.token)
+      && (tokenExpiresAt(token) ?? 0) <= (tokenExpiresAt(current.token) ?? 0)) return;
     if (current.isAuthenticated) current.renewSession(token, persisted.email, persisted.emailVerificado ?? undefined);
     else current.login(token, persisted.email, persisted.emailVerificado ?? undefined);
   };

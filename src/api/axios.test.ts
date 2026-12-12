@@ -157,6 +157,65 @@ describe('axios interceptor de errores', () => {
     expect(authStore.getState().isAuthenticated).toBe(false);
   });
 
+  it('un 401 a la request enviada con el token viejo se reintenta con el vigente en vez de cerrar la sesión', async () => {
+    const mk = (iat: number) => `header.${btoa(JSON.stringify({ sid: 'misma', auth_time: 1, iat, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`;
+    const t1 = mk(100); const t2 = mk(200);
+    const seen: string[] = [];
+    server.use(http.get(`${API}/clientes`, async ({ request }) => {
+      const auth = request.headers.get('authorization') ?? '';
+      seen.push(auth);
+      if (auth === `Bearer ${t1}`) {
+        authStore.getState().renewSession(t2, 'a@a.com');
+        return new HttpResponse(null, { status: 401 });
+      }
+      return HttpResponse.json([{ id: 1 }]);
+    }));
+    authStore.getState().login(t1, 'a@a.com');
+    const response = await apiClient.get('/clientes');
+    expect(response.data).toEqual([{ id: 1 }]);
+    expect(seen).toEqual([`Bearer ${t1}`, `Bearer ${t2}`]);
+    expect(authStore.getState()).toMatchObject({ token: t2, isAuthenticated: true });
+  });
+
+  it('el reintento ocurre una sola vez: si el token vigente también es rechazado, se cierra la sesión', async () => {
+    const mk = (iat: number) => `header.${btoa(JSON.stringify({ sid: 'misma', auth_time: 1, iat, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`;
+    const t1 = mk(100); const t2 = mk(200);
+    let calls = 0;
+    server.use(http.get(`${API}/clientes`, () => {
+      if (++calls === 1) authStore.getState().renewSession(t2, 'a@a.com');
+      return new HttpResponse(null, { status: 401 });
+    }));
+    authStore.getState().login(t1, 'a@a.com');
+    await expect(apiClient.get('/clientes')).rejects.toMatchObject({ response: { status: 401 } });
+    expect(calls).toBe(2);
+    expect(authStore.getState().isAuthenticated).toBe(false);
+  });
+
+  it('la validación deduplicada no se reutiliza entre tokens exactos distintos de la misma sesión', async () => {
+    const mk = (iat: number) => `header.${btoa(JSON.stringify({ sid: 'misma', auth_time: 1, iat, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`;
+    const t1 = mk(100); const t2 = mk(200);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const validatedWith: string[] = [];
+    server.use(
+      http.delete(`${API}/clientes/1`, () => new HttpResponse(null, { status: 403 })),
+      http.delete(`${API}/clientes/2`, () => new HttpResponse(null, { status: 403 })),
+      http.get(`${API}/suscripcion`, async ({ request }) => {
+        validatedWith.push(request.headers.get('authorization') ?? '');
+        await gate;
+        return HttpResponse.json({});
+      }),
+    );
+    authStore.getState().login(t1, 'a@a.com');
+    const first = apiClient.delete('/clientes/1').catch(() => undefined);
+    await vi.waitFor(() => expect(validatedWith).toEqual([`Bearer ${t1}`]));
+    authStore.getState().renewSession(t2, 'a@a.com');
+    const second = apiClient.delete('/clientes/2').catch(() => undefined);
+    await vi.waitFor(() => expect(validatedWith).toEqual([`Bearer ${t1}`, `Bearer ${t2}`]));
+    release();
+    await Promise.all([first, second]);
+  });
+
   it('un cambio de sesión durante la validación del 403 tampoco cierra la nueva identidad', async () => {
     authStore.getState().login('token-anterior', 'anterior@taller.com');
     let markValidation!: () => void;
@@ -391,7 +450,7 @@ describe('axios interceptor de errores', () => {
 
 describe('axios — sesión de un cobro recuperable', () => {
   const login = () => {
-    const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`;
+    const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`;
     authStore.getState().login(token, 'a@a.com');
     return { account: chargeAccount(token, true)!, generation: chargeGeneration() };
   };
@@ -512,7 +571,7 @@ describe('axios — sesión de un cobro recuperable', () => {
 });
 
 it('ignora la validación tardía del 403 de un cobro tras logout/login con el mismo token', async () => {
-  const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`;
+  const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'a@a.com', tallerId: 1, exp: Date.now() / 1000 + 3600 }))}.sig`;
   authStore.getState().login(token, 'a@a.com');
   const session = { account: chargeAccount(token, true)!, generation: chargeGeneration() };
   let release!: () => void;
@@ -535,7 +594,7 @@ it('ignora la validación tardía del 403 de un cobro tras logout/login con el m
 
 describe('repair email request session isolation', () => {
   const login = () => {
-    const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, sub: 'email-status@workshop.test', tallerId: 3, exp: Date.now() / 1000 + 3600 }))}.sig`;
+    const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'email-status@workshop.test', tallerId: 3, exp: Date.now() / 1000 + 3600 }))}.sig`;
     authStore.getState().login(token, 'email-status@workshop.test');
     return { account: chargeAccount(token, true)!, generation: chargeGeneration() };
   };

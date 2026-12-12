@@ -28,6 +28,7 @@ import { clienteLabel } from '../utils/reparacion';
 import { toLocalDateInputValue } from '../utils/date';
 import { dateInputError } from '../utils/dateInput';
 import { showSuccess } from '../utils/toast';
+import { sessionKey } from '../utils/jwt';
 import type {
   CuentaVinculada,
   EstadoReparacion,
@@ -233,7 +234,8 @@ export const ReparacionFormModal = ({
       return;
     }
 
-    const formKey = `${token ?? ''}:${editing ? `editar-${editing.id}` : 'crear'}`;
+    // sessionKey sobrevive a la renovación del token: renovar no es cambiar de sesión.
+    const formKey = `${sessionKey(token) ?? ''}:${editing ? `editar-${editing.id}` : 'crear'}`;
     // Una invalidación del detalle no debe pisar lo que el técnico ya escribió.
     if (formKeyRef.current === formKey) return;
     formKeyRef.current = formKey;

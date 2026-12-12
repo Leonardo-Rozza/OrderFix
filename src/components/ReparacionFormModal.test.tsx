@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { ReactElement } from 'react';
@@ -18,6 +18,7 @@ vi.mock('../api/repairPhotos', async (original) => ({
 import { getPhotoRequirements, preparePhotoAttempt, uploadPhotoAttempt, type PhotoAttempt, type PhotoRequirements, type PrivatePhoto } from '../api/repairPhotos';
 
 import { ReparacionFormModal } from './ReparacionFormModal';
+import { LimitePlanModal } from './LimitePlanModal';
 import { authStore } from '../store/auth.store';
 import { showError, showSuccess } from '../utils/toast';
 import type { Equipo, Reparacion, ReparacionCredenciales, TipoEquipo } from '../types';
@@ -849,5 +850,70 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
     expect(body).not.toHaveProperty('fotos');
     expect(JSON.stringify(body)).not.toContain('legacy.test');
     expect(getPhotoRequirements).not.toHaveBeenCalled();
+  });
+});
+
+describe('ReparacionFormModal — no pierde lo escrito', () => {
+  it('conserva todo después del aviso de límite del plan ("Ahora no")', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(`${API}/reparaciones/ingreso-rapido`, () => HttpResponse.json(
+        { code: 'LIMITE_PLAN_ALCANZADO', message: 'Alcanzaste el límite.' }, { status: 402 },
+      )),
+    );
+    renderUI(<><ReparacionFormModal isOpen onClose={vi.fn()} editing={null} /><LimitePlanModal /></>);
+    await completarMinimos(user);
+    await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
+
+    await user.click(await screen.findByRole('button', { name: 'Ahora no' }));
+
+    expect(screen.getByLabelText(/^nombre/i)).toHaveValue('Juan');
+    expect(screen.getByLabelText(/teléfono/i)).toHaveValue('1155551234');
+    expect(screen.getByLabelText(/^marca/i)).toHaveValue('Apple');
+    expect(screen.getByLabelText(/^modelo/i)).toHaveValue('iPhone 12');
+    expect(screen.getByLabelText(/problema/i)).toHaveValue('Pantalla rota');
+    expect(screen.getByRole('button', { name: 'Crear reparación' })).toBeEnabled();
+  });
+
+  it('conserva lo escrito cuando se renueva el token de la misma sesión', async () => {
+    const user = userEvent.setup();
+    authStore.getState().login(adminToken, 'admin@ordenfix.test');
+    server.use(http.get(`${API}/usuarios`, () => HttpResponse.json([])));
+    const { unmount } = renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+    await screen.findByLabelText('Técnico asignado');
+    await completarMinimos(user);
+
+    act(() => authStore.getState().renewSession(`${adminToken}.renovado`, 'admin@ordenfix.test'));
+
+    expect(screen.getByLabelText(/^nombre/i)).toHaveValue('Juan');
+    expect(screen.getByLabelText(/problema/i)).toHaveValue('Pantalla rota');
+    unmount();
+    authStore.getState().logout();
+  });
+});
+
+describe('ReparacionFormModal — nombres accesibles', () => {
+  it('cada control se anuncia con su etiqueta visible, no con el placeholder', async () => {
+    const user = userEvent.setup();
+    authStore.getState().login(adminToken, 'admin@ordenfix.test');
+    server.use(http.get(`${API}/usuarios`, () => HttpResponse.json([])));
+    const { unmount } = renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+    await user.click(screen.getByText('Detalles de ingreso (opcional)', { exact: true }));
+    await screen.findByLabelText('Técnico asignado');
+
+    const dialog = screen.getByRole('dialog');
+    const controles = Array.from(dialog.querySelectorAll<HTMLElement>('input, select, textarea'));
+    expect(controles.length).toBeGreaterThan(20);
+    for (const control of controles) {
+      const placeholder = control.getAttribute('placeholder');
+      if (placeholder) expect(control, control.id).not.toHaveAccessibleName(placeholder);
+      expect(control, control.id).toHaveAccessibleName();
+      expect((control as HTMLInputElement).labels?.length, control.id).toBeGreaterThan(0);
+    }
+    expect(screen.getByRole('checkbox', { name: 'Mojado / cayó al agua' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Tiene bloqueo de pantalla' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Nombre' })).toBeInTheDocument();
+    unmount();
+    authStore.getState().logout();
   });
 });

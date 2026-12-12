@@ -31,7 +31,7 @@ Since `b7f8d2e` (`perf(router): load each page on demand`) `/login` is a lazy ro
 
 ## Local verification harness
 
-Playwright runs in `mcr.microsoft.com/playwright:v1.61.0-noble` (Node 24, Linux arm64; CI is x64) over a copy of the git-visible tree (no `.env*`, no host `node_modules`), with `CI=1`. No browsers are installed on the host.
+`scripts/e2e-docker.sh [playwright args]` runs Playwright in `mcr.microsoft.com/playwright:v<installed version>-noble` (Node 24, Linux arm64; CI is x64) over a copy of the git-visible tree (no `.env*`, no host `node_modules`), with `CI=1`. No browsers are installed on the host.
 
 ## Tasks
 

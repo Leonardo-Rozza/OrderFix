@@ -1,6 +1,6 @@
 # CI green
 
-**Status:** in progress. Branch `test/e2e-legal-mocks` (pushed by the owner at `252a201`). Push belongs to the owner.
+**Status:** closed 2026-12-12: CI green on `main` at `dc1dda0`, first green run since August.
 
 ## Objective
 
@@ -40,7 +40,7 @@ Since `b7f8d2e` (`perf(router): load each page on demand`) `/login` is a lazy ro
 - [x] T3 Keep login notices through the guard redirect; unit tests for the handoff.
 - [x] T4 Commit the Cobros range push synchronously; Cobros Back/Forward e2e stable.
 - [x] T5 Full Playwright suite green locally, flaky tests investigated.
-- [ ] T6 Owner pushes; CI green on `main`.
+- [x] T6 Owner pushes; CI green on `main`: run 48988312323 at `dc1dda0`, every step green, Playwright 168 passed, no flaky.
 
 ## Checks
 
@@ -52,4 +52,4 @@ TDD: off (no project or session setting). Per task: `npx tsc -b`, `npm run lint`
 - T4: history probe 0/30 stale (2/6 before); `list-url-state.spec.ts:136` 15/15 (2/5 before).
 - T5, final run on the whole tree: lint (excluding `release-validation.local/`), build, 1319 unit tests, 45 release tests pass; full Playwright suite twice with `--retries=1`: 168/168, then 167 passed + 1 flaky (the WebKit stall above).
 - Review: `gentle-ai review assess` from `252a201`, committed only: risk medium, 132 changed lines, `review_due: false` (`under_budget`); stays pending in the slice.
-- Next: owner pushes; check the CI run on `main`.
+- T6: CI run 48988312323 green end to end; the WebKit stall seen locally did not appear on the x64 runner.

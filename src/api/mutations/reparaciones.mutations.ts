@@ -67,7 +67,14 @@ export const useCreateReparacionMutation = () => {
   });
 };
 
-// Hook para la carga rápida (cliente + equipo + reparación)
+/** Aviso de éxito del ingreso rápido: aclara cuando la orden se sumó a un cliente que ya existía. */
+export const mensajeIngresoRapido = (data: IngresoRapidoResponse): string => {
+  if (data.clienteNuevo) return 'Reparación y cliente creados';
+  const nombre = `${data.reparacion.clienteNombre ?? ''} ${data.reparacion.clienteApellido ?? ''}`.trim();
+  return `Reparación creada. Se agregó al cliente que ya tenías con ese teléfono${nombre ? `: ${nombre}` : ''}.`;
+};
+
+// Hook para la carga rápida: cliente + equipo + reparación con todos sus detalles, en un solo request
 export const useIngresoRapidoMutation = () => {
   const queryClient = useQueryClient();
 
@@ -79,37 +86,10 @@ export const useIngresoRapidoMutation = () => {
         reparacion: data.reparacion,
         consumo: true,
       });
-      // El formulario puede necesitar un PUT posterior para completar la orden.
-      // La notificación final la emite recién cuando termina la transacción entera.
+      showSuccess(mensajeIngresoRapido(data));
     },
     onError: (error) => {
       showError(getErrorMessage(error, 'No se pudo crear la reparación'));
-    },
-  });
-};
-
-/**
- * Segundo paso del ingreso rápido. No muestra éxito propio porque forma parte de
- * una única operación visible; sí explica que el POST ya ocurrió y que reintentar
- * es seguro cuando falla.
- */
-export const useCompletarIngresoRapidoMutation = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: updateReparacion,
-    onSuccess: async (data) => {
-      await reconcileReparacionChanged(queryClient, {
-        reparacionId: data.id,
-        reparacion: data,
-        equipoChanged: true,
-      });
-    },
-    onError: (error) => {
-      const detail = getErrorMessage(error, 'No se pudieron guardar todos los detalles.');
-      showError(
-        `La reparación ya fue creada, pero faltó completar sus detalles: ${detail} Volvé a intentar; no se duplicará.`,
-      );
     },
   });
 };

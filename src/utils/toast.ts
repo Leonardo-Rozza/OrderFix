@@ -1,10 +1,15 @@
 import { toast } from 'react-hot-toast';
+import { getApiErrorBody, mensajeDeCodigo } from '../api/errors';
 
 export const showSuccess = (message: string) => toast.success(message);
 export const showError = (message: string) => toast.error(message);
 export const showInfo = (message: string) => toast(message);
 
 export const getErrorMessage = (error: unknown, fallback = 'Ocurrió un error. Inténtalo de nuevo.') => {
+  // Un código de dominio conocido tiene un mensaje propio; nunca se muestra el texto crudo del servidor.
+  const porCodigo = mensajeDeCodigo(getApiErrorBody(error)?.code);
+  if (porCodigo) return porCodigo;
+
   if (error && typeof error === 'object' && 'response' in error) {
     const axiosError = error as { response?: { data?: { message?: string; error?: string; detail?: string } } };
     return (

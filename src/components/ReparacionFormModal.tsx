@@ -12,28 +12,28 @@ import { PhotoUploadPanel } from './PhotoUploadPanel';
 import { MoneyInput } from './MoneyInput';
 import { DateInput } from './DateInput';
 import { inputClass, btnGhost, btnPrimary } from './ui';
-import { ESTADOS, ESTADOS_LIST, transicionesDesde } from '../config/estados';
+import { ESTADOS, ESTADOS_INICIALES, getEstadoMeta } from '../config/estados';
 import {
   useCreateReparacionMutation,
-  useCompletarIngresoRapidoMutation,
   useUpdateReparacionMutation,
   useIngresoRapidoMutation,
 } from '../api/mutations/reparaciones.mutations';
+import { getCamposInvalidos } from '../api/errors';
 import { useUsuariosQuery } from '../api/queries/usuarios.queries';
 import { equiposOptionsSource } from '../api/queries/equipos.queries';
 import { useAuth } from '../store/auth.store';
 import { CUENTA_LABEL, RIESGO_CUENTA_MSG } from '../config/ingreso';
 import { AYUDA_ACCESO_EQUIPO, TIPOS_EQUIPO, TIPO_EQUIPO_LABEL, tipoEquipoLabel } from '../config/equipos';
-import { clienteLabel } from '../utils/reparacion';
+import { clienteLabel, transicionesDe } from '../utils/reparacion';
+import { esTelefonoValido, MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX } from '../utils/telefono';
 import { toLocalDateInputValue } from '../utils/date';
 import { dateInputError } from '../utils/dateInput';
-import { showSuccess } from '../utils/toast';
 import { sessionKey } from '../utils/jwt';
 import type {
   CuentaVinculada,
+  EstadoInicialReparacion,
   EstadoReparacion,
   IngresoRapidoRequest,
-  IngresoRapidoResponse,
   Reparacion,
   ReparacionCreate,
   ReparacionCredenciales,
@@ -41,20 +41,27 @@ import type {
   TipoEquipo,
 } from '../types';
 
+/** Largos máximos: los mismos @Size del backend (un texto más largo nunca llega a enviarse). */
+const MAX = {
+  nombre: 60, marca: 60, modelo: 60, descripcion: 255, patron: 60, pin: 20,
+  accesorios: 255, condiciones: 500, observaciones: 1000, garantiaCondiciones: 1000,
+} as const;
+const texto = (max: number) => z.string().max(max, `Máximo ${max} caracteres`).optional();
+
 const schema = z
   .object({
     modo: z.enum(['nuevo', 'existente']),
     equipoId: z.union([z.number(), z.nan()]).optional(),
     equipoTipo: z.enum(TIPOS_EQUIPO),
     // Cliente nuevo (datos mínimos)
-    clienteNombre: z.string().optional(),
-    clienteApellido: z.string().optional(),
-    clienteTelefono: z.string().optional(),
+    clienteNombre: texto(MAX.nombre),
+    clienteApellido: texto(MAX.nombre),
+    clienteTelefono: z.string().max(TELEFONO_MAX, `Máximo ${TELEFONO_MAX} caracteres`).optional(),
     // Equipo nuevo (datos mínimos)
-    marca: z.string().optional(),
-    modelo: z.string().optional(),
+    marca: texto(MAX.marca),
+    modelo: texto(MAX.modelo),
     // Reparación
-    descripcionProblema: z.string().trim().min(1, 'Describí el problema').max(255, 'Máximo 255 caracteres'),
+    descripcionProblema: z.string().trim().min(1, 'Describí el problema').max(MAX.descripcion, `Máximo ${MAX.descripcion} caracteres`),
     // Derivado de la config para no desincronizarse cuando se agreguen estados.
     estado: z.enum(Object.keys(ESTADOS) as [EstadoReparacion, ...EstadoReparacion[]]),
     precioEstimado: z.union([z.number().min(0), z.nan(), z.literal('')]).optional(),
@@ -62,11 +69,11 @@ const schema = z
     fechaIngreso: z.string().optional().refine((value) => !value || !dateInputError(value), 'Ingresá una fecha válida en formato dd/mm/aaaa.'),
     fechaEstimadaEntrega: z.string().optional().refine((value) => !value || !dateInputError(value), 'Ingresá una fecha válida en formato dd/mm/aaaa.'),
     // Orden de trabajo ampliada (opcional)
-    patronDesbloqueo: z.string().optional(),
-    pinDesbloqueo: z.string().optional(),
-    accesorios: z.string().optional(),
-    condicionesIngreso: z.string().optional(),
-    observaciones: z.string().optional(),
+    patronDesbloqueo: texto(MAX.patron),
+    pinDesbloqueo: texto(MAX.pin),
+    accesorios: texto(MAX.accesorios),
+    condicionesIngreso: texto(MAX.condiciones),
+    observaciones: texto(MAX.observaciones),
     tecnicoId: z.union([z.number(), z.nan()]).optional(),
     // Riesgos del ingreso (contrato §4.5)
     mojado: z.boolean(),
@@ -77,7 +84,7 @@ const schema = z
     clienteConoceCredenciales: z.boolean(),
     // Garantía (opcional: si no se manda, el backend usa su default al entregar)
     garantiaDias: z.union([z.number().min(1, 'Mín. 1'), z.nan(), z.literal('')]).optional(),
-    garantiaCondiciones: z.string().optional(),
+    garantiaCondiciones: texto(MAX.garantiaCondiciones),
   })
   .superRefine((val, ctx) => {
     if (val.modo === 'existente') {
@@ -85,8 +92,13 @@ const schema = z
     } else {
       if (!val.clienteNombre?.trim()) ctx.addIssue({ path: ['clienteNombre'], code: 'custom', message: 'Nombre requerido' });
       if (!val.clienteTelefono?.trim()) ctx.addIssue({ path: ['clienteTelefono'], code: 'custom', message: 'Teléfono requerido' });
+      else if (!esTelefonoValido(val.clienteTelefono)) ctx.addIssue({ path: ['clienteTelefono'], code: 'custom', message: MENSAJE_TELEFONO_INVALIDO });
       if (!val.marca?.trim()) ctx.addIssue({ path: ['marca'], code: 'custom', message: 'Marca requerida' });
       if (!val.modelo?.trim()) ctx.addIssue({ path: ['modelo'], code: 'custom', message: 'Modelo requerido' });
+    }
+    // Entregar exige precio final (0 vale: garantías y trabajos sin cargo).
+    if (val.estado === 'ENTREGADO' && num(val.precioFinal) === undefined) {
+      ctx.addIssue({ path: ['precioFinal'], code: 'custom', message: 'Cargá el precio final para entregar. Usá $0 si no se cobra.' });
     }
   });
 
@@ -107,6 +119,19 @@ interface Props {
   /** Si la entrega falla, vuelve a pedir el detalle seguro al backend. */
   onRefetchCredenciales?: () => Promise<ReparacionCredenciales>;
 }
+
+/** El backend nombra distinto algunos campos del ingreso rápido. */
+const CAMPO_DEL_SERVIDOR: Record<string, string> = { equipoMarca: 'marca', equipoModelo: 'modelo' };
+const CAMPOS_DEL_FORMULARIO = new Set([
+  'clienteNombre', 'clienteApellido', 'clienteTelefono', 'marca', 'modelo', 'equipoId', 'descripcionProblema',
+  'estado', 'precioEstimado', 'precioFinal', 'fechaIngreso', 'fechaEstimadaEntrega', 'patronDesbloqueo',
+  'pinDesbloqueo', 'accesorios', 'condicionesIngreso', 'observaciones', 'garantiaDias', 'garantiaCondiciones',
+]);
+/** Campos que viven dentro del bloque plegable "Detalles de ingreso". */
+const CAMPOS_EN_DETALLES = new Set([
+  'patronDesbloqueo', 'pinDesbloqueo', 'accesorios', 'condicionesIngreso', 'observaciones', 'garantiaDias',
+  'garantiaCondiciones',
+]);
 
 const num = (v: number | '' | undefined): number | undefined =>
   v === '' || v === undefined || Number.isNaN(v) ? undefined : v;
@@ -145,13 +170,10 @@ export const ReparacionFormModal = ({
   const createMutation = useCreateReparacionMutation();
   const updateMutation = useUpdateReparacionMutation();
   const ingresoRapido = useIngresoRapidoMutation();
-  const completarIngresoRapido = useCompletarIngresoRapidoMutation();
-  const [ingresoRapidoPendiente, setIngresoRapidoPendiente] = useState<IngresoRapidoResponse | null>(null);
   const [fotosIngreso, setFotosIngreso] = useState<File[]>([]);
   const [fotosPost, setFotosPost] = useState<File[]>([]);
   const [photoTarget, setPhotoTarget] = useState<{ id: number; created: boolean } | null>(null);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
-  const fechaIngresoInicial = useRef(toLocalDateInputValue());
   const detallesRef = useRef<HTMLDetailsElement>(null);
   const formKeyRef = useRef<string | null>(null);
   const { isAdmin, token } = useAuth();
@@ -168,8 +190,7 @@ export const ReparacionFormModal = ({
 
   const saving = createMutation.isPending
     || updateMutation.isPending
-    || ingresoRapido.isPending
-    || completarIngresoRapido.isPending;
+    || ingresoRapido.isPending;
   const blocking = saving || uploadingPhotos;
 
   const {
@@ -179,6 +200,7 @@ export const ReparacionFormModal = ({
     watch,
     setValue,
     control,
+    setError,
     formState: { errors, isDirty },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -216,9 +238,11 @@ export const ReparacionFormModal = ({
     : undefined;
   const cuentaVinculada = watch('tieneCuentaVinculada');
   const conoceCredenciales = watch('clienteConoceCredenciales');
+  // Sólo lo que se puede elegir hoy: al crear, los tres estados de arranque; al editar, el actual y sus destinos.
   const estadosDisponibles = editing
-    ? [ESTADOS[editing.estado], ...transicionesDesde(editing.estado).map((estado) => ESTADOS[estado])]
-    : ESTADOS_LIST;
+    ? [editing.estado, ...transicionesDe(editing)].map((estado) => getEstadoMeta(estado))
+    : ESTADOS_INICIALES.map((estado) => ESTADOS[estado]);
+  const estadoElegido = watch('estado');
 
   useEffect(() => {
     if (!isOpen) {
@@ -226,7 +250,6 @@ export const ReparacionFormModal = ({
       // secretos evita que sobrevivan en react-hook-form entre aperturas.
       setValue('patronDesbloqueo', '');
       setValue('pinDesbloqueo', '');
-      setIngresoRapidoPendiente(null);
       setFotosIngreso([]);
       setFotosPost([]);
       setPhotoTarget(null);
@@ -239,7 +262,6 @@ export const ReparacionFormModal = ({
     // Una invalidación del detalle no debe pisar lo que el técnico ya escribió.
     if (formKeyRef.current === formKey) return;
     formKeyRef.current = formKey;
-    setIngresoRapidoPendiente(null);
     setFotosIngreso([]);
     setFotosPost([]);
     setPhotoTarget(null);
@@ -276,7 +298,6 @@ export const ReparacionFormModal = ({
     } else {
       const fechaIngresoLocal = toLocalDateInputValue();
       setTipoSeleccionado('OTRO');
-      fechaIngresoInicial.current = fechaIngresoLocal;
       reset({
         // Flujo rápido por defecto: cargar cliente + equipo en el acto.
         modo: 'nuevo',
@@ -346,37 +367,6 @@ export const ReparacionFormModal = ({
     garantiaCondiciones: str(data.garantiaCondiciones),
   });
 
-  /**
-   * ¿El modo "nuevo" cargó algo más allá de lo que acepta el ingreso rápido?
-   * Si es así, hace falta un segundo request (update) para no perder esos datos.
-   */
-  const tieneDetallesExtra = (data: FormData): boolean => {
-    if (data.estado !== 'INGRESADO') return true;
-    if (num(data.precioFinal) !== undefined) return true;
-    if (str(data.fechaIngreso) && data.fechaIngreso !== fechaIngresoInicial.current) return true;
-    if (str(data.fechaEstimadaEntrega) !== undefined) return true;
-    return Object.values(ordenTrabajo(data)).some((v) => {
-      if (typeof v === 'boolean') return v;
-      if (Array.isArray(v)) return v.length > 0;
-      return v !== undefined && v !== 'NINGUNA';
-    });
-  };
-
-  const payloadDetallesIngresoRapido = (
-    data: FormData,
-    response: IngresoRapidoResponse,
-  ): ReparacionUpdate => ({
-    id: response.reparacion.id,
-    equipoId: response.reparacion.equipoId,
-    descripcionProblema: data.descripcionProblema,
-    estado: data.estado,
-    precioEstimado: num(data.precioEstimado),
-    precioFinal: num(data.precioFinal),
-    fechaIngreso: str(data.fechaIngreso),
-    fechaEstimadaEntrega: str(data.fechaEstimadaEntrega),
-    ...ordenTrabajo(data, data.estado === 'ENTREGADO'),
-  });
-
   const finishSaved = (id: number, created: boolean, commitAndClose: () => void) => {
     if (fotosIngreso.length || fotosPost.length) {
       setPhotoTarget({ id, created });
@@ -386,13 +376,21 @@ export const ReparacionFormModal = ({
     if (created) onCreated?.(id);
   };
 
-  const finalizarIngresoRapido = (
-    response: IngresoRapidoResponse,
-    commitAndClose: () => void,
-  ) => {
-    setIngresoRapidoPendiente(null);
-    showSuccess(response.clienteNuevo ? 'Reparación y cliente creados' : 'Reparación creada');
-    finishSaved(response.reparacion.id, true, commitAndClose);
+  /** Un 400 de validación del backend marca cada campo con su mensaje y lleva el foco al primero. */
+  const marcarCamposDelServidor = (error: unknown) => {
+    const campos = Object.entries(getCamposInvalidos(error));
+    let primero: string | undefined;
+    for (const [campo, message] of campos) {
+      const nombre = CAMPO_DEL_SERVIDOR[campo] ?? campo;
+      if (!CAMPOS_DEL_FORMULARIO.has(nombre)) continue;
+      setError(nombre as keyof FormData, { type: 'server', message });
+      primero ??= nombre;
+      if (CAMPOS_EN_DETALLES.has(nombre) && detallesRef.current) detallesRef.current.open = true;
+    }
+    if (primero) {
+      const id = primero;
+      window.requestAnimationFrame(() => document.getElementById(id)?.focus());
+    }
   };
 
   const onSubmit = async (data: FormData, commitAndClose: () => void) => {
@@ -425,7 +423,8 @@ export const ReparacionFormModal = ({
 
       try {
         await updateMutation.mutateAsync(payload);
-      } catch {
+      } catch (error) {
+        marcarCamposDelServidor(error);
         if (entregando && onRefetchCredenciales) {
           try {
             const restauradas = await onRefetchCredenciales();
@@ -442,23 +441,8 @@ export const ReparacionFormModal = ({
       return;
     }
 
-    // El POST del intento anterior ya creó cliente, equipo y reparación. Aunque
-    // el usuario haya tocado el selector de modo, sólo se reintenta completar
-    // esa misma reparación para no duplicarla.
-    if (ingresoRapidoPendiente) {
-      const pendiente = ingresoRapidoPendiente;
-      try {
-        await completarIngresoRapido.mutateAsync(payloadDetallesIngresoRapido(data, pendiente));
-      } catch {
-        return;
-      }
-      finalizarIngresoRapido(pendiente, commitAndClose);
-      return;
-    }
-
-    // Cliente + equipo nuevos: el ingreso rápido crea los tres (cliente, equipo
-    // y reparación) en un endpoint mínimo; si además se cargaron detalles de la
-    // orden de trabajo, se completan con un update sobre la reparación recién creada.
+    // Cliente + equipo nuevos: un solo request crea cliente, equipo y reparación con todos los
+    // detalles de la orden, en una transacción. Si falla no queda nada a medias: se corrige y se reenvía.
     if (data.modo === 'nuevo') {
       const payload: IngresoRapidoRequest = {
         clienteNombre: data.clienteNombre!.trim(),
@@ -469,22 +453,18 @@ export const ReparacionFormModal = ({
         equipoTipo: data.equipoTipo,
         descripcionProblema: data.descripcionProblema,
         precioEstimado: num(data.precioEstimado),
+        estado: data.estado as EstadoInicialReparacion,
+        precioFinal: num(data.precioFinal),
+        fechaIngreso: str(data.fechaIngreso),
+        fechaEstimadaEntrega: str(data.fechaEstimadaEntrega),
+        ...ordenTrabajo(data),
       };
-      let res: IngresoRapidoResponse;
       try {
-        res = await ingresoRapido.mutateAsync(payload);
-      } catch {
-        return;
+        const res = await ingresoRapido.mutateAsync(payload);
+        finishSaved(res.reparacion.id, true, commitAndClose);
+      } catch (error) {
+        marcarCamposDelServidor(error);
       }
-      if (tieneDetallesExtra(data)) {
-        setIngresoRapidoPendiente(res);
-        try {
-          await completarIngresoRapido.mutateAsync(payloadDetallesIngresoRapido(data, res));
-        } catch {
-          return;
-        }
-      }
-      finalizarIngresoRapido(res, commitAndClose);
       return;
     }
 
@@ -502,8 +482,8 @@ export const ReparacionFormModal = ({
     try {
       const created = await createMutation.mutateAsync(payload);
       finishSaved(created.id, true, commitAndClose);
-    } catch {
-      return;
+    } catch (error) {
+      marcarCamposDelServidor(error);
     }
   };
 
@@ -530,17 +510,12 @@ export const ReparacionFormModal = ({
       message: 'La orden ya está guardada. Cerrar descarta sólo la selección local pendiente; las fotos guardadas permanecen en la orden.',
       discardLabel: 'Cerrar y completar después',
     }
-    : ingresoRapidoPendiente
-    ? {
-      message: 'La orden ya existe y no se va a eliminar ni duplicar. Sólo se descartarán los detalles locales que todavía no se guardaron.',
-      discardLabel: 'Cerrar y completar después',
-    }
     : undefined;
 
   return (
     <UnsavedChangesGuard
       isOpen={isOpen}
-      isDirty={isDirty || Boolean(ingresoRapidoPendiente) || Boolean(photoTarget) || fotosIngreso.length > 0 || fotosPost.length > 0}
+      isDirty={isDirty || Boolean(photoTarget) || fotosIngreso.length > 0 || fotosPost.length > 0}
       isBusy={blocking}
       onClose={onClose}
       onNavigationDiscard={onNavigationDiscard}
@@ -557,18 +532,16 @@ export const ReparacionFormModal = ({
           footer={(
             <FormActions>
               <button type="button" className={btnGhost} onClick={guard.requestClose} disabled={blocking}>
-                {ingresoRapidoPendiente || photoTarget ? 'Cerrar y completar después' : 'Cancelar'}
+                {photoTarget ? 'Cerrar y completar después' : 'Cancelar'}
               </button>
               {!photoTarget && <button type="submit" form="reparacion-form" className={btnPrimary} disabled={submitBlocked}>
                 {uploadingPhotos
                   ? 'Subiendo fotos…'
                   : saving
                     ? 'Guardando…'
-                    : ingresoRapidoPendiente
-                      ? 'Reintentar detalles'
-                      : editing
-                        ? 'Guardar cambios'
-                        : 'Crear reparación'}
+                    : editing
+                      ? 'Guardar cambios'
+                      : 'Crear reparación'}
               </button>}
             </FormActions>
           )}
@@ -601,7 +574,7 @@ export const ReparacionFormModal = ({
               <button
                 key={m}
                 type="button"
-                disabled={blocking || !!ingresoRapidoPendiente}
+                disabled={blocking}
                 onClick={() => setValue('modo', m, { shouldDirty: true })}
                 aria-pressed={modo === m}
                 className={`min-h-11 flex-1 touch-manipulation rounded-md px-3 py-2 text-[13px] font-bold transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0 ${
@@ -614,45 +587,39 @@ export const ReparacionFormModal = ({
           </div>
         )}
 
-        {ingresoRapidoPendiente ? (
-          <p role="status" className="rounded-lg border border-warning/35 bg-warning-soft px-3 py-2.5 text-[12.5px] font-semibold text-warning">
-            La reparación ya fue creada. Revisá los datos y reintentá guardar los detalles; no se va a duplicar.
-          </p>
-        ) : null}
-
         {/* MODO NUEVO: datos mínimos de cliente + equipo */}
         {esRapido && (
           <div className="space-y-4 rounded-xl border border-border bg-surface-2 p-4">
             <div className="text-[12px] font-extrabold uppercase tracking-wide text-text-3">Cliente</div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="Nombre" required error={errors.clienteNombre?.message} htmlFor="clienteNombre">
-                <input id="clienteNombre" type="text" maxLength={60} {...register('clienteNombre')} readOnly={!!ingresoRapidoPendiente} className={inputClass(!!errors.clienteNombre)} placeholder="Ej: Juan" />
+                <input id="clienteNombre" type="text" maxLength={MAX.nombre} {...register('clienteNombre')} className={inputClass(!!errors.clienteNombre)} placeholder="Ej: Juan" />
               </FormField>
               <FormField label="Apellido" error={errors.clienteApellido?.message} htmlFor="clienteApellido">
-                <input id="clienteApellido" type="text" maxLength={60} {...register('clienteApellido')} readOnly={!!ingresoRapidoPendiente} className={inputClass(!!errors.clienteApellido)} placeholder="Opcional" />
+                <input id="clienteApellido" type="text" maxLength={MAX.nombre} {...register('clienteApellido')} className={inputClass(!!errors.clienteApellido)} placeholder="Opcional" />
               </FormField>
             </div>
             <FormField label="Teléfono" required error={errors.clienteTelefono?.message} htmlFor="clienteTelefono">
-              <input id="clienteTelefono" type="tel" maxLength={20} {...register('clienteTelefono')} readOnly={!!ingresoRapidoPendiente} className={inputClass(!!errors.clienteTelefono)} placeholder="+54 9 11 5555-1234" />
+              <input id="clienteTelefono" type="tel" maxLength={TELEFONO_MAX} {...register('clienteTelefono')} className={inputClass(!!errors.clienteTelefono)} placeholder="+54 9 11 5555-1234" />
             </FormField>
 
             <div className="pt-1 text-[12px] font-extrabold uppercase tracking-wide text-text-3">Equipo</div>
             <FormField label="Tipo de equipo" error={errors.equipoTipo?.message} htmlFor="equipoTipo">
-              <Select id="equipoTipo" {...register('equipoTipo')} hasError={!!errors.equipoTipo} disabled={blocking || !!ingresoRapidoPendiente}>
+              <Select id="equipoTipo" {...register('equipoTipo')} hasError={!!errors.equipoTipo} disabled={blocking}>
                 {TIPOS_EQUIPO.map((tipo) => <option key={tipo} value={tipo}>{TIPO_EQUIPO_LABEL[tipo]}</option>)}
               </Select>
             </FormField>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="Marca" required error={errors.marca?.message} htmlFor="marca">
-                <input id="marca" type="text" maxLength={60} {...register('marca')} readOnly={!!ingresoRapidoPendiente} className={inputClass(!!errors.marca)} placeholder="Ej: Apple" />
+                <input id="marca" type="text" maxLength={MAX.marca} {...register('marca')} className={inputClass(!!errors.marca)} placeholder="Ej: Apple" />
               </FormField>
               <FormField label="Modelo" required error={errors.modelo?.message} htmlFor="modelo">
-                <input id="modelo" type="text" maxLength={60} {...register('modelo')} readOnly={!!ingresoRapidoPendiente} className={inputClass(!!errors.modelo)} placeholder="Modelo del equipo" />
+                <input id="modelo" type="text" maxLength={MAX.modelo} {...register('modelo')} className={inputClass(!!errors.modelo)} placeholder="Modelo del equipo" />
               </FormField>
             </div>
 
             <p className="text-[12px] text-text-3">
-              Con esto alcanza para abrir la orden. Si el teléfono ya existe, se reutiliza ese cliente. El resto
+              Con esto alcanza para abrir la orden. Si el teléfono ya existe, la orden se suma a ese cliente. El resto
               (email, dirección, serie / IMEI, color…) lo completás después desde Clientes y Equipos.
             </p>
           </div>
@@ -701,7 +668,7 @@ export const ReparacionFormModal = ({
           <textarea
             id="descripcionProblema"
             rows={3}
-            maxLength={255}
+            maxLength={MAX.descripcion}
             {...register('descripcionProblema')}
             className={`${inputClass(!!errors.descripcionProblema)} resize-none`}
             placeholder="Ej: No carga, pantalla rota, no enciende…"
@@ -713,13 +680,26 @@ export const ReparacionFormModal = ({
         <div className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <FormField label="Estado" error={errors.estado?.message} htmlFor="estado">
-                <Select id="estado" {...register('estado')} hasError={!!errors.estado}>
-                  {estadosDisponibles.map((e) => (
-                    <option key={e.key} value={e.key}>
-                      {e.label}
-                    </option>
-                  ))}
-                </Select>
+                {(accessibility) => (
+                  <>
+                    <Select
+                      id="estado"
+                      {...register('estado')}
+                      hasError={!!errors.estado}
+                      aria-invalid={accessibility['aria-invalid']}
+                      aria-describedby={['estado-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}
+                    >
+                      {estadosDisponibles.map((e) => (
+                        <option key={e.key} value={e.key}>
+                          {e.label}
+                        </option>
+                      ))}
+                    </Select>
+                    <p id="estado-ayuda" className="text-[12.5px] text-text-3">
+                      {getEstadoMeta(estadoElegido).descripcion}
+                    </p>
+                  </>
+                )}
               </FormField>
               <FormField label="Fecha de ingreso" error={errors.fechaIngreso?.message} htmlFor="fechaIngreso">
                 {(accessibility) => (
@@ -768,27 +748,29 @@ export const ReparacionFormModal = ({
                   />
                 )}
               </FormField>
-              <FormField label="Precio final" error={errors.precioFinal?.message} htmlFor="precioFinal">
-                {(accessibility) => (
-                  <Controller
-                    control={control}
-                    name="precioFinal"
-                    render={({ field }) => (
-                      <MoneyInput
-                        ref={field.ref}
-                        id="precioFinal"
-                        name={field.name}
-                        value={field.value as number | ''}
-                        onChange={field.onChange}
-                        onBlur={field.onBlur}
-                        hasError={!!errors.precioFinal}
-                        aria-invalid={accessibility['aria-invalid']}
-                        aria-describedby={accessibility['aria-describedby']}
-                      />
-                    )}
-                  />
-                )}
-              </FormField>
+              {editing && (
+                <FormField label="Precio final" error={errors.precioFinal?.message} htmlFor="precioFinal">
+                  {(accessibility) => (
+                    <Controller
+                      control={control}
+                      name="precioFinal"
+                      render={({ field }) => (
+                        <MoneyInput
+                          ref={field.ref}
+                          id="precioFinal"
+                          name={field.name}
+                          value={field.value as number | ''}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          hasError={!!errors.precioFinal}
+                          aria-invalid={accessibility['aria-invalid']}
+                          aria-describedby={accessibility['aria-describedby']}
+                        />
+                      )}
+                    />
+                  )}
+                </FormField>
+              )}
             </div>
 
             <FormField label="Entrega estimada" error={errors.fechaEstimadaEntrega?.message} htmlFor="fechaEstimadaEntrega">
@@ -826,18 +808,18 @@ export const ReparacionFormModal = ({
                   {AYUDA_ACCESO_EQUIPO[tipoActual]} Cambiar el tipo no borra los datos cargados.
                 </p>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <FormField label="Patrón de desbloqueo" htmlFor="patronDesbloqueo">
-                    <input id="patronDesbloqueo" type="text" maxLength={60} autoComplete="off" spellCheck={false} {...register('patronDesbloqueo')} className={inputClass()} placeholder="Ej: L invertida" />
+                  <FormField label="Patrón de desbloqueo" error={errors.patronDesbloqueo?.message} htmlFor="patronDesbloqueo">
+                    <input id="patronDesbloqueo" type="text" maxLength={60} autoComplete="off" spellCheck={false} {...register('patronDesbloqueo')} className={inputClass(!!errors.patronDesbloqueo)} placeholder="Ej: L invertida" />
                   </FormField>
-                  <FormField label="PIN / contraseña" htmlFor="pinDesbloqueo">
-                    <input id="pinDesbloqueo" type="text" maxLength={20} autoComplete="off" spellCheck={false} {...register('pinDesbloqueo')} className={inputClass()} placeholder="Ej: 1234" />
+                  <FormField label="PIN / contraseña" error={errors.pinDesbloqueo?.message} htmlFor="pinDesbloqueo">
+                    <input id="pinDesbloqueo" type="text" maxLength={20} autoComplete="off" spellCheck={false} {...register('pinDesbloqueo')} className={inputClass(!!errors.pinDesbloqueo)} placeholder="Ej: 1234" />
                   </FormField>
                 </div>
-                <FormField label="Accesorios que deja" htmlFor="accesorios">
-                  <input id="accesorios" type="text" maxLength={255} {...register('accesorios')} className={inputClass()} placeholder="Cargador, funda, SIM…" />
+                <FormField label="Accesorios que deja" error={errors.accesorios?.message} htmlFor="accesorios">
+                  <input id="accesorios" type="text" maxLength={255} {...register('accesorios')} className={inputClass(!!errors.accesorios)} placeholder="Cargador, funda, SIM…" />
                 </FormField>
-                <FormField label="Condiciones de ingreso" htmlFor="condicionesIngreso">
-                  <textarea id="condicionesIngreso" rows={2} maxLength={500} {...register('condicionesIngreso')} className={`${inputClass()} resize-none`} placeholder="Rayones, golpes, etc." />
+                <FormField label="Condiciones de ingreso" error={errors.condicionesIngreso?.message} htmlFor="condicionesIngreso">
+                  <textarea id="condicionesIngreso" rows={2} maxLength={500} {...register('condicionesIngreso')} className={`${inputClass(!!errors.condicionesIngreso)} resize-none`} placeholder="Rayones, golpes, etc." />
                 </FormField>
 
                 {/* Riesgos del ingreso: definen garantía limitada y la bandera de cuenta vinculada */}
@@ -888,8 +870,8 @@ export const ReparacionFormModal = ({
                     </p>
                   )}
                 </div>
-                <FormField label="Observaciones internas" htmlFor="observaciones">
-                  <textarea id="observaciones" rows={2} maxLength={1000} {...register('observaciones')} className={`${inputClass()} resize-none`} placeholder="Notas privadas (no se muestran al cliente)" />
+                <FormField label="Observaciones internas" error={errors.observaciones?.message} htmlFor="observaciones">
+                  <textarea id="observaciones" rows={2} maxLength={1000} {...register('observaciones')} className={`${inputClass(!!errors.observaciones)} resize-none`} placeholder="Notas privadas (no se muestran al cliente)" />
                 </FormField>
                 {isAdmin && (
                   <FormField label="Técnico asignado" htmlFor="tecnicoId">
@@ -921,12 +903,13 @@ export const ReparacionFormModal = ({
                       placeholder="90 (default del sistema)"
                     />
                   </FormField>
-                  <FormField label="Condiciones de garantía" htmlFor="garantiaCondiciones">
+                  <FormField label="Condiciones de garantía" error={errors.garantiaCondiciones?.message} htmlFor="garantiaCondiciones">
                     <input
                       id="garantiaCondiciones"
                       type="text"
+                      maxLength={MAX.garantiaCondiciones}
                       {...register('garantiaCondiciones')}
-                      className={inputClass()}
+                      className={inputClass(!!errors.garantiaCondiciones)}
                       placeholder="Ej: cubre solo el repuesto cambiado"
                     />
                   </FormField>

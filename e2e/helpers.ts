@@ -363,7 +363,7 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
       });
     }
 
-    // Update de reparación (PUT): el modo "nuevo" con detalles hace ingreso-rápido + este PUT
+    // Update de reparación (PUT)
     if (/\/api\/reparaciones\/\d+$/.test(pathname) && method === 'PUT') {
       const id = Number(pathname.match(/reparaciones\/(\d+)$/)![1]);
       return route.fulfill({ json: { id, ...(req.postDataJSON() as object) } });

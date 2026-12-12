@@ -75,15 +75,10 @@ describe('ReparacionFormModal — alta rápida (modo nuevo)', () => {
   it('cambiar de tipo conserva acceso cargado y su ayuda se adapta sin duplicar el alta', async () => {
     const user = userEvent.setup();
     let body: Record<string, unknown> | undefined;
-    let detalles: Record<string, unknown> | undefined;
     server.use(
       http.post(`${API}/reparaciones/ingreso-rapido`, async ({ request }) => {
         body = await request.json() as Record<string, unknown>;
         return HttpResponse.json({ clienteId: 1, equipoId: 2, clienteNuevo: true, reparacion: { id: 9 } }, { status: 201 });
-      }),
-      http.put(`${API}/reparaciones/9`, async ({ request }) => {
-        detalles = await request.json() as Record<string, unknown>;
-        return HttpResponse.json({ id: 9, ...detalles });
       }),
     );
     renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
@@ -99,8 +94,7 @@ describe('ReparacionFormModal — alta rápida (modo nuevo)', () => {
     expect(screen.getByLabelText('Patrón de desbloqueo')).toHaveValue('L');
     await user.click(screen.getByText('Detalles de ingreso (opcional)', { exact: true }));
     await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
-    await waitFor(() => expect(detalles).toMatchObject({ pinDesbloqueo: '1234', patronDesbloqueo: 'L' }));
-    expect(body?.equipoTipo).toBe('MONITOR');
+    await waitFor(() => expect(body).toMatchObject({ pinDesbloqueo: '1234', patronDesbloqueo: 'L', equipoTipo: 'MONITOR' }));
   });
 
   it('permanece limpio para un ADMIN cuando el técnico y la garantía están vacíos', async () => {
@@ -162,100 +156,146 @@ describe('ReparacionFormModal — alta rápida (modo nuevo)', () => {
     expect(equiposRequests).toBe(0);
   });
 
-  it('si falla el PUT, conserva la orden creada y el siguiente submit reintenta sólo ese PUT', async () => {
+  it('si falla el alta, conserva lo escrito y el reintento vuelve a enviar todo en una sola request', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     const onCreated = vi.fn();
-    let postCount = 0;
-    let putCount = 0;
+    const bodies: Record<string, unknown>[] = [];
+    let puts = 0;
 
     server.use(
-      http.post(`${API}/reparaciones/ingreso-rapido`, () => {
-        postCount += 1;
-        return HttpResponse.json({
-          clienteId: 1,
-          equipoId: 2,
-          clienteNuevo: true,
-          reparacion: { id: 9, equipoId: 2 },
-        }, { status: 201 });
+      http.post(`${API}/reparaciones/ingreso-rapido`, async ({ request }) => {
+        bodies.push(await request.json() as Record<string, unknown>);
+        if (bodies.length === 1) return HttpResponse.json({ message: 'Falla temporal' }, { status: 500 });
+        return HttpResponse.json({ clienteId: 1, equipoId: 2, clienteNuevo: true, reparacion: { id: 9, equipoId: 2 } }, { status: 201 });
       }),
-      http.put(`${API}/reparaciones/9`, async ({ request }) => {
-        putCount += 1;
-        if (putCount === 1) {
-          return HttpResponse.json({ message: 'Falla temporal' }, { status: 500 });
-        }
-        return HttpResponse.json({ id: 9, ...(await request.json() as object) });
-      }),
+      http.put(`${API}/reparaciones/9`, () => { puts += 1; return HttpResponse.json({ id: 9 }); }),
     );
 
-    renderUI(
-      <ReparacionFormModal
-        isOpen
-        onClose={onClose}
-        editing={null}
-        onCreated={onCreated}
-      />,
-    );
-
+    renderUI(<ReparacionFormModal isOpen onClose={onClose} editing={null} onCreated={onCreated} />);
     await completarMinimos(user);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Entrega estimada' }), {
-      target: { value: '20/08/2026' },
-    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Entrega estimada' }), { target: { value: '20/08/2026' } });
     await user.click(screen.getByRole('button', { name: /crear reparación/i }));
 
-    await waitFor(() => expect(putCount).toBe(1));
-    expect(postCount).toBe(1);
+    await waitFor(() => expect(showError).toHaveBeenCalled());
+    expect(bodies).toHaveLength(1);
     expect(onClose).not.toHaveBeenCalled();
     expect(onCreated).not.toHaveBeenCalled();
-    expect(showSuccess).not.toHaveBeenCalled();
-    expect(showError).toHaveBeenCalledWith(expect.stringMatching(/ya fue creada.*no se duplicará/i));
     expect(screen.getByLabelText(/problema/i)).toHaveValue('Pantalla rota');
-    expect(screen.getByRole('button', { name: /elegir equipo existente/i })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Entrega estimada' })).toHaveValue('20/08/2026');
+    expect(screen.getByRole('button', { name: 'Crear reparación' })).toBeEnabled();
 
-    await user.click(screen.getByRole('button', { name: /cerrar y completar después/i }));
-    const discardDialog = await screen.findByRole('dialog', { name: '¿Descartar los cambios?' });
-    expect(discardDialog).toHaveTextContent(/la orden ya existe/i);
-    expect(discardDialog).toHaveTextContent(/no se va a eliminar ni duplicar/i);
-    expect(discardDialog).toHaveTextContent(/detalles locales que todavía no se guardaron/i);
-    expect(discardDialog).not.toHaveTextContent(/pin|patrón|fotos|https?:\/\//i);
-    expect(within(discardDialog).getByRole('button', { name: /cerrar y completar después/i })).toBeVisible();
-    await user.click(within(discardDialog).getByRole('button', { name: /seguir editando/i }));
+    await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
 
-    await user.click(screen.getByRole('button', { name: /reintentar detalles/i }));
-
-    await waitFor(() => expect(putCount).toBe(2));
-    expect(postCount).toBe(1);
-    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-    expect(onCreated).toHaveBeenCalledWith(9);
-    expect(showSuccess).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(9));
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toEqual(bodies[0]);
+    expect(bodies[1]).toMatchObject({ fechaEstimadaEntrega: '2026-08-20' });
+    expect(puts).toBe(0);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(showSuccess).toHaveBeenCalledWith('Reparación y cliente creados');
   });
 
-  it('completa con PUT cuando sólo se cambió la fecha de ingreso local', async () => {
+  it('manda todos los detalles de la orden en el mismo request, sin un segundo PUT', async () => {
     const user = userEvent.setup();
-    let putBody: Record<string, unknown> | undefined;
-
+    let body: Record<string, unknown> | undefined;
+    let puts = 0;
     server.use(
-      http.post(`${API}/reparaciones/ingreso-rapido`, () => HttpResponse.json({
-        clienteId: 1,
-        equipoId: 2,
-        clienteNuevo: true,
-        reparacion: { id: 9, equipoId: 2 },
-      }, { status: 201 })),
-      http.put(`${API}/reparaciones/9`, async ({ request }) => {
-        putBody = await request.json() as Record<string, unknown>;
-        return HttpResponse.json({ id: 9, ...putBody });
+      http.post(`${API}/reparaciones/ingreso-rapido`, async ({ request }) => {
+        body = await request.json() as Record<string, unknown>;
+        return HttpResponse.json({ clienteId: 1, equipoId: 2, clienteNuevo: true, reparacion: { id: 9, equipoId: 2 } }, { status: 201 });
       }),
+      http.put(`${API}/reparaciones/9`, () => { puts += 1; return HttpResponse.json({ id: 9 }); }),
     );
-
     renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
     await completarMinimos(user);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Fecha de ingreso' }), {
-      target: { value: '15/01/2026' },
-    });
-    await user.click(screen.getByRole('button', { name: /crear reparación/i }));
+    await user.selectOptions(screen.getByLabelText('Estado'), 'EN_PROCESO');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Fecha de ingreso' }), { target: { value: '15/01/2026' } });
+    await user.click(screen.getByText('Detalles de ingreso (opcional)', { exact: true }));
+    await user.type(screen.getByLabelText('Accesorios que deja'), 'Cargador');
+    await user.click(screen.getByLabelText('Mojado / cayó al agua'));
+    await user.selectOptions(screen.getByLabelText('Cuenta vinculada'), 'GOOGLE');
+    await user.click(screen.getByLabelText(/el cliente conoce las credenciales/i));
+    await user.type(screen.getByLabelText('Garantía (días)'), '30');
+    await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
 
-    await waitFor(() => expect(putBody).toBeDefined());
-    expect(putBody).toMatchObject({ fechaIngreso: '2026-01-15' });
+    await waitFor(() => expect(body).toBeDefined());
+    expect(body).toMatchObject({
+      estado: 'EN_PROCESO',
+      fechaIngreso: '2026-01-15',
+      accesorios: 'Cargador',
+      mojado: true,
+      tieneCuentaVinculada: 'GOOGLE',
+      clienteConoceCredenciales: true,
+      garantiaDias: 30,
+    });
+    expect(puts).toBe(0);
+  });
+
+  it('ofrece sólo los tres estados de arranque, cada uno con su descripción', async () => {
+    const user = userEvent.setup();
+    renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+
+    const estado = screen.getByLabelText('Estado');
+    expect(within(estado).getAllByRole('option').map((option) => option.textContent))
+      .toEqual(['Ingresado', 'En diagnóstico', 'En proceso']);
+    expect(estado).toHaveAccessibleDescription('Llegó al taller y todavía no se revisó.');
+    await user.selectOptions(estado, 'EN_PROCESO');
+    expect(estado).toHaveAccessibleDescription('Se está reparando.');
+    expect(screen.queryByLabelText('Precio final')).not.toBeInTheDocument();
+  });
+
+  it('avisa por nombre cuando la orden se sumó a un cliente que ya existía', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(`${API}/reparaciones/ingreso-rapido`, () => HttpResponse.json({
+        clienteId: 1, equipoId: 2, clienteNuevo: false,
+        reparacion: { id: 9, equipoId: 2, clienteNombre: 'María', clienteApellido: 'Gómez' },
+      }, { status: 201 })),
+    );
+    renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+    await completarMinimos(user);
+    await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
+
+    await waitFor(() => expect(showSuccess).toHaveBeenCalledWith(
+      'Reparación creada. Se agregó al cliente que ya tenías con ese teléfono: María Gómez.',
+    ));
+  });
+
+  it('rechaza un teléfono inválido con un mensaje útil y no envía nada', async () => {
+    const user = userEvent.setup();
+    let posts = 0;
+    server.use(http.post(`${API}/reparaciones/ingreso-rapido`, () => { posts += 1; return HttpResponse.json({}, { status: 201 }); }));
+    renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+    await completarMinimos(user);
+    const telefono = screen.getByLabelText(/teléfono/i);
+    await user.clear(telefono);
+    await user.type(telefono, 'abc');
+    await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
+
+    expect(await screen.findByText('Ingresá un teléfono válido, por ejemplo 11 5555-0000')).toBeVisible();
+    expect(telefono).toHaveAttribute('aria-invalid', 'true');
+    expect(posts).toBe(0);
+  });
+
+  it('marca cada campo que el backend rechazó (VALIDACION_FALLIDA) y conserva el resto', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(`${API}/reparaciones/ingreso-rapido`, () => HttpResponse.json({
+        status: 400, code: 'VALIDACION_FALLIDA', message: 'Datos inválidos',
+        details: { campos: { clienteTelefono: 'debe tener al menos 6 dígitos', equipoMarca: 'no puede superar 60 caracteres' } },
+      }, { status: 400 })),
+    );
+    renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+    await completarMinimos(user);
+    await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
+
+    expect(await screen.findByText('debe tener al menos 6 dígitos')).toBeVisible();
+    expect(screen.getByText('no puede superar 60 caracteres')).toBeVisible();
+    expect(screen.getByLabelText(/teléfono/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/^marca/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(/^nombre/i)).toHaveValue('Juan');
+    expect(showError).toHaveBeenCalledWith('Revisá los campos marcados e intentá de nuevo.');
   });
 
   it.each([
@@ -264,15 +304,12 @@ describe('ReparacionFormModal — alta rápida (modo nuevo)', () => {
   ])('impide crear con $label inválida y envía ISO al corregirla', async ({ label, field, invalid }) => {
     const user = userEvent.setup();
     let postCount = 0;
-    let putBody: Record<string, unknown> | undefined;
+    let body: Record<string, unknown> | undefined;
     server.use(
-      http.post(`${API}/reparaciones/ingreso-rapido`, () => {
+      http.post(`${API}/reparaciones/ingreso-rapido`, async ({ request }) => {
         postCount++;
+        body = await request.json() as Record<string, unknown>;
         return HttpResponse.json({ clienteId: 1, equipoId: 2, clienteNuevo: true, reparacion: { id: 9, equipoId: 2 } }, { status: 201 });
-      }),
-      http.put(`${API}/reparaciones/9`, async ({ request }) => {
-        putBody = await request.json() as Record<string, unknown>;
-        return HttpResponse.json({ id: 9, ...putBody });
       }),
     );
     renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
@@ -285,14 +322,13 @@ describe('ReparacionFormModal — alta rápida (modo nuevo)', () => {
     await waitFor(() => expect(input).toHaveAttribute('aria-invalid', 'true'));
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(postCount).toBe(0);
-    expect(putBody).toBeUndefined();
     expect(input).toHaveValue(invalid);
     fireEvent.change(input, { target: { value: '29/02/2028' } });
     await user.click(screen.getByRole('button', { name: /crear reparación/i }));
 
-    await waitFor(() => expect(putBody).toBeDefined());
+    await waitFor(() => expect(body).toBeDefined());
     expect(postCount).toBe(1);
-    expect(putBody).toMatchObject({ [field]: '2028-02-29' });
+    expect(body).toMatchObject({ [field]: '2028-02-29' });
   });
 
   it('valida los campos mínimos antes de enviar', async () => {
@@ -532,17 +568,14 @@ describe('ReparacionFormModal — technician assignment policy', () => {
     }
   });
 
-  it.each([true, false])('quick creation uses the details update only when assigned: %s', async (assign) => {
+  it.each([true, false])('quick creation sends the assignment in the same request when assigned: %s', async (assign) => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     let body: Record<string, unknown> | undefined;
     server.use(
-      http.post(`${API}/reparaciones/ingreso-rapido`, () => HttpResponse.json({
-        clienteId: 1, equipoId: 2, clienteNuevo: true, reparacion: { id: 9, equipoId: 2 },
-      }, { status: 201 })),
-      http.put(`${API}/reparaciones/9`, async ({ request }) => {
+      http.post(`${API}/reparaciones/ingreso-rapido`, async ({ request }) => {
         body = await request.json() as Record<string, unknown>;
-        return HttpResponse.json({ id: 9, ...body });
+        return HttpResponse.json({ clienteId: 1, equipoId: 2, clienteNuevo: true, reparacion: { id: 9, equipoId: 2 } }, { status: 201 });
       }),
     );
     authStore.getState().login(adminToken, 'admin@ordenfix.test');
@@ -555,7 +588,7 @@ describe('ReparacionFormModal — technician assignment policy', () => {
     await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     if (assign) expect(body).toHaveProperty('tecnicoId', 8);
-    else expect(body).toBeUndefined();
+    else expect(body).not.toHaveProperty('tecnicoId');
   });
 });
 
@@ -747,6 +780,7 @@ describe('ReparacionFormModal — edición segura de credenciales', () => {
     );
     await user.click(screen.getByText('Detalles de ingreso (opcional)', { exact: true }));
     await user.selectOptions(screen.getByLabelText(/^estado$/i), 'ENTREGADO');
+    await user.type(screen.getByLabelText('Precio final'), '5000');
     await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
 
     await waitFor(() => expect(onLimpiarCredenciales).toHaveBeenCalledTimes(1));

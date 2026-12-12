@@ -296,6 +296,13 @@ export interface Reparacion {
   clienteNombre?: string;
   clienteApellido?: string;
   clienteTelefono?: string;
+  // Reglas que calcula el backend (la UI las muestra, nunca las deduce)
+  /** false en ENTREGADO, CANCELADO y ABANDONADO: la orden ya no se edita. */
+  editable?: boolean;
+  /** true sólo en INGRESADO sin cobros, presupuestos ni repuestos. */
+  eliminable?: boolean;
+  /** Estados a los que puede pasar hoy (sin contar el actual). */
+  transicionesPermitidas?: EstadoReparacion[];
 }
 
 /**
@@ -416,8 +423,11 @@ export interface ReparacionUpdate extends ReparacionCreate {
   id: number;
 }
 
-// Carga rápida: crea cliente + equipo + reparación en un solo paso
-// (POST /api/reparaciones/ingreso-rapido)
+/** Estados con los que puede nacer una orden (el backend responde 400 con cualquier otro). */
+export type EstadoInicialReparacion = Extract<EstadoReparacion, 'INGRESADO' | 'EN_DIAGNOSTICO' | 'EN_PROCESO'>;
+
+// Carga rápida: crea cliente + equipo + reparación, con todos los detalles de la orden,
+// en un solo request y una sola transacción (POST /api/reparaciones/ingreso-rapido)
 export interface IngresoRapidoRequest {
   equipoTipo?: TipoEquipo;
   clienteNombre: string;
@@ -427,6 +437,25 @@ export interface IngresoRapidoRequest {
   equipoModelo: string;
   descripcionProblema: string;
   precioEstimado?: number;
+  // Detalles de la orden (todo opcional)
+  estado?: EstadoInicialReparacion;
+  precioFinal?: number;
+  fechaIngreso?: string;
+  fechaEstimadaEntrega?: string;
+  patronDesbloqueo?: string;
+  pinDesbloqueo?: string;
+  accesorios?: string;
+  condicionesIngreso?: string;
+  observaciones?: string;
+  mojado?: boolean;
+  trabajoEnPlaca?: boolean;
+  noTesteableAlIngreso?: boolean;
+  tieneBloqueoPantalla?: boolean;
+  tieneCuentaVinculada?: CuentaVinculada;
+  clienteConoceCredenciales?: boolean;
+  tecnicoId?: number | null;
+  garantiaDias?: number;
+  garantiaCondiciones?: string;
 }
 
 export interface IngresoRapidoResponse {

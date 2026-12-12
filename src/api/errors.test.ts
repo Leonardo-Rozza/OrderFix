@@ -1,0 +1,63 @@
+import { AxiosError } from 'axios';
+import { describe, expect, it } from 'vitest';
+import { getCamposInvalidos, mensajeDeCodigo } from './errors';
+import { getErrorMessage } from '../utils/toast';
+
+const apiError = (status: number, data: unknown) =>
+  new AxiosError('fail', 'ERR_BAD_REQUEST', undefined, undefined, {
+    status, data, statusText: '', headers: {}, config: { headers: {} } as never,
+  });
+
+describe('mensajeDeCodigo', () => {
+  it.each([
+    ['REPARACION_CERRADA', /no se editan/],
+    ['PRECIO_FINAL_REQUERIDO', /\$0/],
+    ['REPARACION_NO_ELIMINABLE', /cancelala/],
+    ['ESTADO_INICIAL_INVALIDO', /Ingresado, En diagnóstico o En proceso/],
+    ['TRANSICION_INVALIDA', /cambio de estado/],
+    ['VALOR_DEMASIADO_LARGO', /demasiado largo/],
+    ['DATO_DUPLICADO', /Ya existe/],
+    ['DATOS_INVALIDOS', /no es válido/],
+    ['VALIDACION_FALLIDA', /campos marcados/],
+    ['LIMITE_PLAN_ALCANZADO', /límite/],
+    ['SUSCRIPCION_NO_VIGENTE', /suscripción/],
+    ['PLAN_SIN_SUSCRIPCION', /suscripción/],
+    ['CLIENTE_CON_EQUIPOS', /equipos/],
+    ['EQUIPO_CON_REPARACIONES', /reparaciones/],
+    ['REPARACION_NO_ENCONTRADO', /No encontramos/],
+    ['CLIENTE_NO_ENCONTRADO', /No encontramos/],
+  ])('%s tiene un mensaje en español sin nombres de enum', (code, pattern) => {
+    const mensaje = mensajeDeCodigo(code);
+    expect(mensaje).toMatch(pattern);
+    expect(mensaje).not.toMatch(/[A-Z]{2,}_[A-Z_]+/);
+  });
+
+  it('deja pasar los códigos que no traduce', () => {
+    expect(mensajeDeCodigo('OTRO_CODIGO')).toBeUndefined();
+    expect(mensajeDeCodigo(undefined)).toBeUndefined();
+  });
+});
+
+describe('getErrorMessage', () => {
+  it('prefiere el mensaje del código sobre el texto crudo del servidor', () => {
+    const error = apiError(409, { code: 'TRANSICION_INVALIDA', message: 'No se puede pasar de INGRESADO a ENTREGADO' });
+    expect(getErrorMessage(error)).toBe(mensajeDeCodigo('TRANSICION_INVALIDA'));
+    expect(getErrorMessage(error)).not.toMatch(/INGRESADO|ENTREGADO/);
+  });
+
+  it('usa el mensaje del servidor cuando el código no se traduce', () => {
+    expect(getErrorMessage(apiError(409, { code: 'OTRO', message: 'Hola' }))).toBe('Hola');
+  });
+});
+
+describe('getCamposInvalidos', () => {
+  it('devuelve los mensajes por campo de un VALIDACION_FALLIDA', () => {
+    const error = apiError(400, { code: 'VALIDACION_FALLIDA', details: { campos: { clienteTelefono: 'inválido', x: 3 } } });
+    expect(getCamposInvalidos(error)).toEqual({ clienteTelefono: 'inválido' });
+  });
+
+  it('devuelve vacío para otros errores', () => {
+    expect(getCamposInvalidos(apiError(409, { code: 'DATO_DUPLICADO' }))).toEqual({});
+    expect(getCamposInvalidos(new Error('x'))).toEqual({});
+  });
+});

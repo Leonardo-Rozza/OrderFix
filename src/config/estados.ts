@@ -1,8 +1,10 @@
-import type { EstadoReparacion } from '../types';
+import type { EstadoInicialReparacion, EstadoReparacion } from '../types';
 
 export interface EstadoMeta {
   key: EstadoReparacion;
   label: string;
+  /** Una línea en lenguaje del taller: qué significa el estado (selectores y confirmaciones). */
+  descripcion: string;
   /** Clase Tailwind de texto (color del estado) — literal para que Tailwind la incluya */
   textClass: string;
   /** Clase Tailwind de fondo suave del estado */
@@ -19,6 +21,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   INGRESADO: {
     key: 'INGRESADO',
     label: 'Ingresado',
+    descripcion: 'Llegó al taller y todavía no se revisó.',
     textClass: 'text-st-ingresado',
     bgClass: 'bg-st-ingresado-bg',
     cssVar: 'var(--st-ingresado)',
@@ -28,6 +31,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   EN_DIAGNOSTICO: {
     key: 'EN_DIAGNOSTICO',
     label: 'En diagnóstico',
+    descripcion: 'Se está revisando para saber qué le pasa.',
     textClass: 'text-st-diagnostico',
     bgClass: 'bg-st-diagnostico-bg',
     cssVar: 'var(--st-diagnostico)',
@@ -37,6 +41,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   PRESUPUESTADO: {
     key: 'PRESUPUESTADO',
     label: 'Presupuestado',
+    descripcion: 'Se le pasó el precio al cliente; esperás su respuesta.',
     textClass: 'text-st-presupuestado',
     bgClass: 'bg-st-presupuestado-bg',
     cssVar: 'var(--st-presupuestado)',
@@ -46,6 +51,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   EN_PROCESO: {
     key: 'EN_PROCESO',
     label: 'En proceso',
+    descripcion: 'Se está reparando.',
     textClass: 'text-st-proceso',
     bgClass: 'bg-st-proceso-bg',
     cssVar: 'var(--st-proceso)',
@@ -55,6 +61,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   ESPERANDO_REPUESTO: {
     key: 'ESPERANDO_REPUESTO',
     label: 'Esperando repuesto',
+    descripcion: 'La reparación está frenada hasta que llegue un repuesto.',
     textClass: 'text-st-esperando',
     bgClass: 'bg-st-esperando-bg',
     cssVar: 'var(--st-esperando)',
@@ -64,6 +71,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   ESPERANDO_ADICIONAL: {
     key: 'ESPERANDO_ADICIONAL',
     label: 'Esperando adicional',
+    descripcion: 'La reparación está frenada hasta que el cliente apruebe un trabajo extra.',
     textClass: 'text-st-presupuestado',
     bgClass: 'bg-st-presupuestado-bg',
     cssVar: 'var(--st-presupuestado)',
@@ -73,6 +81,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   NO_REPARABLE: {
     key: 'NO_REPARABLE',
     label: 'No reparable',
+    descripcion: 'No tiene arreglo; falta avisarle al cliente.',
     textClass: 'text-st-noreparable',
     bgClass: 'bg-st-noreparable-bg',
     cssVar: 'var(--st-noreparable)',
@@ -82,6 +91,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   COMPLETADO: {
     key: 'COMPLETADO',
     label: 'Completado',
+    descripcion: 'Quedó reparado y listo para que el cliente lo retire.',
     textClass: 'text-st-completado',
     bgClass: 'bg-st-completado-bg',
     cssVar: 'var(--st-completado)',
@@ -91,6 +101,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   LISTO_SIN_REPARAR: {
     key: 'LISTO_SIN_REPARAR',
     label: 'Listo sin reparar',
+    descripcion: 'El equipo se devuelve sin arreglar; queda listo para retirar.',
     textClass: 'text-st-listosin',
     bgClass: 'bg-st-listosin-bg',
     cssVar: 'var(--st-listosin)',
@@ -100,6 +111,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   ENTREGADO: {
     key: 'ENTREGADO',
     label: 'Entregado',
+    descripcion: 'El cliente retiró el equipo. La orden se cierra y ya no se edita.',
     textClass: 'text-st-entregado',
     bgClass: 'bg-st-entregado-bg',
     cssVar: 'var(--st-entregado)',
@@ -109,6 +121,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   ABANDONADO: {
     key: 'ABANDONADO',
     label: 'Abandonado',
+    descripcion: 'El cliente no retiró el equipo. La orden se cierra y ya no se edita.',
     textClass: 'text-st-entregado',
     bgClass: 'bg-st-entregado-bg',
     cssVar: 'var(--st-entregado)',
@@ -118,6 +131,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   CANCELADO: {
     key: 'CANCELADO',
     label: 'Cancelado',
+    descripcion: 'Se anula la orden. Queda en el historial y ya no se edita.',
     textClass: 'text-st-noreparable',
     bgClass: 'bg-st-noreparable-bg',
     cssVar: 'var(--st-noreparable)',
@@ -134,6 +148,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
 export const getEstadoMeta = (estado: EstadoReparacion): EstadoMeta =>
   ESTADOS[estado] ?? {
     key: estado,
+    descripcion: '',
     label: estado.charAt(0) + estado.slice(1).toLowerCase().replace(/_/g, ' '),
     textClass: 'text-text-2',
     bgClass: 'bg-surface-3',
@@ -150,11 +165,11 @@ export const TRANSICIONES: Record<EstadoReparacion, EstadoReparacion[]> = {
   INGRESADO: ['EN_DIAGNOSTICO', 'PRESUPUESTADO', 'EN_PROCESO', 'CANCELADO'],
   EN_DIAGNOSTICO: ['PRESUPUESTADO', 'NO_REPARABLE', 'CANCELADO'],
   PRESUPUESTADO: ['EN_PROCESO', 'LISTO_SIN_REPARAR', 'CANCELADO'],
-  EN_PROCESO: ['ESPERANDO_REPUESTO', 'ESPERANDO_ADICIONAL', 'COMPLETADO', 'NO_REPARABLE'],
+  EN_PROCESO: ['ESPERANDO_REPUESTO', 'ESPERANDO_ADICIONAL', 'COMPLETADO', 'NO_REPARABLE', 'LISTO_SIN_REPARAR'],
   ESPERANDO_REPUESTO: ['EN_PROCESO', 'NO_REPARABLE', 'CANCELADO'],
   ESPERANDO_ADICIONAL: ['EN_PROCESO', 'COMPLETADO', 'LISTO_SIN_REPARAR'],
   NO_REPARABLE: ['LISTO_SIN_REPARAR'],
-  COMPLETADO: ['ENTREGADO', 'ABANDONADO'],
+  COMPLETADO: ['EN_PROCESO', 'ENTREGADO', 'ABANDONADO'],
   LISTO_SIN_REPARAR: ['ENTREGADO', 'ABANDONADO'],
   ENTREGADO: [],
   ABANDONADO: [],
@@ -185,6 +200,9 @@ export const ESTADOS_ORDEN: EstadoReparacion[] = [
 ];
 
 export const ESTADOS_LIST: EstadoMeta[] = ESTADOS_ORDEN.map((k) => ESTADOS[k]);
+
+/** Estados con los que puede nacer una orden, en el orden en que se ofrecen. */
+export const ESTADOS_INICIALES: EstadoInicialReparacion[] = ['INGRESADO', 'EN_DIAGNOSTICO', 'EN_PROCESO'];
 
 /** Estados cerrados: el equipo ya no está (o no va a estar) en el taller. */
 export const ESTADOS_CERRADOS: EstadoReparacion[] = ['ENTREGADO', 'ABANDONADO', 'CANCELADO'];

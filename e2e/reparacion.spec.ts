@@ -82,9 +82,13 @@ test('alta rápida: crea una reparación en un paso desde ?nuevo=1', async ({ pa
   await expect(page.getByRole('button', { name: /crear reparación/i })).toBeHidden();
 });
 
-test('alta con cliente/equipo nuevos + detalles de ingreso: hace ingreso-rápido y completa con un PUT', async ({ page, context }) => {
+test('alta con cliente/equipo nuevos + detalles de ingreso: todo en un solo request', async ({ page, context }) => {
   await seedAuth(context);
   await mockApi(page);
+  const escrituras: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() !== 'GET') escrituras.push(`${r.method()} ${new URL(r.url()).pathname}`);
+  });
 
   await page.goto('/reparaciones?nuevo=1');
   await expect(page.getByRole('heading', { name: 'Nueva reparación' })).toBeVisible();
@@ -94,8 +98,8 @@ test('alta con cliente/equipo nuevos + detalles de ingreso: hace ingreso-rápido
   await page.getByLabel(/^marca/i).fill('Samsung');
   await page.getByLabel(/^modelo/i).fill('A52');
   await page.getByLabel(/problema/i).fill('No enciende');
+  await page.getByLabel('Estado').selectOption('EN_PROCESO');
 
-  // Detalle extra que el ingreso rápido no acepta → debe dispararse el PUT
   await page.getByText('Detalles de ingreso (opcional)').click();
   await page.locator('#patronDesbloqueo').fill('L invertida');
   await page.getByLabel(/mojado/i).check();
@@ -103,16 +107,13 @@ test('alta con cliente/equipo nuevos + detalles de ingreso: hace ingreso-rápido
   const ingreso = page.waitForRequest(
     (r) => r.url().includes('/reparaciones/ingreso-rapido') && r.method() === 'POST'
   );
-  const put = page.waitForRequest(
-    (r) => /\/reparaciones\/999$/.test(r.url()) && r.method() === 'PUT'
-  );
   await page.getByRole('button', { name: /crear reparación/i }).click();
 
-  await ingreso;
-  const putReq = await put;
-  expect(putReq.postDataJSON()).toMatchObject({
-    equipoId: 1,
+  expect((await ingreso).postDataJSON()).toMatchObject({
+    estado: 'EN_PROCESO',
     patronDesbloqueo: 'L invertida',
     mojado: true,
   });
+  await expect(page).toHaveURL(/\/reparaciones\/999$/);
+  expect(escrituras).toEqual(['POST /api/reparaciones/ingreso-rapido']);
 });

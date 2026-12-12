@@ -198,9 +198,8 @@ test('Reparación bloquea una fecha imposible antes del ingreso rápido y envía
   await expect(page).toHaveURL(/\/reparaciones\/999$/);
   expect(mutations.map(({ method, path }) => ({ method, path }))).toEqual([
     { method: 'POST', path: '/api/reparaciones/ingreso-rapido' },
-    { method: 'PUT', path: '/api/reparaciones/999' },
   ]);
-  expect(mutations[1].body).toMatchObject({ fechaIngreso: '2024-02-28', fechaEstimadaEntrega: '2024-02-29' });
+  expect(mutations[0].body).toMatchObject({ fechaIngreso: '2024-02-28', fechaEstimadaEntrega: '2024-02-29' });
 });
 
 test('Escape durante la carga del calendario vuelve al botón y mantiene abierto el formulario', async ({ page, context }) => {

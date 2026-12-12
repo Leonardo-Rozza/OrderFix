@@ -1,4 +1,5 @@
-import type { Foto, MomentoFoto, Reparacion } from '../types';
+import { transicionesDesde } from '../config/estados';
+import type { EstadoReparacion, Foto, MomentoFoto, Reparacion } from '../types';
 
 /** Etiqueta del equipo de una reparación (campos denormalizados del backend). */
 export const equipoLabel = (r: Reparacion): string => {
@@ -26,3 +27,11 @@ export const fotosPorMomento = (fotos: Reparacion['fotos'], momento: MomentoFoto
     .map((f): Foto => (typeof f === 'string' ? { url: f, momento: 'INGRESO' } : f))
     .filter((f) => f.momento === momento)
     .map((f) => f.url);
+
+/**
+ * Estados a los que puede pasar una orden. La fuente de verdad es el backend
+ * (`transicionesPermitidas` de cada respuesta); el mapa local sólo cubre
+ * respuestas viejas que todavía no traen el campo.
+ */
+export const transicionesDe = (r: Pick<Reparacion, 'estado' | 'transicionesPermitidas'>): EstadoReparacion[] =>
+  r.transicionesPermitidas ?? transicionesDesde(r.estado);

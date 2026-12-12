@@ -25,6 +25,7 @@ import { AccountPage } from '../pages/AccountPage';
 import { AccountAccessExitPage } from '../pages/AccountAccessExitPage';
 import { AccountExportPage } from '../pages/AccountExportPage';
 import AccountClosurePage from '../pages/AccountClosurePage';
+import { LegalTypePage, LegalVersionPage } from '../pages/LegalDocumentPage';
 
 // Configuración de rutas
 const appRoutes = [
@@ -186,6 +187,19 @@ const appRoutes = [
     // Seguimiento público: accesible sin sesión (lo abre el cliente del taller)
     path: '/seguimiento/:codigo',
     element: <SeguimientoPage />,
+  },
+  {
+    // Documentos legales públicos: se leen con o sin sesión.
+    path: '/terminos',
+    element: <LegalTypePage tipo="TERMINOS" />,
+  },
+  {
+    path: '/privacidad',
+    element: <LegalTypePage tipo="PRIVACIDAD" />,
+  },
+  {
+    path: '/legales/:id',
+    element: <LegalVersionPage />,
   },
   {
     path: '/',

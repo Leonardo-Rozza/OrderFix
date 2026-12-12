@@ -50,12 +50,13 @@ export const CajaPage = () => {
     setDrafts(nextDrafts);
     if (dateInputError(nextDrafts.desde) || dateInputError(nextDrafts.hasta)) return;
     if (nextDrafts.desde && nextDrafts.hasta && nextDrafts.desde > nextDrafts.hasta) return;
+    // Los borradores se indexan por location.key: la entrada nueva debe confirmarse antes de un Back.
     updateSearchParams((next) => {
       for (const key of ['desde', 'hasta'] as const) {
         if (nextDrafts[key]) next.set(key, nextDrafts[key]);
         else next.delete(key);
       }
-    });
+    }, { flushSync: true });
   };
 
   if (!cobrosHabilitado) {

@@ -8,6 +8,12 @@ export type UrlSearchParamsRecipe = (params: URLSearchParams) => void;
 
 export interface UpdateUrlSearchParamsOptions {
   replace?: boolean;
+  /**
+   * Commits the new entry synchronously instead of in a transition. Use it when
+   * state is keyed by `location.key`: otherwise a Back that arrives before the
+   * transition commits merges both navigations and that state never sees the entry.
+   */
+  flushSync?: boolean;
 }
 
 /**
@@ -51,7 +57,7 @@ export const useUrlSearchParams = (
   // interacción deben agruparse en una sola receta de esta función.
   const updateSearchParams = useCallback((
     recipe: UrlSearchParamsRecipe,
-    { replace = false }: UpdateUrlSearchParamsOptions = {},
+    { replace = false, flushSync = false }: UpdateUrlSearchParamsOptions = {},
   ) => {
     setRouterSearchParamsRef.current((current) => {
       const next = new URLSearchParams(current);
@@ -61,6 +67,7 @@ export const useUrlSearchParams = (
     }, {
       replace,
       preventScrollReset: true,
+      ...(flushSync ? { flushSync: true } : {}),
     });
   }, []);
 

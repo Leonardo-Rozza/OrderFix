@@ -1,6 +1,6 @@
 # Instant navigation
 
-**Status:** implemented and verified; independent review pending. Branch `feat/instant-navigation`, cut from `main` at `faf9b15`.
+**Status:** closed: implemented, verified and reviewed. Merge and push belong to the user. Branch `feat/instant-navigation`, cut from `main` at `faf9b15`.
 
 ## Objective
 
@@ -87,4 +87,7 @@ Also observed: the tracking page downloads no panel page; a new page opens at th
 **Not run:** Playwright suites (CI runs `e2e/` after a push) and a touch device. `npm run test:release` was not rerun.
 **Known limit:** a stale board with several loaded pages refetches all of them on hover, as it already did on mount.
 
-**Review:** `faf9b15..c980168` assessed medium, `slice_budget_reached`, 2174 lines. Pending the user's consent.
+**Review:** granted by the user; one consolidated reliability lens, approved and acknowledged (lineage `review-f6359464c1faaf00`, medium risk). Its two non-blocking warnings were checked and need no change:
+
+- *Clientes and board prefetches could toast on failure.* Both fetchers always pass `errorMode: 'inline'` (`clientes.queries.ts:49`, `reparaciones.queries.ts:84`).
+- *Account pages now share one `/perfil` observation.* Not introduced here: a probe with the previous flat route shape showed the guard already stayed mounted between sibling routes. A fresh observation is required on entering Cuenta, not between its pages.

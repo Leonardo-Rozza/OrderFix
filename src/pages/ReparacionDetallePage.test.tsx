@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   cambiarEstado: vi.fn(),
   isAdmin: true,
   cobrosEnabled: true,
+  loading: false,
 }));
 
 const reparacion: Reparacion = {
@@ -44,8 +45,8 @@ vi.mock('../layouts/DashboardLayout', () => ({
 
 vi.mock('../api/queries/reparaciones.queries', () => ({
   useReparacionQuery: () => ({
-    data: reparacion,
-    isLoading: false,
+    data: mocks.loading ? undefined : reparacion,
+    isLoading: mocks.loading,
     isError: false,
     refetch: vi.fn(),
     credenciales: { patronDesbloqueo: null, pinDesbloqueo: null },
@@ -166,6 +167,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     mocks.useCobrosQuery.mockReturnValue(pendingResult(mocks.refetchCobros));
     mocks.isAdmin = true;
     mocks.cobrosEnabled = true;
+    mocks.loading = false;
     sessionStorage.clear();
     authStore.getState().logout();
   });
@@ -200,6 +202,17 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     if (state !== 'plan') expect(screen.getByRole('button', { name: 'Registrar cobro' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Recuperar cobro pendiente' }));
     expect(screen.getByRole('dialog', { name: 'Cobro simulado' })).toBeVisible();
+  });
+
+  it('mientras baja la orden muestra un esqueleto con la forma de la página, sin datos ni acciones', () => {
+    mocks.loading = true;
+    const { container } = renderPage();
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando reparación…');
+    expect(container.querySelectorAll('.ofx-skel').length).toBeGreaterThan(3);
+    expect(container.querySelector('.animate-spin')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Volver al tablero' })).toBeEnabled();
+    expect(screen.queryByRole('region', { name: 'Cobros' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Cambiar estado')).not.toBeInTheDocument();
   });
 
   it('muestra loaders locales, no inventa vacíos ni importes y bloquea las acciones dependientes', () => {

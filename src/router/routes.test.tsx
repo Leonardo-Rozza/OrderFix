@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,6 +17,8 @@ const open = (path: string) => {
 vi.mock('../components/ThemeToggle', () => ({ ThemeToggle: () => null }));
 
 beforeEach(() => {
+  // JSDOM no implementa scrollTo y la ruta raíz restaura la posición.
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
   authStore.getState().logout();
   server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([])));
 });
@@ -39,6 +41,26 @@ describe('configuración real de rutas', () => {
     const router = open('/no-existe');
     expect(await screen.findByRole('heading', { name: 'Iniciá sesión' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('una pantalla nueva abre desde arriba, volver recupera la posición y un filtro no mueve la lista', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(((_x: number, y: number) => { window.scrollY = y; }) as typeof window.scrollTo);
+    server.use(http.get(`${API}/seguimiento/:codigo`, () => new HttpResponse(null, { status: 404 })));
+    const router = open('/seguimiento/ABC123');
+    await screen.findByText('Código no encontrado');
+    window.scrollY = 640;
+
+    await act(() => router.navigate('/login'));
+    await screen.findByRole('heading', { name: 'Iniciá sesión' });
+    expect(window.scrollY).toBe(0);
+
+    window.scrollY = 300;
+    await act(() => router.navigate('?q=ana', { preventScrollReset: true }));
+    expect(window.scrollY).toBe(300);
+
+    await act(() => router.navigate(-2));
+    await screen.findByText('Código no encontrado');
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 640);
   });
 
   it('cada página se carga bajo demanda: ninguna ruta de página trae su componente de forma estática', () => {

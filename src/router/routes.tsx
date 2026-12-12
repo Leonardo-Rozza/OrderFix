@@ -1,4 +1,4 @@
-import { Navigate, Outlet, type RouteObject } from 'react-router';
+import { Navigate, Outlet, ScrollRestoration, type RouteObject } from 'react-router';
 import type { ComponentType } from 'react';
 import { ProtectedRoute, PublicRoute, VerifiedEmailRoute } from './guards';
 import { RouteError } from '../components/RouteError';
@@ -82,7 +82,9 @@ const appRoutes: RouteObject[] = [
 // Ruta raíz con errorElement: cualquier error de render o de descarga cae en una pantalla amigable.
 export const routes: RouteObject[] = [
   {
-    element: <><NavigationProgress /><Outlet /></>,
+    // Cada pantalla abre desde arriba y "atrás" recupera la posición; los filtros
+    // en la URL navegan con preventScrollReset.
+    element: <><NavigationProgress /><Outlet /><ScrollRestoration /></>,
     errorElement: <RouteError />,
     HydrateFallback: AppLoading,
     children: appRoutes,

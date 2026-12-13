@@ -172,7 +172,7 @@ test('kanban: conserva la primera página y permite reintentar una carga increme
   await mockApi(page, { reparaciones: reparacionesIngresadas });
 
   let failNextPage = true;
-  await page.route('**/api/reparaciones?**', async (route) => {
+  await page.route((url) => url.pathname === '/api/reparaciones' && url.search !== '', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (

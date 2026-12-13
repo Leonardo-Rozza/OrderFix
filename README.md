@@ -224,7 +224,8 @@ npm run lint         # Ejecuta ESLint para verificar código
 ## 📁 Estructura del Proyecto
 
 > **Reglas de código:** ver [CONVENTIONS.md](CONVENTIONS.md). El código migra módulo por módulo a
-> `src/features/<funcionalidad>`; el árbol de abajo es histórico y no refleja todos los archivos.
+> `src/features/<funcionalidad>` (ya migrados: Reparaciones, Clientes y Equipos); el árbol de abajo es
+> histórico y no refleja todos los archivos.
 
 ```
 mvgr-reparaciones-frontend/
@@ -232,16 +233,10 @@ mvgr-reparaciones-frontend/
 ├── src/
 │   ├── api/               # Configuración de API y llamadas
 │   │   ├── axios.ts       # Cliente Axios con interceptores JWT
-│   │   ├── queries/       # React Query queries (GET)
-│   │   │   ├── clientes.queries.ts
-│   │   │   ├── equipos.queries.ts
-│   │   │   ├── reparaciones.queries.ts
+│   │   ├── queries/       # React Query queries (GET) de los módulos sin migrar
 │   │   │   └── repuestos.queries.ts
-│   │   └── mutations/     # React Query mutations (POST/PUT/DELETE)
+│   │   └── mutations/     # React Query mutations (POST/PUT/DELETE) de los módulos sin migrar
 │   │       ├── auth.mutations.ts
-│   │       ├── clientes.mutations.ts
-│   │       ├── equipos.mutations.ts
-│   │       ├── reparaciones.mutations.ts
 │   │       └── repuestos.mutations.ts
 │   ├── components/        # Componentes reutilizables
 │   │   ├── DataTable.tsx  # Tabla de datos genérica
@@ -250,15 +245,16 @@ mvgr-reparaciones-frontend/
 │   │   ├── Modal.tsx      # Modal reutilizable
 │   │   ├── Navbar.tsx     # Barra de navegación superior
 │   │   └── Sidebar.tsx    # Menú lateral
-│   ├── hooks/             # Custom hooks (vacío, listo para usar)
+│   ├── features/          # Una carpeta por funcionalidad ya migrada
+│   │   ├── clientes/      # api/, components/, pages/, schemas.ts, types.ts, index.ts
+│   │   ├── equipos/       # api/, components/, pages/, schemas.ts, tipos.ts, types.ts, index.ts
+│   │   └── reparaciones/  # api/, components/, hooks/, pages/, schemas.ts, types.ts, index.ts
+│   ├── hooks/             # Hooks compartidos sin dominio
 │   ├── layouts/           # Layouts de página
 │   │   └── DashboardLayout.tsx  # Layout principal con Sidebar + Navbar
-│   ├── pages/             # Páginas de la aplicación
-│   │   ├── ClientesPage.tsx
+│   ├── pages/             # Páginas de los módulos sin migrar
 │   │   ├── DashboardPage.tsx
-│   │   ├── EquiposPage.tsx
 │   │   ├── LoginPage.tsx
-│   │   ├── ReparacionesPage.tsx
 │   │   └── RepuestosPage.tsx
 │   ├── router/            # Configuración de rutas
 │   │   └── index.tsx      # Rutas públicas y protegidas
@@ -579,12 +575,13 @@ Cada módulo (Clientes, Equipos, etc.) sigue esta estructura:
 
 ### Agregar un Nuevo Módulo
 
-1. Agregar tipos en `src/types/index.ts`
-2. Crear queries en `src/api/queries/`
-3. Crear mutations en `src/api/mutations/`
-4. Crear página en `src/pages/`
-5. Agregar ruta en `src/router/index.tsx`
-6. Agregar item en `src/components/Sidebar.tsx`
+Un módulo nuevo nace como funcionalidad (ver [CONVENTIONS.md](CONVENTIONS.md)):
+
+1. Crear `src/features/<modulo>/` con `api/`, `components/`, `pages/`, `schemas.ts`, `types.ts` e `index.ts`
+2. Un hook por endpoint en `api/` (queries y mutations); las keys salen de `src/api/queryKeys.ts`
+3. La página (contenedor) en `pages/`; el resto en `components/` como presentación
+4. Registrar la página en `src/router/pages.ts` y la ruta en `src/router/routes.tsx`
+5. Agregar item en `src/components/Sidebar.tsx`
 
 ---
 

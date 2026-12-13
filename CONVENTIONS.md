@@ -103,7 +103,7 @@ Cada módulo se migra a `src/features/` cuando se revisa, en su propia rama. Est
 
 | Módulo | Estado |
 | --- | --- |
-| Reparaciones, Clientes, Equipos | en revisión |
+| Reparaciones, Clientes, Equipos | migrado |
 | Presupuestos | pendiente |
 | Cobros, Caja, Datos de cobro | pendiente |
 | Inventario, Repuestos | pendiente |

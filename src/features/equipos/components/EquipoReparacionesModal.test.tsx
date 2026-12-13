@@ -10,7 +10,7 @@ const { useReparacionesPorEquipoQueryMock, refetchReparaciones } = vi.hoisted(()
   refetchReparaciones: vi.fn(),
 }));
 
-vi.mock('../../../api/queries/reparaciones.queries', () => ({
+vi.mock('../../reparaciones/api/reparaciones.queries', () => ({
   useReparacionesPorEquipoQuery: useReparacionesPorEquipoQueryMock,
 }));
 

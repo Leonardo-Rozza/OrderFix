@@ -10,7 +10,7 @@ import { inventarioListQueryOptions } from './inventario.queries';
 import { dashboardQueryOptions } from './dashboard.queries';
 import { cajaQueryOptions } from './cobros.queries';
 import { usuariosQueryOptions } from './usuarios.queries';
-import { reparacionesBoardQueryOptions, reparacionesListQueryOptions } from './reparaciones.queries';
+import { reparacionesBoardQueryOptions, reparacionesListQueryOptions } from '../../features/reparaciones';
 
 const THIRTY_MINUTES = 30 * 60 * 1000;
 const params = { q: '', page: 0, size: 20, sort: 'id,desc' };

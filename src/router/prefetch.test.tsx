@@ -13,7 +13,7 @@ import { pages } from './pages';
 import { prefetchSection } from './prefetch';
 import { ClientesPage } from '../features/clientes/pages/ClientesPage';
 import { EquiposPage } from '../features/equipos/pages/EquiposPage';
-import { ReparacionesPage } from '../pages/ReparacionesPage';
+import { ReparacionesPage } from '../features/reparaciones/pages/ReparacionesPage';
 import { RepuestosPage } from '../pages/RepuestosPage';
 import { InventarioPage } from '../pages/InventarioPage';
 import { CajaPage } from '../pages/CajaPage';

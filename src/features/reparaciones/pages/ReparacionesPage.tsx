@@ -1,43 +1,43 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useIsFetching } from '@tanstack/react-query';
 import { useNavigate } from 'react-router';
-import { DashboardLayout } from '../layouts/DashboardLayout';
-import { EstadoBadge } from '../components/EstadoBadge';
+import { DashboardLayout } from '../../../layouts/DashboardLayout';
+import { EstadoBadge } from '../../../components/EstadoBadge';
 import { ReparacionFormModal } from '../components/ReparacionFormModal';
-import { Pagination } from '../components/Pagination';
-import { SortSelect } from '../components/SortSelect';
-import { EmptyState } from '../components/EmptyState';
-import { ErrorState } from '../components/ErrorState';
-import { btnPrimary } from '../components/ui';
-import { Select } from '../components/Select';
+import { Pagination } from '../../../components/Pagination';
+import { SortSelect } from '../../../components/SortSelect';
+import { EmptyState } from '../../../components/EmptyState';
+import { ErrorState } from '../../../components/ErrorState';
+import { btnPrimary } from '../../../components/ui';
+import { Select } from '../../../components/Select';
 import { CambioEstadoModal, type CambioEstado } from '../components/CambioEstadoModal';
-import { getEstadoMeta, ESTADOS_LIST, FASES } from '../config/estados';
-import { ORDEN_CERRADA_SIN_CAMBIOS } from '../config/reparacionReglas';
-import type { EstadoMeta, FaseMeta } from '../config/estados';
-import { formatMoney } from '../utils/format';
-import { equipoLabel, clienteLabel, ordenLabel, transicionesDe } from '../utils/reparacion';
-import { PagoChip } from '../components/PagoChip';
-import { useListParams, type UseListParamsOptions } from '../hooks/useListParams';
-import { usePageBounds } from '../hooks/usePageBounds';
+import { getEstadoMeta, ESTADOS_LIST, FASES } from '../../../config/estados';
+import { ORDEN_CERRADA_SIN_CAMBIOS } from '../../../config/reparacionReglas';
+import type { EstadoMeta, FaseMeta } from '../../../config/estados';
+import { formatMoney } from '../../../utils/format';
+import { equipoLabel, clienteLabel, ordenLabel, transicionesDe } from '../reparacion';
+import { PagoChip } from '../../../components/PagoChip';
+import { useListParams, type UseListParamsOptions } from '../../../hooks/useListParams';
+import { usePageBounds } from '../../../hooks/usePageBounds';
 import {
   useReparacionesBoardInfiniteQuery,
   useReparacionesQuery,
-} from '../api/queries/reparaciones.queries';
-import { queryKeys } from '../api/queryKeys';
-import { useDashboardQuery } from '../api/queries/dashboard.queries';
-import { useReparacionesStateCountsQuery } from '../api/queries/reparacionesCounts.queries';
-import { useCambiarEstadoMutation } from '../api/mutations/reparaciones.mutations';
-import { useFunciones } from '../api/queries/suscripcion.queries';
+} from '../api/reparaciones.queries';
+import { queryKeys } from '../../../api/queryKeys';
+import { useDashboardQuery } from '../../../api/queries/dashboard.queries';
+import { useReparacionesStateCountsQuery } from '../api/reparacionesCounts.queries';
+import { useCambiarEstadoMutation } from '../api/reparaciones.mutations';
+import { useFunciones } from '../../../api/queries/suscripcion.queries';
 import {
   composeSearchParamsNormalizers,
   normalizeEnumParam,
   normalizeFlagParam,
   setCanonicalSearchParam,
-} from '../lib/urlSearchParams';
-import { BOARD_PAGE_SIZE, LIST_PAGE_SIZE, REPARACIONES_DEFAULT_SORT } from '../config/lists';
-import { MOBILE_VIEWPORT_QUERY, isMobileViewport } from '../lib/viewport';
-import type { EstadoReparacion, Reparacion } from '../features/reparaciones';
-import { projectReparacionesBoardPages } from '../lib/reparacionesBoard';
+} from '../../../lib/urlSearchParams';
+import { BOARD_PAGE_SIZE, LIST_PAGE_SIZE, REPARACIONES_DEFAULT_SORT } from '../../../config/lists';
+import { MOBILE_VIEWPORT_QUERY, isMobileViewport } from '../../../lib/viewport';
+import type { EstadoReparacion, Reparacion } from '..';
+import { projectReparacionesBoardPages } from '../reparacionesBoard';
 
 type Vista = 'board' | 'list';
 type Filtro = EstadoReparacion | 'TODOS';

@@ -2,9 +2,9 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { useEffect, useReducer, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PageMeta } from '../api/pagination';
-import { renderWithProviders } from '../test/renderWithProviders';
-import type { EstadoReparacion, Reparacion } from '../features/reparaciones';
+import type { PageMeta } from '../../../api/pagination';
+import { renderWithProviders } from '../../../test/renderWithProviders';
+import type { EstadoReparacion, Reparacion } from '..';
 
 interface MockQueryParams {
   q?: string;
@@ -146,11 +146,11 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   useIsFetching: () => mocks.boardFetchingCount,
 }));
 
-vi.mock('../layouts/DashboardLayout', () => ({
+vi.mock('../../../layouts/DashboardLayout', () => ({
   DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
-vi.mock('../api/queries/reparaciones.queries', () => ({
+vi.mock('../api/reparaciones.queries', () => ({
   useReparacionesQuery: (params: MockQueryParams) => {
     mocks.queryParams.push({ ...params });
     const { page, size } = params;
@@ -215,7 +215,7 @@ vi.mock('../api/queries/reparaciones.queries', () => ({
   },
 }));
 
-vi.mock('../api/queries/dashboard.queries', () => ({
+vi.mock('../../../api/queries/dashboard.queries', () => ({
   useDashboardQuery: () => ({
     data: {
       reparacionesPorEstado: mocks.dashboardCounts,
@@ -228,7 +228,7 @@ vi.mock('../api/queries/dashboard.queries', () => ({
   }),
 }));
 
-vi.mock('../api/queries/reparacionesCounts.queries', () => ({
+vi.mock('../api/reparacionesCounts.queries', () => ({
   useReparacionesStateCountsQuery: (params: MockCountsParams) => {
     mocks.countsParams.push({ ...params });
     return {
@@ -241,11 +241,11 @@ vi.mock('../api/queries/reparacionesCounts.queries', () => ({
   },
 }));
 
-vi.mock('../api/queries/suscripcion.queries', () => ({
+vi.mock('../../../api/queries/suscripcion.queries', () => ({
   useFunciones: () => ({ cobros: false }),
 }));
 
-vi.mock('../api/mutations/reparaciones.mutations', () => ({
+vi.mock('../api/reparaciones.mutations', () => ({
   useCambiarEstadoMutation: () => ({ isPending: mocks.isPending, mutate: mocks.mutate }),
 }));
 

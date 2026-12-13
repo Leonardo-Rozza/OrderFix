@@ -1,13 +1,13 @@
 import { useId, useState, type FormEvent } from 'react';
-import { FormActions, Modal } from './Modal';
-import { FormField } from './FormField';
-import { MoneyInput } from './MoneyInput';
-import { btnGhost, btnPrimary } from './ui';
-import { getEstadoMeta } from '../config/estados';
-import { AYUDA_PRECIO_FINAL } from '../config/reparacionReglas';
-import { formatMoney } from '../utils/format';
-import { equipoLabel, ordenLabel, saldoAlEntregar, transicionesDe } from '../utils/reparacion';
-import type { EstadoReparacion, Reparacion } from '../features/reparaciones';
+import { FormActions, Modal } from '../../../components/Modal';
+import { FormField } from '../../../components/FormField';
+import { MoneyInput } from '../../../components/MoneyInput';
+import { btnGhost, btnPrimary } from '../../../components/ui';
+import { getEstadoMeta } from '../../../config/estados';
+import { AYUDA_PRECIO_FINAL } from '../../../config/reparacionReglas';
+import { formatMoney } from '../../../utils/format';
+import { equipoLabel, ordenLabel, saldoAlEntregar, transicionesDe } from '../reparacion';
+import type { EstadoReparacion, Reparacion } from '..';
 
 /** Preselecciona sólo un destino permitido: el pedido, el siguiente natural o el primero de la lista. */
 const primeroPermitido = (

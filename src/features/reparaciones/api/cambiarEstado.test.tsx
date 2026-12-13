@@ -3,13 +3,13 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { http, HttpResponse } from 'msw';
-import { server, API } from '../../test/server';
+import { server, API } from '../../../test/server';
 import { useCambiarEstadoMutation } from './reparaciones.mutations';
-import { showError } from '../../utils/toast';
-import type { Reparacion } from '../../features/reparaciones';
+import { showError } from '../../../utils/toast';
+import type { Reparacion } from '..';
 
-vi.mock('../../utils/toast', async (original) => ({
-  ...await original<typeof import('../../utils/toast')>(),
+vi.mock('../../../utils/toast', async (original) => ({
+  ...await original<typeof import('../../../utils/toast')>(),
   showError: vi.fn(),
   showSuccess: vi.fn(),
 }));

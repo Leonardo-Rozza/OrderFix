@@ -1,50 +1,50 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { DashboardLayout } from '../layouts/DashboardLayout';
-import { EstadoBadge } from '../components/EstadoBadge';
+import { DashboardLayout } from '../../../layouts/DashboardLayout';
+import { EstadoBadge } from '../../../components/EstadoBadge';
 import { CambioEstadoModal, type CambioEstado } from '../components/CambioEstadoModal';
 import { ReparacionFormModal } from '../components/ReparacionFormModal';
-import { RepairEmailStatusCard } from '../components/RepairEmailStatusCard';
-import { RepairPhotos } from '../components/RepairPhotos';
-import { RepuestoFormModal } from '../components/RepuestoFormModal';
-import { PresupuestoFormModal } from '../components/PresupuestoFormModal';
-import { PresupuestoBadge } from '../components/PresupuestoBadge';
-import { CobroFormModal } from '../components/CobroFormModal';
-import { CobroAnulacionModal } from '../components/CobroAnulacionModal';
-import { ReclamoGarantiaModal } from '../components/ReclamoGarantiaModal';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { metodoLabel } from '../config/cobros';
-import { Loader } from '../components/Loader';
-import { ErrorState } from '../components/ErrorState';
-import { btnGhost, btnDanger, card } from '../components/ui';
-import { getEstadoMeta } from '../config/estados';
-import { MOTIVO_NO_ELIMINABLE, MOTIVO_NO_ELIMINABLE_CERRADA, MOTIVO_ORDEN_CERRADA, MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA, ORDEN_CERRADA_SIN_CAMBIOS } from '../config/reparacionReglas';
-import { formatMoney, formatDate, formatDateTime, iniciales } from '../utils/format';
-import { equipoLabel, clienteLabel, ordenLabel, fotosPorMomento, esEditable, esEliminable, transicionesDe } from '../utils/reparacion';
-import { PagoChip } from '../components/PagoChip';
-import { apiClient } from '../api/axios';
-import type { WhatsappLink } from '../features/reparaciones';
-import { useReparacionQuery } from '../api/queries/reparaciones.queries';
-import { useRepuestosPorReparacionQuery } from '../api/queries/repuestos.queries';
-import { usePresupuestosQuery } from '../api/queries/presupuestos.queries';
+import { RepairEmailStatusCard } from '../../../components/RepairEmailStatusCard';
+import { RepairPhotos } from '../../../components/RepairPhotos';
+import { RepuestoFormModal } from '../../../components/RepuestoFormModal';
+import { PresupuestoFormModal } from '../../../components/PresupuestoFormModal';
+import { PresupuestoBadge } from '../../../components/PresupuestoBadge';
+import { CobroFormModal } from '../../../components/CobroFormModal';
+import { CobroAnulacionModal } from '../../../components/CobroAnulacionModal';
+import { ReclamoGarantiaModal } from '../../../components/ReclamoGarantiaModal';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { metodoLabel } from '../../../config/cobros';
+import { Loader } from '../../../components/Loader';
+import { ErrorState } from '../../../components/ErrorState';
+import { btnGhost, btnDanger, card } from '../../../components/ui';
+import { getEstadoMeta } from '../../../config/estados';
+import { MOTIVO_NO_ELIMINABLE, MOTIVO_NO_ELIMINABLE_CERRADA, MOTIVO_ORDEN_CERRADA, MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA, ORDEN_CERRADA_SIN_CAMBIOS } from '../../../config/reparacionReglas';
+import { formatMoney, formatDate, formatDateTime, iniciales } from '../../../utils/format';
+import { equipoLabel, clienteLabel, ordenLabel, fotosPorMomento, esEditable, esEliminable, transicionesDe } from '../reparacion';
+import { PagoChip } from '../../../components/PagoChip';
+import { apiClient } from '../../../api/axios';
+import type { WhatsappLink } from '..';
+import { useReparacionQuery } from '../api/reparaciones.queries';
+import { useRepuestosPorReparacionQuery } from '../../../api/queries/repuestos.queries';
+import { usePresupuestosQuery } from '../../../api/queries/presupuestos.queries';
 import {
   useResponderPresupuestoTallerMutation,
   useRepresupuestarMutation,
-} from '../api/mutations/presupuestos.mutations';
-import { calidadLabel } from '../config/presupuestos';
-import { cuentaLabel, RIESGO_CUENTA_MSG } from '../config/ingreso';
-import { tipoEquipoLabel } from '../features/equipos';
-import { useCobrosQuery } from '../api/queries/cobros.queries';
-import { useFunciones } from '../api/queries/suscripcion.queries';
+} from '../../../api/mutations/presupuestos.mutations';
+import { calidadLabel } from '../../../config/presupuestos';
+import { cuentaLabel, RIESGO_CUENTA_MSG } from '../../../config/ingreso';
+import { tipoEquipoLabel } from '../../equipos';
+import { useCobrosQuery } from '../../../api/queries/cobros.queries';
+import { useFunciones } from '../../../api/queries/suscripcion.queries';
 import {
   useCambiarEstadoMutation,
   useDeleteReparacionMutation,
-} from '../api/mutations/reparaciones.mutations';
-import { useDeleteRepuestoMutation } from '../api/mutations/repuestos.mutations';
-import { chargeAccount, readPendingCharge } from '../utils/pendingCharge';
-import { authStore, useAuth } from '../store/auth.store';
-import type { Cobro, Repuesto } from '../types';
-import type { EstadoReparacion } from '../features/reparaciones';
+} from '../api/reparaciones.mutations';
+import { useDeleteRepuestoMutation } from '../../../api/mutations/repuestos.mutations';
+import { chargeAccount, readPendingCharge } from '../../../utils/pendingCharge';
+import { authStore, useAuth } from '../../../store/auth.store';
+import type { Cobro, Repuesto } from '../../../types';
+import type { EstadoReparacion } from '..';
 
 const EMPTY_REPUESTOS: Repuesto[] = [];
 

@@ -2,11 +2,11 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { ESTADOS_ORDEN } from '../../config/estados';
-import type { EstadoReparacion } from '../../features/reparaciones';
-import { apiClient } from '../axios';
-import { reconcileReparacionChanged } from '../cacheConsistency';
-import { queryKeys } from '../queryKeys';
+import { ESTADOS_ORDEN } from '../../../config/estados';
+import type { EstadoReparacion } from '..';
+import { apiClient } from '../../../api/axios';
+import { reconcileReparacionChanged } from '../../../api/cacheConsistency';
+import { queryKeys } from '../../../api/queryKeys';
 import { useReparacionesStateCountsQuery } from './reparacionesCounts.queries';
 
 const response = (totalElements: number) => ({

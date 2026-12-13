@@ -3,11 +3,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { apiClient } from '../axios';
-import type { Page } from '../pagination';
-import { queryKeys } from '../queryKeys';
-import { API, server } from '../../test/server';
-import type { EstadoReparacion, Reparacion, ReparacionDetalle } from '../../features/reparaciones';
+import { apiClient } from '../../../api/axios';
+import type { Page } from '../../../api/pagination';
+import { queryKeys } from '../../../api/queryKeys';
+import { API, server } from '../../../test/server';
+import type { EstadoReparacion, Reparacion, ReparacionDetalle } from '..';
 import {
   separarReparacionDetalle,
   useReparacionQuery,

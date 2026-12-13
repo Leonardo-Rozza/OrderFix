@@ -8,7 +8,7 @@ import type { Reparacion } from '../../features/reparaciones';
 import { clientesOptionsSource } from '../../features/clientes';
 import { equiposOptionsSource } from '../../features/equipos';
 import { inventarioOptionsSource } from './inventario.queries';
-import { reparacionesOptionsSource } from './reparacion-options.queries';
+import { reparacionesOptionsSource } from '../../features/reparaciones';
 
 const page = <T>(
   content: T[],

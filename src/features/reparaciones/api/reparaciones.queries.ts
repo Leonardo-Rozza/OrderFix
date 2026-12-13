@@ -6,17 +6,17 @@ import {
   useInfiniteQuery,
   useQuery,
 } from '@tanstack/react-query';
-import { apiClient } from '../axios';
+import { apiClient } from '../../../api/axios';
 import {
   requirePageMeta,
   toQueryParams,
   type Page,
   type PageMeta,
   type ListParams,
-} from '../pagination';
-import { queryKeys } from '../queryKeys';
-import { BOARD_PAGE_SIZE, BOARD_SORT, LIST_GC_TIME } from '../../config/lists';
-import type { EstadoReparacion, Reparacion, ReparacionCredenciales, ReparacionDetalle } from '../../features/reparaciones';
+} from '../../../api/pagination';
+import { queryKeys } from '../../../api/queryKeys';
+import { BOARD_PAGE_SIZE, BOARD_SORT, LIST_GC_TIME } from '../../../config/lists';
+import type { EstadoReparacion, Reparacion, ReparacionCredenciales, ReparacionDetalle } from '..';
 
 export interface ReparacionesParams extends ListParams {
   estado?: EstadoReparacion;

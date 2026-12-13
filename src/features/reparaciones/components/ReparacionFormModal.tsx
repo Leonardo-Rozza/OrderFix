@@ -2,35 +2,35 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { FormActions, Modal } from './Modal';
-import { UnsavedChangesGuard } from './UnsavedChangesGuard';
-import { FormField } from './FormField';
-import { Select } from './Select';
-import { AsyncCombobox } from './AsyncCombobox';
-import { FotoUploader } from './FotoUploader';
-import { PhotoUploadPanel } from './PhotoUploadPanel';
-import { MoneyInput } from './MoneyInput';
-import { DateInput } from './DateInput';
-import { inputClass, btnGhost, btnPrimary } from './ui';
-import { ESTADOS, ESTADOS_INICIALES, getEstadoMeta } from '../config/estados';
+import { FormActions, Modal } from '../../../components/Modal';
+import { UnsavedChangesGuard } from '../../../components/UnsavedChangesGuard';
+import { FormField } from '../../../components/FormField';
+import { Select } from '../../../components/Select';
+import { AsyncCombobox } from '../../../components/AsyncCombobox';
+import { FotoUploader } from '../../../components/FotoUploader';
+import { PhotoUploadPanel } from '../../../components/PhotoUploadPanel';
+import { MoneyInput } from '../../../components/MoneyInput';
+import { DateInput } from '../../../components/DateInput';
+import { inputClass, btnGhost, btnPrimary } from '../../../components/ui';
+import { ESTADOS, ESTADOS_INICIALES, getEstadoMeta } from '../../../config/estados';
 import {
   useCreateReparacionMutation,
   useUpdateReparacionMutation,
   useIngresoRapidoMutation,
-} from '../api/mutations/reparaciones.mutations';
-import { getCamposInvalidos } from '../api/errors';
-import { useUsuariosQuery } from '../api/queries/usuarios.queries';
-import { equiposOptionsSource } from '../features/equipos';
-import { useAuth } from '../store/auth.store';
-import { CUENTA_LABEL, RIESGO_CUENTA_MSG } from '../config/ingreso';
-import { AYUDA_ACCESO_EQUIPO, TIPOS_EQUIPO, TIPO_EQUIPO_LABEL, tipoEquipoLabel } from '../features/equipos';
-import { clienteLabel, transicionesDe } from '../utils/reparacion';
-import { esTelefonoValido, MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX } from '../utils/telefono';
-import { toLocalDateInputValue } from '../utils/date';
-import { dateInputError } from '../utils/dateInput';
-import { sessionKey } from '../utils/jwt';
-import type { CuentaVinculada, EstadoInicialReparacion, EstadoReparacion, IngresoRapidoRequest, Reparacion, ReparacionCreate, ReparacionCredenciales, ReparacionUpdate } from '../features/reparaciones';
-import type { TipoEquipo } from '../features/equipos';
+} from '../api/reparaciones.mutations';
+import { getCamposInvalidos } from '../../../api/errors';
+import { useUsuariosQuery } from '../../../api/queries/usuarios.queries';
+import { equiposOptionsSource } from '../../equipos';
+import { useAuth } from '../../../store/auth.store';
+import { CUENTA_LABEL, RIESGO_CUENTA_MSG } from '../../../config/ingreso';
+import { AYUDA_ACCESO_EQUIPO, TIPOS_EQUIPO, TIPO_EQUIPO_LABEL, tipoEquipoLabel } from '../../equipos';
+import { clienteLabel, transicionesDe } from '../reparacion';
+import { esTelefonoValido, MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX } from '../../../utils/telefono';
+import { toLocalDateInputValue } from '../../../utils/date';
+import { dateInputError } from '../../../utils/dateInput';
+import { sessionKey } from '../../../utils/jwt';
+import type { CuentaVinculada, EstadoInicialReparacion, EstadoReparacion, IngresoRapidoRequest, Reparacion, ReparacionCreate, ReparacionCredenciales, ReparacionUpdate } from '..';
+import type { TipoEquipo } from '../../equipos';
 
 /** Largos máximos: los mismos @Size del backend (un texto más largo nunca llega a enviarse). */
 const MAX = {

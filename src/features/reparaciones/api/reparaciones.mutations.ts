@@ -1,12 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiClient } from '../axios';
-import type { EstadoReparacion, IngresoRapidoRequest, IngresoRapidoResponse, Reparacion, ReparacionCreate, ReparacionUpdate } from '../../features/reparaciones';
-import { getErrorMessage, showError, showSuccess } from '../../utils/toast';
+import { apiClient } from '../../../api/axios';
+import type { EstadoReparacion, IngresoRapidoRequest, IngresoRapidoResponse, Reparacion, ReparacionCreate, ReparacionUpdate } from '..';
+import { getErrorMessage, showError, showSuccess } from '../../../utils/toast';
 import {
   reconcileReparacionChanged,
   reconcileReparacionDeleted,
-} from '../cacheConsistency';
-import { queryKeys } from '../queryKeys';
+} from '../../../api/cacheConsistency';
+import { queryKeys } from '../../../api/queryKeys';
 
 // Crear reparación
 const createReparacion = async (reparacion: ReparacionCreate): Promise<Reparacion> => {

@@ -3,26 +3,26 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import type { ReactElement } from 'react';
-import { server, API } from '../test/server';
-import { renderWithProviders } from '../test/renderWithProviders';
+import { server, API } from '../../../test/server';
+import { renderWithProviders } from '../../../test/renderWithProviders';
 
-vi.mock('../utils/toast', async (orig) => {
-  const actual = await orig<typeof import('../utils/toast')>();
+vi.mock('../../../utils/toast', async (orig) => {
+  const actual = await orig<typeof import('../../../utils/toast')>();
   return { ...actual, showError: vi.fn(), showSuccess: vi.fn() };
 });
 
-vi.mock('../api/repairPhotos', async (original) => ({
-  ...await original<typeof import('../api/repairPhotos')>(),
+vi.mock('../../../api/repairPhotos', async (original) => ({
+  ...await original<typeof import('../../../api/repairPhotos')>(),
   getPhotoRequirements: vi.fn(), preparePhotoAttempt: vi.fn(), uploadPhotoAttempt: vi.fn(),
 }));
-import { getPhotoRequirements, preparePhotoAttempt, uploadPhotoAttempt, type PhotoAttempt, type PhotoRequirements, type PrivatePhoto } from '../api/repairPhotos';
+import { getPhotoRequirements, preparePhotoAttempt, uploadPhotoAttempt, type PhotoAttempt, type PhotoRequirements, type PrivatePhoto } from '../../../api/repairPhotos';
 
 import { ReparacionFormModal } from './ReparacionFormModal';
-import { LimitePlanModal } from './LimitePlanModal';
-import { authStore } from '../store/auth.store';
-import { showError, showSuccess } from '../utils/toast';
-import type { Equipo, TipoEquipo } from '../features/equipos';
-import type { Reparacion, ReparacionCredenciales } from '../features/reparaciones';
+import { LimitePlanModal } from '../../../components/LimitePlanModal';
+import { authStore } from '../../../store/auth.store';
+import { showError, showSuccess } from '../../../utils/toast';
+import type { Equipo, TipoEquipo } from '../../equipos';
+import type { Reparacion, ReparacionCredenciales } from '..';
 
 const renderUI = (ui: ReactElement) => renderWithProviders(ui);
 

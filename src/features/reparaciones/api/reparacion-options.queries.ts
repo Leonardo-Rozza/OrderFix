@@ -1,10 +1,10 @@
-import { apiClient } from '../axios';
-import { requirePageMeta, toQueryParams, type Page } from '../pagination';
-import { queryKeys } from '../queryKeys';
-import { ESTADOS_CERRADOS, getEstadoMeta } from '../../config/estados';
-import type { Reparacion } from '../../features/reparaciones';
-import { clienteLabel, equipoLabel, ordenLabel } from '../../utils/reparacion';
-import type { AsyncComboboxSource } from '../../components/AsyncCombobox';
+import { apiClient } from '../../../api/axios';
+import { requirePageMeta, toQueryParams, type Page } from '../../../api/pagination';
+import { queryKeys } from '../../../api/queryKeys';
+import { ESTADOS_CERRADOS, getEstadoMeta } from '../../../config/estados';
+import type { Reparacion } from '..';
+import { clienteLabel, equipoLabel, ordenLabel } from '../reparacion';
+import type { AsyncComboboxSource } from '../../../components/AsyncCombobox';
 
 const REPARACIONES_OPTIONS_SORT = 'id,desc';
 const PROBLEMA_MAX_LENGTH = 72;

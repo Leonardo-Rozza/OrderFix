@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Cobro, CobrosReparacion } from '../types';
-import type { Reparacion } from '../features/reparaciones';
+import type { Cobro, CobrosReparacion } from '../../../types';
+import type { Reparacion } from '..';
 
 const mocks = vi.hoisted(() => ({
   useRepuestosQuery: vi.fn(),
@@ -44,11 +44,11 @@ const reparacion: Reparacion = {
   estadoPago: 'SIN_COBRAR',
 };
 
-vi.mock('../layouts/DashboardLayout', () => ({
+vi.mock('../../../layouts/DashboardLayout', () => ({
   DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
-vi.mock('../api/queries/reparaciones.queries', () => ({
+vi.mock('../api/reparaciones.queries', () => ({
   useReparacionQuery: () => ({
     data: mocks.loading ? undefined : (mocks.override ?? reparacion),
     isLoading: mocks.loading,
@@ -60,49 +60,49 @@ vi.mock('../api/queries/reparaciones.queries', () => ({
   }),
 }));
 
-vi.mock('../api/queries/repuestos.queries', () => ({
+vi.mock('../../../api/queries/repuestos.queries', () => ({
   useRepuestosPorReparacionQuery: mocks.useRepuestosQuery,
 }));
 
-vi.mock('../api/queries/presupuestos.queries', () => ({
+vi.mock('../../../api/queries/presupuestos.queries', () => ({
   usePresupuestosQuery: mocks.usePresupuestosQuery,
 }));
 
-vi.mock('../api/queries/cobros.queries', () => ({
+vi.mock('../../../api/queries/cobros.queries', () => ({
   useCobrosQuery: mocks.useCobrosQuery,
 }));
 
-vi.mock('../api/queries/suscripcion.queries', () => ({
+vi.mock('../../../api/queries/suscripcion.queries', () => ({
   useFunciones: () => ({ cobros: mocks.cobrosEnabled }),
 }));
 
-vi.mock('../api/mutations/presupuestos.mutations', () => ({
+vi.mock('../../../api/mutations/presupuestos.mutations', () => ({
   useResponderPresupuestoTallerMutation: () => ({ isPending: false, mutate: mocks.responder }),
   useRepresupuestarMutation: () => ({ isPending: false, mutate: mocks.represupuestar }),
 }));
 
-vi.mock('../api/mutations/reparaciones.mutations', () => ({
+vi.mock('../api/reparaciones.mutations', () => ({
   useCambiarEstadoMutation: () => ({ isPending: false, mutate: mocks.cambiarEstado }),
   useDeleteReparacionMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }));
 
-vi.mock('../api/mutations/repuestos.mutations', () => ({
+vi.mock('../../../api/mutations/repuestos.mutations', () => ({
   useDeleteRepuestoMutation: () => ({ isPending: false, mutateAsync: mocks.deleteRepuesto }),
 }));
 
-vi.mock('../store/auth.store', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../store/auth.store')>(),
+vi.mock('../../../store/auth.store', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../../store/auth.store')>(),
   useAuth: () => ({ isAdmin: mocks.isAdmin }),
 }));
 
-vi.mock('../components/RepairEmailStatusCard', () => ({
+vi.mock('../../../components/RepairEmailStatusCard', () => ({
   RepairEmailStatusCard: ({ repairId }: { repairId: number }) => <section aria-label="Notificación por email">Estado de email {repairId}</section>,
 }));
 
 vi.mock('../components/ReparacionFormModal', () => ({
   ReparacionFormModal: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div role="dialog" aria-label="Editar reparación" /> : null),
 }));
-vi.mock('../components/RepuestoFormModal', () => ({
+vi.mock('../../../components/RepuestoFormModal', () => ({
   RepuestoFormModal: ({
     isOpen,
     lockedReparacionId,
@@ -115,17 +115,17 @@ vi.mock('../components/RepuestoFormModal', () => ({
     </div>
   ) : null),
 }));
-vi.mock('../components/PresupuestoFormModal', () => ({ PresupuestoFormModal: () => null }));
-vi.mock('../components/CobroFormModal', () => ({
+vi.mock('../../../components/PresupuestoFormModal', () => ({ PresupuestoFormModal: () => null }));
+vi.mock('../../../components/CobroFormModal', () => ({
   CobroFormModal: ({ isOpen }: { isOpen: boolean }) => isOpen ? <div role="dialog" aria-label="Cobro simulado" /> : null,
 }));
-vi.mock('../components/CobroAnulacionModal', () => ({
+vi.mock('../../../components/CobroAnulacionModal', () => ({
   CobroAnulacionModal: ({ isOpen, cobro }: { isOpen: boolean; cobro: Cobro | null }) => (
     isOpen ? <div role="dialog" aria-label="Anulación simulada">Cobro {cobro?.id}</div> : null
   ),
 }));
-vi.mock('../components/ReclamoGarantiaModal', () => ({ ReclamoGarantiaModal: () => null }));
-vi.mock('../components/ConfirmDialog', () => ({
+vi.mock('../../../components/ReclamoGarantiaModal', () => ({ ReclamoGarantiaModal: () => null }));
+vi.mock('../../../components/ConfirmDialog', () => ({
   ConfirmDialog: ({ isOpen, title, message, confirmLabel, onConfirm }: {
     isOpen: boolean; title: string; message: string; confirmLabel?: string; onConfirm: () => void;
   }) => (isOpen ? (
@@ -136,8 +136,8 @@ vi.mock('../components/ConfirmDialog', () => ({
   ) : null),
 }));
 
-import { authStore } from '../store/auth.store';
-import { chargeAccount, prepareCharge } from '../utils/pendingCharge';
+import { authStore } from '../../../store/auth.store';
+import { chargeAccount, prepareCharge } from '../../../utils/pendingCharge';
 import { ReparacionDetallePage } from './ReparacionDetallePage';
 
 const pendingResult = (refetch: ReturnType<typeof vi.fn>) => ({

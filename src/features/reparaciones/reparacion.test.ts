@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { esEditable, esEliminable, saldoAlEntregar, transicionesDe } from './reparacion';
-import type { Reparacion } from '../features/reparaciones';
+import type { Reparacion } from './';
 
 const base: Reparacion = {
   id: 1,

@@ -3,8 +3,8 @@ import { act, renderHook } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { API, server } from '../../test/server';
-import { SUSCRIPCION_KEY } from '../queries/suscripcion.queries';
+import { API, server } from '../../../test/server';
+import { SUSCRIPCION_KEY } from '../../../api/queries/suscripcion.queries';
 import {
   useCreateReparacionMutation,
   useDeleteReparacionMutation,
@@ -12,8 +12,8 @@ import {
   useUpdateReparacionMutation,
 } from './reparaciones.mutations';
 
-vi.mock('../../utils/toast', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../../utils/toast')>();
+vi.mock('../../../utils/toast', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../../utils/toast')>();
   return { ...original, showError: vi.fn(), showSuccess: vi.fn() };
 });
 

@@ -6,7 +6,7 @@ import { ErrorState } from '../components/ErrorState';
 import { btnPrimary } from '../components/ui';
 import { ESTADOS_CERRADOS } from '../config/estados';
 import { formatMoney } from '../utils/format';
-import { equipoLabel, clienteLabel, ordenLabel } from '../utils/reparacion';
+import { equipoLabel, clienteLabel, ordenLabel } from '../features/reparaciones';
 import { PagoChip } from '../components/PagoChip';
 import { ExportExcelButton } from '../components/ExportExcelButton';
 import { useDashboardQuery } from '../api/queries/dashboard.queries';

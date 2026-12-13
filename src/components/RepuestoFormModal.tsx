@@ -16,7 +16,7 @@ import {
   inventarioOptionsSource,
   type ArticuloOptionMeta,
 } from '../api/queries/inventario.queries';
-import { reparacionesOptionsSource } from '../api/queries/reparacion-options.queries';
+import { reparacionesOptionsSource } from '../features/reparaciones';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import type { Repuesto, RepuestoCreate, RepuestoUpdate } from '../types';
 

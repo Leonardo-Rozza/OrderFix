@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { dashboardQueryOptions } from '../api/queries/dashboard.queries';
 import { clientesListQueryOptions } from '../features/clientes';
 import { equiposListQueryOptions } from '../features/equipos';
-import { reparacionesBoardQueryOptions, reparacionesListQueryOptions } from '../api/queries/reparaciones.queries';
+import { reparacionesBoardQueryOptions, reparacionesListQueryOptions } from '../features/reparaciones';
 import { repuestosListQueryOptions } from '../api/queries/repuestos.queries';
 import { inventarioListQueryOptions } from '../api/queries/inventario.queries';
 import { cajaQueryOptions } from '../api/queries/cobros.queries';

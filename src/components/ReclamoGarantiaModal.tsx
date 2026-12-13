@@ -4,8 +4,8 @@ import { FormActions, Modal } from './Modal';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { FormField } from './FormField';
 import { inputClass, btnGhost, btnPrimary } from './ui';
-import { useReclamoGarantiaMutation } from '../api/mutations/reparaciones.mutations';
-import { ordenLabel } from '../utils/reparacion';
+import { useReclamoGarantiaMutation } from '../features/reparaciones';
+import { ordenLabel } from '../features/reparaciones';
 import type { Reparacion } from '../features/reparaciones';
 
 interface Props {

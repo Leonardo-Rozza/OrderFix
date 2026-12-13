@@ -4,8 +4,8 @@ import { Loader } from '../../../components/Loader';
 import { ErrorState } from '../../../components/ErrorState';
 import { EstadoBadge } from '../../../components/EstadoBadge';
 import { formatMoney, formatDate } from '../../../utils/format';
-import { ordenLabel } from '../../../utils/reparacion';
-import { useReparacionesPorEquipoQuery } from '../../../api/queries/reparaciones.queries';
+import { ordenLabel } from '../../reparaciones';
+import { useReparacionesPorEquipoQuery } from '../../reparaciones';
 import type { Equipo } from '../types';
 import { tipoEquipoLabel } from '../tipos';
 

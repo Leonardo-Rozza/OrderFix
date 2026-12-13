@@ -1,21 +1,21 @@
 import { useRef, useState } from 'react';
-import { DashboardLayout } from '../layouts/DashboardLayout';
+import { DashboardLayout } from '../../../layouts/DashboardLayout';
 import { ClienteFormModal } from '../components/ClienteFormModal';
 import { ClienteFichaModal } from '../components/ClienteFichaModal';
-import { EquipoFormModal } from '../components/EquipoFormModal';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Pagination } from '../components/Pagination';
-import { SortSelect } from '../components/SortSelect';
-import { EmptyState } from '../components/EmptyState';
-import { ErrorState } from '../components/ErrorState';
-import { btnPrimary } from '../components/ui';
-import { iniciales, formatDate } from '../utils/format';
-import { useListParams, type UseListParamsOptions } from '../hooks/useListParams';
-import { usePageBounds } from '../hooks/usePageBounds';
-import { useClientesQuery } from '../api/queries/clientes.queries';
-import { useDeleteClienteMutation } from '../api/mutations/clientes.mutations';
-import { useAuth } from '../store/auth.store';
-import { CLIENTES_DEFAULT_SORT, LIST_PAGE_SIZE } from '../config/lists';
+import { EquipoFormModal } from '../../equipos';
+import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { Pagination } from '../../../components/Pagination';
+import { SortSelect } from '../../../components/SortSelect';
+import { EmptyState } from '../../../components/EmptyState';
+import { ErrorState } from '../../../components/ErrorState';
+import { btnPrimary } from '../../../components/ui';
+import { iniciales, formatDate } from '../../../utils/format';
+import { useListParams, type UseListParamsOptions } from '../../../hooks/useListParams';
+import { usePageBounds } from '../../../hooks/usePageBounds';
+import { useClientesQuery } from '../api/clientes.queries';
+import { useDeleteClienteMutation } from '../api/clientes.mutations';
+import { useAuth } from '../../../store/auth.store';
+import { CLIENTES_DEFAULT_SORT, LIST_PAGE_SIZE } from '../../../config/lists';
 import type { Cliente } from '../types';
 
 const CLIENTE_SORT_OPTIONS = [

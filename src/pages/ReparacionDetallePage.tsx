@@ -23,7 +23,7 @@ import { formatMoney, formatDate, formatDateTime, iniciales } from '../utils/for
 import { equipoLabel, clienteLabel, ordenLabel, fotosPorMomento, esEditable, esEliminable, transicionesDe } from '../utils/reparacion';
 import { PagoChip } from '../components/PagoChip';
 import { apiClient } from '../api/axios';
-import type { WhatsappLink } from '../types';
+import type { WhatsappLink } from '../features/reparaciones';
 import { useReparacionQuery } from '../api/queries/reparaciones.queries';
 import { useRepuestosPorReparacionQuery } from '../api/queries/repuestos.queries';
 import { usePresupuestosQuery } from '../api/queries/presupuestos.queries';
@@ -33,7 +33,7 @@ import {
 } from '../api/mutations/presupuestos.mutations';
 import { calidadLabel } from '../config/presupuestos';
 import { cuentaLabel, RIESGO_CUENTA_MSG } from '../config/ingreso';
-import { tipoEquipoLabel } from '../config/equipos';
+import { tipoEquipoLabel } from '../features/equipos';
 import { useCobrosQuery } from '../api/queries/cobros.queries';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import {
@@ -43,7 +43,8 @@ import {
 import { useDeleteRepuestoMutation } from '../api/mutations/repuestos.mutations';
 import { chargeAccount, readPendingCharge } from '../utils/pendingCharge';
 import { authStore, useAuth } from '../store/auth.store';
-import type { Cobro, EstadoReparacion, Repuesto } from '../types';
+import type { Cobro, Repuesto } from '../types';
+import type { EstadoReparacion } from '../features/reparaciones';
 
 const EMPTY_REPUESTOS: Repuesto[] = [];
 

@@ -20,26 +20,17 @@ import {
 } from '../api/mutations/reparaciones.mutations';
 import { getCamposInvalidos } from '../api/errors';
 import { useUsuariosQuery } from '../api/queries/usuarios.queries';
-import { equiposOptionsSource } from '../api/queries/equipos.queries';
+import { equiposOptionsSource } from '../features/equipos';
 import { useAuth } from '../store/auth.store';
 import { CUENTA_LABEL, RIESGO_CUENTA_MSG } from '../config/ingreso';
-import { AYUDA_ACCESO_EQUIPO, TIPOS_EQUIPO, TIPO_EQUIPO_LABEL, tipoEquipoLabel } from '../config/equipos';
+import { AYUDA_ACCESO_EQUIPO, TIPOS_EQUIPO, TIPO_EQUIPO_LABEL, tipoEquipoLabel } from '../features/equipos';
 import { clienteLabel, transicionesDe } from '../utils/reparacion';
 import { esTelefonoValido, MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX } from '../utils/telefono';
 import { toLocalDateInputValue } from '../utils/date';
 import { dateInputError } from '../utils/dateInput';
 import { sessionKey } from '../utils/jwt';
-import type {
-  CuentaVinculada,
-  EstadoInicialReparacion,
-  EstadoReparacion,
-  IngresoRapidoRequest,
-  Reparacion,
-  ReparacionCreate,
-  ReparacionCredenciales,
-  ReparacionUpdate,
-  TipoEquipo,
-} from '../types';
+import type { CuentaVinculada, EstadoInicialReparacion, EstadoReparacion, IngresoRapidoRequest, Reparacion, ReparacionCreate, ReparacionCredenciales, ReparacionUpdate } from '../features/reparaciones';
+import type { TipoEquipo } from '../features/equipos';
 
 /** Largos máximos: los mismos @Size del backend (un texto más largo nunca llega a enviarse). */
 const MAX = {

@@ -2,10 +2,11 @@ import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { server, API } from '../test/server';
-import { renderWithProviders } from '../test/renderWithProviders';
+import { server, API } from '../../../test/server';
+import { renderWithProviders } from '../../../test/renderWithProviders';
 import { EquipoFormModal } from './EquipoFormModal';
-import type { Cliente, Equipo, TipoEquipo } from '../types';
+import type { Cliente } from '../../clientes';
+import type { Equipo, TipoEquipo } from '../types';
 
 const clientes: Cliente[] = [
   { id: 1, nombre: 'Ana', apellido: 'Gómez', telefono: '111', email: null, direccion: null },

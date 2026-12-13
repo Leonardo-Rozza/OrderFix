@@ -1,15 +1,15 @@
 import { useQuery, keepPreviousData, queryOptions } from '@tanstack/react-query';
-import { apiClient } from '../axios';
+import { apiClient } from '../../../api/axios';
 import {
   requirePageMeta,
   toQueryParams,
   type Page,
   type ListParams,
-} from '../pagination';
-import { queryKeys } from '../queryKeys';
-import type { Cliente } from '../../types';
-import type { AsyncComboboxSource } from '../../components/AsyncCombobox';
-import { LIST_GC_TIME } from '../../config/lists';
+} from '../../../api/pagination';
+import { queryKeys } from '../../../api/queryKeys';
+import type { Cliente } from '../types';
+import type { AsyncComboboxSource } from '../../../components/AsyncCombobox';
+import { LIST_GC_TIME } from '../../../config/lists';
 
 const CLIENTES_OPTIONS_SORT = 'nombre,asc';
 

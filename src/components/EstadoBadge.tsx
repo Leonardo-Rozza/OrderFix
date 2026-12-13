@@ -1,5 +1,5 @@
 import { getEstadoMeta } from '../config/estados';
-import type { EstadoReparacion } from '../types';
+import type { EstadoReparacion } from '../features/reparaciones';
 
 interface EstadoBadgeProps {
   estado: EstadoReparacion;

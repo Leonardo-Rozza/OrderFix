@@ -7,7 +7,7 @@ import { getEstadoMeta } from '../config/estados';
 import { AYUDA_PRECIO_FINAL } from '../config/reparacionReglas';
 import { formatMoney } from '../utils/format';
 import { equipoLabel, ordenLabel, saldoAlEntregar, transicionesDe } from '../utils/reparacion';
-import type { EstadoReparacion, Reparacion } from '../types';
+import type { EstadoReparacion, Reparacion } from '../features/reparaciones';
 
 /** Preselecciona sólo un destino permitido: el pedido, el siguiente natural o el primero de la lista. */
 const primeroPermitido = (

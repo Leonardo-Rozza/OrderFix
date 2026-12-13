@@ -4,8 +4,8 @@ import { act, renderHook } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
 import { API, server } from '../../test/server';
-import { useUpdateClienteMutation } from './clientes.mutations';
-import { useUpdateEquipoMutation } from './equipos.mutations';
+import { useUpdateClienteMutation } from '../../features/clientes';
+import { useUpdateEquipoMutation } from '../../features/equipos';
 import { useUpdateRepuestoMutation } from './repuestos.mutations';
 
 vi.mock('../../utils/toast', async (orig) => {

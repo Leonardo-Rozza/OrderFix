@@ -1,5 +1,8 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
-import type { Cliente, DatosCobro, Equipo, Reparacion, Suscripcion } from '../types';
+import type { DatosCobro, Suscripcion } from '../types';
+import type { Cliente } from '../features/clientes';
+import type { Equipo } from '../features/equipos';
+import type { Reparacion } from '../features/reparaciones';
 import { queryKeys } from './queryKeys';
 
 export type ClienteChange =

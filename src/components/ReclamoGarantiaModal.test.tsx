@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server, API } from '../test/server';
 import { renderWithProviders } from '../test/renderWithProviders';
-import type { Reparacion } from '../types';
+import type { Reparacion } from '../features/reparaciones';
 import { ReclamoGarantiaModal } from './ReclamoGarantiaModal';
 
 const reparacion: Reparacion = {

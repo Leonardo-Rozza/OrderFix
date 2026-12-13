@@ -1,4 +1,4 @@
-import type { TipoEquipo } from '../types';
+import type { TipoEquipo } from './types';
 
 export const TIPOS_EQUIPO = ['CELULAR', 'TABLET', 'NOTEBOOK', 'CONSOLA', 'JOYSTICK', 'PC_ESCRITORIO', 'MONITOR', 'TV', 'OTRO'] as const;
 

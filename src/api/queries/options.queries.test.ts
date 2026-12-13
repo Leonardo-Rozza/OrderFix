@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../axios';
 import type { Page } from '../pagination';
-import type { Articulo, Cliente, Equipo, Reparacion } from '../../types';
-import { clientesOptionsSource } from './clientes.queries';
-import { equiposOptionsSource } from './equipos.queries';
+import type { Articulo } from '../../types';
+import type { Cliente } from '../../features/clientes';
+import type { Equipo } from '../../features/equipos';
+import type { Reparacion } from '../../features/reparaciones';
+import { clientesOptionsSource } from '../../features/clientes';
+import { equiposOptionsSource } from '../../features/equipos';
 import { inventarioOptionsSource } from './inventario.queries';
 import { reparacionesOptionsSource } from './reparacion-options.queries';
 

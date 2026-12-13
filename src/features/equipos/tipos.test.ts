@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AYUDA_ACCESO_EQUIPO, TIPOS_EQUIPO, tipoEquipoLabel } from './equipos';
+import { AYUDA_ACCESO_EQUIPO, TIPOS_EQUIPO, tipoEquipoLabel } from './tipos';
 
 describe('equipment catalog', () => {
   it.each([['TABLET', 'Tablet'], ['JOYSTICK', 'Joystick']] as const)(

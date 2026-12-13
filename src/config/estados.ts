@@ -1,4 +1,4 @@
-import type { EstadoInicialReparacion, EstadoReparacion } from '../types';
+import type { EstadoInicialReparacion, EstadoReparacion } from '../features/reparaciones';
 
 export interface EstadoMeta {
   key: EstadoReparacion;

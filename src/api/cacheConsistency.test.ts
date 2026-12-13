@@ -1,6 +1,9 @@
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import type { Cliente, Equipo, Reparacion, Suscripcion } from '../types';
+import type { Suscripcion } from '../types';
+import type { Cliente } from '../features/clientes';
+import type { Equipo } from '../features/equipos';
+import type { Reparacion } from '../features/reparaciones';
 import {
   reconcileClienteChanged,
   reconcileCobroChanged,

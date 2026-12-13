@@ -1,13 +1,13 @@
 import { useNavigate } from 'react-router';
-import { Modal } from './Modal';
-import { Loader } from './Loader';
-import { ErrorState } from './ErrorState';
-import { EstadoBadge } from './EstadoBadge';
-import { formatMoney, formatDate } from '../utils/format';
-import { ordenLabel } from '../utils/reparacion';
-import { useReparacionesPorEquipoQuery } from '../api/queries/reparaciones.queries';
+import { Modal } from '../../../components/Modal';
+import { Loader } from '../../../components/Loader';
+import { ErrorState } from '../../../components/ErrorState';
+import { EstadoBadge } from '../../../components/EstadoBadge';
+import { formatMoney, formatDate } from '../../../utils/format';
+import { ordenLabel } from '../../../utils/reparacion';
+import { useReparacionesPorEquipoQuery } from '../../../api/queries/reparaciones.queries';
 import type { Equipo } from '../types';
-import { tipoEquipoLabel } from '../config/equipos';
+import { tipoEquipoLabel } from '../tipos';
 
 interface Props {
   equipo: Equipo | null;

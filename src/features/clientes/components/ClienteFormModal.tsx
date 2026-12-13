@@ -1,32 +1,16 @@
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { FormActions, Modal } from './Modal';
-import { FormField } from './FormField';
-import { UnsavedChangesGuard } from './UnsavedChangesGuard';
-import { inputClass, btnGhost, btnPrimary } from './ui';
+import { FormActions, Modal } from '../../../components/Modal';
+import { FormField } from '../../../components/FormField';
+import { UnsavedChangesGuard } from '../../../components/UnsavedChangesGuard';
+import { inputClass, btnGhost, btnPrimary } from '../../../components/ui';
 import {
   useCreateClienteMutation,
   useUpdateClienteMutation,
-} from '../api/mutations/clientes.mutations';
-import { esTelefonoValido, MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX } from '../utils/telefono';
+} from '../api/clientes.mutations';
+import { crearSchema, type ClienteFormData as FormData } from '../schemas';
 import type { Cliente, ClienteCreate, ClienteUpdate } from '../types';
-
-/** Un cliente con teléfono viejo (que el backend aceptó antes) se puede seguir guardando sin tocarlo. */
-const crearSchema = (telefonoGuardado?: string) => z.object({
-  nombre: z.string().trim().min(1, 'El nombre es requerido').max(60, 'Máximo 60 caracteres'),
-  apellido: z.string().trim().min(1, 'El apellido es requerido').max(60, 'Máximo 60 caracteres'),
-  telefono: z.string().trim().min(1, 'El teléfono es requerido').max(TELEFONO_MAX, `Máximo ${TELEFONO_MAX} caracteres`)
-    .refine((valor) => valor === telefonoGuardado?.trim() || esTelefonoValido(valor), MENSAJE_TELEFONO_INVALIDO),
-  email: z.string().trim().max(120).refine(
-    (value) => value === '' || z.string().email().safeParse(value).success,
-    'Email inválido',
-  ).optional(),
-  direccion: z.string().max(255, 'Máximo 255 caracteres').optional().or(z.literal('')),
-});
-
-type FormData = z.infer<ReturnType<typeof crearSchema>>;
 
 interface Props {
   isOpen: boolean;

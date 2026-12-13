@@ -1,32 +1,21 @@
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { FormActions, Modal } from './Modal';
-import { FormField } from './FormField';
-import { Select } from './Select';
-import { TIPOS_EQUIPO, TIPO_EQUIPO_LABEL } from '../config/equipos';
-import { AsyncCombobox, type AsyncComboboxOption } from './AsyncCombobox';
-import { UnsavedChangesGuard } from './UnsavedChangesGuard';
-import { inputClass, btnGhost, btnPrimary } from './ui';
+import { FormActions, Modal } from '../../../components/Modal';
+import { FormField } from '../../../components/FormField';
+import { Select } from '../../../components/Select';
+import { TIPO_EQUIPO_LABEL, TIPOS_EQUIPO } from '../tipos';
+import { schema, type EquipoFormData as FormData } from '../schemas';
+import { AsyncCombobox, type AsyncComboboxOption } from '../../../components/AsyncCombobox';
+import { UnsavedChangesGuard } from '../../../components/UnsavedChangesGuard';
+import { inputClass, btnGhost, btnPrimary } from '../../../components/ui';
 import {
   useCreateEquipoMutation,
   useUpdateEquipoMutation,
-} from '../api/mutations/equipos.mutations';
-import { clientesOptionsSource } from '../api/queries/clientes.queries';
-import type { Cliente, Equipo, EquipoCreate, EquipoUpdate } from '../types';
-
-const schema = z.object({
-  tipo: z.enum(TIPOS_EQUIPO),
-  marca: z.string().trim().min(1, 'La marca es requerida').max(60, 'Máximo 60 caracteres'),
-  modelo: z.string().trim().min(1, 'El modelo es requerido').max(60, 'Máximo 60 caracteres'),
-  clienteId: z.number({ message: 'Seleccioná un cliente' }).min(1, 'Seleccioná un cliente'),
-  imei: z.string().max(30, 'Máximo 30 caracteres').optional().or(z.literal('')),
-  color: z.string().max(40, 'Máximo 40 caracteres').optional().or(z.literal('')),
-  descripcion: z.string().max(255, 'Máximo 255 caracteres').optional().or(z.literal('')),
-});
-
-type FormData = z.infer<typeof schema>;
+} from '../api/equipos.mutations';
+import { clientesOptionsSource } from '../../clientes';
+import type { Cliente } from '../../clientes';
+import type { Equipo, EquipoCreate, EquipoUpdate } from '../types';
 
 interface Props {
   isOpen: boolean;

@@ -1,15 +1,15 @@
 import { useQuery, keepPreviousData, queryOptions } from '@tanstack/react-query';
-import { apiClient } from '../axios';
+import { apiClient } from '../../../api/axios';
 import {
   requirePageMeta,
   toQueryParams,
   type Page,
-} from '../pagination';
-import { queryKeys, type EquiposQueryParams } from '../queryKeys';
-import type { Equipo, TipoEquipo } from '../../types';
-import { tipoEquipoLabel } from '../../config/equipos';
-import type { AsyncComboboxSource } from '../../components/AsyncCombobox';
-import { LIST_GC_TIME } from '../../config/lists';
+} from '../../../api/pagination';
+import { queryKeys, type EquiposQueryParams } from '../../../api/queryKeys';
+import type { Equipo, TipoEquipo } from '../types';
+import { tipoEquipoLabel } from '../tipos';
+import type { AsyncComboboxSource } from '../../../components/AsyncCombobox';
+import { LIST_GC_TIME } from '../../../config/lists';
 
 const EQUIPOS_OPTIONS_SORT = 'id,desc';
 

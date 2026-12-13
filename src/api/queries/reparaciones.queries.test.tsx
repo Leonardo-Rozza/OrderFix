@@ -7,7 +7,7 @@ import { apiClient } from '../axios';
 import type { Page } from '../pagination';
 import { queryKeys } from '../queryKeys';
 import { API, server } from '../../test/server';
-import type { EstadoReparacion, Reparacion, ReparacionDetalle } from '../../types';
+import type { EstadoReparacion, Reparacion, ReparacionDetalle } from '../../features/reparaciones';
 import {
   separarReparacionDetalle,
   useReparacionQuery,

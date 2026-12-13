@@ -3,17 +3,19 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Cliente, Equipo, Reparacion } from '../../types';
-import { API, server } from '../../test/server';
-import { queryKeys } from '../queryKeys';
+import type { Cliente } from '../types';
+import type { Equipo } from '../../equipos';
+import type { Reparacion } from '../../reparaciones';
+import { API, server } from '../../../test/server';
+import { queryKeys } from '../../../api/queryKeys';
 import {
   useCreateClienteMutation,
   useDeleteClienteMutation,
   useUpdateClienteMutation,
 } from './clientes.mutations';
 
-vi.mock('../../utils/toast', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../../utils/toast')>();
+vi.mock('../../../utils/toast', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../../utils/toast')>();
   return { ...original, showError: vi.fn(), showSuccess: vi.fn() };
 });
 

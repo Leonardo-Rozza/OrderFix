@@ -3,8 +3,8 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { renderWithProviders } from '../test/renderWithProviders';
-import { API, server } from '../test/server';
+import { renderWithProviders } from '../../../test/renderWithProviders';
+import { API, server } from '../../../test/server';
 import type { Cliente } from '../types';
 
 const cliente: Cliente = {
@@ -55,16 +55,16 @@ const mockClientes = (
   );
 };
 
-vi.mock('../layouts/DashboardLayout', () => ({
+vi.mock('../../../layouts/DashboardLayout', () => ({
   DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
-vi.mock('../api/mutations/clientes.mutations', () => ({
+vi.mock('../api/clientes.mutations', () => ({
   useDeleteClienteMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }));
 
-vi.mock('../store/auth.store', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../store/auth.store')>();
+vi.mock('../../../store/auth.store', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../store/auth.store')>();
   return {
     ...actual,
     useAuth: () => ({ isAdmin: true }),
@@ -72,7 +72,7 @@ vi.mock('../store/auth.store', async (importOriginal) => {
 });
 
 vi.mock('../components/ClienteFormModal', () => ({ ClienteFormModal: () => null }));
-vi.mock('../components/ConfirmDialog', () => ({ ConfirmDialog: () => null }));
+vi.mock('../../../components/ConfirmDialog', () => ({ ConfirmDialog: () => null }));
 vi.mock('../components/ClienteFichaModal', () => ({
   ClienteFichaModal: ({
     isOpen,
@@ -88,7 +88,7 @@ vi.mock('../components/ClienteFichaModal', () => ({
     </button>
   ) : null,
 }));
-vi.mock('../components/EquipoFormModal', () => ({
+vi.mock('../../equipos/components/EquipoFormModal', () => ({
   EquipoFormModal: ({
     isOpen,
     defaultCliente,

@@ -16,12 +16,7 @@ import {
 } from '../pagination';
 import { queryKeys } from '../queryKeys';
 import { BOARD_PAGE_SIZE, BOARD_SORT, LIST_GC_TIME } from '../../config/lists';
-import type {
-  EstadoReparacion,
-  Reparacion,
-  ReparacionCredenciales,
-  ReparacionDetalle,
-} from '../../types';
+import type { EstadoReparacion, Reparacion, ReparacionCredenciales, ReparacionDetalle } from '../../features/reparaciones';
 
 export interface ReparacionesParams extends ListParams {
   estado?: EstadoReparacion;

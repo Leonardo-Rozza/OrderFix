@@ -1,4 +1,4 @@
-import type { CuentaVinculada } from '../types';
+import type { CuentaVinculada } from '../features/reparaciones';
 
 export const CUENTA_LABEL: Record<CuentaVinculada, string> = {
   NINGUNA: 'Ninguna',

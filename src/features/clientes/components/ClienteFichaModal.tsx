@@ -1,12 +1,12 @@
 import type { RefObject } from 'react';
-import { Modal } from './Modal';
-import { Loader } from './Loader';
-import { ErrorState } from './ErrorState';
-import { btnGhost, btnPrimary, btnDanger } from './ui';
-import { iniciales, formatDate, whatsappLink } from '../utils/format';
-import { useEquiposPorClienteQuery } from '../api/queries/equipos.queries';
+import { Modal } from '../../../components/Modal';
+import { Loader } from '../../../components/Loader';
+import { ErrorState } from '../../../components/ErrorState';
+import { btnGhost, btnPrimary, btnDanger } from '../../../components/ui';
+import { iniciales, formatDate, whatsappLink } from '../../../utils/format';
+import { useEquiposPorClienteQuery } from '../../equipos';
 import type { Cliente } from '../types';
-import { tipoEquipoLabel } from '../config/equipos';
+import { tipoEquipoLabel } from '../../equipos';
 
 interface Props {
   isOpen: boolean;

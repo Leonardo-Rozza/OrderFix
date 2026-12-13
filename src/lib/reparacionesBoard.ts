@@ -1,5 +1,5 @@
 import type { PageMeta } from '../api/pagination';
-import type { Reparacion } from '../types';
+import type { Reparacion } from '../features/reparaciones';
 
 export interface ReparacionesBoardPage {
   content: Reparacion[];

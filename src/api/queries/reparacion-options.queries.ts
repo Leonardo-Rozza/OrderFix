@@ -2,7 +2,7 @@ import { apiClient } from '../axios';
 import { requirePageMeta, toQueryParams, type Page } from '../pagination';
 import { queryKeys } from '../queryKeys';
 import { ESTADOS_CERRADOS, getEstadoMeta } from '../../config/estados';
-import type { Reparacion } from '../../types';
+import type { Reparacion } from '../../features/reparaciones';
 import { clienteLabel, equipoLabel, ordenLabel } from '../../utils/reparacion';
 import type { AsyncComboboxSource } from '../../components/AsyncCombobox';
 

@@ -21,7 +21,8 @@ import { ReparacionFormModal } from './ReparacionFormModal';
 import { LimitePlanModal } from './LimitePlanModal';
 import { authStore } from '../store/auth.store';
 import { showError, showSuccess } from '../utils/toast';
-import type { Equipo, Reparacion, ReparacionCredenciales, TipoEquipo } from '../types';
+import type { Equipo, TipoEquipo } from '../features/equipos';
+import type { Reparacion, ReparacionCredenciales } from '../features/reparaciones';
 
 const renderUI = (ui: ReactElement) => renderWithProviders(ui);
 

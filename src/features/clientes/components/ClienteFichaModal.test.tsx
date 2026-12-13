@@ -1,14 +1,15 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Cliente, Equipo } from '../types';
+import type { Cliente } from '../types';
+import type { Equipo } from '../../equipos';
 
 const { useEquiposPorClienteQueryMock, refetchEquipos } = vi.hoisted(() => ({
   useEquiposPorClienteQueryMock: vi.fn(),
   refetchEquipos: vi.fn(),
 }));
 
-vi.mock('../api/queries/equipos.queries', () => ({
+vi.mock('../../equipos/api/equipos.queries', () => ({
   useEquiposPorClienteQuery: useEquiposPorClienteQueryMock,
 }));
 

@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiClient } from '../axios';
-import type { Equipo, EquipoCreate, EquipoUpdate } from '../../types';
-import { getErrorMessage, showError, showSuccess } from '../../utils/toast';
-import { reconcileEquipoChanged } from '../cacheConsistency';
+import { apiClient } from '../../../api/axios';
+import type { Equipo, EquipoCreate, EquipoUpdate } from '../types';
+import { getErrorMessage, showError, showSuccess } from '../../../utils/toast';
+import { reconcileEquipoChanged } from '../../../api/cacheConsistency';
 
 // Crear equipo
 const createEquipo = async (equipo: EquipoCreate): Promise<Equipo> => {

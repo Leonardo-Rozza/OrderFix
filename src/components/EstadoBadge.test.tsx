@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { EstadoBadge } from './EstadoBadge';
 import { PresupuestoBadge } from './PresupuestoBadge';
-import type { EstadoReparacion, PresupuestoEstado } from '../types';
+import type { PresupuestoEstado } from '../types';
+import type { EstadoReparacion } from '../features/reparaciones';
 
 describe('EstadoBadge', () => {
   it('renderiza un estado conocido', () => {

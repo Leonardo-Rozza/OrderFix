@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw';
 import { server, API } from '../../test/server';
 import { useCambiarEstadoMutation } from './reparaciones.mutations';
 import { showError } from '../../utils/toast';
-import type { Reparacion } from '../../types';
+import type { Reparacion } from '../../features/reparaciones';
 
 vi.mock('../../utils/toast', async (original) => ({
   ...await original<typeof import('../../utils/toast')>(),

@@ -10,7 +10,7 @@ import { equipoLabel, clienteLabel, ordenLabel } from '../utils/reparacion';
 import { PagoChip } from '../components/PagoChip';
 import { ExportExcelButton } from '../components/ExportExcelButton';
 import { useDashboardQuery } from '../api/queries/dashboard.queries';
-import { useClientesQuery } from '../api/queries/clientes.queries';
+import { useClientesQuery } from '../features/clientes';
 import { DASHBOARD_CLIENTES_PARAMS } from '../config/lists';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import { useSessionIdentity } from '../hooks/useSessionIdentity';

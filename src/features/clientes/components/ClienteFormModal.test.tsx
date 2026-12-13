@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { server, API } from '../test/server';
-import { renderWithProviders } from '../test/renderWithProviders';
+import { server, API } from '../../../test/server';
+import { renderWithProviders } from '../../../test/renderWithProviders';
 import { ClienteFormModal } from './ClienteFormModal';
 
 const renderUI = renderWithProviders;

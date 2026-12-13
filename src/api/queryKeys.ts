@@ -1,4 +1,5 @@
-import type { EstadoReparacion, TipoEquipo } from '../types';
+import type { EstadoReparacion } from '../features/reparaciones';
+import type { TipoEquipo } from '../features/equipos';
 import type { ListParams } from './pagination';
 
 export interface ReparacionesQueryParams extends ListParams {

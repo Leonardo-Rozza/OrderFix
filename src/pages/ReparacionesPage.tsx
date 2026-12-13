@@ -36,7 +36,7 @@ import {
 } from '../lib/urlSearchParams';
 import { BOARD_PAGE_SIZE, LIST_PAGE_SIZE, REPARACIONES_DEFAULT_SORT } from '../config/lists';
 import { MOBILE_VIEWPORT_QUERY, isMobileViewport } from '../lib/viewport';
-import type { EstadoReparacion, Reparacion } from '../types';
+import type { EstadoReparacion, Reparacion } from '../features/reparaciones';
 import { projectReparacionesBoardPages } from '../lib/reparacionesBoard';
 
 type Vista = 'board' | 'list';

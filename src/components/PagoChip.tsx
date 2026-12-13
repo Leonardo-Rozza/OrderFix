@@ -1,4 +1,4 @@
-import type { EstadoPago } from '../types';
+import type { EstadoPago } from '../features/reparaciones';
 import { formatMoney } from '../utils/format';
 
 interface PagoChipProps {

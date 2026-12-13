@@ -89,7 +89,7 @@ vi.mock('../components/ExportExcelButton', () => ({ ExportExcelButton: () => nul
 vi.mock('../api/queries/dashboard.queries', () => ({
   useDashboardQuery: () => mocks.dashboard,
 }));
-vi.mock('../api/queries/clientes.queries', () => ({
+vi.mock('../features/clientes/api/clientes.queries', () => ({
   useClientesQuery: () => mocks.clientes,
 }));
 vi.mock('../api/queries/suscripcion.queries', () => ({

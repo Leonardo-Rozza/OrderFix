@@ -6,7 +6,7 @@ import { FormField } from './FormField';
 import { inputClass, btnGhost, btnPrimary } from './ui';
 import { useReclamoGarantiaMutation } from '../api/mutations/reparaciones.mutations';
 import { ordenLabel } from '../utils/reparacion';
-import type { Reparacion } from '../types';
+import type { Reparacion } from '../features/reparaciones';
 
 interface Props {
   isOpen: boolean;

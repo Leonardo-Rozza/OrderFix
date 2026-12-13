@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
-import { renderWithProviders } from '../test/renderWithProviders';
-import { API, server } from '../test/server';
+import { renderWithProviders } from '../../../test/renderWithProviders';
+import { API, server } from '../../../test/server';
 import type { Equipo } from '../types';
-import { queryKeys } from '../api/queryKeys';
+import { queryKeys } from '../../../api/queryKeys';
 
 const mocks = vi.hoisted(() => ({
   deleteEquipo: vi.fn(),
@@ -62,19 +62,19 @@ const mockEquipos = (
   );
 };
 
-vi.mock('../layouts/DashboardLayout', () => ({
+vi.mock('../../../layouts/DashboardLayout', () => ({
   DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
-vi.mock('../api/mutations/equipos.mutations', () => ({
+vi.mock('../api/equipos.mutations', () => ({
   useDeleteEquipoMutation: () => ({
     isPending: false,
     mutateAsync: mocks.deleteEquipo,
   }),
 }));
 
-vi.mock('../store/auth.store', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../store/auth.store')>();
+vi.mock('../../../store/auth.store', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../store/auth.store')>();
   return {
     ...actual,
     useAuth: () => ({ isAdmin: true }),
@@ -90,7 +90,7 @@ vi.mock('../components/EquipoReparacionesModal', () => ({
     <div data-testid="reparaciones-equipo">Reparaciones de {selected.modelo}</div>
   ),
 }));
-vi.mock('../components/ConfirmDialog', () => ({
+vi.mock('../../../components/ConfirmDialog', () => ({
   ConfirmDialog: ({ isOpen }: { isOpen: boolean }) => isOpen ? <div data-testid="confirm-delete" /> : null,
 }));
 

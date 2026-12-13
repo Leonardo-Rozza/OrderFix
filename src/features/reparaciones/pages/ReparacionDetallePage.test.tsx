@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Cobro, CobrosReparacion } from '../../../types';
-import type { Reparacion } from '..';
+import type { Reparacion } from '../types';
 
 const mocks = vi.hoisted(() => ({
   useRepuestosQuery: vi.fn(),

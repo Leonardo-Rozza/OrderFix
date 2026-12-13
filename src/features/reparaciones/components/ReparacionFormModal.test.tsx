@@ -22,7 +22,7 @@ import { LimitePlanModal } from '../../../components/LimitePlanModal';
 import { authStore } from '../../../store/auth.store';
 import { showError, showSuccess } from '../../../utils/toast';
 import type { Equipo, TipoEquipo } from '../../equipos';
-import type { Reparacion, ReparacionCredenciales } from '..';
+import type { Reparacion, ReparacionCredenciales } from '../types';
 
 const renderUI = (ui: ReactElement) => renderWithProviders(ui);
 

@@ -1,6 +1,6 @@
 import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { ESTADOS_ORDEN } from '../../../config/estados';
-import type { EstadoReparacion, Reparacion } from '..';
+import type { EstadoReparacion, Reparacion } from '../types';
 import { apiClient } from '../../../api/axios';
 import { requirePageMeta, toQueryParams, type Page } from '../../../api/pagination';
 import { queryKeys } from '../../../api/queryKeys';

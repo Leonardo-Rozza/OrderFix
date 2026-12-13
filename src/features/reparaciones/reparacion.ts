@@ -1,6 +1,6 @@
 import { ESTADOS_CERRADOS, transicionesDesde } from '../../config/estados';
 import type { Foto, MomentoFoto } from '../../types';
-import type { EstadoReparacion, Reparacion } from './';
+import type { EstadoReparacion, Reparacion } from './types';
 
 /** Etiqueta del equipo de una reparación (campos denormalizados del backend). */
 export const equipoLabel = (r: Reparacion): string => {

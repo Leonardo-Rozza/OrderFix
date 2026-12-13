@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../../api/axios';
-import type { EstadoReparacion, IngresoRapidoRequest, IngresoRapidoResponse, Reparacion, ReparacionCreate, ReparacionUpdate } from '..';
+import type { EstadoReparacion, IngresoRapidoRequest, IngresoRapidoResponse, Reparacion, ReparacionCreate, ReparacionUpdate } from '../types';
 import { getErrorMessage, showError, showSuccess } from '../../../utils/toast';
 import {
   reconcileReparacionChanged,

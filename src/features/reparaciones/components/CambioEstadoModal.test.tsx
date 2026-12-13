@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { CambioEstadoModal } from './CambioEstadoModal';
-import type { Reparacion } from '..';
+import type { Reparacion } from '../types';
 
 const completado: Reparacion = {
   id: 7,

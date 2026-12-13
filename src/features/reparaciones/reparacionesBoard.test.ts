@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PageMeta } from '../../api/pagination';
-import type { Reparacion } from './';
+import type { Reparacion } from './types';
 import { projectReparacionesBoardPages } from './reparacionesBoard';
 
 const makeReparacion = (id: number, modelo = `Equipo ${id}`): Reparacion => ({

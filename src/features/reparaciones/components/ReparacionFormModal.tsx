@@ -29,7 +29,7 @@ import { esTelefonoValido, MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX } from '../..
 import { toLocalDateInputValue } from '../../../utils/date';
 import { dateInputError } from '../../../utils/dateInput';
 import { sessionKey } from '../../../utils/jwt';
-import type { CuentaVinculada, EstadoInicialReparacion, EstadoReparacion, IngresoRapidoRequest, Reparacion, ReparacionCreate, ReparacionCredenciales, ReparacionUpdate } from '..';
+import type { CuentaVinculada, EstadoInicialReparacion, EstadoReparacion, IngresoRapidoRequest, Reparacion, ReparacionCreate, ReparacionCredenciales, ReparacionUpdate } from '../types';
 import type { TipoEquipo } from '../../equipos';
 
 /** Largos máximos: los mismos @Size del backend (un texto más largo nunca llega a enviarse). */

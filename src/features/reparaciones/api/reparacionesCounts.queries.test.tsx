@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ESTADOS_ORDEN } from '../../../config/estados';
-import type { EstadoReparacion } from '..';
+import type { EstadoReparacion } from '../types';
 import { apiClient } from '../../../api/axios';
 import { reconcileReparacionChanged } from '../../../api/cacheConsistency';
 import { queryKeys } from '../../../api/queryKeys';

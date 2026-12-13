@@ -4,7 +4,7 @@ import { useEffect, useReducer, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PageMeta } from '../../../api/pagination';
 import { renderWithProviders } from '../../../test/renderWithProviders';
-import type { EstadoReparacion, Reparacion } from '..';
+import type { EstadoReparacion, Reparacion } from '../types';
 
 interface MockQueryParams {
   q?: string;

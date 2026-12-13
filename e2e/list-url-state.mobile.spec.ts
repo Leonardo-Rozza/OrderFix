@@ -53,7 +53,11 @@ const expectReparacionesDeepLink = async (page: Page) => {
 test('los deep links de listados se hidratan y sobreviven recargas en móvil', async ({
   page,
   context,
+  browserName,
 }) => {
+  // Four full page loads on the Vite dev server, which serves every feature module
+  // separately; WebKit needs more than the default budget when the whole matrix runs.
+  test.slow(browserName === 'webkit', 'four full loads on the dev server');
   await seedAuth(context);
   await mockApi(page, {
     clientes: [CLIENTE],

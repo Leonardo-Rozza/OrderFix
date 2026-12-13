@@ -126,7 +126,10 @@ for (const screen of ['inicio', 'clientes'] as const) {
     let release!: () => void;
     const pending = new Promise<void>((resolve) => { release = resolve; });
     let mode: 'error' | 'empty' = 'error';
-    await page.route(`**/api/${screen === 'inicio' ? 'dashboard' : 'clientes'}*`, async (route) => {
+    // Sólo el backend: un glob `**/api/clientes*` también atrapa los módulos fuente
+    // `features/clientes/api/clientes.*.ts` que sirve Vite y la página nunca termina de cargar.
+    const endpoint = `/api/${screen === 'inicio' ? 'dashboard' : 'clientes'}`;
+    await page.route((url) => url.origin === 'http://localhost:8080' && url.pathname.startsWith(endpoint), async (route) => {
       await pending;
       return mode === 'error'
         ? route.fulfill({ status: 500, json: { message: 'Fallo sintético' } })

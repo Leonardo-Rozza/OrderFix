@@ -9,6 +9,17 @@ import { formatMoney } from '../utils/format';
 import { equipoLabel, ordenLabel, saldoAlEntregar, transicionesDe } from '../utils/reparacion';
 import type { EstadoReparacion, Reparacion } from '../types';
 
+/** Preselecciona sólo un destino permitido: el pedido, el siguiente natural o el primero de la lista. */
+const primeroPermitido = (
+  permitidos: EstadoReparacion[],
+  pedido?: EstadoReparacion,
+  siguiente?: EstadoReparacion | null,
+): EstadoReparacion | undefined => {
+  if (pedido && permitidos.includes(pedido)) return pedido;
+  if (siguiente && permitidos.includes(siguiente)) return siguiente;
+  return permitidos[0];
+};
+
 const DESCRIPCION_VOLVER_A_REPARAR = 'Volver a reparar: se encontró una falla antes de entregar.';
 
 export interface CambioEstado {
@@ -53,7 +64,7 @@ const CambioEstadoForm = ({
   const destinos = transicionesDe(reparacion);
   const prefijo = useId();
   const [estado, setEstado] = useState<EstadoReparacion | undefined>(() =>
-    estadoInicial && destinos.includes(estadoInicial) ? estadoInicial : getEstadoMeta(reparacion.estado).next ?? destinos[0]);
+    primeroPermitido(destinos, estadoInicial, getEstadoMeta(reparacion.estado).next));
   const [precio, setPrecio] = useState<number | ''>('');
   const [errorPrecio, setErrorPrecio] = useState<string>();
   const [confirmandoSaldo, setConfirmandoSaldo] = useState<number | null>(null);

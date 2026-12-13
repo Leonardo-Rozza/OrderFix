@@ -56,6 +56,13 @@ describe('CambioEstadoModal', () => {
     );
   });
 
+  it('preselecciona sólo un estado permitido aunque el siguiente natural no lo sea', () => {
+    const { dialog } = renderModal({ ...completado, estado: 'INGRESADO', transicionesPermitidas: ['CANCELADO', 'EN_PROCESO'] });
+
+    expect(within(dialog).getByRole('radio', { name: 'Cancelado' })).toBeChecked();
+    expect(within(dialog).getByRole('radio', { name: 'En proceso' })).not.toBeChecked();
+  });
+
   it('describe cada destino con el texto del taller (Listo sin reparar)', () => {
     const { dialog } = renderModal({
       ...completado, estado: 'EN_PROCESO', transicionesPermitidas: ['LISTO_SIN_REPARAR', 'COMPLETADO'],

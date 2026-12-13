@@ -13,6 +13,9 @@ const mocks = vi.hoisted(() => ({
   refetchPresupuestos: vi.fn(),
   refetchCobros: vi.fn(),
   cambiarEstado: vi.fn(),
+  responder: vi.fn(),
+  represupuestar: vi.fn(),
+  deleteRepuesto: vi.fn(),
   isAdmin: true,
   cobrosEnabled: true,
   loading: false,
@@ -73,8 +76,8 @@ vi.mock('../api/queries/suscripcion.queries', () => ({
 }));
 
 vi.mock('../api/mutations/presupuestos.mutations', () => ({
-  useResponderPresupuestoTallerMutation: () => ({ isPending: false, mutate: vi.fn() }),
-  useRepresupuestarMutation: () => ({ isPending: false, mutate: vi.fn() }),
+  useResponderPresupuestoTallerMutation: () => ({ isPending: false, mutate: mocks.responder }),
+  useRepresupuestarMutation: () => ({ isPending: false, mutate: mocks.represupuestar }),
 }));
 
 vi.mock('../api/mutations/reparaciones.mutations', () => ({
@@ -83,7 +86,7 @@ vi.mock('../api/mutations/reparaciones.mutations', () => ({
 }));
 
 vi.mock('../api/mutations/repuestos.mutations', () => ({
-  useDeleteRepuestoMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useDeleteRepuestoMutation: () => ({ isPending: false, mutateAsync: mocks.deleteRepuesto }),
 }));
 
 vi.mock('../store/auth.store', async (importOriginal) => ({
@@ -533,6 +536,38 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       expect(screen.getByRole('button', { name: 'Agregar' })).toHaveAttribute('aria-disabled', 'true');
       await user.click(screen.getByRole('button', { name: 'Agregar' }));
       expect(screen.queryByRole('dialog', { name: /repuesto/i })).not.toBeInTheDocument();
+    });
+
+    it('en una orden cerrada, aprobar, rechazar, re-presupuestar y eliminar un repuesto no hacen nada', async () => {
+      const user = userEvent.setup();
+      mocks.override = cerrada;
+      mocks.useRepuestosQuery.mockReturnValue(successResult([
+        { id: 5, nombre: 'Pantalla', descripcion: null, precio: 1000, reparacionId: 7 },
+      ], mocks.refetchRepuestos));
+      const base = {
+        reparacionId: 7, tipo: 'INICIAL', items: [], total: 100, manoDeObraTotal: 100, repuestosTotal: 0,
+        validezDias: 7, validoHasta: '2999-01-01', observaciones: null, fechaRespuesta: null, createdAt: '2026-08-01T00:00:00',
+      };
+      mocks.usePresupuestosQuery.mockReturnValue(successResult([
+        { ...base, id: 1, estado: 'PENDIENTE', vencido: false },
+        { ...base, id: 2, estado: 'VENCIDO', vencido: true },
+      ], mocks.refetchPresupuestos));
+      renderPage();
+      const presupuestos = screen.getByRole('region', { name: 'Presupuestos' });
+
+      for (const nombre of ['Aprobar', 'Rechazar', 'Re-presupuestar']) {
+        const boton = within(presupuestos).getByRole('button', { name: nombre });
+        expect(boton).toHaveAttribute('aria-disabled', 'true');
+        await user.click(boton);
+      }
+      const eliminarRepuesto = within(screen.getByRole('region', { name: 'Repuestos' })).getByRole('button', { name: 'Eliminar' });
+      expect(eliminarRepuesto).toHaveAttribute('aria-disabled', 'true');
+      await user.click(eliminarRepuesto);
+
+      expect(mocks.responder).not.toHaveBeenCalled();
+      expect(mocks.represupuestar).not.toHaveBeenCalled();
+      expect(screen.queryByRole('dialog', { name: /eliminar repuesto/i })).not.toBeInTheDocument();
+      expect(mocks.deleteRepuesto).not.toHaveBeenCalled();
     });
 
     it('una orden cerrada oculta el selector de estado y dice que no cambia más', () => {

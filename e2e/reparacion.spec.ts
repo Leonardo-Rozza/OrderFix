@@ -96,8 +96,9 @@ test('una orden entregada no se edita ni se elimina y explica por qué', async (
   await expect(eliminar).toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByText('Las órdenes entregadas, canceladas o abandonadas no se editan, para que el historial y lo cobrado queden como estaban.').first()).toBeVisible();
   await expect(page.getByText('Solo se eliminan órdenes recién ingresadas, sin cobros, presupuestos ni repuestos.', { exact: true })).toBeVisible();
-  // Playwright espera indefinidamente a un control aria-disabled: se fuerza para comprobar que no abre nada.
+  // El botón sigue en el DOM pero no hace nada: el diálogo no aparece ni después de un rato.
   await editar.click({ force: true });
+  await page.waitForTimeout(500);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Cambiar estado', exact: true })).toHaveCount(0);
 });

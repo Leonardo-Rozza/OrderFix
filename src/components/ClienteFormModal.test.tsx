@@ -57,6 +57,36 @@ describe('ClienteFormModal', () => {
     expect(llamado).toBe(false);
   });
 
+  it('un cliente con teléfono viejo se puede guardar sin tocarlo el teléfono', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    let body: Record<string, unknown> | undefined;
+    server.use(http.put(`${API}/clientes/4`, async ({ request }) => {
+      body = (await request.json()) as Record<string, unknown>;
+      return HttpResponse.json({ id: 4, ...body });
+    }));
+    const editing = { id: 4, nombre: 'Pedro', apellido: 'Gómez', telefono: '12-ab' } as never;
+    renderUI(<ClienteFormModal isOpen onClose={onClose} editing={editing} />);
+
+    await user.clear(screen.getByLabelText(/^nombre/i));
+    await user.type(screen.getByLabelText(/^nombre/i), 'Pedro Luis');
+    await user.click(screen.getByRole('button', { name: /guardar/i }));
+    await waitFor(() => expect(body).toMatchObject({ nombre: 'Pedro Luis', telefono: '12-ab' }));
+
+  });
+
+  it('un teléfono que se cambia en un cliente existente sí se valida', async () => {
+    const user = userEvent.setup();
+    const editing = { id: 4, nombre: 'Pedro', apellido: 'Gómez', telefono: '12-ab' } as never;
+    renderUI(<ClienteFormModal isOpen onClose={vi.fn()} editing={editing} />);
+
+    await user.clear(screen.getByLabelText(/teléfono/i));
+    await user.type(screen.getByLabelText(/teléfono/i), 'xyz');
+    await user.click(screen.getByRole('button', { name: /guardar/i }));
+
+    expect(await screen.findByText('Ingresá un teléfono válido, por ejemplo 11 5555-0000')).toBeVisible();
+  });
+
   it('conserva los datos al seguir editando y cierra sólo al confirmar el descarte', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

@@ -298,6 +298,22 @@ describe('ReparacionFormModal — alta rápida (modo nuevo)', () => {
     expect(showError).toHaveBeenCalledWith('Revisá los campos marcados e intentá de nuevo.');
   });
 
+  it('si el backend rechaza un campo que esta pantalla no muestra, lo dice en un aviso general', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post(`${API}/reparaciones/ingreso-rapido`, () => HttpResponse.json({
+        status: 400, code: 'VALIDACION_FALLIDA', message: 'Datos inválidos',
+        details: { campos: { tecnicoId: 'el técnico no existe', clienteTelefono: 'debe tener al menos 6 dígitos' } },
+      }, { status: 400 })),
+    );
+    renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+    await completarMinimos(user);
+    await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
+
+    expect(await screen.findByText('el técnico no existe')).toBeVisible();
+    expect(screen.getByText('debe tener al menos 6 dígitos')).toBeVisible();
+  });
+
   it.each([
     { label: 'Fecha de ingreso', field: 'fechaIngreso', invalid: '31/02/2028' },
     { label: 'Entrega estimada', field: 'fechaEstimadaEntrega', invalid: '15/0' },

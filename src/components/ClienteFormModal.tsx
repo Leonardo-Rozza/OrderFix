@@ -13,11 +13,12 @@ import {
 import { esTelefonoValido, MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX } from '../utils/telefono';
 import type { Cliente, ClienteCreate, ClienteUpdate } from '../types';
 
-const schema = z.object({
+/** Un cliente con teléfono viejo (que el backend aceptó antes) se puede seguir guardando sin tocarlo. */
+const crearSchema = (telefonoGuardado?: string) => z.object({
   nombre: z.string().trim().min(1, 'El nombre es requerido').max(60, 'Máximo 60 caracteres'),
   apellido: z.string().trim().min(1, 'El apellido es requerido').max(60, 'Máximo 60 caracteres'),
   telefono: z.string().trim().min(1, 'El teléfono es requerido').max(TELEFONO_MAX, `Máximo ${TELEFONO_MAX} caracteres`)
-    .refine(esTelefonoValido, MENSAJE_TELEFONO_INVALIDO),
+    .refine((valor) => valor === telefonoGuardado?.trim() || esTelefonoValido(valor), MENSAJE_TELEFONO_INVALIDO),
   email: z.string().trim().max(120).refine(
     (value) => value === '' || z.string().email().safeParse(value).success,
     'Email inválido',
@@ -25,7 +26,7 @@ const schema = z.object({
   direccion: z.string().max(255, 'Máximo 255 caracteres').optional().or(z.literal('')),
 });
 
-type FormData = z.infer<typeof schema>;
+type FormData = z.infer<ReturnType<typeof crearSchema>>;
 
 interface Props {
   isOpen: boolean;
@@ -45,7 +46,7 @@ export const ClienteFormModal = ({ isOpen, onClose, editing }: Props) => {
     handleSubmit,
     reset,
     formState: { errors, isDirty },
-  } = useForm<FormData>({ resolver: zodResolver(schema) });
+  } = useForm<FormData>({ resolver: zodResolver(crearSchema(editing?.telefono)) });
 
   useEffect(() => {
     if (!isOpen) return;

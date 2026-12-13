@@ -122,15 +122,17 @@ interface Props {
 
 /** El backend nombra distinto algunos campos del ingreso rápido. */
 const CAMPO_DEL_SERVIDOR: Record<string, string> = { equipoMarca: 'marca', equipoModelo: 'modelo' };
+/** Campos del request que el formulario muestra con su propio mensaje (el resto va al aviso general). */
 const CAMPOS_DEL_FORMULARIO = new Set([
-  'clienteNombre', 'clienteApellido', 'clienteTelefono', 'marca', 'modelo', 'equipoId', 'descripcionProblema',
-  'estado', 'precioEstimado', 'precioFinal', 'fechaIngreso', 'fechaEstimadaEntrega', 'patronDesbloqueo',
-  'pinDesbloqueo', 'accesorios', 'condicionesIngreso', 'observaciones', 'garantiaDias', 'garantiaCondiciones',
+  'clienteNombre', 'clienteApellido', 'clienteTelefono', 'equipoTipo', 'marca', 'modelo', 'equipoId',
+  'descripcionProblema', 'estado', 'precioEstimado', 'precioFinal', 'fechaIngreso', 'fechaEstimadaEntrega',
+  'patronDesbloqueo', 'pinDesbloqueo', 'accesorios', 'condicionesIngreso', 'observaciones', 'tecnicoId',
+  'garantiaDias', 'garantiaCondiciones',
 ]);
 /** Campos que viven dentro del bloque plegable "Detalles de ingreso". */
 const CAMPOS_EN_DETALLES = new Set([
   'patronDesbloqueo', 'pinDesbloqueo', 'accesorios', 'condicionesIngreso', 'observaciones', 'garantiaDias',
-  'garantiaCondiciones',
+  'tecnicoId', 'garantiaCondiciones',
 ]);
 
 const num = (v: number | '' | undefined): number | undefined =>
@@ -172,6 +174,7 @@ export const ReparacionFormModal = ({
   const ingresoRapido = useIngresoRapidoMutation();
   const [fotosIngreso, setFotosIngreso] = useState<File[]>([]);
   const [fotosPost, setFotosPost] = useState<File[]>([]);
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [photoTarget, setPhotoTarget] = useState<{ id: number; created: boolean } | null>(null);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const detallesRef = useRef<HTMLDetailsElement>(null);
@@ -381,13 +384,19 @@ export const ReparacionFormModal = ({
   const marcarCamposDelServidor = (error: unknown) => {
     const campos = Object.entries(getCamposInvalidos(error));
     let primero: string | undefined;
+    const sinMarcar: string[] = [];
     for (const [campo, message] of campos) {
       const nombre = CAMPO_DEL_SERVIDOR[campo] ?? campo;
-      if (!CAMPOS_DEL_FORMULARIO.has(nombre)) continue;
+      // Sólo se marca un campo que esta pantalla muestra en este modo; si no, el mensaje va al aviso general.
+      if (!CAMPOS_DEL_FORMULARIO.has(nombre) || !document.getElementById(nombre)) {
+        sinMarcar.push(message);
+        continue;
+      }
       setError(nombre as keyof FormData, { type: 'server', message });
       primero ??= nombre;
       if (CAMPOS_EN_DETALLES.has(nombre) && detallesRef.current) detallesRef.current.open = true;
     }
+    setErrorGeneral(sinMarcar.length ? sinMarcar.join(' ') : null);
     if (primero) {
       const id = primero;
       window.requestAnimationFrame(() => document.getElementById(id)?.focus());
@@ -398,6 +407,7 @@ export const ReparacionFormModal = ({
     // El botón externo queda deshabilitado, pero este guard también cubre un
     // submit implícito por Enter mientras el input de archivos sigue trabajando.
     if (blocking || photoTarget) return;
+    setErrorGeneral(null);
 
     const eliminaCredenciales = data.estado === 'ENTREGADO';
     if (eliminaCredenciales) {
@@ -563,6 +573,11 @@ export const ReparacionFormModal = ({
             onSubmit={handleSubmit((data) => onSubmit(data, guard.commitAndClose), onInvalid)}
             noValidate
           >
+            {errorGeneral && (
+              <p role="alert" className="mb-4 rounded-lg border border-danger bg-danger-soft px-3 py-2 text-[13px] text-danger-fg">
+                {errorGeneral}
+              </p>
+            )}
             <fieldset
               disabled={blocking}
               aria-busy={blocking}
@@ -875,7 +890,7 @@ export const ReparacionFormModal = ({
                   <textarea id="observaciones" rows={2} maxLength={1000} {...register('observaciones')} className={`${inputClass(!!errors.observaciones)} resize-none`} placeholder="Notas privadas (no se muestran al cliente)" />
                 </FormField>
                 {isAdmin && (
-                  <FormField label="Técnico asignado" htmlFor="tecnicoId">
+                  <FormField label="Técnico asignado" error={errors.tecnicoId?.message} htmlFor="tecnicoId">
                     <Select id="tecnicoId" disabled={tecnicosPending || tecnicosError} {...register('tecnicoId', { valueAsNumber: true })}>
                       <option value="">Sin asignar</option>
                       {tecnicoHistorico && (

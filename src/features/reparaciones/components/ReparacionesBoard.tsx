@@ -1,0 +1,69 @@
+import { useIsFetching } from '@tanstack/react-query';
+import { queryKeys } from '../../../api/queryKeys';
+import { FASES, getEstadoMeta, type FaseMeta } from '../../../config/estados';
+import type { EstadoReparacion, Reparacion } from '../types';
+import { ReparacionesEstadoZona } from './ReparacionesEstadoZona';
+
+/* Sólo la etapa elegida monta consultas de órdenes. Los contadores pertenecen
+   al conjunto completo del servidor, aunque haya páginas sin cargar. */
+export const ReparacionesBoard = ({
+  q, fase, counts, countsLoading, countsFetching, onSelectFase,
+  transitionsDisabled, onOpen, onAdvance, onChangeState,
+}: {
+  q: string;
+  fase: FaseMeta;
+  counts: Partial<Record<EstadoReparacion, number>> | undefined;
+  countsLoading: boolean;
+  countsFetching: boolean;
+  onSelectFase: (key: string) => void;
+  transitionsDisabled: boolean;
+  onOpen: (id: number) => void;
+  onAdvance: (r: Reparacion) => void;
+  onChangeState: (r: Reparacion) => void;
+}) => {
+  const boardFetching = useIsFetching({ queryKey: queryKeys.reparaciones.boards });
+  const boardTransitionsDisabled = transitionsDisabled || boardFetching > 0;
+
+  return (
+    <div role="region" aria-label="Reparaciones por etapas" className="min-w-0 space-y-5">
+      <div role="group" aria-label="Etapas de reparación" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        {FASES.map((item) => {
+          const known = item.estados.every((estado) => counts?.[estado] !== undefined);
+          const count = known ? item.estados.reduce((sum, estado) => sum + counts![estado]!, 0) : undefined;
+          const active = item.key === fase.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              aria-pressed={active}
+              aria-controls="ordenes-etapa"
+              aria-label={`${item.label}: ${countsLoading ? 'cargando' : count === undefined ? 'cantidad no disponible' : `${count} reparaciones`}`}
+              onClick={() => onSelectFase(item.key)}
+              className={`min-w-0 rounded-xl border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${active ? 'border-primary bg-primary-soft text-primary-soft-fg' : 'border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2'}`}
+            >
+              <span className="block text-[13px] font-bold">{item.label}</span>
+              {countsLoading ? <span aria-hidden="true" className="ofx-skel mt-2 block h-7 w-10 rounded" /> : <span className="mt-1 block font-mono text-2xl font-extrabold tabular-nums">{count ?? '—'}</span>}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 id={`fase-${fase.key}`} className="text-lg font-extrabold">{fase.label}</h2>
+        <span className="text-[13px] text-text-3">{q.trim() ? `Resultados para “${q.trim()}”` : 'Órdenes agrupadas por estado'}</span>
+        {countsFetching && !countsLoading && <span role="status" className="text-[12px] text-text-3">Actualizando contadores…</span>}
+      </div>
+      <div id="ordenes-etapa" aria-labelledby={`fase-${fase.key}`} className={`grid min-w-0 items-start gap-4 ${fase.estados.length === 3 ? 'xl:grid-cols-3' : fase.estados.length === 2 ? 'xl:grid-cols-2' : ''}`}>
+        {fase.estados.map((estado) => (
+          <ReparacionesEstadoZona
+            key={estado}
+            meta={getEstadoMeta(estado)} q={q}
+            cardColumns={fase.estados.length === 1 ? 'sm:grid-cols-2 xl:grid-cols-3' : 'sm:grid-cols-2 xl:grid-cols-1'}
+            transitionsDisabled={boardTransitionsDisabled}
+            openDisabled={transitionsDisabled}
+            onOpen={onOpen} onAdvance={onAdvance} onChangeState={onChangeState}
+          />
+        ))}
+      </div>
+    </div>
+  );
+};

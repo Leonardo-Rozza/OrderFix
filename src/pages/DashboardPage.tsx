@@ -4,7 +4,6 @@ import { EstadoBadge } from '../components/EstadoBadge';
 import { DashboardRepairSummary } from '../components/DashboardRepairSummary';
 import { ErrorState } from '../components/ErrorState';
 import { ESTADOS_CERRADOS } from '../config/estados';
-import { formatMoney } from '../utils/format';
 import { equipoLabel, clienteLabel, ordenLabel, PrecioReparacion } from '../features/reparaciones';
 import { PagoChip } from '../components/PagoChip';
 import { ExportExcelButton } from '../components/ExportExcelButton';

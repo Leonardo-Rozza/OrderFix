@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toasterOptions } from './toasterOptions';
+import { toasterContainerStyle, toasterOptions } from './toasterOptions';
 
 describe('toasterOptions', () => {
   it('styles toasts only with theme tokens so they follow light and dark', () => {
@@ -11,5 +11,9 @@ describe('toasterOptions', () => {
     expect(style.boxShadow).toBe('var(--shadow-md)');
     expect(JSON.stringify(toasterOptions)).not.toMatch(/#[0-9a-f]{3,8}/i);
     expect(toasterOptions.duration).toBe(3500);
+  });
+
+  it('offsets the toast container below the 64px top bar and mobile header', () => {
+    expect(toasterContainerStyle.top).toBe(72);
   });
 });

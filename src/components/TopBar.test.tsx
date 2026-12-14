@@ -191,10 +191,11 @@ describe('TopBar', () => {
     expect(screen.getByRole('button', { name: 'Activar modo oscuro' })).toBeVisible();
   });
 
-  it('collapses the + label below xl but keeps its accessible name', () => {
+  it('is icon-only at every desktop width but keeps its accessible name', () => {
     renderTopBar();
     const plus = screen.getByRole('button', { name: 'Nueva reparación' });
-    expect(within(plus).getByText('Nueva reparación')).toHaveClass('hidden', 'xl:inline');
+    expect(within(plus).queryByText('Nueva reparación')).not.toBeInTheDocument();
+    expect(plus).toHaveAttribute('title', 'Nueva reparación');
   });
 
   it('shows the profile failure in the bar itself, with a visible retry next to the avatar', async () => {

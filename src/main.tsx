@@ -11,7 +11,7 @@ import { ThemeBootstrapper } from './components/ThemeBootstrapper.tsx';
 import { AppCrash } from './components/AppCrash.tsx';
 import { initSentry } from './lib/sentry.ts';
 import { queryClient } from './api/queryClient.ts';
-import { toasterOptions } from './components/toasterOptions.ts';
+import { toasterContainerStyle, toasterOptions } from './components/toasterOptions.ts';
 
 // Monitoreo de errores (no-op si no hay VITE_SENTRY_DSN).
 initSentry();
@@ -31,7 +31,7 @@ createRoot(document.getElementById('root')!).render(
       <Sentry.ErrorBoundary fallback={<AppCrash />}>
         <App />
       </Sentry.ErrorBoundary>
-      <Toaster position="top-right" toastOptions={toasterOptions} />
+      <Toaster position="top-right" containerStyle={toasterContainerStyle} toastOptions={toasterOptions} />
       {import.meta.env.DEV ? (
         <div className="hidden lg:block">
           <ReactQueryDevtools initialIsOpen={false} />

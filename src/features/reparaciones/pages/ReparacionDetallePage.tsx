@@ -279,7 +279,12 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
         editing={repuestoDialogs.editing}
         lockedReparacionId={rep.id}
       />
-      <PresupuestoFormModal isOpen={presupuestoOpen} onClose={() => setPresupuestoOpen(false)} reparacionId={rep.id} />
+      <PresupuestoFormModal
+        isOpen={presupuestoOpen}
+        onClose={() => setPresupuestoOpen(false)}
+        reparacionId={rep.id}
+        hasPendingBudget={presupuestos.some((p) => p.estado === 'PENDIENTE' && !p.vencido)}
+      />
       <ReclamoGarantiaModal isOpen={reclamoOpen} onClose={() => setReclamoOpen(false)} reparacion={rep} />
       <CobroFormModal
         isOpen={cobroOpen}

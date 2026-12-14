@@ -126,4 +126,85 @@ describe('PresupuestoFormModal', () => {
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('dialog', { name: '¿Descartar los cambios?' })).toBeInTheDocument();
   });
+
+  it('explains what creating the budget does to the order, by type', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
+
+    expect(screen.getByText('Al crearlo, la orden pasa a Presupuestado.')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'ADICIONAL');
+    expect(screen.getByText('Al crearlo, la orden pasa a Esperando adicional.')).toBeInTheDocument();
+    expect(screen.queryByText('Al crearlo, la orden pasa a Presupuestado.')).not.toBeInTheDocument();
+  });
+
+  it('warns that a new budget replaces the pending one only when there is one', () => {
+    const { unmount } = renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
+    expect(screen.queryByText(/Reemplaza al presupuesto pendiente/)).not.toBeInTheDocument();
+    unmount();
+
+    renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} hasPendingBudget />);
+    expect(screen.getByText('Reemplaza al presupuesto pendiente: el cliente solo podrá responder este.')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['cantidad', /^cantidad$/i, '10000', 'La cantidad máxima es 9999'],
+    ['validez', /validez/i, '366', 'Máx. 365'],
+  ])('rejects %s above the backend bound', async (_name, label, value, message) => {
+    const user = userEvent.setup();
+    renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
+
+    await user.type(screen.getByLabelText(/^detalle$/i), 'Pin');
+    await user.type(screen.getByLabelText(/precio unitario/i), '100');
+    const field = screen.getByLabelText(label);
+    await user.clear(field);
+    await user.type(field, value);
+    await user.click(screen.getByRole('button', { name: /crear presupuesto/i }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it('rejects a total above 99.999.999,99', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
+
+    await user.type(screen.getByLabelText(/^detalle$/i), 'Pin');
+    await user.type(screen.getByLabelText(/precio unitario/i), '99999999');
+    const cantidad = screen.getByLabelText(/^cantidad$/i);
+    await user.clear(cantidad);
+    await user.type(cantidad, '2');
+    await user.click(screen.getByRole('button', { name: /crear presupuesto/i }));
+
+    expect(await screen.findByText('El total no puede superar $ 99.999.999,99')).toBeInTheDocument();
+  });
+
+  it('stops adding items at 50 and says why', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
+
+    const add = screen.getByRole('button', { name: /agregar ítem/i });
+    for (let i = 0; i < 49; i += 1) await user.click(add);
+
+    expect(screen.getAllByLabelText(/^detalle$/i)).toHaveLength(50);
+    expect(add).toBeDisabled();
+    expect(screen.getByText('Máximo 50 ítems por presupuesto.')).toBeInTheDocument();
+  });
+
+  it('sends calidad only for repuesto items', async () => {
+    const user = userEvent.setup();
+    let body: { items: Array<Record<string, unknown>> } | undefined;
+    server.use(
+      http.post(`${API}/reparaciones/8/presupuestos`, async ({ request }) => {
+        body = (await request.json()) as typeof body;
+        return HttpResponse.json({ id: 1 }, { status: 201 });
+      }),
+    );
+    renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
+
+    await user.type(screen.getByLabelText(/^detalle$/i), 'Mano');
+    await user.type(screen.getByLabelText(/precio unitario/i), '100');
+    await user.click(screen.getByRole('button', { name: /crear presupuesto/i }));
+
+    await waitFor(() => expect(body).toBeDefined());
+    expect(body!.items[0]).not.toHaveProperty('calidad');
+  });
 });

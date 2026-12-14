@@ -12,22 +12,31 @@ import { useCrearPresupuestoMutation } from '../api/mutations/presupuestos.mutat
 import { showError } from '../utils/toast';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 
+const MAX_ITEMS = 50;
+const MAX_TOTAL = 99_999_999.99;
+
 const schema = z.object({
   items: z
     .array(
       z.object({
         descripcion: z.string().trim().min(1, 'Escribí el detalle del ítem'),
-        cantidad: z.number({ message: 'Cargá la cantidad' }).min(1, 'La cantidad mínima es 1'),
+        cantidad: z.number({ message: 'Cargá la cantidad' }).min(1, 'La cantidad mínima es 1').max(9999, 'La cantidad máxima es 9999'),
         precioUnitario: z.number({ message: 'Cargá el precio' }).min(0, 'El precio no puede ser negativo'),
         tipoItem: z.enum(['MANO_DE_OBRA', 'REPUESTO']),
         // '' = sin especificar (el backend la acepta solo en repuestos)
         calidad: z.enum(['', 'ORIGINAL', 'ALTERNATIVO', 'USADO_REACONDICIONADO']),
       })
     )
-    .min(1, 'Agregá al menos un ítem'),
+    .min(1, 'Agregá al menos un ítem')
+    .max(MAX_ITEMS, 'Máximo 50 ítems por presupuesto.'),
   observaciones: z.string().optional(),
   tipo: z.enum(['ORIGINAL', 'ADICIONAL']),
-  validezDias: z.number({ message: 'Días' }).int('Ingresá días enteros').min(1, 'Mín. 1'),
+  validezDias: z.number({ message: 'Días' }).int('Ingresá días enteros').min(1, 'Mín. 1').max(365, 'Máx. 365'),
+}).superRefine((data, ctx) => {
+  const total = data.items.reduce((acc, it) => acc + it.cantidad * it.precioUnitario, 0);
+  if (total > MAX_TOTAL) {
+    ctx.addIssue({ code: 'custom', path: ['items'], message: 'El total no puede superar $ 99.999.999,99' });
+  }
 });
 
 type FormData = z.infer<typeof schema>;
@@ -36,6 +45,8 @@ interface Props {
   isOpen: boolean;
   onClose: () => void;
   reparacionId: number;
+  /** The repair already has a pending, non-expired budget that this one would replace. */
+  hasPendingBudget?: boolean;
 }
 
 const filaVacia = {
@@ -48,7 +59,7 @@ const filaVacia = {
 };
 const defaults: FormData = { items: [filaVacia], observaciones: '', tipo: 'ORIGINAL', validezDias: 7 };
 
-export const PresupuestoFormModal = ({ isOpen, onClose, reparacionId }: Props) => {
+export const PresupuestoFormModal = ({ isOpen, onClose, reparacionId, hasPendingBudget = false }: Props) => {
   const crear = useCrearPresupuestoMutation(reparacionId);
 
   const {
@@ -68,6 +79,7 @@ export const PresupuestoFormModal = ({ isOpen, onClose, reparacionId }: Props) =
   }, [isOpen, reset]);
 
   const items = watch('items');
+  const tipo = watch('tipo');
   const subtotal = (filtro: (tipoItem: string) => boolean) =>
     (items ?? []).reduce((acc, it) => {
       const c = Number(it?.cantidad);
@@ -149,6 +161,16 @@ export const PresupuestoFormModal = ({ isOpen, onClose, reparacionId }: Props) =
               <option value="ORIGINAL">Original (primer presupuesto)</option>
               <option value="ADICIONAL">Adicional (trabajo extra)</option>
             </Select>
+            <p className="mt-1 text-[12px] text-text-3">
+              {tipo === 'ADICIONAL'
+                ? 'Al crearlo, la orden pasa a Esperando adicional.'
+                : 'Al crearlo, la orden pasa a Presupuestado.'}
+            </p>
+            {hasPendingBudget && (
+              <p className="mt-1 text-[12px] text-text-3">
+                Reemplaza al presupuesto pendiente: el cliente solo podrá responder este.
+              </p>
+            )}
           </FormField>
           <FormField label="Validez (días)" error={errors.validezDias?.message} htmlFor="validezDias">
             <input
@@ -287,18 +309,26 @@ export const PresupuestoFormModal = ({ isOpen, onClose, reparacionId }: Props) =
             );
           })}
 
-          {errors.items?.message && <p className="text-[12.5px] text-danger-fg">{errors.items.message}</p>}
+          {(errors.items?.message ?? errors.items?.root?.message) && (
+            <p role="alert" className="text-[12.5px] text-danger-fg">
+              {errors.items?.message ?? errors.items?.root?.message}
+            </p>
+          )}
 
           <button
             type="button"
             onClick={() => append(filaVacia)}
-            className="inline-flex min-h-11 touch-manipulation items-center gap-1.5 rounded-md px-2 text-[13px] font-bold text-primary hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0 sm:px-0"
+            disabled={fields.length >= MAX_ITEMS}
+            className="inline-flex min-h-11 touch-manipulation items-center gap-1.5 rounded-md px-2 text-[13px] font-bold text-primary hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0 sm:px-0 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <svg viewBox="0 0 24 24" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 5v14M5 12h14" />
             </svg>
             Agregar ítem
           </button>
+          {fields.length >= MAX_ITEMS && (
+            <p className="text-[12.5px] text-text-3">Máximo 50 ítems por presupuesto.</p>
+          )}
         </div>
 
         <div className="space-y-1.5 rounded-xl bg-surface-2 px-4 py-3">

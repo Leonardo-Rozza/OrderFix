@@ -41,7 +41,7 @@ describe('PresupuestosSection — answering', () => {
     expect(within(older).queryByText('Pendiente')).not.toBeInTheDocument();
     expect(within(older).queryByRole('button', { name: 'Aprobar' })).not.toBeInTheDocument();
     expect(within(older).queryByRole('button', { name: 'Rechazar' })).not.toBeInTheDocument();
-    expect(within(older).getByText('Hay un presupuesto más nuevo; respondé ese.')).toBeInTheDocument();
+    expect(within(older).getByText('Lo reemplazó un presupuesto más nuevo; solo se puede responder el último.')).toBeInTheDocument();
   });
 
   it('explains what approving does to the estimated price, by type', async () => {

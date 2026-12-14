@@ -130,7 +130,7 @@ export const PresupuestosSection = ({
             {p.observaciones && <div className="mt-2 text-[12.5px] text-text-3">{p.observaciones}</div>}
 
             {reemplazado && (
-              <p className="mt-3 text-[12.5px] text-text-3">Hay un presupuesto más nuevo; respondé ese.</p>
+              <p className="mt-3 text-[12.5px] text-text-3">Lo reemplazó un presupuesto más nuevo; solo se puede responder el último.</p>
             )}
 
             {pendiente && vigente && (

@@ -227,6 +227,8 @@ describe('consistencia de caché', () => {
     const presupuestoClient = createClient();
     const presupuestoKeys = [
       queryKeys.presupuestos.byReparacion(reparacion.id),
+      // Approving a budget changes the repair price, so the charges summary must refresh.
+      queryKeys.cobros.byReparacion(reparacion.id),
       queryKeys.reparaciones.detail(reparacion.id),
       queryKeys.reparaciones.all,
       queryKeys.dashboard.all,

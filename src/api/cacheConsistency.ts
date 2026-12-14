@@ -169,6 +169,8 @@ export const reconcilePresupuestoChanged = async (
 ): Promise<void> => {
   await invalidateKeys(queryClient, [
     queryKeys.presupuestos.byReparacion(event.reparacionId),
+    // An approved budget sets the repair price, which the charges summary shows.
+    queryKeys.cobros.byReparacion(event.reparacionId),
     queryKeys.reparaciones.detail(event.reparacionId),
     queryKeys.reparaciones.all,
     queryKeys.dashboard.all,

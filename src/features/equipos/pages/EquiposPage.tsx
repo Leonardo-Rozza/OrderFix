@@ -159,7 +159,7 @@ export const EquiposPage = () => {
                 <div className={`pointer-events-none relative z-10 flex items-start gap-3 ${isAdmin ? 'pr-[92px] sm:pr-[68px]' : 'pr-12 sm:pr-9'}`}>
                   <span className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl bg-surface-3 text-text-2">{deviceIcon}</span>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-[15px] font-extrabold">
+                    <div title={`${e.marca} ${e.modelo}`} className="line-clamp-2 break-words text-[15px] font-extrabold leading-snug">
                       {e.marca} {e.modelo}
                     </div>
                     <div className="text-[12px] text-text-3">{e.color || 'Sin color'}</div>

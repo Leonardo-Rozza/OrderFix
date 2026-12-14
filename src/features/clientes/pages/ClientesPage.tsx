@@ -117,7 +117,7 @@ export const ClientesPage = () => {
             <div className="hidden min-w-0 flex-[1.4] sm:block">Contacto</div>
             <div className="hidden w-[70px] text-center sm:block">Equipos</div>
             <div className="hidden w-[70px] text-center sm:block">Repar.</div>
-            <div className="hidden w-[90px] text-right sm:block">Última</div>
+            <div className="hidden w-[150px] shrink-0 text-right sm:block">Última</div>
           </div>
 
           {isLoading ? (
@@ -186,8 +186,8 @@ export const ClientesPage = () => {
                 <div className="font-mono text-[13px] font-bold text-text-2 sm:w-[70px] sm:text-center">
                   {c.reparacionesCount ?? 0}<span className="font-sans font-normal sm:hidden"> {c.reparacionesCount === 1 ? 'reparación' : 'reparaciones'}</span>
                 </div>
-                <div className="w-full text-[12.5px] text-text-3 sm:w-[90px] sm:text-right sm:font-mono">
-                  <span className="sm:hidden">Última visita: </span>{formatDate(c.ultimaVisita)}
+                <div className="w-full text-[12.5px] text-text-3 sm:w-[150px] sm:shrink-0 sm:text-right sm:font-mono">
+                  <span className="sm:hidden">Última visita: </span><span className="whitespace-nowrap" title={formatDate(c.ultimaVisita)}>{formatDate(c.ultimaVisita)}</span>
                 </div>
               </div>
             ))

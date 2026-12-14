@@ -156,6 +156,15 @@ describe('EquiposPage — estado navegable del listado', () => {
     });
   });
 
+  it('deja que marca y modelo ocupen hasta dos líneas, con el nombre completo en title', async () => {
+    mockEquipos([]);
+    renderWithProviders(<EquiposPage />);
+
+    const nombre = await screen.findByTitle('Apple iPhone 13');
+    expect(nombre).toHaveClass('line-clamp-2');
+    expect(nombre).not.toHaveClass('truncate');
+  });
+
   it('canonicaliza parámetros inválidos antes de construir una consulta segura', async () => {
     const requests: ListRequest[] = [];
     mockEquipos(requests);

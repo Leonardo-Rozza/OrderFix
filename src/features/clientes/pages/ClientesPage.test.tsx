@@ -124,6 +124,15 @@ describe('ClientesPage — estado navegable del listado', () => {
     });
   });
 
+  it('mantiene la fecha de última visita en una sola línea, con la fecha completa en title', async () => {
+    mockClientes([]);
+    renderWithProviders(<ClientesPage />);
+
+    const fecha = await screen.findByText(/20 de ago/);
+    expect(fecha).toHaveClass('whitespace-nowrap');
+    expect(fecha).toHaveAttribute('title', expect.stringMatching(/20 de ago.*2026/));
+  });
+
   it('canonicaliza parámetros inválidos antes de construir una consulta segura', async () => {
     const requests: ListRequest[] = [];
     mockClientes(requests);

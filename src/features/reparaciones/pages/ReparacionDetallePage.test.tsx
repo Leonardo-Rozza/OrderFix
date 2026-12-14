@@ -650,13 +650,37 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       await user.click(eliminar);
       expect(screen.queryByRole('dialog', { name: 'Eliminar reparación' })).not.toBeInTheDocument();
 
+      // Cancelar pasa por el diálogo de estado: ahí se pide el cargo por revisión.
       await user.click(screen.getByRole('button', { name: 'Cancelar orden' }));
-      const dialog = screen.getByRole('dialog', { name: 'Cancelar orden' });
-      expect(dialog).toHaveTextContent(/queda cancelada.*historial.*ya no se puede editar/);
+      expect(mocks.cambiarEstado).not.toHaveBeenCalled();
+      const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });
+      expect(within(dialog).getByRole('radio', { name: 'Cancelado' })).toBeChecked();
+      expect(within(dialog).getByLabelText(/Cargo por revisión/)).toBeVisible();
       await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
       expect(mocks.cambiarEstado).toHaveBeenCalledWith(
-        { id: 7, estado: 'CANCELADO', precioFinal: undefined },
+        { id: 7, estado: 'CANCELADO', precioFinal: 0 },
         expect.objectContaining({ onSuccess: expect.any(Function) }),
+      );
+    });
+
+    it('cancelar manda el cargo por revisión y precarga lo ya cobrado menos los repuestos', async () => {
+      const user = userEvent.setup();
+      mocks.override = {
+        ...reparacion, editable: true, eliminable: false, totalRepuestos: 10000, cobrado: 25000,
+        transicionesPermitidas: ['EN_DIAGNOSTICO', 'CANCELADO'],
+      };
+      renderPage();
+
+      await user.click(screen.getByRole('button', { name: 'Cancelar orden' }));
+      const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });
+      const cargo = within(dialog).getByLabelText(/Cargo por revisión/);
+      expect(cargo).toHaveValue('15.000');
+      await user.clear(cargo);
+      await user.type(cargo, '20000');
+      await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+      expect(mocks.cambiarEstado).toHaveBeenCalledWith(
+        { id: 7, estado: 'CANCELADO', precioFinal: 20000 },
+        expect.anything(),
       );
     });
 

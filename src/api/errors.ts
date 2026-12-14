@@ -17,7 +17,7 @@ export const hasApiErrorCode = (error: unknown, code: string) =>
  */
 const MENSAJES_POR_CODIGO: Record<string, string> = {
   REPARACION_CERRADA: MOTIVO_ORDEN_CERRADA,
-  PRECIO_FINAL_REQUERIDO: `Para entregar la orden cargá el precio final. ${AYUDA_PRECIO_FINAL}`,
+  PRECIO_FINAL_REQUERIDO: `Para entregar la orden cargá el precio final; para cancelarla, indicá el cargo por revisión. ${AYUDA_PRECIO_FINAL}`,
   REPARACION_NO_ELIMINABLE: MOTIVO_NO_ELIMINABLE,
   ESTADO_INICIAL_INVALIDO: 'Una orden nueva solo puede empezar como Ingresado, En diagnóstico o En proceso.',
   TRANSICION_INVALIDA: 'Ese cambio de estado no está permitido desde el estado actual. Actualizá la pantalla y probá de nuevo.',

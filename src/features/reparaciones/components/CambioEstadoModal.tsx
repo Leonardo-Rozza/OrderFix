@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { FormActions, Modal } from '../../../components/Modal';
 import { FormField } from '../../../components/FormField';
 import { MoneyInput } from '../../../components/MoneyInput';
-import { btnGhost, btnPrimary } from '../../../components/ui';
+import { btnDanger, btnGhost, btnPrimary } from '../../../components/ui';
 import { getEstadoMeta } from '../../../config/estados';
 import { AYUDA_PRECIO_FINAL } from '../../../config/reparacionReglas';
 import { formatMoney } from '../../../utils/format';
@@ -20,11 +20,21 @@ const primeroPermitido = (
   return permitidos[0];
 };
 
+const AYUDA_CARGO_REVISION = 'Lo que le cobrás al cliente por revisar el equipo. Puede ser 0.';
+
+const cobradoPrevio = (r: Reparacion) => r.cobrado ?? 0;
+
+/** Cargo que deja el total (cargo + repuestos) igual a lo ya cobrado; nunca negativo. */
+const cargoPropuesto = (r: Reparacion): number => Math.max(0, cobradoPrevio(r) - (r.totalRepuestos ?? 0));
+
 const DESCRIPCION_VOLVER_A_REPARAR = 'Volver a reparar: se encontró una falla antes de entregar.';
 
 export interface CambioEstado {
   estado: EstadoReparacion;
-  /** Sólo cuando se entrega una orden que todavía no tiene precio final. */
+  /**
+   * Al entregar una orden sin precio final, o siempre al cancelar (cargo por revisión,
+   * que puede ser 0): el backend lo exige en ambos casos.
+   */
   precioFinal?: number;
 }
 
@@ -69,20 +79,29 @@ const CambioEstadoForm = ({
     // Precio final = mano de obra: se propone el presupuesto. Los repuestos se suman aparte, así que no entran acá.
     () => reparacion.precioFinal ?? reparacion.precioEstimado ?? '',
   );
+  // Cargo por revisión al cancelar: se propone lo necesario para que el total iguale lo ya cobrado.
+  const [cargo, setCargo] = useState<number | ''>(() => cargoPropuesto(reparacion));
   const [errorPrecio, setErrorPrecio] = useState<string>();
+  const [errorCargo, setErrorCargo] = useState<string>();
   const [confirmandoSaldo, setConfirmandoSaldo] = useState<number | null>(null);
 
   const entrega = estado === 'ENTREGADO';
   const pidePrecio = entrega && reparacion.precioFinal == null;
+  const cancela = estado === 'CANCELADO';
 
   const confirmar = () => {
     if (!estado) return;
-    onConfirm({ estado, precioFinal: pidePrecio ? Number(precio) : undefined });
+    if (cancela) onConfirm({ estado, precioFinal: Number(cargo) });
+    else onConfirm({ estado, precioFinal: pidePrecio ? Number(precio) : undefined });
   };
 
   const enviar = (event: FormEvent) => {
     event.preventDefault();
     if (!estado || pending) return;
+    if (cancela && cargo === '') {
+      setErrorCargo('Indicá cuánto le cobrás por la revisión. ' + AYUDA_CARGO_REVISION);
+      return;
+    }
     if (pidePrecio && precio === '') {
       setErrorPrecio('Cargá el precio final para entregar. ' + AYUDA_PRECIO_FINAL);
       return;
@@ -140,7 +159,7 @@ const CambioEstadoForm = ({
                 name="nuevo-estado"
                 value={destino}
                 checked={elegido}
-                onChange={() => { setEstado(destino); setErrorPrecio(undefined); }}
+                onChange={() => { setEstado(destino); setErrorPrecio(undefined); setErrorCargo(undefined); }}
                 aria-labelledby={`${prefijo}-${destino}-nombre`}
                 aria-describedby={`${prefijo}-${destino}-descripcion`}
                 className="mt-1 h-4 w-4 shrink-0 accent-[var(--primary)]"
@@ -171,10 +190,32 @@ const CambioEstadoForm = ({
           )}
         </FormField>
       )}
+      {cancela && (
+        <FormField label="Cargo por revisión" required error={errorCargo} htmlFor="cancelacion-cargo-revision">
+          {(accessibility) => (
+            <>
+              <MoneyInput
+                id="cancelacion-cargo-revision"
+                value={cargo}
+                onChange={(value) => { setCargo(value); setErrorCargo(undefined); }}
+                hasError={Boolean(errorCargo)}
+                aria-invalid={accessibility['aria-invalid']}
+                aria-describedby={['cancelacion-cargo-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}
+                disabled={pending}
+              />
+              <p id="cancelacion-cargo-ayuda" className="text-[12.5px] text-text-3">
+                {AYUDA_CARGO_REVISION}
+                {cobradoPrevio(reparacion) > 0 && ` Ya cobraste ${formatMoney(cobradoPrevio(reparacion))}.`}
+              </p>
+            </>
+          )}
+        </FormField>
+      )}
       <FormActions>
-        <button type="button" className={btnGhost} onClick={onClose} disabled={pending}>Cancelar</button>
-        <button type="submit" className={btnPrimary} disabled={pending || !estado}>
-          {pending ? 'Guardando…' : entrega ? 'Entregar' : 'Guardar estado'}
+        {/* Al cancelar la orden, "Cancelar" para cerrar se confundiría con "Cancelar orden". */}
+        <button type="button" className={btnGhost} onClick={onClose} disabled={pending}>{cancela ? 'Volver' : 'Cancelar'}</button>
+        <button type="submit" className={cancela ? btnDanger : btnPrimary} disabled={pending || !estado}>
+          {pending ? 'Guardando…' : entrega ? 'Entregar' : cancela ? 'Cancelar orden' : 'Guardar estado'}
         </button>
       </FormActions>
     </form>

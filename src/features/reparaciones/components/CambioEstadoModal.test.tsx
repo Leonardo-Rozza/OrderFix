@@ -175,9 +175,118 @@ describe('CambioEstadoModal', () => {
     const user = userEvent.setup();
     const { dialog, onConfirm } = renderModal({ ...completado, estado: 'INGRESADO', transicionesPermitidas: ['EN_DIAGNOSTICO', 'CANCELADO'] });
 
-    await user.click(within(dialog).getByRole('radio', { name: 'Cancelado' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'En diagnóstico' }));
     await user.click(within(dialog).getByRole('button', { name: 'Guardar estado' }));
 
-    expect(onConfirm).toHaveBeenCalledWith({ estado: 'CANCELADO', precioFinal: undefined });
+    expect(onConfirm).toHaveBeenCalledWith({ estado: 'EN_DIAGNOSTICO', precioFinal: undefined });
+  });
+});
+
+describe('CambioEstadoModal — cancelar', () => {
+  const ingresada: Reparacion = {
+    ...completado, estado: 'INGRESADO', precioEstimado: 50000, totalRepuestos: 10000, cobrado: 0,
+    transicionesPermitidas: ['EN_DIAGNOSTICO', 'CANCELADO'],
+  };
+
+  it('el cargo por revisión aparece sólo al elegir Cancelado, con su ayuda', async () => {
+    const user = userEvent.setup();
+    const { dialog } = renderModal(ingresada, { estadoInicial: 'EN_DIAGNOSTICO' });
+
+    expect(within(dialog).queryByLabelText(/Cargo por revisión/)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('radio', { name: 'Cancelado' }));
+
+    const cargo = within(dialog).getByLabelText(/Cargo por revisión/);
+    expect(cargo).toBeVisible();
+    expect(cargo).toHaveAccessibleDescription(/Lo que le cobrás al cliente por revisar el equipo\. Puede ser 0\./);
+    await user.click(within(dialog).getByRole('radio', { name: 'En diagnóstico' }));
+    expect(within(dialog).queryByLabelText(/Cargo por revisión/)).not.toBeInTheDocument();
+  });
+
+  it('al cancelar, el botón de cerrar dice Volver para no confundirse con Cancelar orden', () => {
+    const { dialog } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    expect(within(dialog).getByRole('button', { name: 'Cancelar orden' })).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Volver' })).toBeVisible();
+    expect(within(dialog).queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();
+  });
+
+  it('sin cobros previos parte en 0 y no dice que ya se cobró algo', () => {
+    const { dialog } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveValue('0');
+    expect(dialog).not.toHaveTextContent(/Ya cobraste/);
+  });
+
+  it('con cobros previos propone lo que falta para igualar lo cobrado y lo avisa', () => {
+    const { dialog } = renderModal({ ...ingresada, cobrado: 25000 }, { estadoInicial: 'CANCELADO' });
+
+    expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveValue('15.000');
+    expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveAccessibleDescription(/Ya cobraste \$\s?25\.000\./);
+  });
+
+  it('si lo cobrado no supera a los repuestos propone 0, nunca un negativo', () => {
+    const { dialog } = renderModal({ ...ingresada, cobrado: 4000 }, { estadoInicial: 'CANCELADO' });
+
+    expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveValue('0');
+  });
+
+  it('el cargo no usa el precio estimado ni el final como propuesta', () => {
+    const { dialog } = renderModal({ ...ingresada, precioFinal: 30000 }, { estadoInicial: 'CANCELADO' });
+
+    expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveValue('0');
+  });
+
+  it('manda el cargo como precioFinal', async () => {
+    const user = userEvent.setup();
+    const { dialog, onConfirm } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    const cargo = within(dialog).getByLabelText(/Cargo por revisión/);
+    await user.clear(cargo);
+    await user.type(cargo, '3500');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+
+    expect(onConfirm).toHaveBeenCalledWith({ estado: 'CANCELADO', precioFinal: 3500 });
+  });
+
+  it('acepta 0: se cancela sin cobrar la revisión', async () => {
+    const user = userEvent.setup();
+    const { dialog, onConfirm } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+
+    expect(onConfirm).toHaveBeenCalledWith({ estado: 'CANCELADO', precioFinal: 0 });
+  });
+
+  it('vacío no se envía: pide indicar el cargo', async () => {
+    const user = userEvent.setup();
+    const { dialog, onConfirm } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    await user.clear(within(dialog).getByLabelText(/Cargo por revisión/));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(await within(dialog).findByText(/Indicá cuánto le cobrás por la revisión/)).toBeVisible();
+  });
+
+  it('un valor negativo no puede escribirse: el campo sólo toma dígitos', async () => {
+    const user = userEvent.setup();
+    const { dialog, onConfirm } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    const cargo = within(dialog).getByLabelText(/Cargo por revisión/);
+    await user.clear(cargo);
+    await user.type(cargo, '-500');
+    expect(cargo).toHaveValue('500');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+    expect(onConfirm).toHaveBeenCalledWith({ estado: 'CANCELADO', precioFinal: 500 });
+  });
+
+  it('cancelar nunca pide confirmar saldo pendiente de entrega', async () => {
+    const user = userEvent.setup();
+    const { dialog, onConfirm } = renderModal({ ...ingresada, cobrado: 0 }, { estadoInicial: 'CANCELADO' });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    expect(onConfirm).toHaveBeenCalledOnce();
   });
 });

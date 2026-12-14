@@ -856,6 +856,27 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     expect(mocks.mutate).not.toHaveBeenCalled();
   });
 
+  it('cancelar desde el tablero pasa por el diálogo y pide el cargo por revisión antes de enviar', async () => {
+    const user = userEvent.setup();
+    mocks.boardStates.set('INGRESADO', {
+      pages: [boardPage(0, [makeReparacion(7, { transicionesPermitidas: ['EN_PROCESO', 'CANCELADO'], cobrado: 8000, totalRepuestos: 3000 })], 1, 1)],
+      nextAttempts: [],
+    });
+    renderPage(['/reparaciones?vista=board']);
+    await user.click(screen.getByRole('button', { name: 'Cambiar estado de ORD-2026-0007' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });
+    expect(within(dialog).queryByLabelText(/Cargo por revisión/)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('radio', { name: 'Cancelado' }));
+    expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveValue('5.000');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+
+    expect(mocks.mutate).toHaveBeenCalledWith(
+      { id: 7, estado: 'CANCELADO', precioFinal: 5000 },
+      expect.anything(),
+    );
+  });
+
   it('usa Etapas por defecto en desktop sin escribir una preferencia en la URL', () => {
     const { router } = renderPage();
     expect(screen.getByRole('region', { name: 'Reparaciones por etapas' })).toBeInTheDocument();

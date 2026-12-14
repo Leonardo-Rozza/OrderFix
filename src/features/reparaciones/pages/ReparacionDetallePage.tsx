@@ -79,7 +79,6 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
 
   const [editOpen, setEditOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [cancelarOpen, setCancelarOpen] = useState(false);
   const [cambioEstado, setCambioEstado] = useState<{ estadoInicial?: EstadoReparacion } | null>(null);
   const [presupuestoOpen, setPresupuestoOpen] = useState(false);
   const [cobroOpen, setCobroOpen] = useState(false);
@@ -94,7 +93,6 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
 
   const {
     cambiarEstadoSeguro,
-    mutationPending: cambiandoEstado,
     pending: estadoPending,
   } = useCambiarEstadoSeguro({
     reparacion: rep,
@@ -102,7 +100,6 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
     refetchCredenciales,
     onSuccess: () => {
       setCambioEstado(null);
-      setCancelarOpen(false);
     },
   });
 
@@ -139,7 +136,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
   const motivoNoEliminable = puedeCancelar ? MOTIVO_NO_ELIMINABLE : MOTIVO_NO_ELIMINABLE_CERRADA;
   const siguiente = meta.next && transiciones.includes(meta.next) ? meta.next : null;
 
-  // Entregar pide precio final y confirmar saldo: pasa siempre por el diálogo de cambio de estado.
+  // Entregar pide precio final y confirmar saldo, y cancelar pide el cargo por revisión: pasan siempre por el diálogo de cambio de estado.
   const avanzar = (destino: EstadoReparacion) => {
     if (destino === 'ENTREGADO') setCambioEstado({ estadoInicial: destino });
     else cambiarEstadoSeguro({ estado: destino });
@@ -223,7 +220,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
               motivoNoEliminable={motivoNoEliminable}
               onEditar={() => setEditOpen(true)}
               onEliminar={() => setConfirmOpen(true)}
-              onCancelar={() => setCancelarOpen(true)}
+              onCancelar={() => setCambioEstado({ estadoInicial: 'CANCELADO' })}
             />
           </div>
         </div>
@@ -253,16 +250,6 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
           }
           setConfirmOpen(false);
         }}
-      />
-      <ConfirmDialog
-        isOpen={cancelarOpen}
-        title="Cancelar orden"
-        message={`La orden ${ordenLabel(rep)} queda cancelada: se conserva en el historial, pero ya no se puede editar ni cambiar de estado.`}
-        confirmLabel="Cancelar orden"
-        cancelLabel="Volver"
-        loading={cambiandoEstado}
-        onClose={() => setCancelarOpen(false)}
-        onConfirm={() => cambiarEstadoSeguro({ estado: 'CANCELADO' })}
       />
       <CambioEstadoModal
         reparacion={cambioEstado ? rep : null}

@@ -787,6 +787,22 @@ describe('ReparacionFormModal — edición segura de credenciales', () => {
   });
 });
 
+describe('ReparacionFormModal — cancelar', () => {
+  it('el formulario de edición no ofrece Cancelado: se cancela desde "Cambiar estado", que pide el cargo por revisión', () => {
+    renderUI(
+      <ReparacionFormModal
+        isOpen
+        onClose={vi.fn()}
+        editing={{ ...reparacionEnEdicion, estado: 'INGRESADO', transicionesPermitidas: ['EN_DIAGNOSTICO', 'CANCELADO'] }}
+        credenciales={credencialesGuardadas}
+      />,
+    );
+
+    const valores = within(screen.getByLabelText(/^estado$/i)).getAllByRole('option').map((o) => (o as HTMLOptionElement).value);
+    expect(valores).toEqual(['INGRESADO', 'EN_DIAGNOSTICO']);
+  });
+});
+
 describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
   const requirementId = '00000000-0000-4000-8000-000000000001';
   const requirements: PhotoRequirements = {

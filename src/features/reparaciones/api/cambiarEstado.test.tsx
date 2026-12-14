@@ -151,4 +151,63 @@ describe('useCambiarEstadoMutation (confirmada por servidor)', () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(showError).toHaveBeenCalledWith(expect.stringContaining('Usá $0 para garantías o trabajos sin cargo'));
   });
+
+  it('cancelar manda estado y cargo por revisión (aunque sea 0) en un solo PATCH', async () => {
+    let body: Record<string, unknown> | undefined;
+    server.use(
+      http.patch(`${API}/reparaciones/1/estado`, async ({ request }) => {
+        body = await request.json() as Record<string, unknown>;
+        return HttpResponse.json({ ...baseRep, estado: 'CANCELADO', precioFinal: 0 });
+      }),
+    );
+    const { result } = setup();
+
+    act(() => result.current.mutate({ id: 1, estado: 'CANCELADO', precioFinal: 0 }));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(body).toEqual({ estado: 'CANCELADO', precioFinal: 0 });
+  });
+
+  it('cancelar sin cargo: el 409 PRECIO_FINAL_REQUERIDO dice que hay que indicar el cargo por revisión', async () => {
+    server.use(
+      http.patch(`${API}/reparaciones/1/estado`, () => HttpResponse.json(
+        { code: 'PRECIO_FINAL_REQUERIDO', message: 'Para cancelar la orden indicá cuánto le cobrás por la revisión (puede ser 0).' },
+        { status: 409 },
+      )),
+    );
+    const { result } = setup();
+
+    act(() => result.current.mutate({ id: 1, estado: 'CANCELADO' }));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(showError).toHaveBeenLastCalledWith(expect.stringMatching(/cancel.*cargo por revisión.*\$0/s));
+  });
+
+  it('TOTAL_MENOR_QUE_COBRADO muestra el mensaje del backend', async () => {
+    const mensaje = 'El total no puede quedar por debajo de lo ya cobrado ($ 25.000).';
+    server.use(
+      http.patch(`${API}/reparaciones/1/estado`, () => HttpResponse.json(
+        { code: 'TOTAL_MENOR_QUE_COBRADO', message: mensaje },
+        { status: 409 },
+      )),
+    );
+    const { result } = setup();
+
+    act(() => result.current.mutate({ id: 1, estado: 'CANCELADO', precioFinal: 0 }));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(showError).toHaveBeenLastCalledWith(mensaje);
+  });
+
+  it('cancelar refresca los cobros de la orden: el total cambió', async () => {
+    server.use(
+      http.patch(`${API}/reparaciones/1/estado`, () => HttpResponse.json({ ...baseRep, estado: 'CANCELADO', precioFinal: 0 })),
+    );
+    const { result, invalidate } = setup();
+
+    act(() => result.current.mutate({ id: 1, estado: 'CANCELADO', precioFinal: 0 }));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['cobros', 1] });
+  });
 });

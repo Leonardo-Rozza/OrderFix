@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { AuthLayout } from './AuthLayout';
 
 describe('AuthLayout', () => {
@@ -22,5 +22,27 @@ describe('AuthLayout', () => {
     expect(container.querySelector('svg[data-auth-illustration]')).toBeNull();
     expect(screen.queryByText('Cada equipo, en su lugar.')).not.toBeInTheDocument();
     expect(screen.getByText('ORDENFIX')).toBeInTheDocument();
+  });
+
+  describe('page chrome outside the layout', () => {
+    afterEach(() => document.head.querySelector('meta[name="theme-color"]')?.remove());
+
+    it('paints the whole page dark while mounted, so mobile browser bars never show the app background', () => {
+      const { unmount } = render(<AuthLayout variant="centered"><p>x</p></AuthLayout>);
+      expect(document.documentElement).toHaveClass('auth-page');
+      unmount();
+      expect(document.documentElement).not.toHaveClass('auth-page');
+    });
+
+    it('switches the browser theme color to the auth background and restores it on leave', () => {
+      const meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      meta.content = '#0D9488';
+      document.head.append(meta);
+      const { unmount } = render(<AuthLayout variant="split"><p>x</p></AuthLayout>);
+      expect(meta.content).toBe('#16171a');
+      unmount();
+      expect(meta.content).toBe('#0D9488');
+    });
   });
 });

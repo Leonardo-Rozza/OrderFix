@@ -100,6 +100,20 @@ screens are isolated from the rest of the app, so they go first. The app shell
   Auth tests 36 passed, typecheck and `eslint src/components/auth` clean. Browser: timeline frozen
   at 0.6s shows the full form while the phone is still assembling.
 
+- Post-release fix (owner report on production, 2026-12-13), branch `fix/auth-viewport`:
+  (1) iOS Safari showed a light strip under its floating toolbar because `<html>/<body>` kept
+  the app background; `useAuthPageChrome` adds `html.auth-page` (dark page background) and swaps
+  `theme-color` to #16171a while an auth screen is mounted, restoring both on leave.
+  (2) The split layout scrolled a few px on laptop heights (1440x780: +34px, 1280x720: +45px):
+  the headline now scales with `min(5.3vw, 9dvh)` and the illustration is capped at `42dvh`.
+  (3) Owner asked to drop the "MANUAL DE TALLER — HOJA 01" caption and the "HECHO EN ARGENTINA
+  PARA TALLERES DE LATAM" tagline. TDD: RED `npx vitest run src/components/auth/AuthLayout.test.tsx`
+  2 failed (no `auth-page` class; theme-color stayed #0D9488); GREEN 5/5. Checks: `npx vitest run`
+  140 files / 1482 tests passed, `npx eslint src` clean, typecheck clean, `npm run build` ok,
+  Docker e2e auth/cuentas/mobile/session-idle/email-verification 61 passed. Browser: no overflow at
+  1024x700, 1280x720, 1440x780, 1440x900 and 375x812; html/body background rgb(22,23,26).
+  Real iOS Safari not tested here (emulation only); the owner confirms on the phone.
+
 ## Next step
 Owner reviews the animation pace on a real screen, then pushes. After that: address the
 advisory follow-ups in a small cleanup unit, and later the app shell (top bar, inicio).

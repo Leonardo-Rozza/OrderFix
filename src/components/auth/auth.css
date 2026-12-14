@@ -23,6 +23,13 @@
   background-size: 32px 32px;
 }
 
+/* Page background behind the layout (see useAuthPageChrome): mobile toolbars show it. */
+html.auth-page,
+html.auth-page body {
+  background-color: #16171a;
+  color-scheme: dark;
+}
+
 .auth-a ::selection { background: rgba(255, 106, 26, 0.3); }
 .auth-mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
 .auth-display {

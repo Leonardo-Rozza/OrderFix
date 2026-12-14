@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { futureToken, mockApi, seedAuth } from './helpers';
+import { futureToken, mockApi, openAccountMenu, seedAuth } from './helpers';
 
 const oferta = { precioMensual: 12345.67, moneda: 'ARS', contratacionDisponible: false };
 const free = {
@@ -50,6 +50,8 @@ test('planes: el empleado consulta el precio y no inicia ni cancela suscripcione
   await expect(page.getByText(/12\.345,67/)).toBeVisible();
   await expect(page.getByRole('button', { name: /suscribirme|activar pro|reactivar pro|contratar pro|cancelar pro/i })).toHaveCount(0);
   await expect(page.getByText('La suscripción la gestiona el titular del taller.', { exact: true })).toBeVisible();
+  // The plan link lives in the account menu on desktop (it replaced the sidebar plan block).
+  await openAccountMenu(page);
   await expect(page.getByRole('link', { name: /ver opciones pro/i })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /ver plan del taller/i })).toBeVisible();
   expect(paymentRequests).toEqual([]);

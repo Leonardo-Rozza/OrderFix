@@ -166,13 +166,14 @@ describe('DashboardPage — consistencia de indicadores', () => {
     expect(within(reciente).queryByText(/\$\s?0/)).not.toBeInTheDocument();
   });
 
-  it('muestra total y pendiente derivados aunque cobros no esté habilitado', () => {
+  it('muestra total y pendiente derivados de una orden terminada aunque cobros no esté habilitado', () => {
+    dashboardData.ultimasReparaciones[0].estado = 'COMPLETADO';
     renderPage();
 
     const reciente = screen.getByRole('button', { name: 'Abrir reparación #7 — Samsung S24' });
     expect(within(reciente).getByText('Samsung S24')).toBeInTheDocument();
     expect(within(reciente).getByText('Ana Pérez')).toBeInTheDocument();
-    expect(within(reciente).getAllByText('En proceso')).toHaveLength(1);
+    expect(within(reciente).getAllByText('Completado')).toHaveLength(1);
     expect(within(reciente).getByText(/34\.567/)).toBeInTheDocument();
     expect(within(reciente).getAllByText(/Pendiente de cobro.*12\.345/)).toHaveLength(1);
     expect(screen.queryByText(/2\.000/)).not.toBeInTheDocument();

@@ -57,6 +57,7 @@ export const DetalleCabecera = ({ reparacion: rep, onVerOrigen }: Props) => {
           <div className="flex w-full flex-row flex-wrap items-center gap-1.5 sm:w-auto sm:flex-col sm:items-end">
             <EstadoBadge estado={rep.estado} size="md" />
             <PagoChip
+              estado={rep.estado}
               estadoPago={rep.estadoPago}
               saldo={rep.saldo}
               excedente={rep.excedente}

@@ -41,6 +41,29 @@ describe('PagoChip', () => {
     expect(screen.getByText('Cobro completo registrado')).toBeVisible();
   });
 
+  it.each(['INGRESADO', 'EN_DIAGNOSTICO', 'PRESUPUESTADO', 'EN_PROCESO', 'ESPERANDO_REPUESTO'] as const)(
+    'no muestra el pendiente de cobro mientras la orden está %s',
+    (estado) => {
+      const { container } = render(<PagoChip estado={estado} estadoPago="SIN_COBRAR" saldo={45000} excedente={0} />);
+
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
+
+  it.each(['COMPLETADO', 'LISTO_SIN_REPARAR', 'ENTREGADO'] as const)(
+    'muestra el pendiente de cobro cuando la orden está %s',
+    (estado) => {
+      render(<PagoChip estado={estado} estadoPago="SIN_COBRAR" saldo={45000} excedente={0} />);
+
+      expect(screen.getByText(/Pendiente de cobro.*45\.000/)).toBeVisible();
+    },
+  );
+
+  it('sigue avisando un excedente o un cobro completo aunque la orden no esté terminada', () => {
+    render(<PagoChip estado="EN_PROCESO" estadoPago="PAGADO" saldo={0} excedente={0} requiereRevision={false} />);
+    expect(screen.getByText('Cobro completo registrado')).toBeVisible();
+  });
+
   it('no inventa un estado sin datos de pago visibles', () => {
     const { container } = render(<PagoChip estadoPago="SIN_COBRAR" saldo={0} />);
 

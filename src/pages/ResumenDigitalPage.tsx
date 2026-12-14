@@ -119,6 +119,7 @@ export const ResumenDigitalPage = () => {
               <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
                 <EstadoBadge estado={resumen.estado} />
                 <PagoChip
+                  estado={resumen.estado}
                   estadoPago={estadoPago}
                   saldo={resumen.importes.saldo}
                   excedente={resumen.importes.excedente}

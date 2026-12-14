@@ -213,6 +213,7 @@ export const DashboardPage = () => {
                     <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:col-span-1 sm:flex-col sm:items-start sm:gap-1">
                       <EstadoBadge estado={r.estado} />
                       <PagoChip
+                        estado={r.estado}
                         estadoPago={r.estadoPago}
                         saldo={r.saldo}
                         excedente={r.excedente}

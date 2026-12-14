@@ -1,7 +1,9 @@
-import type { EstadoPago } from '../features/reparaciones';
+import type { EstadoPago, EstadoReparacion } from '../features/reparaciones';
 import { formatMoney } from '../utils/format';
 
 interface PagoChipProps {
+  /** Estado de la orden: el pendiente de cobro sólo se muestra cuando el trabajo terminó. */
+  estado?: EstadoReparacion | null;
   estadoPago?: EstadoPago | null;
   saldo?: number | null;
   excedente?: number | null;
@@ -13,8 +15,12 @@ interface PagoChipProps {
  * El backend la informa en todos los planes; el entitlement de cobros solo
  * controla las acciones de registrar/anular movimientos.
  * No muestra nada si todavía no hay precio (saldo 0 sin cobros).
+ * El pendiente de cobro aparece recién con la orden terminada (completada, lista sin reparar o
+ * entregada): antes, un precio estimado todavía no es una deuda del cliente.
  */
-export const PagoChip = ({ estadoPago, saldo, excedente, requiereRevision }: PagoChipProps) => {
+const ESTADOS_TERMINADOS: ReadonlySet<EstadoReparacion> = new Set(['COMPLETADO', 'LISTO_SIN_REPARAR', 'ENTREGADO']);
+
+export const PagoChip = ({ estado, estadoPago, saldo, excedente, requiereRevision }: PagoChipProps) => {
   const excedenteVisible = Math.max(excedente ?? 0, 0);
 
   // Una inconsistencia histórica tiene prioridad aunque el estado derivado sea PAGADO.
@@ -43,6 +49,7 @@ export const PagoChip = ({ estadoPago, saldo, excedente, requiereRevision }: Pag
   }
 
   if ((saldo ?? 0) <= 0) return null;
+  if (estado && !ESTADOS_TERMINADOS.has(estado)) return null;
 
   return (
     <span className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-warning-soft px-2 py-0.5 text-center text-[11px] font-extrabold leading-tight text-warning">

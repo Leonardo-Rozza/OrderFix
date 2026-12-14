@@ -402,9 +402,19 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     expect(screen.getByText('Detalle de reparación')).toBeInTheDocument();
   });
 
-  it('muestra el pendiente derivado aunque registrar cobros no esté habilitado', () => {
+  it('muestra el pendiente derivado de una orden terminada aunque registrar cobros no esté habilitado', async () => {
+    mocks.boardStates.set('COMPLETADO', {
+      pages: [boardPage(0, [{ ...reparacion, estado: 'COMPLETADO' }], 1, 1)],
+      nextAttempts: [],
+    });
+    renderPage(['/reparaciones?vista=board&etapa=LISTO']);
+    expect((await screen.findAllByText(/Pendiente de cobro/)).length).toBeGreaterThan(0);
+  });
+
+  it('no muestra pendiente de cobro mientras la orden recién ingresó (el estimado no es deuda)', () => {
     renderPage();
-    expect(screen.getAllByText(/Pendiente de cobro/).length).toBeGreaterThan(0);
+    expect(screen.getByText('ORD-2026-0007')).toBeInTheDocument();
+    expect(screen.queryByText(/Pendiente de cobro/)).not.toBeInTheDocument();
   });
 
   it('muestra "Sin precio" en la lista cuando la orden no tiene ningún precio, y $ 0 si el final es 0', async () => {

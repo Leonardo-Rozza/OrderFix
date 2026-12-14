@@ -55,7 +55,7 @@ export const ReparacionCard = ({
         className="max-w-full font-mono text-[13.5px] font-extrabold [overflow-wrap:anywhere]"
         style={{ color: meta.cssVar }}
       />
-      <PagoChip estadoPago={r.estadoPago} saldo={r.saldo} excedente={r.excedente} requiereRevision={r.requiereRevision} />
+      <PagoChip estado={r.estado} estadoPago={r.estadoPago} saldo={r.saldo} excedente={r.excedente} requiereRevision={r.requiereRevision} />
     </div>
     {transicionesDe(r).length === 0 ? (
       <p className="pointer-events-none relative z-10 mt-3 border-t border-border pt-3 text-[12px] text-text-3">

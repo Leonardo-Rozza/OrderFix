@@ -10,12 +10,13 @@ const reparacion = {
   equipoMarca: 'Samsung', equipoModelo: 'Galaxy S24 Ultra edición especial',
   clienteNombre: clientes[0].nombre, clienteApellido: clientes[0].apellido,
   descripcionProblema: 'No enciende después de una caída; revisar pantalla y conector de carga',
-  estado: 'ESPERANDO_REPUESTO', total: 1234567, precioEstimado: 900000, precioFinal: 1234567,
+  // Finished order: the pending balance only shows once the work is done.
+  estado: 'COMPLETADO', total: 1234567, precioEstimado: 900000, precioFinal: 1234567,
   estadoPago: 'PARCIAL', saldo: 1234567, excedente: 0, requiereRevision: false,
 };
 const stats = {
   totalReparaciones: 3, equiposListos: 1, reparacionesEsteMes: 3, articulosStockBajo: 0,
-  reparacionesPorEstado: { ESPERANDO_REPUESTO: 1, COMPLETADO: 1, INGRESADO: 1 },
+  reparacionesPorEstado: { COMPLETADO: 2, INGRESADO: 1 },
   ultimasReparaciones: [
     reparacion,
     { ...reparacion, id: 2, numeroOrden: 'ORD-2026-0002', equipoMarca: 'Motorola', equipoModelo: 'Edge 50', estado: 'COMPLETADO', total: 40000, precioFinal: 40000, saldo: 0, excedente: 10000, requiereRevision: true, estadoPago: 'PAGADO' },
@@ -69,7 +70,7 @@ for (const variant of [
     await page.goto('/');
     const row = page.getByRole('button', { name: /Abrir reparación ORD-2026-0001/ });
     await expect(row).toBeVisible();
-    await expect(row.getByText('Esperando repuesto', { exact: true })).toBeVisible();
+    await expect(row.getByText('Completado', { exact: true })).toBeVisible();
     await expect(row.getByText(/Pendiente de cobro.*1\.234\.567/)).toBeVisible();
     await expect(row.getByText(/^\$\s*1\.234\.567$/)).toBeVisible();
     if (variant.width < 640) {

@@ -108,6 +108,7 @@ export const ReparacionesLista = ({
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:hidden">
                   <EstadoBadge estado={r.estado} />
                   <PagoChip
+                    estado={r.estado}
                     estadoPago={r.estadoPago}
                     saldo={r.saldo}
                     excedente={r.excedente}
@@ -120,6 +121,7 @@ export const ReparacionesLista = ({
                 <EstadoBadge estado={r.estado} />
                 <div className="mt-1">
                   <PagoChip
+                    estado={r.estado}
                     estadoPago={r.estadoPago}
                     saldo={r.saldo}
                     excedente={r.excedente}

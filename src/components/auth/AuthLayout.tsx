@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { AuthIllustration } from './AuthIllustration';
 import { AuthMark } from './AuthMark';
+import { useAuthEntrance } from './useAuthEntrance';
 import './auth.css';
 
 interface AuthLayoutProps {
@@ -17,16 +18,17 @@ const Sheet = ({ children }: { children: ReactNode }) => (
 
 /** Always-dark blueprint shell shared by every public auth screen. Presentational only. */
 export const AuthLayout = ({ variant, children }: AuthLayoutProps) => {
+  const scope = useAuthEntrance();
   if (variant === 'centered') {
     return (
-      <div className="auth-a flex flex-col items-center justify-center gap-6 px-5 py-8 sm:px-6 sm:py-10">
+      <div ref={scope} className="auth-a flex flex-col items-center justify-center gap-6 px-5 py-8 sm:px-6 sm:py-10">
         <AuthMark />
         <Sheet>{children}</Sheet>
       </div>
     );
   }
   return (
-    <div className="auth-a grid lg:grid-cols-[1.25fr_1fr]">
+    <div ref={scope} className="auth-a grid lg:grid-cols-[1.25fr_1fr]">
       <section className="hidden flex-col justify-between gap-6 p-12 lg:flex xl:px-14">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <AuthMark />

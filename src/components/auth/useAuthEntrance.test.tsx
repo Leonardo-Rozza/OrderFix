@@ -1,0 +1,60 @@
+import { render } from '@testing-library/react';
+import gsap from 'gsap';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AuthLayout } from './AuthLayout';
+
+const fakeTimeline = () => {
+  const tl = { from: vi.fn(), fromTo: vi.fn() };
+  tl.from.mockReturnValue(tl);
+  tl.fromTo.mockReturnValue(tl);
+  return tl;
+};
+const animatedTargets = (tl: ReturnType<typeof fakeTimeline>): Element[] =>
+  [...tl.from.mock.calls, ...tl.fromTo.mock.calls].flatMap(([target]) =>
+    target instanceof Element ? [target] : Array.from(target as ArrayLike<Element>));
+const stubMotion = (reduce: boolean) =>
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduce && query.includes('reduce'), media: query }));
+
+describe('useAuthEntrance', () => {
+  let timeline: ReturnType<typeof fakeTimeline>;
+  beforeEach(() => {
+    timeline = fakeTimeline();
+    vi.spyOn(gsap, 'timeline').mockReturnValue(timeline as unknown as gsap.core.Timeline);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('does nothing when matchMedia is unavailable (jsdom, old browsers)', () => {
+    vi.stubGlobal('matchMedia', undefined);
+    render(<AuthLayout variant="split"><p>x</p></AuthLayout>);
+    expect(gsap.timeline).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when the user prefers reduced motion', () => {
+    stubMotion(true);
+    render(<AuthLayout variant="split"><p>x</p></AuthLayout>);
+    expect(gsap.timeline).not.toHaveBeenCalled();
+  });
+
+  it('assembles the four phone layers, draws the leader lines and reveals the sheet', () => {
+    stubMotion(false);
+    const { container } = render(<AuthLayout variant="split"><p>x</p><p>y</p></AuthLayout>);
+    expect(gsap.timeline).toHaveBeenCalledTimes(1);
+    const animated = animatedTargets(timeline);
+    const layers = container.querySelectorAll('[data-auth-layer]');
+    expect(layers).toHaveLength(4);
+    layers.forEach((layer) => expect(animated).toContain(layer));
+    expect(animated).toContain(container.querySelector('[data-auth-trace]'));
+    expect(animated).toEqual(expect.arrayContaining(Array.from(container.querySelectorAll('[data-auth-sheet] > *'))));
+  });
+
+  it('skips the illustration tweens in the centered variant but still reveals the sheet', () => {
+    stubMotion(false);
+    const { container } = render(<AuthLayout variant="centered"><p>x</p><p>y</p></AuthLayout>);
+    const animated = animatedTargets(timeline);
+    expect(animated).toEqual(expect.arrayContaining(Array.from(container.querySelectorAll('[data-auth-sheet] > *'))));
+    expect(container.querySelector('[data-auth-layer]')).toBeNull();
+  });
+});

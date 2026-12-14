@@ -42,7 +42,7 @@ screens are isolated from the rest of the app, so they go first. The app shell
   Route: delegated direct (writer trigger: 2+ non-trivial files).
 - [x] T2 Centered variant for Olvidé contraseña, Reset password and Verificar email.
   Route: delegated direct.
-- [ ] T3 GSAP entrance animation (illustration assembly + sheet stagger) with
+- [x] T3 GSAP entrance animation (illustration assembly + sheet stagger) with
   reduced-motion and jsdom guards; drop `.ofx-in` on auth wrappers.
   Route: delegated direct.
 - [ ] T4 Verification: typecheck, lint, unit, build, auth-related e2e in Docker,
@@ -67,5 +67,11 @@ screens are isolated from the rest of the app, so they go first. The app shell
   62 files / 495 tests passed; typecheck clean; `npx eslint src` clean. (`npm run lint`
   scans the untracked `release-validation.local/` fixtures and fails there, pre-existing.)
 
+- T3 done. RED: `npx vitest run src/components/auth/useAuthEntrance.test.tsx` failed 2/4
+  (`gsap.timeline` never called; sheet blocks not animated). The two no-op cases passed
+  vacuously before the hook existed. GREEN: 7/7 in `src/components/auth`. Full checks:
+  typecheck clean, `npx eslint src` clean, `npx vitest run` 140 files / 1478 tests passed,
+  `npm run build` ok. e2e left to the parent (Docker).
+
 ## Next step
-T3.
+T4 (verification: e2e in Docker, visual check desktop and mobile).

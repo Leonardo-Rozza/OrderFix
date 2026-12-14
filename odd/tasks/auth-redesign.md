@@ -45,7 +45,7 @@ screens are isolated from the rest of the app, so they go first. The app shell
 - [x] T3 GSAP entrance animation (illustration assembly + sheet stagger) with
   reduced-motion and jsdom guards; drop `.ofx-in` on auth wrappers.
   Route: delegated direct.
-- [ ] T4 Verification: typecheck, lint, unit, build, auth-related e2e in Docker,
+- [x] T4 Verification: typecheck, lint, unit, build, auth-related e2e in Docker,
   visual check in the built-in browser (desktop and mobile widths).
 
 ## Acceptance
@@ -73,5 +73,26 @@ screens are isolated from the rest of the app, so they go first. The app shell
   typecheck clean, `npx eslint src` clean, `npx vitest run` 140 files / 1478 tests passed,
   `npm run build` ok. e2e left to the parent (Docker).
 
+- Fit fix `13dc438` (inline, parent): the login scrolled 81px at 1440x900 and the headline
+  rendered at 75% width because `.auth-display` (unlayered CSS) beat the `[font-stretch:68%]`
+  utility. Illustration capped at `44dvh`, column padding trimmed, `.auth-display-tight` added.
+  Browser check: 1440x900 scrollHeight 900, headline 68%; 375px mobile register and
+  olvide-password with no horizontal overflow. `npx vitest run` on auth tests: 34 passed.
+- T4 done. Parent spot check `npx tsc -b --noEmit`: clean. Full Playwright in Docker
+  (`scripts/e2e-docker.sh`): 169 passed, 3 flaky, 1 failed — all mobile-webkit, none on auth
+  screens; the failure (`navigation-mobile.spec.ts:84`, in-app "Más herramientas" sheet) passed
+  2/2 on rerun (`--project=mobile-webkit --repeat-each=2`). Same WebKit instability as the
+  `main` baseline. `npm run lint` fails only on the git-ignored `release-validation.local/`
+  fixtures (pre-existing); `npx eslint src` clean. Animation timing was not observed at real
+  frame rate (the browser pane was hidden, ~1-2 fps); final states were checked by
+  fast-forwarding the GSAP timelines.
+- Native review: range `fdb4950..13dc438` (19 files, 795 lines), risk high (auth signal).
+  Owner granted consent; four lenses approved with no blocking findings; acknowledged
+  (lineage `review-fec733cab662eb65`). Advisory follow-ups (non-blocking): stale
+  `vi.mock('../components/AuthAside')` in `LoginPage.test.tsx`; string-replace for the error
+  field class in `authClasses.ts`; palette literals duplicated outside `auth.css`; an untested
+  single-wrapper branch in `useAuthEntrance.ts`; sheet content stays hidden until its tween runs.
+
 ## Next step
-T4 (verification: e2e in Docker, visual check desktop and mobile).
+Owner reviews the animation pace on a real screen, then pushes. After that: address the
+advisory follow-ups in a small cleanup unit, and later the app shell (top bar, inicio).

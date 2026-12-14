@@ -417,9 +417,33 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
 
     const cobros = screen.getByRole('region', { name: 'Cobros' });
     expect(within(cobros).getByText('Excedente a revisar')).toBeVisible();
-    expect(within(cobros).getByRole('alert')).toHaveTextContent(/excedente histórico/i);
+    expect(within(cobros).getByRole('alert')).toHaveTextContent(
+      'Se cobraron $ 10.000 más que el total actual. Devolvé la diferencia al cliente, anulá el cobro y registrá de nuevo el importe correcto.',
+    );
     expect(within(cobros).queryByText('Cobro completo registrado')).not.toBeInTheDocument();
     expect(within(cobros).getByRole('button', { name: 'Registrar cobro' })).toBeDisabled();
+  });
+
+  it('explica a quien no es admin que un administrador debe anular el cobro del excedente', () => {
+    mocks.isAdmin = false;
+    mocks.useRepuestosQuery.mockReturnValue(successResult([], mocks.refetchRepuestos));
+    mocks.usePresupuestosQuery.mockReturnValue(successResult([], mocks.refetchPresupuestos));
+    mocks.useCobrosQuery.mockReturnValue(successResult<CobrosReparacion>({
+      total: 30000,
+      cobrado: 35000,
+      saldo: 0,
+      excedente: 5000,
+      requiereRevision: true,
+      pagado: true,
+      cobros: [],
+    }, mocks.refetchCobros));
+
+    renderPage();
+
+    const cobros = screen.getByRole('region', { name: 'Cobros' });
+    expect(within(cobros).getByRole('alert')).toHaveTextContent(
+      'Se cobraron $ 5.000 más que el total actual. Devolvé la diferencia al cliente y pedile a un administrador que anule el cobro para registrarlo de nuevo con el importe correcto.',
+    );
   });
 
   it('serializa los cambios de estado y bloquea todos los controles hasta finalizar', () => {

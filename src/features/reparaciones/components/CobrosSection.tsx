@@ -128,7 +128,11 @@ export const CobrosSection = ({
 
         {cobros.requiereRevision ? (
           <div role="alert" className="border-t border-danger bg-danger-soft px-5 py-2 text-center text-[12.5px] font-bold text-danger-fg">
-            Hay un excedente histórico. Revisá los cobros antes de registrar otro movimiento.
+            {/* Hay excedente cuando el total baja de lo cobrado (por ejemplo, al aprobar un presupuesto más barato). */}
+            Se cobraron {formatMoney(cobros.excedente)} más que el total actual.{' '}
+            {isAdmin
+              ? 'Devolvé la diferencia al cliente, anulá el cobro y registrá de nuevo el importe correcto.'
+              : 'Devolvé la diferencia al cliente y pedile a un administrador que anule el cobro para registrarlo de nuevo con el importe correcto.'}
           </div>
         ) : cobros.pagado && cobros.total > 0 ? (
           <div className="border-t border-border bg-success-soft px-5 py-2 text-center text-[12.5px] font-bold text-success">

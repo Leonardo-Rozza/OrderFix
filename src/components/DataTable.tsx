@@ -26,28 +26,28 @@ export function DataTable<T extends { id: number }>({
   if (isLoading) {
     return (
       <div className="flex justify-center items-center py-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-indigo-600"></div>
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary"></div>
       </div>
     );
   }
 
   if (data.length === 0) {
     return (
-      <div className="py-12 text-center text-gray-500 dark:text-gray-400">
+      <div className="py-12 text-center text-text-2">
         <p>{emptyMessage}</p>
       </div>
     );
   }
 
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-gray-200 shadow-sm dark:border-gray-800">
-      <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
-        <thead className="bg-gray-50 dark:bg-gray-800/60">
+    <div className="w-full overflow-x-auto rounded-xl border border-border shadow-sm">
+      <table className="min-w-full divide-y divide-border">
+        <thead className="bg-surface-2">
           <tr>
             {columns.map((column, index) => (
               <th
                 key={index}
-                className={`px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 ${
+                className={`px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-text-2 ${
                   column.className || ''
                 }`}
               >
@@ -55,19 +55,19 @@ export function DataTable<T extends { id: number }>({
               </th>
             ))}
             {(onEdit || onDelete) && (
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-text-2">
                 Acciones
               </th>
             )}
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-800 dark:bg-gray-900">
+        <tbody className="divide-y divide-border bg-surface">
           {data.map((row) => (
-            <tr key={row.id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
+            <tr key={row.id} className="hover:bg-surface-2">
               {columns.map((column, index) => (
                 <td
                   key={index}
-                  className={`whitespace-nowrap px-4 py-3 text-sm text-gray-900 dark:text-gray-100 ${
+                  className={`whitespace-nowrap px-4 py-3 text-sm text-text ${
                     column.className || ''
                   }`}
                 >
@@ -82,7 +82,7 @@ export function DataTable<T extends { id: number }>({
                     {onEdit && (
                       <button
                         onClick={() => onEdit(row)}
-                        className="text-indigo-600 transition-colors hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300"
+                        className="text-primary transition-colors hover:text-primary-hover"
                         aria-label="Editar" title="Editar"
                       >
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -98,7 +98,7 @@ export function DataTable<T extends { id: number }>({
                     {onDelete && (
                       <button
                         onClick={() => onDelete(row)}
-                        className="text-red-600 transition-colors hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+                        className="text-danger-fg transition-colors hover:text-danger"
                         aria-label="Eliminar" title="Eliminar"
                       >
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

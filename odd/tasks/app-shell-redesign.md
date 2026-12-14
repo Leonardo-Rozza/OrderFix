@@ -1,0 +1,75 @@
+# In-app redesign: tokens, top bar shell and Dashboard (direction A)
+
+## Objective
+Bring the in-app UI to design direction A ("Banco de trabajo"), starting with the global
+palette and type, the navigation shell and the Dashboard, without changing app behavior.
+
+## Problem and why
+The auth screens already use direction A (`odd/tasks/auth-redesign.md`); the app behind them
+still has the old teal look and a left sidebar. The owner chose: no sidebar, a horizontal top bar
+(logo left, nav centered, "+" and account right), a mobile bottom bar with icon + label, rounded
+corners, and both light and dark themes. Design boards (canvas
+https://claude.ai/artifact/WrbysLq8q8dJ91jB3wqZCA): `A-Inicio.dc.html` (dark),
+`A-Inicio-Claro.dc.html` (light), `A-Movil.dc.html` (mobile).
+
+## Scope
+- In: global tokens (both themes), fonts, radius, Logo mark, favicon/theme-color, toasts,
+  DataTable palette bypass; app shell (top bar, account menu, mobile header and bottom bar);
+  DashboardPage and DashboardRepairSummary.
+- Out: auth screens (own scoped theme), other pages' layouts (they inherit tokens only),
+  backend, behavior changes.
+
+## Constraints
+- Keep the theme toggle: dark tokens = board A dark, light tokens = board A light.
+- Light theme accent is #C2410C (white text) instead of the board's bright fill, so text links
+  and buttons pass WCAG AA; dark theme keeps #FF6A1A with dark text.
+- Keep accessibility contracts: `header` landmark, `nav[aria-label="Principal"]`, logo link
+  name `OrdenFix — Taller X — Ir al inicio`, skip link, 44px targets on mobile, Más sheet.
+- Owner rule: rules visible, disabled actions explain why, simple UI.
+- Remove the "HOJA" style captions everywhere (owner disliked them on the login).
+
+## Policy
+- TDD ON (explicit prior choice, `odd/tasks/charge-session-expiry.md:15`). Runner: Vitest;
+  Playwright via `scripts/e2e-docker.sh`.
+- Native RDD ON. Owner pre-granted review consent for this redesign stream (2026-12-13) and
+  authorized Claude to merge into main and push after all checks pass. No AI attribution in commits.
+- Delivery: feature-branch-chain; one commit (slice) per task, each reviewed.
+
+## Tasks
+- [x] U1 Global tokens and type: palette for both themes, Archivo/IBM Plex Mono, display
+  font utility, radius scale (controls 12px, cards 18px), Logo wrench mark, favicon,
+  theme-color, `::selection`, themed toasts, DataTable on tokens. Route: delegated direct.
+- [ ] U2 Shell: desktop top bar replaces Sidebar + Navbar (logo / centered nav / "+" new repair,
+  theme toggle, account menu with plan usage, Empleados, Cuenta, Cerrar sesión); mobile header
+  and bottom bar restyled. Update unit and e2e selectors that pinned the sidebar. Route: delegated direct.
+- [ ] U3 Dashboard per board: date + greeting, KPI row, stage bar with legend (keeps the
+  dt/dd summary and the 12 state links), recent intakes, "Para revisar" panel. Route: delegated direct.
+- [ ] U4 Verification: typecheck, eslint src, full Vitest, build, full e2e in Docker, browser
+  check desktop/mobile in both themes; reviews; merge and push.
+
+## Acceptance
+- Dashboard matches the boards in layout, palette, type and radius in both themes.
+- No sidebar on any width; top bar never wraps (nav scrolls or collapses gracefully).
+- Existing unit and e2e suites pass, with selector updates justified in this document.
+
+## Progress
+- Branch `feat/app-shell-redesign` from `e6789ae`.
+
+- U1 (route: delegated direct, one writer). RED: 4 new test files, 6 failing tests (missing
+  `WrenchMark`, `toasterOptions`, DataTable `gray-`/`dark:` classes, Logo mark/wordmark). GREEN: same
+  tests pass. No existing test needed changes. Checks: `npx vitest run` 144 files / 1490 tests
+  passed; `npm run typecheck` clean; `npx eslint src` clean; `npm run build` ok (built CSS has
+  `.font-display`, `.rounded-xl`=`--r-md`, `.rounded-2xl`=`--r-lg`).
+- U1 decisions: `rounded-xl`/`rounded-2xl` remapped through `--radius-xl/2xl` (12/18px); `card` uses
+  `rounded-lg` (18px); `font-display` is a Tailwind `@utility` (Archivo, stretch 70%, weight 800);
+  Manrope/JetBrains removed from the Google Fonts link (no other use; CSP unchanged); toasts via
+  `components/toasterOptions.ts`; `--selection` token added; wrench art lives in
+  `components/brand/WrenchMark.tsx`. `public/favicon-32x32.png` (alternate icon) is still teal: no
+  SVG rasterizer available here; regenerate it later.
+- U1 contrast (WCAG ratios; dark / light): text on bg 14.90 / 16.42; text on surface 14.15 / 17.92;
+  text-2 on bg 7.00 / 6.04; text-2 on surface 6.65 / 6.60; text-3 on bg 5.11 / 4.18; text-3 on
+  surface 4.85 / 4.56; text-3 on surface-3 4.54 / 3.93 (>= 3 required); primary on bg 6.26 / 4.74;
+  primary-fg on primary 6.26 / 5.18; primary-soft-fg on primary-soft 8.33 / 6.43. No adjustments needed.
+
+## Next step
+U2.

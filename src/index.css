@@ -4,56 +4,61 @@
 /* ============================================================
    OrdenFix — Design tokens (portados del mockup de diseño)
    ============================================================ */
+/* Direction A ("Banco de trabajo"): warm neutral greys + signal orange.
+   Light accent is #C2410C (not the bright board orange) so links and white button
+   text keep AA contrast; dark keeps #FF6A1A with dark text. */
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #EEF2F6; --surface: #FFFFFF; --surface-2: #F6F8FB; --surface-3: #EDF1F6;
-  --border: #E3E8EF; --border-strong: #CFD6E0;
-  --text: #0E1726; --text-2: #536175; --text-3: #94A0B2;
-  --primary: #0D9488; --primary-hover: #0B8076; --primary-fg: #FFFFFF;
-  --primary-soft: #D5F4EE; --primary-soft-fg: #0B6F66;
+  --bg: #F5F5F3; --surface: #FFFFFF; --surface-2: #FAFAF8; --surface-3: #EFEEEA;
+  --border: #E2E1DC; --border-strong: #D4D3CD;
+  --text: #16171A; --text-2: #5E5D58; --text-3: #77766F;
+  --primary: #C2410C; --primary-hover: #9A3412; --primary-fg: #FFFFFF;
+  --primary-soft: #FFEDE3; --primary-soft-fg: #9A3412;
   --danger: #E5484D; --danger-soft: #FCE5E6; --danger-fg: #B42318;
   --success: #1A9E5C; --success-soft: #DBF3E4;
-  --warning: #D9870B; --warning-soft: #FBEFD3;
+  --warning: #B26A00; --warning-soft: #FBEFD3;
   --st-ingresado: #2563EB; --st-ingresado-bg: #DCE7FE;
   --st-proceso: #C2700A; --st-proceso-bg: #FBEACB;
   --st-esperando: #7C3AED; --st-esperando-bg: #EBE2FE;
   --st-completado: #15924F; --st-completado-bg: #D6F2E0;
-  --st-entregado: #5A6B82; --st-entregado-bg: #E5EAF1;
+  --st-entregado: #5A6B82; --st-entregado-bg: #E7E8EA;
   --st-diagnostico: #0891B2; --st-diagnostico-bg: #D3EFF7;
   --st-presupuestado: #DB2777; --st-presupuestado-bg: #FBE2EE;
   --st-noreparable: #DC2626; --st-noreparable-bg: #FDE0E0;
   --st-listosin: #4F46E5; --st-listosin-bg: #E4E2FD;
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .05);
-  --shadow-md: 0 4px 14px rgba(16, 24, 40, .08);
-  --shadow-lg: 0 18px 48px rgba(16, 24, 40, .16);
-  --ring: rgba(13, 148, 136, .30);
-  --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(22, 23, 26, .06), 0 1px 3px rgba(22, 23, 26, .05);
+  --shadow-md: 0 4px 14px rgba(22, 23, 26, .08);
+  --shadow-lg: 0 18px 48px rgba(22, 23, 26, .16);
+  --ring: rgba(194, 65, 12, .28);
+  --selection: rgba(194, 65, 12, .22);
+  --r-sm: 8px; --r-md: 12px; --r-lg: 18px;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #070B12; --surface: #0F1722; --surface-2: #0C131C; --surface-3: #16202E;
-  --border: #1E2A3A; --border-strong: #2C3A4E;
-  --text: #EAF0F7; --text-2: #90A0B5; --text-3: #5E6E84;
-  --primary: #19B5A6; --primary-hover: #2BCBBA; --primary-fg: #04201D;
-  --primary-soft: #0E3833; --primary-soft-fg: #6FE6D7;
-  --danger: #F87171; --danger-soft: #3A1518; --danger-fg: #FCA5A5;
-  --success: #34D17F; --success-soft: #0E2F1E;
-  --warning: #F0B43C; --warning-soft: #3A2A0C;
-  --st-ingresado: #7DA8FF; --st-ingresado-bg: #15233F;
-  --st-proceso: #F0B43C; --st-proceso-bg: #392A0C;
-  --st-esperando: #B79BFA; --st-esperando-bg: #271A40;
-  --st-completado: #42D585; --st-completado-bg: #0E3322;
-  --st-entregado: #9CABC0; --st-entregado-bg: #1B2533;
-  --st-diagnostico: #55C6E8; --st-diagnostico-bg: #0E2E3A;
-  --st-presupuestado: #F179B6; --st-presupuestado-bg: #3A1229;
-  --st-noreparable: #F87171; --st-noreparable-bg: #3A1518;
-  --st-listosin: #8B90F5; --st-listosin-bg: #1B1D40;
+  --bg: #16171A; --surface: #1B1C20; --surface-2: #111214; --surface-3: #202227;
+  --border: #2C2F35; --border-strong: #33363D;
+  --text: #ECEAE4; --text-2: #A3A29C; --text-3: #8A8983;
+  --primary: #FF6A1A; --primary-hover: #FF8A47; --primary-fg: #16171A;
+  --primary-soft: #3A2216; --primary-soft-fg: #FFB08A;
+  --danger: #F87171; --danger-soft: #3A1A18; --danger-fg: #FCA5A5;
+  --success: #34D17F; --success-soft: #12291C;
+  --warning: #FFB000; --warning-soft: #33270A;
+  --st-ingresado: #7DA8FF; --st-ingresado-bg: #1E2433;
+  --st-proceso: #F0B43C; --st-proceso-bg: #33271A;
+  --st-esperando: #B79BFA; --st-esperando-bg: #272134;
+  --st-completado: #42D585; --st-completado-bg: #1A2E22;
+  --st-entregado: #A3A29C; --st-entregado-bg: #26272B;
+  --st-diagnostico: #55C6E8; --st-diagnostico-bg: #1A2C33;
+  --st-presupuestado: #F179B6; --st-presupuestado-bg: #332030;
+  --st-noreparable: #F87171; --st-noreparable-bg: #35201F;
+  --st-listosin: #8B90F5; --st-listosin-bg: #22233A;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
   --shadow-md: 0 6px 18px rgba(0, 0, 0, .45);
   --shadow-lg: 0 22px 54px rgba(0, 0, 0, .6);
-  --ring: rgba(25, 181, 166, .40);
+  --ring: rgba(255, 106, 26, .35);
+  --selection: rgba(255, 106, 26, .3);
 }
 
 /* ============================================================
@@ -104,13 +109,23 @@
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
+  /* Literal rounded-xl / rounded-2xl follow the token scale: controls 12px, cards 18px. */
+  --radius-xl: var(--r-md);
+  --radius-2xl: var(--r-lg);
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
   --shadow-lg: var(--shadow-lg);
 
-  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "Archivo", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* Condensed heavy Archivo for the wordmark and display headings (not forced uppercase). */
+@utility font-display {
+  font-family: "Archivo", system-ui, sans-serif;
+  font-stretch: 70%;
+  font-weight: 800;
 }
 
 /* ============================================================
@@ -166,7 +181,7 @@ textarea { font: inherit; }
 button,
 [role="button"] { touch-action: manipulation; }
 
-::selection { background: rgba(13, 148, 136, .22); }
+::selection { background: var(--selection); }
 
 /* En @layer base para que las utilidades de color de Tailwind (text-*) puedan
    sobreescribir el color por defecto de los links (si no, pisa a NavLink, etc.). */

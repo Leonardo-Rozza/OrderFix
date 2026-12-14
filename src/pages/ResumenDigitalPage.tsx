@@ -180,7 +180,9 @@ export const ResumenDigitalPage = () => {
                   </div>
                 ))}
                 <div className="flex min-w-0 items-start justify-between gap-3 border-t border-border bg-surface-2 px-4 py-3 text-[13.5px]">
-                  <span className="min-w-0 font-semibold">Mano de obra</span>
+                  <span className="min-w-0 font-semibold">
+                    {resumen.estado === 'CANCELADO' ? 'Cargo por revisión' : 'Mano de obra'}
+                  </span>
                   <span className="max-w-[55%] text-right font-mono font-bold [overflow-wrap:anywhere]">
                     {formatMoney(resumen.detalle.manoDeObra)}
                   </span>

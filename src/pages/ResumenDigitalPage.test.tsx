@@ -137,6 +137,21 @@ describe('ResumenDigitalPage', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:qr-resumen');
   });
 
+  it('muestra el cargo de una orden cancelada como cargo por revisión, no como mano de obra', async () => {
+    server.use(
+      http.get(`${API}/reparaciones/7/resumen-digital`, () => HttpResponse.json({
+        ...resumenBase,
+        estado: 'CANCELADO',
+        datosCobro: null,
+      })),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText('Cargo por revisión')).toBeVisible();
+    expect(screen.queryByText('Mano de obra')).not.toBeInTheDocument();
+  });
+
   it('no consulta ni muestra QR o datos para cobrar cuando el DTO los omite', async () => {
     let qrRequests = 0;
     server.use(

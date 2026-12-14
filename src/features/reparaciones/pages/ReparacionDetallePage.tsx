@@ -158,6 +158,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
               error={repuestosQuery.isError}
               success={repuestosQuery.isSuccess}
               editable={editable}
+              noSeCobran={rep.estado === 'CANCELADO'}
               isAdmin={isAdmin}
               onRetry={() => void repuestosQuery.refetch()}
               onAgregar={repuestoDialogs.openNew}

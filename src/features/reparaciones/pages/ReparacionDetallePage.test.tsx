@@ -663,7 +663,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       );
     });
 
-    it('cancelar manda el cargo por revisión y precarga lo ya cobrado menos los repuestos', async () => {
+    it('cancelar manda el cargo por revisión y precarga lo ya cobrado', async () => {
       const user = userEvent.setup();
       mocks.override = {
         ...reparacion, editable: true, eliminable: false, totalRepuestos: 10000, cobrado: 25000,
@@ -674,7 +674,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       await user.click(screen.getByRole('button', { name: 'Cancelar orden' }));
       const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });
       const cargo = within(dialog).getByLabelText(/Cargo por revisión/);
-      expect(cargo).toHaveValue('15.000');
+      expect(cargo).toHaveValue('25.000');
       await user.clear(cargo);
       await user.type(cargo, '20000');
       await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
@@ -682,6 +682,13 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
         { id: 7, estado: 'CANCELADO', precioFinal: 20000 },
         expect.anything(),
       );
+    });
+
+    it('una orden cancelada con repuestos aclara que no se cobran', () => {
+      mocks.override = { ...reparacion, estado: 'CANCELADO', editable: false, totalRepuestos: 10000 };
+      renderPage();
+
+      expect(screen.getByText('No se cobran: la orden se canceló.')).toBeVisible();
     });
 
     it('confirmar la eliminación dice qué se borra y que no se puede deshacer', async () => {

@@ -14,6 +14,8 @@ interface Props {
   error: boolean;
   success: boolean;
   editable: boolean;
+  /** Orden cancelada: sólo debe su cargo por revisión, los repuestos no se cobran. */
+  noSeCobran?: boolean;
   isAdmin: boolean;
   onRetry: () => void;
   onAgregar: () => void;
@@ -28,6 +30,7 @@ export const RepuestosSection = ({
   error: repuestosError,
   success: repuestosSuccess,
   editable,
+  noSeCobran,
   isAdmin,
   onRetry,
   onAgregar,
@@ -117,6 +120,7 @@ export const RepuestosSection = ({
           )}
         </>
       ) : null}
+      {noSeCobran && <p className="border-t border-border px-5 py-2 text-[12.5px] text-text-3">No se cobran: la orden se canceló.</p>}
       <div className="flex items-center justify-between bg-surface-2 px-5 py-3.5">
         <span className="text-[14px] font-extrabold">Total repuestos</span>
         <span className="font-mono text-[15px] font-extrabold text-primary">

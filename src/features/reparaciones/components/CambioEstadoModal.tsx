@@ -22,12 +22,19 @@ const primeroPermitido = (
 
 const AYUDA_CARGO_REVISION = 'Lo que le cobrás al cliente por revisar el equipo. Puede ser 0.';
 
+// Cancelar cobra sólo el cargo: los repuestos no se suman, así que uno encargado se cobra dentro del cargo.
+const AYUDA_CARGO_CANCELACION = `${AYUDA_CARGO_REVISION} Si encargaste un repuesto y lo cobrás, sumalo acá.`;
+
 const AYUDA_PRECIO_ABANDONO = 'Lo que el cliente debe por la reparación. Si vuelve, se lo cobrás.';
 
 const cobradoPrevio = (r: Reparacion) => r.cobrado ?? 0;
 
-/** Cargo que deja el total (cargo + repuestos) igual a lo ya cobrado; nunca negativo. */
-const cargoPropuesto = (r: Reparacion): number => Math.max(0, cobradoPrevio(r) - (r.totalRepuestos ?? 0));
+/**
+ * Cargo que deja el total igual a lo ya cobrado. Al cancelar el total es sólo el cargo (los
+ * repuestos no cuentan); al abandonar sin reparar el total es cargo + repuestos. Nunca negativo.
+ */
+const cargoPropuesto = (r: Reparacion, cancela: boolean): number =>
+  Math.max(0, cobradoPrevio(r) - (cancela ? 0 : (r.totalRepuestos ?? 0)));
 
 const DESCRIPCION_VOLVER_A_REPARAR = 'Volver a reparar: se encontró una falla antes de entregar.';
 
@@ -81,8 +88,8 @@ const CambioEstadoForm = ({
     // Precio final = mano de obra: se propone el presupuesto. Los repuestos se suman aparte, así que no entran acá.
     () => reparacion.precioFinal ?? reparacion.precioEstimado ?? '',
   );
-  // Cargo por revisión al cancelar: se propone lo necesario para que el total iguale lo ya cobrado.
-  const [cargo, setCargo] = useState<number | ''>(() => cargoPropuesto(reparacion));
+  // Cargo por revisión: se propone lo necesario para que el total iguale lo ya cobrado (al cancelar, lo cobrado).
+  const [cargo, setCargo] = useState<number | ''>(() => cargoPropuesto(reparacion, estado === 'CANCELADO'));
   const [errorPrecio, setErrorPrecio] = useState<string>();
   const [errorCargo, setErrorCargo] = useState<string>();
   const [confirmandoSaldo, setConfirmandoSaldo] = useState<number | null>(null);
@@ -108,7 +115,7 @@ const CambioEstadoForm = ({
     event.preventDefault();
     if (!estado || pending) return;
     if (pideCargo && cargo === '') {
-      setErrorCargo('Indicá cuánto le cobrás por la revisión. ' + AYUDA_CARGO_REVISION);
+      setErrorCargo('Indicá cuánto le cobrás por la revisión. ' + (cancela ? AYUDA_CARGO_CANCELACION : AYUDA_CARGO_REVISION));
       return;
     }
     if (abandonaReparada && precio === '') {
@@ -217,7 +224,7 @@ const CambioEstadoForm = ({
                 disabled={pending}
               />
               <p id="cancelacion-cargo-ayuda" className="text-[12.5px] text-text-3">
-                {AYUDA_CARGO_REVISION}
+                {cancela ? AYUDA_CARGO_CANCELACION : AYUDA_CARGO_REVISION}
                 {cobradoPrevio(reparacion) > 0 && ` Ya cobraste ${formatMoney(cobradoPrevio(reparacion))}.`}
               </p>
             </>

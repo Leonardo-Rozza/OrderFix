@@ -217,17 +217,25 @@ describe('CambioEstadoModal — cancelar', () => {
     expect(dialog).not.toHaveTextContent(/Ya cobraste/);
   });
 
-  it('con cobros previos propone lo que falta para igualar lo cobrado y lo avisa', () => {
+  it('con cobros previos propone lo ya cobrado (los repuestos no se suman al cancelar) y lo avisa', () => {
     const { dialog } = renderModal({ ...ingresada, cobrado: 25000 }, { estadoInicial: 'CANCELADO' });
 
-    expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveValue('15.000');
+    expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveValue('25.000');
     expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveAccessibleDescription(/Ya cobraste \$\s?25\.000\./);
   });
 
-  it('si lo cobrado no supera a los repuestos propone 0, nunca un negativo', () => {
+  it('propone lo cobrado aunque sea menor a los repuestos', () => {
     const { dialog } = renderModal({ ...ingresada, cobrado: 4000 }, { estadoInicial: 'CANCELADO' });
 
-    expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveValue('0');
+    expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveValue('4.000');
+  });
+
+  it('la ayuda aclara que un repuesto encargado se suma al cargo', () => {
+    const { dialog } = renderModal({ ...ingresada, cobrado: 4000 }, { estadoInicial: 'CANCELADO' });
+
+    expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveAccessibleDescription(
+      /Lo que le cobrás al cliente por revisar el equipo\. Puede ser 0\. Si encargaste un repuesto y lo cobrás, sumalo acá\. Ya cobraste \$\s?4\.000\./,
+    );
   });
 
   it('el cargo no usa el precio estimado ni el final como propuesta', () => {

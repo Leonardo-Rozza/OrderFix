@@ -30,7 +30,7 @@ export const DetalleCabecera = ({ reparacion: rep, onVerOrigen }: Props) => {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="text-[22px] font-extrabold tracking-tight">{equipoNombre}</span>
-              <span className="rounded-md bg-surface-3 px-2 py-0.5 font-mono text-[12px] font-bold text-text-3">{ordenLabel(rep)}</span>
+              <span className="whitespace-nowrap rounded-md bg-surface-3 px-2 py-0.5 font-mono text-[12px] font-bold text-text-3">{ordenLabel(rep)}</span>
               {rep.esGarantia && (
                 <span className="rounded-md bg-primary-soft px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-primary-soft-fg">
                   Garantía
@@ -53,7 +53,8 @@ export const DetalleCabecera = ({ reparacion: rep, onVerOrigen }: Props) => {
               )}
             </div>
           </div>
-          <div className="flex flex-col items-end gap-1.5">
+          {/* Mobile: fila propia bajo el título para que el título y la meta usen todo el ancho. */}
+          <div className="flex w-full flex-row flex-wrap items-center gap-1.5 sm:w-auto sm:flex-col sm:items-end">
             <EstadoBadge estado={rep.estado} size="md" />
             <PagoChip
               estadoPago={rep.estadoPago}

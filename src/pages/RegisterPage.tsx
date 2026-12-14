@@ -5,8 +5,8 @@ import { z } from 'zod';
 import { Link, useNavigate } from 'react-router';
 import { useRegisterMutation } from '../api/mutations/auth.mutations';
 import { useAuth } from '../store/auth.store';
-import { AuthAside } from '../components/AuthAside';
-import { Logo } from '../components/Logo';
+import { AuthLayout } from '../components/auth/AuthLayout';
+import { authButton, authError, authEyebrow, authField, authLabel, authTitle } from '../components/auth/authClasses';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 import { hasApiErrorCode } from '../api/errors';
@@ -24,10 +24,9 @@ const registerSchema = z.object({
 
 type RegisterFormData = z.infer<typeof registerSchema>;
 
-const fieldClass =
-  'min-h-11 w-full rounded-md border border-border-strong bg-surface px-3.5 py-2.5 text-base text-text outline-none transition placeholder:text-text-3 focus:border-primary focus:ring-[3px] focus:ring-[var(--ring)] sm:text-[14.5px]';
-const labelClass = 'mb-1.5 block text-[13px] font-bold';
-const errClass = 'mt-1.5 text-[12.5px] text-danger-fg';
+const fieldClass = authField;
+const labelClass = authLabel;
+const errClass = authError;
 
 export const RegisterPage = () => {
   const navigate = useNavigate();
@@ -92,17 +91,15 @@ export const RegisterPage = () => {
   };
 
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <AuthAside />
+    <AuthLayout variant="split">
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1.5">
+          <span className={authEyebrow}>REGISTRO</span>
+          <h1 className={authTitle}>Creá tu taller</h1>
+          <p className="m-0 text-[15px] text-text-2">Empezá gratis. 14 días de prueba, sin tarjeta.</p>
+        </div>
 
-      <div className="flex items-center justify-center bg-surface px-5 py-8 sm:px-6 sm:py-10">
-        <div className="ofx-in w-full max-w-[420px]">
-          <Logo size={38} className="mb-2" />
-
-          <h1 className="mb-1.5 mt-[18px] text-[26px] font-extrabold tracking-tight">Creá tu taller</h1>
-          <p className="mb-6 text-[14.5px] text-text-2">Empezá gratis. 14 días de prueba, sin tarjeta.</p>
-
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
             <div>
               <label htmlFor="registro-taller" className={labelClass}>Nombre del taller</label>
               <input disabled={busy} id="registro-taller" placeholder="CelExpress" {...register('nombreTaller')} className={fieldClass} aria-invalid={!!errors.nombreTaller} aria-describedby={errors.nombreTaller ? 'registro-taller-error' : undefined} />
@@ -136,10 +133,10 @@ export const RegisterPage = () => {
 
             {legal.isPending && <p role="status" className="text-[13px] text-text-3">Cargando condiciones…</p>}
             {legal.isError && (
-              <div role="alert" className="rounded-md bg-danger-soft p-3 text-[13px] text-danger-fg">
+              <div role="alert" className="rounded-xl bg-danger-soft p-3 text-[13px] text-danger-fg">
                 <p>No pudimos cargar los documentos legales, por eso no podemos crear tu taller todavía.</p>
                 <button type="button" onClick={() => void legal.refetch()} disabled={legal.isFetching}
-                  className="mt-2 min-h-11 rounded-md border border-border-strong bg-surface px-4 text-[13px] font-bold text-text">
+                  className="mt-2 min-h-11 rounded-xl border border-border-strong bg-surface px-4 text-[13px] font-bold text-text">
                   Reintentar
                 </button>
               </div>
@@ -170,7 +167,7 @@ export const RegisterPage = () => {
             <button
               type="submit"
               disabled={busy || retryAfter.isCoolingDown || !legal.isSuccess}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-primary py-3.5 text-[15px] font-bold text-primary-fg shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60"
+              className={authButton}
             >
               {retryAfter.isCoolingDown
                 ? `Reintentá en ${retryAfter.secondsRemaining} s`
@@ -185,15 +182,13 @@ export const RegisterPage = () => {
             )}
           </form>
 
-          <p className="mt-6 text-center text-[13px] text-text-3">
+          <div className="h-px bg-border" />
+          <p className="m-0 text-center text-sm text-text-2">
             ¿Ya tenés cuenta?{' '}
-            <Link to="/login" className="font-bold text-primary">
-              Iniciá sesión
-            </Link>
+            <Link to="/login" className="font-bold">Iniciá sesión</Link>
           </p>
           <LegalFooterLinks />
-        </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 };

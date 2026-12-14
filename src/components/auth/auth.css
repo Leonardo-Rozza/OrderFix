@@ -1,0 +1,31 @@
+/*
+ * Auth screens are always dark, whatever the app theme is. The tokens are
+ * redefined here (scoped) so shared components such as PasswordInput pick them up
+ * without touching the global [data-theme] blocks.
+ */
+.auth-a {
+  color-scheme: dark;
+  --bg: #16171a; --surface: #111214; --surface-2: #1b1c20; --surface-3: #202227;
+  --border: #2c2f35; --border-strong: #33363d;
+  --text: #eceae4; --text-2: #a3a29c; --text-3: #8a8983;
+  --primary: #ff6a1a; --primary-hover: #ff8a47; --primary-fg: #16171a;
+  --danger: #ff7a70; --danger-soft: #3a1a18; --danger-fg: #ff9d94;
+  --warning: #ffb000; --warning-soft: #3a2c08;
+  --ring: rgba(255, 106, 26, 0.22);
+  min-height: 100dvh;
+  color: var(--text);
+  font-family: 'Archivo', system-ui, sans-serif;
+  background-color: #16171a;
+  background-image:
+    linear-gradient(#202227 1px, transparent 1px),
+    linear-gradient(90deg, #202227 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.auth-a ::selection { background: rgba(255, 106, 26, 0.3); }
+.auth-mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+.auth-display {
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-stretch: 75%;
+  font-weight: 800;
+}

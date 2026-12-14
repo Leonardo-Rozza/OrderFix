@@ -75,13 +75,22 @@ export const PresupuestosSection = ({
         Sin presupuestos. Creá uno para que el cliente lo apruebe desde el seguimiento.
       </div>
     ) : presupuestosSuccess ? (
-      presupuestos.map((p) => {
+      presupuestos.map((p, index) => {
+        // The list is newest first, and only the latest budget can be answered.
+        const vigente = index === 0;
         const pendiente = p.estado === 'PENDIENTE' && !p.vencido;
+        const reemplazado = pendiente && !vigente;
         const vencido = p.estado === 'VENCIDO' || p.vencido;
         return (
-          <div key={p.id} className="border-b border-border px-5 py-3.5 last:border-0">
+          <div key={p.id} data-testid="presupuesto-row" className="border-b border-border px-5 py-3.5 last:border-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <PresupuestoBadge estado={p.estado} />
+              {reemplazado ? (
+                <span className="inline-flex items-center rounded-full bg-surface-3 px-2.5 py-1 text-[11.5px] font-extrabold text-text-2">
+                  Reemplazado
+                </span>
+              ) : (
+                <PresupuestoBadge estado={p.estado} />
+              )}
               {p.tipo === 'ADICIONAL' && (
                 <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-text-2">
                   Adicional
@@ -120,7 +129,11 @@ export const PresupuestosSection = ({
             )}
             {p.observaciones && <div className="mt-2 text-[12.5px] text-text-3">{p.observaciones}</div>}
 
-            {pendiente && (
+            {reemplazado && (
+              <p className="mt-3 text-[12.5px] text-text-3">Hay un presupuesto más nuevo; respondé ese.</p>
+            )}
+
+            {pendiente && vigente && (
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -147,6 +160,11 @@ export const PresupuestosSection = ({
                 <span className="self-center text-[11.5px] text-text-3">
                   (si el cliente respondió en persona; también puede hacerlo desde el link)
                 </span>
+                <p className="basis-full text-[12px] text-text-3">
+                  {p.tipo === 'ADICIONAL'
+                    ? 'Al aprobarlo, su total se suma al precio estimado.'
+                    : 'Al aprobarlo, su total pasa a ser el precio estimado.'}
+                </p>
               </div>
             )}
             {vencido && (

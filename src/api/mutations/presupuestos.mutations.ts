@@ -52,7 +52,15 @@ export const useResponderPresupuestoTallerMutation = (reparacionId: number) => {
       await reconcilePresupuestoChanged(qc, { reparacionId });
       showSuccess(vars.accion === 'aprobar' ? 'Presupuesto aprobado' : 'Presupuesto rechazado');
     },
-    onError: (e) => showError(getErrorMessage(e, 'No se pudo registrar la respuesta')),
+    onError: async (e) => {
+      if (hasApiErrorCode(e, 'PRESUPUESTO_DESACTUALIZADO')) {
+        // A newer budget replaced this one: show the current list instead of the stale one.
+        showError('Hay un presupuesto más nuevo. Revisalo y respondé ese.');
+        await reconcilePresupuestoChanged(qc, { reparacionId });
+        return;
+      }
+      showError(getErrorMessage(e, 'No se pudo registrar la respuesta'));
+    },
   });
 };
 

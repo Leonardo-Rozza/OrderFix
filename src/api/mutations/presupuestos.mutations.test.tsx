@@ -5,7 +5,11 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { showError, showSuccess } from '../../utils/toast';
 import { API, server } from '../../test/server';
-import { useCrearPresupuestoMutation, useResponderPresupuestoMutation } from './presupuestos.mutations';
+import {
+  useCrearPresupuestoMutation,
+  useResponderPresupuestoMutation,
+  useResponderPresupuestoTallerMutation,
+} from './presupuestos.mutations';
 
 vi.mock('../../utils/toast', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../utils/toast')>();
@@ -73,5 +77,42 @@ describe('respuesta pública de presupuesto', () => {
     expect(showError).toHaveBeenCalledTimes(status === 500 ? 1 : 0);
     expect(showSuccess).toHaveBeenCalledTimes(status === 204 ? 1 : 0);
     expect(invalidate).toHaveBeenCalledTimes(status === 204 ? 1 : 0);
+  });
+});
+
+
+describe('respuesta del taller a un presupuesto', () => {
+  const setup = () => {
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useResponderPresupuestoTallerMutation(9), { wrapper });
+    return { result, invalidate };
+  };
+
+  it('refreshes the repair, lists and dashboard after approving so the new estimate shows', async () => {
+    vi.mocked(showSuccess).mockClear();
+    server.use(http.post(`${API}/reparaciones/9/presupuestos/4/aprobar`, () => HttpResponse.json({ id: 4 })));
+    const { result, invalidate } = setup();
+    act(() => result.current.mutate({ presupuestoId: 4, accion: 'aprobar' }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['reparacion', 9] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['reparaciones'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['dashboard'] });
+    expect(showSuccess).toHaveBeenCalledWith('Presupuesto aprobado');
+  });
+
+  it('explains a superseded budget and refetches the budgets on PRESUPUESTO_DESACTUALIZADO', async () => {
+    vi.mocked(showError).mockClear();
+    server.use(http.post(`${API}/reparaciones/9/presupuestos/4/rechazar`, () =>
+      HttpResponse.json({ code: 'PRESUPUESTO_DESACTUALIZADO' }, { status: 409 }),
+    ));
+    const { result, invalidate } = setup();
+    act(() => result.current.mutate({ presupuestoId: 4, accion: 'rechazar' }));
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['presupuestos', 9] }));
+    expect(showError).toHaveBeenCalledWith('Hay un presupuesto más nuevo. Revisalo y respondé ese.');
   });
 });

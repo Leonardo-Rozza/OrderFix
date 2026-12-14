@@ -22,6 +22,8 @@ const primeroPermitido = (
 
 const AYUDA_CARGO_REVISION = 'Lo que le cobrás al cliente por revisar el equipo. Puede ser 0.';
 
+const AYUDA_PRECIO_ABANDONO = 'Lo que el cliente debe por la reparación. Si vuelve, se lo cobrás.';
+
 const cobradoPrevio = (r: Reparacion) => r.cobrado ?? 0;
 
 /** Cargo que deja el total (cargo + repuestos) igual a lo ya cobrado; nunca negativo. */
@@ -32,8 +34,8 @@ const DESCRIPCION_VOLVER_A_REPARAR = 'Volver a reparar: se encontró una falla a
 export interface CambioEstado {
   estado: EstadoReparacion;
   /**
-   * Al entregar una orden sin precio final, o siempre al cancelar (cargo por revisión,
-   * que puede ser 0): el backend lo exige en ambos casos.
+   * Al entregar una orden sin precio final, y siempre al cancelar o abandonar (cargo por
+   * revisión o precio final, que pueden ser 0): el backend lo exige en los tres casos.
    */
   precioFinal?: number;
 }
@@ -88,18 +90,29 @@ const CambioEstadoForm = ({
   const entrega = estado === 'ENTREGADO';
   const pidePrecio = entrega && reparacion.precioFinal == null;
   const cancela = estado === 'CANCELADO';
+  const abandona = estado === 'ABANDONADO';
+  // Abandonar una orden sin reparar cobra sólo la revisión (como cancelar); una reparada confirma su precio final.
+  const abandonaSinReparar = abandona && reparacion.estado === 'LISTO_SIN_REPARAR';
+  const abandonaReparada = abandona && !abandonaSinReparar;
+  const pideCargo = cancela || abandonaSinReparar;
+  const muestraPrecio = pidePrecio || abandonaReparada;
 
   const confirmar = () => {
     if (!estado) return;
-    if (cancela) onConfirm({ estado, precioFinal: Number(cargo) });
+    if (pideCargo) onConfirm({ estado, precioFinal: Number(cargo) });
+    else if (abandonaReparada) onConfirm({ estado, precioFinal: Number(precio) });
     else onConfirm({ estado, precioFinal: pidePrecio ? Number(precio) : undefined });
   };
 
   const enviar = (event: FormEvent) => {
     event.preventDefault();
     if (!estado || pending) return;
-    if (cancela && cargo === '') {
+    if (pideCargo && cargo === '') {
       setErrorCargo('Indicá cuánto le cobrás por la revisión. ' + AYUDA_CARGO_REVISION);
+      return;
+    }
+    if (abandonaReparada && precio === '') {
+      setErrorPrecio('Confirmá el precio final. ' + AYUDA_PRECIO_ABANDONO);
       return;
     }
     if (pidePrecio && precio === '') {
@@ -172,7 +185,7 @@ const CambioEstadoForm = ({
           );
         })}
       </fieldset>
-      {pidePrecio && (
+      {muestraPrecio && (
         <FormField label="Precio final" required error={errorPrecio} htmlFor="entrega-precio-final">
           {(accessibility) => (
             <>
@@ -185,12 +198,12 @@ const CambioEstadoForm = ({
                 aria-describedby={['entrega-precio-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}
                 disabled={pending}
               />
-              <p id="entrega-precio-ayuda" className="text-[12.5px] text-text-3">{AYUDA_PRECIO_FINAL}</p>
+              <p id="entrega-precio-ayuda" className="text-[12.5px] text-text-3">{abandonaReparada ? AYUDA_PRECIO_ABANDONO : AYUDA_PRECIO_FINAL}</p>
             </>
           )}
         </FormField>
       )}
-      {cancela && (
+      {pideCargo && (
         <FormField label="Cargo por revisión" required error={errorCargo} htmlFor="cancelacion-cargo-revision">
           {(accessibility) => (
             <>
@@ -213,9 +226,9 @@ const CambioEstadoForm = ({
       )}
       <FormActions>
         {/* Al cancelar la orden, "Cancelar" para cerrar se confundiría con "Cancelar orden". */}
-        <button type="button" className={btnGhost} onClick={onClose} disabled={pending}>{cancela ? 'Volver' : 'Cancelar'}</button>
-        <button type="submit" className={cancela ? btnDanger : btnPrimary} disabled={pending || !estado}>
-          {pending ? 'Guardando…' : entrega ? 'Entregar' : cancela ? 'Cancelar orden' : 'Guardar estado'}
+        <button type="button" className={btnGhost} onClick={onClose} disabled={pending}>{cancela || abandona ? 'Volver' : 'Cancelar'}</button>
+        <button type="submit" className={cancela || abandona ? btnDanger : btnPrimary} disabled={pending || !estado}>
+          {pending ? 'Guardando…' : entrega ? 'Entregar' : cancela ? 'Cancelar orden' : abandona ? 'Marcar como abandonada' : 'Guardar estado'}
         </button>
       </FormActions>
     </form>

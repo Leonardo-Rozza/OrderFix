@@ -149,7 +149,7 @@ describe('useCambiarEstadoMutation (confirmada por servidor)', () => {
     act(() => result.current.mutate({ id: 1, estado: 'ENTREGADO' }));
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(showError).toHaveBeenCalledWith(expect.stringContaining('Usá $0 para garantías o trabajos sin cargo'));
+    expect(showError).toHaveBeenCalledWith(expect.stringContaining('entregar, cancelar o abandonar'));
   });
 
   it('cancelar manda estado y cargo por revisión (aunque sea 0) en un solo PATCH', async () => {
@@ -181,6 +181,21 @@ describe('useCambiarEstadoMutation (confirmada por servidor)', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(showError).toHaveBeenLastCalledWith(expect.stringMatching(/cancel.*cargo por revisión.*\$0/s));
+  });
+
+  it('abandonar sin precio: el 409 PRECIO_FINAL_REQUERIDO se informa con el mensaje claro', async () => {
+    server.use(
+      http.patch(`${API}/reparaciones/1/estado`, () => HttpResponse.json(
+        { code: 'PRECIO_FINAL_REQUERIDO', message: 'Para marcar la orden como abandonada confirmá el precio final (puede ser 0).' },
+        { status: 409 },
+      )),
+    );
+    const { result } = setup();
+
+    act(() => result.current.mutate({ id: 1, estado: 'ABANDONADO' }));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(showError).toHaveBeenLastCalledWith(expect.stringMatching(/abandonar.*precio final/s));
   });
 
   it('TOTAL_MENOR_QUE_COBRADO muestra el mensaje del backend', async () => {

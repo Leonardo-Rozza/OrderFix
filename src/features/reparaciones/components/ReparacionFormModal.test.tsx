@@ -772,7 +772,7 @@ describe('ReparacionFormModal — edición segura de credenciales', () => {
     expect(body).not.toHaveProperty('patronDesbloqueo');
   });
 
-  it('el formulario de edición no ofrece Entregado: se entrega desde "Cambiar estado"', async () => {
+  it('el formulario de edición no ofrece Entregado ni Abandonado: se cierra desde "Cambiar estado"', async () => {
     renderUI(
       <ReparacionFormModal
         isOpen
@@ -783,7 +783,7 @@ describe('ReparacionFormModal — edición segura de credenciales', () => {
     );
 
     const valores = within(screen.getByLabelText(/^estado$/i)).getAllByRole('option').map((o) => (o as HTMLOptionElement).value);
-    expect(valores).toEqual(['COMPLETADO', 'EN_PROCESO', 'ABANDONADO']);
+    expect(valores).toEqual(['COMPLETADO', 'EN_PROCESO']);
   });
 });
 

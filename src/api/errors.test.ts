@@ -12,7 +12,7 @@ describe('mensajeDeCodigo', () => {
   it.each([
     ['REPARACION_CERRADA', /no se editan/],
     ['PRECIO_FINAL_REQUERIDO', /\$0/],
-    ['PRECIO_FINAL_REQUERIDO', /cancel.*cargo por revisión/s],
+    ['PRECIO_FINAL_REQUERIDO', /entregar, cancelar o abandonar.*precio final o el cargo por revisión/s],
     ['REPARACION_NO_ELIMINABLE', /cancelala/],
     ['ESTADO_INICIAL_INVALIDO', /Ingresado, En diagnóstico o En proceso/],
     ['TRANSICION_INVALIDA', /cambio de estado/],

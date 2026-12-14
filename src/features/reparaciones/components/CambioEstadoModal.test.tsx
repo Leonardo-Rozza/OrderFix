@@ -290,3 +290,111 @@ describe('CambioEstadoModal — cancelar', () => {
     expect(onConfirm).toHaveBeenCalledOnce();
   });
 });
+
+describe('CambioEstadoModal — abandonar', () => {
+  const reparada: Reparacion = {
+    ...completado, precioEstimado: 50000, precioFinal: null, totalRepuestos: 10000, cobrado: 0,
+    transicionesPermitidas: ['EN_PROCESO', 'ENTREGADO', 'ABANDONADO'],
+  };
+  const sinReparar: Reparacion = {
+    ...completado, estado: 'LISTO_SIN_REPARAR', precioEstimado: 50000, precioFinal: null, totalRepuestos: 10000, cobrado: 0,
+    transicionesPermitidas: ['ENTREGADO', 'ABANDONADO'],
+  };
+
+  it('el campo aparece sólo al elegir Abandonado', async () => {
+    const user = userEvent.setup();
+    const { dialog } = renderModal(reparada, { estadoInicial: 'EN_PROCESO' });
+
+    expect(within(dialog).queryByLabelText(/Precio final/)).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('radio', { name: 'Abandonado' }));
+    expect(within(dialog).getByLabelText(/Precio final/)).toBeVisible();
+    await user.click(within(dialog).getByRole('radio', { name: 'En proceso' }));
+    expect(within(dialog).queryByLabelText(/Precio final/)).not.toBeInTheDocument();
+  });
+
+  it('desde Completado: Precio final, precargado con el estimado y con su ayuda', () => {
+    const { dialog } = renderModal(reparada, { estadoInicial: 'ABANDONADO' });
+
+    const precio = within(dialog).getByLabelText(/Precio final/);
+    expect(precio).toHaveValue('50.000');
+    expect(precio).toHaveAccessibleDescription(/Lo que el cliente debe por la reparación\. Si vuelve, se lo cobrás\./);
+    expect(within(dialog).queryByLabelText(/Cargo por revisión/)).not.toBeInTheDocument();
+  });
+
+  it('desde Completado: prefiere el precio final ya cargado y manda el valor como precioFinal', async () => {
+    const user = userEvent.setup();
+    const { dialog, onConfirm } = renderModal({ ...reparada, precioFinal: 42000 }, { estadoInicial: 'ABANDONADO' });
+
+    expect(within(dialog).getByLabelText(/Precio final/)).toHaveValue('42.000');
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como abandonada' }));
+    expect(onConfirm).toHaveBeenCalledWith({ estado: 'ABANDONADO', precioFinal: 42000 });
+  });
+
+  it('desde Completado sin ningún precio: arranca vacío y no deja seguir', async () => {
+    const user = userEvent.setup();
+    const { dialog, onConfirm } = renderModal({ ...reparada, precioEstimado: null }, { estadoInicial: 'ABANDONADO' });
+
+    const precio = within(dialog).getByLabelText(/Precio final/);
+    expect(precio).toHaveValue('');
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como abandonada' }));
+
+    expect(await within(dialog).findByText(/Confirmá el precio final\./)).toBeVisible();
+    expect(precio).toHaveAttribute('aria-invalid', 'true');
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('acepta 0 como precio final', async () => {
+    const user = userEvent.setup();
+    const { dialog, onConfirm } = renderModal(reparada, { estadoInicial: 'ABANDONADO' });
+
+    const precio = within(dialog).getByLabelText(/Precio final/);
+    await user.clear(precio);
+    await user.type(precio, '0');
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como abandonada' }));
+
+    expect(onConfirm).toHaveBeenCalledWith({ estado: 'ABANDONADO', precioFinal: 0 });
+  });
+
+  it('desde Listo sin reparar sin cobros: Cargo por revisión en 0, sin aviso de lo cobrado', () => {
+    const { dialog } = renderModal(sinReparar, { estadoInicial: 'ABANDONADO' });
+
+    const cargo = within(dialog).getByLabelText(/Cargo por revisión/);
+    expect(cargo).toHaveValue('0');
+    expect(cargo).toHaveAccessibleDescription(/Lo que le cobrás al cliente por revisar el equipo\. Puede ser 0\./);
+    expect(dialog).not.toHaveTextContent(/Ya cobraste/);
+    expect(within(dialog).queryByLabelText(/Precio final/)).not.toBeInTheDocument();
+  });
+
+  it('desde Listo sin reparar con cobros: propone lo que falta para igualar lo cobrado y lo avisa', async () => {
+    const user = userEvent.setup();
+    const { dialog, onConfirm } = renderModal({ ...sinReparar, cobrado: 25000 }, { estadoInicial: 'ABANDONADO' });
+
+    const cargo = within(dialog).getByLabelText(/Cargo por revisión/);
+    expect(cargo).toHaveValue('15.000');
+    expect(cargo).toHaveAccessibleDescription(/Ya cobraste \$\s?25\.000\./);
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como abandonada' }));
+    expect(onConfirm).toHaveBeenCalledWith({ estado: 'ABANDONADO', precioFinal: 15000 });
+  });
+
+  it('desde Listo sin reparar, vacío no se envía y pide indicar el cargo', async () => {
+    const user = userEvent.setup();
+    const { dialog, onConfirm } = renderModal(sinReparar, { estadoInicial: 'ABANDONADO' });
+
+    await user.clear(within(dialog).getByLabelText(/Cargo por revisión/));
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como abandonada' }));
+
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(await within(dialog).findByText(/Indicá cuánto le cobrás por la revisión/)).toBeVisible();
+  });
+
+  it('los botones dicen "Marcar como abandonada" y "Volver", y no pide confirmar saldo', async () => {
+    const user = userEvent.setup();
+    const { dialog, onConfirm } = renderModal(reparada, { estadoInicial: 'ABANDONADO' });
+
+    expect(within(dialog).getByRole('button', { name: 'Volver' })).toBeVisible();
+    expect(within(dialog).queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como abandonada' }));
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    expect(onConfirm).toHaveBeenCalledOnce();
+  });
+});

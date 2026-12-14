@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
     isError: false,
     refetch: vi.fn(),
   },
+  funciones: { inventario: false, cobros: false, empleadosMultiples: false },
   identity: {
     nombreSaludo: 'Juan Pérez',
     taller: 'CelExpress',
@@ -93,7 +94,7 @@ vi.mock('../features/clientes/api/clientes.queries', () => ({
   useClientesQuery: () => mocks.clientes,
 }));
 vi.mock('../api/queries/suscripcion.queries', () => ({
-  useFunciones: () => ({ inventario: false, cobros: false, empleadosMultiples: false }),
+  useFunciones: () => mocks.funciones,
 }));
 vi.mock('../hooks/useSessionIdentity', () => ({
   useSessionIdentity: () => mocks.identity,
@@ -122,6 +123,9 @@ describe('DashboardPage — consistencia de indicadores', () => {
     mocks.identity.nombreSaludo = 'Juan Pérez';
     mocks.identity.taller = 'CelExpress';
     mocks.identity.isLoading = false;
+    mocks.funciones.inventario = false;
+    dashboardData.articulosStockBajo = 0;
+    dashboardData.equiposListos = 0;
     dashboardData.ultimasReparaciones[0].saldo = 12345;
     dashboardData.ultimasReparaciones[0].excedente = 0;
     dashboardData.ultimasReparaciones[0].requiereRevision = false;
@@ -131,11 +135,12 @@ describe('DashboardPage — consistencia de indicadores', () => {
   it('saluda con el username remoto y ubica la actividad en el taller', () => {
     renderPage();
 
-    expect(screen.getByRole('heading', { name: 'Hola, Juan Pérez 👋' })).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1, name: /^(Buen día|Buenas tardes|Buenas noches), Juan\.$/ })).toBeVisible();
+    expect(screen.getByText('Juan.')).toHaveAttribute('title', 'Juan Pérez');
     expect(screen.getByText(/Esto es lo que pasa hoy en/)).toHaveTextContent(
       'Esto es lo que pasa hoy en CelExpress.',
     );
-    expect(screen.queryByText(/Hola, admin/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Hola/)).not.toBeInTheDocument();
   });
 
   it('el skeleton de identidad no bloquea los indicadores ya disponibles', () => {
@@ -216,13 +221,13 @@ describe('DashboardPage — consistencia de indicadores', () => {
     expect(screen.getByText('Detalle de la reparación 7')).toBeInTheDocument();
   });
 
-  it('mantiene el estado vacío y la acción de nueva reparación sin inventar filas ni estados', () => {
+  it('mantiene el estado vacío (la alta vive en la barra del shell) sin inventar filas ni estados', () => {
     mocks.dashboard.data = { ...dashboardData, reparacionesPorEstado: {}, totalReparaciones: 0, ultimasReparaciones: [] };
     renderPage();
 
     expect(screen.getByText('Todavía no hay reparaciones')).toBeVisible();
     expect(screen.queryByRole('button', { name: /Abrir reparación/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Nueva reparación' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Nueva reparación' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Pendiente de cobro|Cobro completo registrado|Excedente a revisar/)).not.toBeInTheDocument();
   });
 
@@ -342,5 +347,39 @@ describe('DashboardPage — consistencia de indicadores', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Reintentar' }));
     expect(mocks.dashboard.refetch).toHaveBeenCalledOnce();
     expect(mocks.clientes.refetch).not.toHaveBeenCalled();
+  });
+
+  it('muestra la fecha corta en la cabecera sin la palabra HOJA', () => {
+    renderPage();
+    expect(screen.getByTestId('dashboard-date')).toHaveTextContent(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo) \d{1,2} [a-z]{3}$/);
+    expect(screen.queryByText(/HOJA/i)).not.toBeInTheDocument();
+  });
+
+  it('oculta "Para revisar" cuando no hay nada que revisar', () => {
+    renderPage();
+    expect(screen.queryByRole('region', { name: 'Para revisar' })).not.toBeInTheDocument();
+  });
+
+  it('lista en "Para revisar" el stock bajo (con inventario) y los equipos listos, con sus enlaces', () => {
+    mocks.funciones.inventario = true;
+    dashboardData.articulosStockBajo = 3;
+    dashboardData.equiposListos = 2;
+    renderPage();
+
+    const panel = screen.getByRole('region', { name: 'Para revisar' });
+    expect(within(panel).getByText('3 artículos con stock bajo')).toBeVisible();
+    expect(within(panel).getByRole('link', { name: /Ver inventario/ })).toHaveAttribute('href', '/inventario');
+    expect(within(panel).getByText('2 equipos listos para retirar')).toBeVisible();
+    expect(within(panel).getByRole('link', { name: /Ver listos/ })).toHaveAttribute('href', '/reparaciones?vista=board&etapa=LISTO');
+  });
+
+  it('no ofrece stock bajo sin la función de inventario y usa singular', () => {
+    dashboardData.articulosStockBajo = 3;
+    dashboardData.equiposListos = 1;
+    renderPage();
+
+    const panel = screen.getByRole('region', { name: 'Para revisar' });
+    expect(within(panel).queryByText(/stock bajo/)).not.toBeInTheDocument();
+    expect(within(panel).getByText('1 equipo listo para retirar')).toBeVisible();
   });
 });

@@ -6,13 +6,16 @@ import { useSessionIdentity } from '../hooks/useSessionIdentity';
 
 interface NavbarProps {
   restricted?: boolean;
+  accountMode?: boolean;
+  previewMode?: boolean;
 }
 
 /** Cabecera mobile (<lg): marca, taller, tema y cierre de sesión. En desktop se usa TopBar. */
-export const Navbar = ({ restricted = false }: NavbarProps) => {
+export const Navbar = ({ restricted = false, accountMode = false, previewMode = false }: NavbarProps) => {
   const { logout } = useAuth();
   const identity = useSessionIdentity();
   const navigate = useNavigate();
+  const canCreate = !restricted && !accountMode && !previewMode;
   const homeLabel = restricted ? 'Ir a Cuenta' : 'Ir al inicio';
 
   const handleLogout = () => {
@@ -22,7 +25,7 @@ export const Navbar = ({ restricted = false }: NavbarProps) => {
 
   return (
     <header className="sticky top-0 z-30 h-16 border-b border-border bg-bg/90 backdrop-blur lg:hidden">
-      <div className="flex h-full items-center justify-between gap-2 px-4">
+      <div className="flex h-full items-center justify-between gap-1.5 px-3 min-[380px]:gap-2 min-[380px]:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Link
             to={restricted ? '/cuenta' : '/dashboard'}
@@ -53,7 +56,7 @@ export const Navbar = ({ restricted = false }: NavbarProps) => {
           </Link>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1 min-[380px]:gap-1.5 sm:gap-2.5">
           {identity.isError ? (
             <button
               type="button"
@@ -67,6 +70,19 @@ export const Navbar = ({ restricted = false }: NavbarProps) => {
               </svg>
             </button>
           ) : null}
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => navigate('/reparaciones?nuevo=1')}
+              aria-label="Nueva reparación"
+              title="Nueva reparación"
+              className="grid h-11 w-11 place-items-center rounded-full bg-primary text-primary-fg transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]"
+            >
+              <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          )}
           <ThemeToggle className="h-11 w-11" />
           <button
             type="button"

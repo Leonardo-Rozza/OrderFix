@@ -226,4 +226,19 @@ describe('BottomNav', () => {
     fireEvent.pointerDown(screen.getAllByRole('link', { name: /Clientes/ })[0]);
     expect(prefetchSection).toHaveBeenLastCalledWith(expect.anything(), '/clientes');
   });
+
+  it('renderiza las cinco etiquetas con el mismo tamaño (el botón Más no hereda el 16px global)', () => {
+    renderBottomNav();
+
+    const labels = ['Inicio', 'Reparaciones', 'Clientes', 'Equipos', 'Más'].map((name) => screen.getByText(name));
+    for (const label of labels) expect(label).toHaveClass('text-[11px]');
+    expect(screen.getByText('Más').tagName).toBe('SPAN');
+  });
+
+  it('marca la pestaña activa con la pastilla suave detrás del ícono', () => {
+    renderBottomNav('/clientes');
+    const pill = screen.getByRole('link', { name: 'Clientes' }).querySelector('span');
+    expect(pill).toHaveClass('bg-primary-soft');
+    expect(screen.getByRole('link', { name: 'Equipos' }).querySelector('span')).not.toHaveClass('bg-primary-soft');
+  });
 });

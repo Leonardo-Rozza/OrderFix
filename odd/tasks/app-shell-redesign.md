@@ -42,7 +42,7 @@ https://claude.ai/artifact/WrbysLq8q8dJ91jB3wqZCA): `A-Inicio.dc.html` (dark),
 - [x] U2 Shell: desktop top bar replaces Sidebar + Navbar (logo / centered nav / "+" new repair,
   theme toggle, account menu with plan usage, Empleados, Cuenta, Cerrar sesión); mobile header
   and bottom bar restyled. Update unit and e2e selectors that pinned the sidebar. Route: delegated direct.
-- [ ] U3 Dashboard per board: date + greeting, KPI row, stage bar with legend (keeps the
+- [x] U3 Dashboard per board: date + greeting, KPI row, stage bar with legend (keeps the
   dt/dd summary and the 12 state links), recent intakes, "Para revisar" panel. Route: delegated direct.
 - [ ] U4 Verification: typecheck, eslint src, full Vitest, build, full e2e in Docker, browser
   check desktop/mobile in both themes; reviews; merge and push.
@@ -81,7 +81,7 @@ https://claude.ai/artifact/WrbysLq8q8dJ91jB3wqZCA): `A-Inicio.dc.html` (dark),
   sesión, Reintentar perfil; Escape and focus return). `Navbar` is now the mobile header only
   (`lg:hidden`); `BottomNav` restyled (soft-orange pill behind the icon, rounded top). `Sidebar` deleted;
   `DashboardLayout` lost `lg:pl-64`. The page title is a visually hidden `h1` in TopBar (same as before:
-  desktop-only). `nav.tsx` exports `topNavItems` / `accountMenuItems`. The "+" is hidden in restricted,
+  desktop-only). `nav.tsx` exports `topBarSections` / `accountMenuSections` (renamed in U3 from `topNavItems` / `accountMenuItems`, whose comment described the wrong group). The "+" is hidden in restricted,
   preview and account modes. Two `header` elements exist, one is `display:none` per breakpoint.
 - U2 tests: RED observed for the follow-ups and nav groups (Logo, AuthLayout, nav.test, radiusScale: 9
   failing before the change). TopBar/AccountMenu tests (32) were written before the components but their
@@ -91,13 +91,41 @@ https://claude.ai/artifact/WrbysLq8q8dJ91jB3wqZCA): `A-Inicio.dc.html` (dark),
   Navbar.test now asserts no desktop identity or heading (justified: moved to TopBar/AccountMenu).
   Checks: `npx vitest run` 147 files / 1516 tests passed; `npm run typecheck` clean; `npx eslint src`
   clean; `npm run build` ok. Playwright not run.
-- U2 e2e edits (not run; parent to run): `e2e/helpers.ts` (new `openAccountMenu`, no-op on mobile);
-  `e2e/unsaved-forms.spec.ts` (Clientes link now in the header nav; dashboard "Nueva reparación" scoped to
-  `#contenido` because the top-bar "+" shares the name); `e2e/list-url-state.spec.ts` (same scoping);
+- U2 e2e edits (not run; parent to run): `e2e/helpers.ts` (new `openAccountMenu`; decides by viewport width >= 1024 in U3, no-op below);
+  `e2e/unsaved-forms.spec.ts` (Clientes link now in the header nav; dashboard "Nueva reparación" was scoped to
+  `#contenido` in U2 because the page button shared the top-bar "+" name; U3 removed the page button and
+  restored the unscoped locator there and in `e2e/list-url-state.spec.ts`);
   `e2e/account.spec.ts` (Cuenta current state read from the account menu; logout opens the menu first);
   `e2e/email-verification.spec.ts` (header nav replaces `aside nav`; logout visibility opens the menu;
-  "Nueva reparación" scoped to `#contenido`). `planes.spec` and `navigation-mobile.spec` need no change
-  (hidden navs are display:none, so role queries resolve to the visible one).
+  "Nueva reparación" scoped to `#contenido`). `navigation-mobile.spec` needed no change (hidden navs are display:none, so role
+  queries resolve to the visible one); `planes.spec` was fixed by the coordinator in 299c53c (opens the
+  account menu before checking the plan link).
+
+- U3 (route: delegated direct, one writer). U2 follow-ups: `openAccountMenu` waits on the viewport and the
+  "Cuenta" group; the desktop bar shows a visible "Reintentar perfil" button next to the avatar when the
+  profile fails; the mobile header has the "+" (44px, hidden in restricted/preview/account modes); BottomNav
+  labels are `<span class="text-[11px]">` (the unlayered `button { font: inherit }` base rule overrides
+  utilities on the button element itself, which made "Más" 16px); nav exports renamed.
+- U3 dashboard: `greeting.ts` (time-of-day greeting, first name, short es-AR date); header with mono date,
+  display-font greeting (`Buen día, Juan.`) and subtitle, ExportExcelButton kept, page-level "Nueva
+  reparación" removed (top bar "+" / mobile header "+"); KPI cards with mono label, display number and hint
+  (label's grandparent is still the card for dashboard-compact.spec); `DashboardRepairSummary` is full
+  width with the segmented stage bar (`aria-hidden`, one segment per non-empty phase, phase dot colors)
+  above the unchanged dt/dd phases (now 6 columns on lg), total moved to the section header, toggle and 12
+  links (grid on wide screens); recent entries as an aligned column grid on sm+ (order, equipment, client,
+  status+payment, total) and stacked on mobile; "Para revisar" panel (stock bajo when inventory is on, and
+  "equipos listos para retirar" linking to `/reparaciones?vista=board&etapa=LISTO`), hidden when empty.
+- U3 tests: RED observed before implementation: 10 failing tests plus the missing `greeting` module
+  (DashboardPage greeting/date/Para revisar/no page button, stage bar, mobile "+", TopBar retry, BottomNav
+  label size). GREEN afterwards. Existing DashboardPage assertions changed only for the removed page button
+  and the new greeting (regex on the time-of-day word). Checks: `npx vitest run` 149 files / 1539 tests
+  passed; `npm run typecheck` clean; `npx eslint src` clean; `npm run build` ok. Playwright not run.
+- U3 e2e edits (not run): `helpers.ts` (`greetingHeading`, viewport-based `openAccountMenu`); `auth.spec.ts`,
+  `mobile.spec.ts`, `session-idle.spec.ts`, `unsaved-forms.spec.ts` (greeting matcher instead of
+  "Hola, ..."); `unsaved-forms.spec.ts` and `list-url-state.spec.ts` (shell "+" is the only "Nueva
+  reparación" on the dashboard). `pulido-inicio-clientes.spec.ts:159` (320px empty state) now finds the
+  mobile header "+" and needs no edit; `dashboard-compact.spec.ts` keeps its DOM contract (see KPI note) but
+  its desktop vertical-fit assertion on the empty dashboard is the one to watch.
 
 ## Next step
-U3.
+U4.

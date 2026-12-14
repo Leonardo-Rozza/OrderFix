@@ -102,8 +102,8 @@ export const navItems: NavItem[] = [
 export const mobileNavItems = navItems.filter((n) => n.mobile && !n.soon);
 export const mobileMoreItems = navItems.filter((n) => !n.mobile && !n.soon);
 
-/** Secciones de la barra superior de escritorio (sin las del menú de cuenta ni las futuras). */
+/** Destinos que en escritorio viven en el menú de cuenta y no en la barra superior. */
 const ACCOUNT_MENU_KEYS = ['planes', 'cuenta', 'usuarios'];
-export const accountMenuItems = ACCOUNT_MENU_KEYS.map((key) => navItems.find((n) => n.key === key)!)
-  .filter(Boolean);
-export const topNavItems = navItems.filter((n) => !n.soon && !ACCOUNT_MENU_KEYS.includes(n.key));
+export const accountMenuSections = navItems.filter((n) => ACCOUNT_MENU_KEYS.includes(n.key));
+/** Secciones de la barra superior de escritorio: todo lo navegable salvo el menú de cuenta y las futuras. */
+export const topBarSections = navItems.filter((n) => !n.soon && !ACCOUNT_MENU_KEYS.includes(n.key));

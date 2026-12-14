@@ -4,7 +4,7 @@ import {
   autoUpdate, flip, FloatingFocusManager, offset, shift,
   useClick, useDismiss, useFloating, useInteractions,
 } from '@floating-ui/react';
-import { accountMenuItems, isNavItemActive, isNavItemVisible } from '../config/nav';
+import { accountMenuSections, isNavItemActive, isNavItemVisible } from '../config/nav';
 import { useAuth } from '../store/auth.store';
 import { useFunciones, useSuscripcionQuery } from '../api/queries/suscripcion.queries';
 import { useSessionIdentity } from '../hooks/useSessionIdentity';
@@ -39,7 +39,7 @@ export const AccountMenu = ({ accountMode = false, restricted = false, previewMo
   });
   const { getReferenceProps, getFloatingProps } = useInteractions([useClick(context), useDismiss(context)]);
 
-  const items = accountMenuItems.filter((item) => restricted
+  const items = accountMenuSections.filter((item) => restricted
     ? item.key === 'cuenta'
     : previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones }));
 

@@ -32,7 +32,7 @@ export const DashboardLayout = ({ children, title, accountMode = false, wide = f
     <div className="flex min-h-dvh flex-col">
       <EmailVerificacionBanner />
       <TopBar title={title} accountMode={accountOnly} restricted={restricted} previewMode={previewMode} />
-      <Navbar restricted={restricted} />
+      <Navbar restricted={restricted} accountMode={accountOnly} previewMode={previewMode} />
       <main id="contenido" tabIndex={-1} className="flex-1 px-4 py-5 outline-none lg:px-6 lg:py-6">
         <div className={`mx-auto min-w-0 ${wide ? 'max-w-[1800px]' : 'max-w-6xl'}`}>{children}</div>
       </main>

@@ -32,9 +32,9 @@ vi.mock('./ThemeToggle', () => ({
   ),
 }));
 
-const renderNavbar = () => render(
+const renderNavbar = (props: React.ComponentProps<typeof Navbar> = {}) => render(
   <MemoryRouter initialEntries={['/dashboard']}>
-    <Navbar />
+    <Navbar {...props} />
   </MemoryRouter>,
 );
 
@@ -116,5 +116,24 @@ describe('Navbar — identidad del taller', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
     expect(mocks.logout).toHaveBeenCalledOnce();
+  });
+
+  it('ofrece "+" Nueva reparación de 44 px junto al tema y al cierre de sesión', () => {
+    renderNavbar();
+
+    const plus = screen.getByRole('button', { name: 'Nueva reparación' });
+    expect(plus).toHaveAttribute('title', 'Nueva reparación');
+    expect(plus).toHaveClass('h-11', 'w-11');
+    expect(screen.getByRole('button', { name: 'Activar modo oscuro' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible();
+  });
+
+  it.each([
+    ['restricted', { restricted: true }],
+    ['previewMode', { previewMode: true }],
+    ['accountMode', { accountMode: true }],
+  ] as [string, React.ComponentProps<typeof Navbar>][])('oculta "+" en %s', (_n, props) => {
+    renderNavbar(props);
+    expect(screen.queryByRole('button', { name: 'Nueva reparación' })).not.toBeInTheDocument();
   });
 });

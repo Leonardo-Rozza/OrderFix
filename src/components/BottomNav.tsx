@@ -28,7 +28,7 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
             to={item.path}
             {...prefetchHandlers(item.path)}
             className={({ isActive }) =>
-              `flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${
+              `flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 font-bold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${
                 isActive ? 'text-text' : 'text-text-3'
               }`
             }
@@ -38,7 +38,7 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
                 <span className={`grid h-7 w-12 place-items-center rounded-full transition-colors ${isActive ? 'bg-primary-soft text-primary-soft-fg' : ''}`}>
                   {item.icon}
                 </span>
-                {item.mobileLabel ?? item.label}
+                <span className="text-[11px] font-bold leading-none">{item.mobileLabel ?? item.label}</span>
               </>
             )}
           </NavLink>
@@ -49,7 +49,7 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
           aria-expanded={moreOpen}
           aria-current={moreActive ? 'page' : undefined}
           onClick={() => setMoreOpen(true)}
-          className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${
+          className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 font-bold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${
             moreActive ? 'text-text' : 'text-text-3'
           }`}
         >
@@ -61,7 +61,7 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
               <rect x="14" y="14" width="6" height="6" rx="1.5" />
             </svg>
           </span>
-          Más
+          <span className="text-[11px] font-bold leading-none">Más</span>
         </button>}
       </nav>
 

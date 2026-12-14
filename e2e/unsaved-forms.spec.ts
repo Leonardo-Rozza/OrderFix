@@ -5,7 +5,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
-import { mockApi, seedAuth } from './helpers';
+import { greetingHeading, mockApi, seedAuth } from './helpers';
 
 const setup = async (page: Page, context: BrowserContext) => {
   await seedAuth(context);
@@ -260,7 +260,7 @@ test('reparación rápida: Back descarta hacia Dashboard sin competir con ?nuevo
   await setup(page, context);
   await page.goto('/dashboard');
 
-  await page.locator('#contenido').getByRole('button', { name: 'Nueva reparación', exact: true }).click();
+  await page.getByRole('button', { name: 'Nueva reparación', exact: true }).click();
   await expect(page).toHaveURL(/\/reparaciones\?nuevo=1$/);
 
   const form = page.getByRole('dialog', { name: 'Nueva reparación', exact: true });
@@ -274,7 +274,7 @@ test('reparación rápida: Back descarta hacia Dashboard sin competir con ?nuevo
   await dialog.getByRole('button', { name: 'Descartar cambios', exact: true }).click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('heading', { name: /Hola,/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: greetingHeading() })).toBeVisible();
   await page.evaluate(() => new Promise<void>((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
   }));

@@ -196,5 +196,21 @@ describe('TopBar', () => {
     const plus = screen.getByRole('button', { name: 'Nueva reparación' });
     expect(within(plus).getByText('Nueva reparación')).toHaveClass('hidden', 'xl:inline');
   });
-});
 
+  it('shows the profile failure in the bar itself, with a visible retry next to the avatar', async () => {
+    Object.assign(mocks.identity, { isError: true, nombre: 'fallback@taller.com', iniciales: 'F' });
+    renderTopBar();
+
+    const retry = screen.getByRole('button', { name: 'Reintentar perfil' });
+    expect(retry).toBeVisible();
+    expect(retry).toHaveClass('h-11');
+    await userEvent.click(retry);
+    expect(mocks.identity.refetch).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('group', { name: 'Cuenta' })).not.toBeInTheDocument();
+  });
+
+  it('has no retry button when the profile loaded', () => {
+    renderTopBar();
+    expect(screen.queryByRole('button', { name: 'Reintentar perfil' })).not.toBeInTheDocument();
+  });
+});

@@ -3,7 +3,6 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { DashboardRepairSummary } from '../components/DashboardRepairSummary';
 import { ErrorState } from '../components/ErrorState';
-import { btnPrimary } from '../components/ui';
 import { ESTADOS_CERRADOS } from '../config/estados';
 import { formatMoney } from '../utils/format';
 import { equipoLabel, clienteLabel, ordenLabel } from '../features/reparaciones';
@@ -14,41 +13,34 @@ import { useClientesQuery } from '../features/clientes';
 import { DASHBOARD_CLIENTES_PARAMS } from '../config/lists';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import { useSessionIdentity } from '../hooks/useSessionIdentity';
+import { Link } from 'react-router';
+import { dashboardDateLabel, firstName, greetingFor } from '../utils/greeting';
 
 interface KpiProps {
   label: string;
   value: string;
   hint: string;
-  iconD: string;
-  iconBg: string;
-  iconFg: string;
 }
 
-const Kpi = ({ label, value, hint, iconD, iconBg, iconFg }: KpiProps) => (
-  <div className="rounded-2xl border border-border bg-surface p-[18px] shadow-sm">
+const Kpi = ({ label, value, hint }: KpiProps) => (
+  <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm lg:p-5">
     <div className="flex items-center justify-between">
-      <div className="text-[13px] font-bold text-text-2">{label}</div>
-      <span className="grid h-[34px] w-[34px] place-items-center rounded-[10px]" style={{ background: iconBg, color: iconFg }}>
-        <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-          <path d={iconD} />
-        </svg>
-      </span>
+      <div className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-text-2">{label}</div>
     </div>
-    <div className="mt-2.5 text-[30px] font-extrabold tracking-tight">{value}</div>
-    <div className="mt-0.5 text-[12.5px] text-text-3">{hint}</div>
+    <div className="mt-1.5 font-display text-[44px] leading-none lg:text-[52px]">{value}</div>
+    <div className="mt-1.5 text-[13px] text-text-2">{hint}</div>
   </div>
 );
 
 const KpiSkeleton = () => (
-  <div className="rounded-2xl border border-border bg-surface p-[18px] shadow-sm" aria-hidden="true">
-    <div className="flex items-center justify-between">
-      <div className="ofx-skel h-4 w-28 rounded" />
-      <div className="ofx-skel h-[34px] w-[34px] rounded-[10px]" />
-    </div>
-    <div className="ofx-skel mt-2.5 h-9 w-20 rounded" />
-    <div className="ofx-skel mt-1 h-3.5 w-24 rounded" />
+  <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm lg:p-5" aria-hidden="true">
+    <div className="ofx-skel h-3.5 w-28 rounded" />
+    <div className="ofx-skel mt-2 h-11 w-20 rounded" />
+    <div className="ofx-skel mt-2 h-3.5 w-24 rounded" />
   </div>
 );
+
+const ROW_COLUMNS = 'sm:grid-cols-[84px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(150px,auto)_104px]';
 
 export const DashboardPage = () => {
   const navigate = useNavigate();
@@ -93,56 +85,42 @@ export const DashboardPage = () => {
     void Promise.all([refetch(), refetchClientes()]);
   };
 
+  const today = new Date();
+  const listos = dashboardReady ? stats.equiposListos : 0;
+  const showStock = inventario && stockBajo !== undefined && stockBajo > 0;
+  const showListos = listos > 0;
+
   return (
     <DashboardLayout title="Inicio">
-      <div className="ofx-in mx-auto max-w-[1180px] space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="ofx-in mx-auto max-w-[1360px] space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
           {identity.isLoading ? (
             <div role="status" aria-label="Cargando identidad del taller" className="min-w-0 space-y-2">
-              <div className="ofx-skel h-6 w-48 max-w-full rounded" />
+              <div className="ofx-skel h-4 w-32 max-w-full rounded" />
+              <div className="ofx-skel h-9 w-64 max-w-full rounded" />
               <div className="ofx-skel h-4 w-64 max-w-full rounded" />
             </div>
           ) : (
             <div className="min-w-0 max-w-full">
-              <h1 className="max-w-full text-[22px] font-extrabold tracking-tight">
-                Hola,{' '}
+              <p data-testid="dashboard-date" className="m-0 font-mono text-[12px] font-medium uppercase tracking-[0.14em] text-text-2">
+                {dashboardDateLabel(today)}
+              </p>
+              <h1 className="mt-1 max-w-full font-display text-[34px] uppercase leading-[0.98] sm:text-[44px] lg:text-[52px]">
+                {greetingFor(today)},{' '}
                 <span className="[overflow-wrap:anywhere]" title={identity.nombreSaludo}>
-                  {identity.nombreSaludo}
-                </span>{' '}
-                👋
+                  {firstName(identity.nombreSaludo)}.
+                </span>
               </h1>
-              <p className="mt-0.5 max-w-full text-[14px] text-text-2">
+              <p className="mt-1.5 max-w-full text-[15px] text-text-2">
                 Esto es lo que pasa hoy en{' '}
                 <span className="[overflow-wrap:anywhere]" title={identity.taller}>{identity.taller}</span>.
               </p>
             </div>
           )}
-          <div className="ml-auto flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <ExportExcelButton />
-            <button type="button" className={btnPrimary} onClick={() => navigate('/reparaciones?nuevo=1')}>
-              <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              Nueva reparación
-            </button>
           </div>
         </div>
-
-        {inventario && stockBajo !== undefined && stockBajo > 0 && (
-          <button
-            type="button"
-            onClick={() => navigate('/inventario')}
-            className="flex w-full items-center gap-3 rounded-xl border border-warning bg-warning-soft px-4 py-3 text-left transition hover:brightness-95"
-          >
-            <svg viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="var(--warning)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
-              <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-            </svg>
-            <span className="flex-1 text-[13.5px] font-bold text-warning">
-              {stockBajo} artículo{stockBajo === 1 ? '' : 's'} con stock bajo
-            </span>
-            <span className="text-[12.5px] font-bold text-warning">Ver inventario →</span>
-          </button>
-        )}
 
         <section
           aria-label="Indicadores del taller"
@@ -157,47 +135,27 @@ export const DashboardPage = () => {
             </div>
           ) : (
             <>
-              <Kpi
-                label="Reparaciones activas"
-                value={String(kpis.activas)}
-                hint="En taller ahora"
-                iconBg="var(--st-proceso-bg)"
-                iconFg="var(--st-proceso)"
-                iconD="M14.7 6.3a4 4 0 0 0-5.66 5.66L3 18l3 3 6.04-6.04a4 4 0 0 0 5.66-5.66l-2.83 2.83-2.83-2.83 2.83-2.83z"
-              />
-              <Kpi
-                label="Equipos sin retirar"
-                value={String(kpis.equiposListos)}
-                hint="Listos para entregar"
-                iconBg="var(--st-completado-bg)"
-                iconFg="var(--st-completado)"
-                iconD="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.2l2.4 2.4 4.6-5"
-              />
-              <Kpi
-                label="Reparaciones del mes"
-                value={String(kpis.reparacionesEsteMes)}
-                hint="Ingresadas este mes"
-                iconBg="var(--primary-soft)"
-                iconFg="var(--primary)"
-                iconD="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"
-              />
-              <Kpi
-                label="Clientes"
-                value={String(kpis.clientesTotal)}
-                hint="Cartera total"
-                iconBg="var(--st-ingresado-bg)"
-                iconFg="var(--st-ingresado)"
-                iconD="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
-              />
+              <Kpi label="Reparaciones activas" value={String(kpis.activas)} hint="En taller ahora" />
+              <Kpi label="Equipos sin retirar" value={String(kpis.equiposListos)} hint="Listos para entregar" />
+              <Kpi label="Reparaciones del mes" value={String(kpis.reparacionesEsteMes)} hint="Ingresadas este mes" />
+              <Kpi label="Clientes" value={String(kpis.clientesTotal)} hint="Cartera total" />
             </>
           )}
         </section>
 
-        <div className="grid grid-cols-1 items-start gap-3.5 lg:grid-cols-[1.6fr_1fr]">
+        <DashboardRepairSummary
+          counts={counts}
+          total={total}
+          isLoading={isLoading}
+          isError={isError}
+          onRetry={retryDashboard}
+        />
+
+        <div className={`grid grid-cols-1 items-start gap-3.5 ${showStock || showListos ? 'lg:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)]' : ''}`}>
           {/* Ingresos recientes */}
-          <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+          <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
             <div className="flex items-center justify-between border-b border-border px-[18px] py-4">
-              <div className="text-[15px] font-extrabold">Ingresos recientes</div>
+              <div className="text-[18px] font-bold">Ingresos recientes</div>
               <button type="button" onClick={() => navigate('/reparaciones')} className="text-[13px] font-bold text-primary hover:underline">
                 Ver reparaciones →
               </button>
@@ -219,58 +177,79 @@ export const DashboardPage = () => {
                 <p className="mt-1 text-[13px] text-text-3">Cargá la primera para verla acá.</p>
               </div>
             ) : (
-              recientes.map((r) => (
+              <>
                 <div
-                  key={r.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Abrir reparación ${ordenLabel(r)} — ${equipoLabel(r)}`}
-                  onClick={() => navigate(`/reparaciones/${r.id}`)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      navigate(`/reparaciones/${r.id}`);
-                    }
-                  }}
-                  className="grid cursor-pointer grid-cols-[36px_minmax(0,1fr)] items-start gap-x-3 gap-y-2 border-b border-border px-[18px] py-3 transition last:border-0 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:flex sm:items-center sm:gap-3"
+                  aria-hidden="true"
+                  className={`hidden gap-3 border-b border-border px-[18px] py-2.5 font-mono text-[11px] uppercase tracking-[0.1em] text-text-2 sm:grid ${ROW_COLUMNS}`}
                 >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-surface-3 text-text-2">
-                    <svg viewBox="0 0 24 24" width={19} height={19} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="6" y="2" width="12" height="20" rx="2.5" />
-                      <path d="M11 18h2" />
-                    </svg>
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[14px] font-bold [overflow-wrap:anywhere] sm:truncate sm:[overflow-wrap:normal]">
-                      <span>{equipoLabel(r)}</span>{' '}
-                      <span className="mt-0.5 block text-[12.5px] font-semibold text-text-2 sm:mt-0 sm:inline sm:text-[14px]">
-                        <span className="hidden sm:inline">· </span>{clienteLabel(r)}
-                      </span>
-                    </div>
-                    <div className="truncate text-[12.5px] text-text-3">{r.descripcionProblema}</div>
-                  </div>
-                  <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:flex-col sm:items-end sm:gap-1">
-                    <EstadoBadge estado={r.estado} />
-                    <PagoChip
-                      estadoPago={r.estadoPago}
-                      saldo={r.saldo}
-                      excedente={r.excedente}
-                      requiereRevision={r.requiereRevision}
-                    />
-                  </div>
-                  <div className="col-span-2 min-w-0 text-right font-mono text-[13.5px] font-bold [overflow-wrap:anywhere] sm:min-w-[84px] sm:shrink-0 sm:whitespace-nowrap">{formatMoney(r.total ?? r.precioFinal ?? r.precioEstimado)}</div>
+                  <span>Orden</span>
+                  <span>Equipo</span>
+                  <span>Cliente</span>
+                  <span>Estado</span>
+                  <span className="text-right">Total</span>
                 </div>
-              ))
+                {recientes.map((r) => (
+                  <div
+                    key={r.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Abrir reparación ${ordenLabel(r)} — ${equipoLabel(r)}`}
+                    onClick={() => navigate(`/reparaciones/${r.id}`)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        navigate(`/reparaciones/${r.id}`);
+                      }
+                    }}
+                    className={`grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-b border-border px-[18px] py-3 transition last:border-0 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-[var(--ring)] sm:items-center ${ROW_COLUMNS}`}
+                  >
+                    <span className="col-start-1 row-start-1 min-w-0 font-mono text-[13px] font-semibold text-primary [overflow-wrap:anywhere] sm:col-auto sm:row-auto">
+                      {ordenLabel(r)}
+                    </span>
+                    <div className="col-span-2 min-w-0 sm:col-span-1">
+                      <div className="text-[14px] font-semibold [overflow-wrap:anywhere] sm:truncate sm:[overflow-wrap:normal]">{equipoLabel(r)}</div>
+                      <div className="truncate text-[12.5px] text-text-2">{r.descripcionProblema}</div>
+                    </div>
+                    <div className="col-span-2 min-w-0 text-[13px] text-text-2 [overflow-wrap:anywhere] sm:col-span-1 sm:truncate sm:text-[14px] sm:text-text sm:[overflow-wrap:normal]">{clienteLabel(r)}</div>
+                    <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:col-span-1 sm:flex-col sm:items-start sm:gap-1">
+                      <EstadoBadge estado={r.estado} />
+                      <PagoChip
+                        estadoPago={r.estadoPago}
+                        saldo={r.saldo}
+                        excedente={r.excedente}
+                        requiereRevision={r.requiereRevision}
+                      />
+                    </div>
+                    <div className="col-start-2 row-start-1 min-w-0 justify-self-end text-right font-mono text-[13.5px] font-semibold [overflow-wrap:anywhere] sm:col-auto sm:row-auto sm:whitespace-nowrap">{formatMoney(r.total ?? r.precioFinal ?? r.precioEstimado)}</div>
+                  </div>
+                ))}
+              </>
             )}
           </div>
 
-          <DashboardRepairSummary
-            counts={counts}
-            total={total}
-            isLoading={isLoading}
-            isError={isError}
-            onRetry={retryDashboard}
-          />
+          {(showStock || showListos) && (
+            <section aria-labelledby="para-revisar-title" className="flex min-w-0 flex-col gap-3.5 rounded-2xl border border-border bg-surface p-4 shadow-sm">
+              <h2 id="para-revisar-title" className="m-0 text-[18px] font-bold">Para revisar</h2>
+              {showStock && (
+                <div className="flex gap-3 rounded-xl bg-warning-soft p-3.5">
+                  <span className="font-mono text-[22px] font-semibold leading-none text-warning">{stockBajo}</span>
+                  <span className="min-w-0 text-[14px] leading-[1.45]">
+                    <span className="block">{stockBajo} artículo{stockBajo === 1 ? '' : 's'} con stock bajo</span>
+                    <Link to="/inventario" className="font-bold text-warning hover:text-warning hover:underline">Ver inventario →</Link>
+                  </span>
+                </div>
+              )}
+              {showListos && (
+                <div className="flex gap-3 rounded-xl bg-surface-2 p-3.5">
+                  <span className="font-mono text-[22px] font-semibold leading-none">{listos}</span>
+                  <span className="min-w-0 text-[14px] leading-[1.45]">
+                    <span className="block">{listos} equipo{listos === 1 ? ' listo' : 's listos'} para retirar</span>
+                    <Link to="/reparaciones?vista=board&etapa=LISTO" className="font-bold">Ver listos →</Link>
+                  </span>
+                </div>
+              )}
+            </section>
+          )}
         </div>
       </div>
     </DashboardLayout>

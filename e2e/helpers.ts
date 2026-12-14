@@ -589,12 +589,25 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
 };
 
 /**
- * Desktop (lg+) keeps identity, plan usage and "Cerrar sesión" inside the account menu of the
- * top bar. Opens it when the trigger is visible; no-op on mobile, where those controls are
- * always on screen. Idempotent.
+ * Desktop (>= 1024 px) keeps identity, plan usage and "Cerrar sesión" inside the account menu of
+ * the top bar: clicks the trigger (auto-waiting) and waits for the menu. No-op on mobile, where
+ * those controls are always on screen. Idempotent.
  */
 export const openAccountMenu = async (page: Page) => {
+  // Decide by viewport, not by a non-waiting visibility check that can race the profile load.
+  if ((page.viewportSize()?.width ?? 0) < 1024) return;
   const trigger = page.getByRole('button', { name: /^Cuenta( de .+)?: perfil, plan y cerrar sesión$/ });
-  if (!(await trigger.isVisible())) return;
-  if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+  const menu = page.getByRole('group', { name: 'Cuenta', exact: true });
+  if (!(await menu.isVisible())) await trigger.click();
+  await menu.waitFor({ state: 'visible' });
 };
+
+/**
+ * Dashboard h1 matcher. The greeting depends on the time of day ("Buen día", "Buenas tardes",
+ * "Buenas noches") and is followed by the first name and a period, so specs match the pattern.
+ */
+export const greetingHeading = (firstName?: string) =>
+  new RegExp(
+    `^(?:Buen día|Buenas tardes|Buenas noches),${firstName ? ` ${firstName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.$` : ' '}`,
+    'i',
+  );

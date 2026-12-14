@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { futureToken, mockApi, seedAuth } from './helpers';
+import { futureToken, greetingHeading, mockApi, seedAuth } from './helpers';
 
 const PRO_SUSCRIPCION = {
   plan: 'PRO',
@@ -303,7 +303,7 @@ test('identidad móvil: conserva el taller accesible, no desborda y usa objetivo
 
   await page.goto('/dashboard');
 
-  await expect(page.getByRole('heading', { name: 'Hola, Juan Pérez 👋' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: greetingHeading('Juan') })).toBeVisible();
   const tallerNavbar = page.locator('header').getByTitle(tallerLargo);
   await expect(tallerNavbar).toBeVisible();
   await expect(tallerNavbar).toHaveAttribute('aria-label', `Taller: ${tallerLargo}`);
@@ -352,7 +352,7 @@ test('identidad móvil: el perfil remoto falla cerrado y se recupera con texto l
   await page.goto('/dashboard');
 
   await expect(page.getByText('No pudimos validar tu sesión')).toBeVisible();
-  await expect(page.getByRole('heading', { name: /^Hola,/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: greetingHeading() })).toHaveCount(0);
   expect(operationalRequests).toBe(0);
   await expectNoHorizontalOverflow(page);
   const retry = page.getByRole('button', { name: 'Reintentar', exact: true });
@@ -363,7 +363,7 @@ test('identidad móvil: el perfil remoto falla cerrado y se recupera con texto l
   await retry.click();
   await expect.poll(() => perfilRequests).toBeGreaterThan(requestsBeforeRetry);
 
-  const heading = page.getByRole('heading', { name: `Hola, ${emailPrefix} 👋` });
+  const heading = page.getByRole('heading', { name: greetingHeading(emailPrefix) });
   await expect(heading).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('Esto es lo que pasa hoy en Taller recuperado.')).toBeVisible();
   await expectNoHorizontalOverflow(page);

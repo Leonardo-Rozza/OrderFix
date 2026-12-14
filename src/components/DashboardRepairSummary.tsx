@@ -17,17 +17,28 @@ export const DashboardRepairSummary = ({ counts, total, isLoading, isError, onRe
   const headingId = useId();
   const detailsId = useId();
 
+  const phaseCount = (estados: readonly (keyof NonNullable<typeof counts>)[]) =>
+    estados.reduce((sum, estado) => sum + (counts?.[estado] ?? 0), 0);
+
   return (
     <section
       aria-labelledby={headingId}
       aria-busy={isLoading}
       className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
     >
-      <h2 id={headingId} className="px-[18px] pt-[18px] text-[15px] font-extrabold">
-        Reparaciones por estado
-      </h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-[18px] pt-4">
+        <h2 id={headingId} className="font-mono text-[12px] font-medium uppercase tracking-[0.12em] text-text-2">
+          Reparaciones por estado
+        </h2>
+        {!isLoading && !isError && counts && total !== undefined ? (
+          <p className="m-0 flex items-baseline gap-2">
+            <span className="text-[12.5px] font-semibold text-text-2">Total reparaciones</span>
+            <span className="font-display text-[26px] leading-none [overflow-wrap:anywhere]">{total}</span>
+          </p>
+        ) : null}
+      </div>
       {isLoading ? (
-        <div role="status" aria-label="Cargando reparaciones por estado" className="grid grid-cols-2 gap-2 p-[18px] sm:grid-cols-3 lg:grid-cols-2">
+        <div role="status" aria-label="Cargando reparaciones por estado" className="grid grid-cols-2 gap-2 p-[18px] sm:grid-cols-3 lg:grid-cols-6">
           {FASES.map((fase) => (
             <div key={fase.key} aria-hidden="true" className="space-y-2 rounded-xl bg-surface-2 p-3">
               <div className="ofx-skel h-4 w-20 max-w-full rounded" />
@@ -39,23 +50,35 @@ export const DashboardRepairSummary = ({ counts, total, isLoading, isError, onRe
         <ErrorState onRetry={onRetry} message="No pudimos cargar la distribución por estado." />
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-2 px-[18px] pb-3 pt-3.5 sm:grid-cols-3 lg:grid-cols-2">
+          <div
+            data-testid="stage-bar"
+            aria-hidden="true"
+            className="mx-[18px] mt-3 flex h-3.5 gap-[3px] overflow-hidden rounded-full bg-surface-3"
+          >
+            {FASES.map((fase) => {
+              const count = phaseCount(fase.estados);
+              return count > 0 ? (
+                <span
+                  key={fase.key}
+                  className="min-w-1"
+                  style={{ flexGrow: count, flexBasis: 0, background: getEstadoMeta(fase.estados[0]).cssVar }}
+                />
+              ) : null;
+            })}
+          </div>
+          <dl className="grid grid-cols-2 gap-2 px-[18px] pb-3 pt-3 sm:grid-cols-3 lg:grid-cols-6">
             {FASES.map((fase) => (
-              <div key={fase.key} className="min-w-0 rounded-xl bg-surface-2 px-3 py-2.5">
+              <div key={fase.key} className="min-w-0 rounded-xl bg-surface-2 px-3 py-2">
                 <dt className="flex items-center gap-2 text-[12px] font-semibold text-text-2">
                   <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: getEstadoMeta(fase.estados[0]).cssVar }} />
                   {fase.label}
                 </dt>
-                <dd className="mt-1 font-mono text-[20px] font-extrabold leading-6 tracking-tight [overflow-wrap:anywhere]">
-                  {fase.estados.reduce((sum, estado) => sum + (counts[estado] ?? 0), 0)}
+                <dd className="mt-0.5 font-mono text-[20px] font-semibold leading-6 tracking-tight [overflow-wrap:anywhere]">
+                  {phaseCount(fase.estados)}
                 </dd>
               </div>
             ))}
           </dl>
-          <div className="mx-[18px] flex items-center justify-between gap-3 border-t border-border py-3">
-            <span className="text-[12.5px] font-semibold text-text-2">Total reparaciones</span>
-            <span className="min-w-0 font-mono text-[20px] font-extrabold tracking-tight [overflow-wrap:anywhere]">{total}</span>
-          </div>
           <button
             type="button"
             aria-expanded={expanded}
@@ -70,7 +93,7 @@ export const DashboardRepairSummary = ({ counts, total, isLoading, isError, onRe
           </button>
           <div id={detailsId} hidden={!expanded}>
             {expanded && (
-              <div className="border-t border-border px-2 py-2">
+              <div className="grid gap-x-2 border-t border-border px-2 py-2 sm:grid-cols-2 lg:grid-cols-3">
                 {ESTADOS_LIST.map((meta) => (
                   <Link
                     key={meta.key}

@@ -2,7 +2,7 @@ import { Link, NavLink, useNavigate } from 'react-router';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { AccountMenu } from './AccountMenu';
-import { isNavItemVisible, navItems, topNavItems } from '../config/nav';
+import { isNavItemVisible, navItems, topBarSections } from '../config/nav';
 import { useAuth } from '../store/auth.store';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import { useSessionIdentity } from '../hooks/useSessionIdentity';
@@ -27,7 +27,7 @@ export const TopBar = ({ title, accountMode = false, restricted = false, preview
   const funciones = useFunciones(!accountMode && !restricted);
   const items = restricted
     ? navItems.filter((item) => item.key === 'cuenta')
-    : topNavItems.filter((item) => previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones }));
+    : topBarSections.filter((item) => previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones }));
   const homeLabel = restricted ? 'Ir a Cuenta' : 'Ir al inicio';
   const canCreate = !accountMode && !restricted && !previewMode;
 
@@ -85,6 +85,19 @@ export const TopBar = ({ title, accountMode = false, restricted = false, preview
             </button>
           )}
           <ThemeToggle className="h-11 w-11" />
+          {identity.isError ? (
+            <button
+              type="button"
+              onClick={() => void identity.refetch()}
+              aria-label="Reintentar perfil"
+              title="Reintentar perfil"
+              className={`grid h-11 w-11 place-items-center rounded-full border border-danger text-danger-fg transition-colors hover:bg-danger-soft ${focusRing}`}
+            >
+              <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 4v5h5M4 13a8.1 8.1 0 0 0 15.5 2M20 20v-5h-5" />
+              </svg>
+            </button>
+          ) : null}
           <AccountMenu accountMode={accountMode} restricted={restricted} previewMode={previewMode} />
         </div>
       </div>

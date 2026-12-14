@@ -40,7 +40,7 @@ const KpiSkeleton = () => (
   </div>
 );
 
-const ROW_COLUMNS = 'sm:grid-cols-[84px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(150px,auto)_104px]';
+const ROW_COLUMNS = 'sm:grid-cols-[124px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(150px,auto)_104px]';
 
 export const DashboardPage = () => {
   const navigate = useNavigate();
@@ -203,7 +203,7 @@ export const DashboardPage = () => {
                     }}
                     className={`grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-b border-border px-[18px] py-3 transition last:border-0 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-[var(--ring)] sm:items-center ${ROW_COLUMNS}`}
                   >
-                    <span className="col-start-1 row-start-1 min-w-0 font-mono text-[13px] font-semibold text-primary [overflow-wrap:anywhere] sm:col-auto sm:row-auto">
+                    <span className="col-start-1 row-start-1 min-w-0 font-mono text-[13px] font-semibold text-primary [overflow-wrap:anywhere] sm:col-auto sm:row-auto sm:whitespace-nowrap">
                       {ordenLabel(r)}
                     </span>
                     <div className="col-span-2 min-w-0 sm:col-span-1">

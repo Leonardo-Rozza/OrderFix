@@ -371,6 +371,9 @@ describe('DashboardPage — consistencia de indicadores', () => {
     expect(within(panel).getByRole('link', { name: /Ver inventario/ })).toHaveAttribute('href', '/inventario');
     expect(within(panel).getByText('2 equipos listos para retirar')).toBeVisible();
     expect(within(panel).getByRole('link', { name: /Ver listos/ })).toHaveAttribute('href', '/reparaciones?vista=board&etapa=LISTO');
+    // Each count is shown once, inside its sentence, not repeated as a separate figure.
+    expect(within(panel).queryByText('3')).not.toBeInTheDocument();
+    expect(within(panel).queryByText('2')).not.toBeInTheDocument();
   });
 
   it('no ofrece stock bajo sin la función de inventario y usa singular', () => {

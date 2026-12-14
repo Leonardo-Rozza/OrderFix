@@ -231,19 +231,17 @@ export const DashboardPage = () => {
             <section aria-labelledby="para-revisar-title" className="flex min-w-0 flex-col gap-3.5 rounded-2xl border border-border bg-surface p-4 shadow-sm">
               <h2 id="para-revisar-title" className="m-0 text-[18px] font-bold">Para revisar</h2>
               {showStock && (
-                <div className="flex gap-3 rounded-xl bg-warning-soft p-3.5">
-                  <span className="font-mono text-[22px] font-semibold leading-none text-warning">{stockBajo}</span>
+                <div className="rounded-xl bg-warning-soft p-3.5">
                   <span className="min-w-0 text-[14px] leading-[1.45]">
-                    <span className="block">{stockBajo} artículo{stockBajo === 1 ? '' : 's'} con stock bajo</span>
+                    <span className="block font-semibold">{stockBajo} artículo{stockBajo === 1 ? '' : 's'} con stock bajo</span>
                     <Link to="/inventario" className="font-bold text-warning hover:text-warning hover:underline">Ver inventario →</Link>
                   </span>
                 </div>
               )}
               {showListos && (
-                <div className="flex gap-3 rounded-xl bg-surface-2 p-3.5">
-                  <span className="font-mono text-[22px] font-semibold leading-none">{listos}</span>
+                <div className="rounded-xl bg-surface-2 p-3.5">
                   <span className="min-w-0 text-[14px] leading-[1.45]">
-                    <span className="block">{listos} equipo{listos === 1 ? ' listo' : 's listos'} para retirar</span>
+                    <span className="block font-semibold">{listos} equipo{listos === 1 ? ' listo' : 's listos'} para retirar</span>
                     <Link to="/reparaciones?vista=board&etapa=LISTO" className="font-bold">Ver listos →</Link>
                   </span>
                 </div>

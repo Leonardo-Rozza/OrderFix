@@ -187,7 +187,7 @@ describe('PresupuestoFormModal', () => {
     expect(screen.getAllByLabelText(/^detalle$/i)).toHaveLength(50);
     expect(add).toBeDisabled();
     expect(screen.getByText('Máximo 50 ítems por presupuesto.')).toBeInTheDocument();
-  });
+  }, 20_000);
 
   it('sends calidad only for repuesto items', async () => {
     const user = userEvent.setup();

@@ -587,3 +587,14 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
     return route.fulfill({ json: pageOf([]) });
   });
 };
+
+/**
+ * Desktop (lg+) keeps identity, plan usage and "Cerrar sesión" inside the account menu of the
+ * top bar. Opens it when the trigger is visible; no-op on mobile, where those controls are
+ * always on screen. Idempotent.
+ */
+export const openAccountMenu = async (page: Page) => {
+  const trigger = page.getByRole('button', { name: /^Cuenta( de .+)?: perfil, plan y cerrar sesión$/ });
+  if (!(await trigger.isVisible())) return;
+  if ((await trigger.getAttribute('aria-expanded')) !== 'true') await trigger.click();
+};

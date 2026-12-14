@@ -34,7 +34,7 @@ vi.mock('./ThemeToggle', () => ({
 
 const renderNavbar = () => render(
   <MemoryRouter initialEntries={['/dashboard']}>
-    <Navbar title="Inicio" />
+    <Navbar />
   </MemoryRouter>,
 );
 
@@ -54,17 +54,17 @@ describe('Navbar — identidad del taller', () => {
     mocks.identity.refetch.mockReset();
   });
 
-  it('muestra marca y taller en mobile, y el usuario real con rol en desktop', () => {
+  it('muestra marca y taller en la cabecera mobile, sin la identidad de escritorio', () => {
     renderNavbar();
 
     expect(screen.getByRole('link', {
       name: 'OrdenFix — Taller CelExpress — Ir al inicio',
     })).toBeVisible();
     expect(screen.getByText('CelExpress')).toHaveAccessibleName('Taller: CelExpress');
-    expect(screen.getByText('Juan Pérez')).toBeVisible();
-    expect(screen.getByText('Empleado')).toBeVisible();
-    expect(screen.getByText('JP')).toBeInTheDocument();
-    expect(screen.queryByText('juan@celexpress.com')).not.toBeInTheDocument();
+    expect(screen.queryByText('Juan Pérez')).not.toBeInTheDocument();
+    expect(screen.queryByText('Empleado')).not.toBeInTheDocument();
+    expect(screen.queryByText('JP')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
   });
 
   it('trunca visualmente un taller largo y conserva su valor completo accesible', () => {
@@ -86,12 +86,10 @@ describe('Navbar — identidad del taller', () => {
 
     renderNavbar();
 
-    expect(screen.getByRole('heading', { name: 'Inicio' })).toBeInTheDocument();
     expect(screen.getByRole('link', {
       name: 'OrdenFix — Cargando taller — Ir al inicio',
     })).toBeVisible();
     expect(screen.getByRole('status', { name: 'Cargando taller' })).toBeVisible();
-    expect(screen.getByRole('status', { name: 'Cargando identidad de usuario' })).toBeVisible();
   });
 
   it('permite reintentar en mobile y mantiene objetivos táctiles de 44 px', () => {
@@ -108,7 +106,12 @@ describe('Navbar — identidad del taller', () => {
     expect(mocks.identity.refetch).toHaveBeenCalledOnce();
   });
 
-  it('conserva el cierre de sesión', () => {
+  it('es solo mobile: se oculta desde lg, donde manda TopBar', () => {
+    renderNavbar();
+    expect(screen.getByRole('banner')).toHaveClass('lg:hidden');
+  });
+
+  it('conserva el cierre de sesión y vuelve a /login', () => {
     renderNavbar();
 
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }));

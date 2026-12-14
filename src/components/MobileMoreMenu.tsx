@@ -9,7 +9,7 @@ interface MobileMoreMenuProps {
   items: readonly NavItem[];
 }
 
-/** Bandeja secundaria de herramientas para viewports donde el sidebar no existe. */
+/** Bandeja secundaria de herramientas para viewports donde la barra superior de escritorio no existe. */
 export const MobileMoreMenu = ({ isOpen, onClose, items }: MobileMoreMenuProps) => {
   const { pathname } = useLocation();
   const prefetchHandlers = useSectionPrefetch();

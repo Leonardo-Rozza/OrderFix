@@ -21,20 +21,26 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
 
   return (
     <>
-      <nav aria-label="Principal" className="sticky bottom-0 z-30 flex border-t border-border bg-surface px-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 lg:hidden">
+      <nav aria-label="Principal" className="sticky bottom-0 z-30 flex rounded-t-2xl border-t border-border bg-surface px-1 pb-[max(0.375rem,env(safe-area-inset-bottom))] pt-1.5 shadow-[0_-4px_14px_rgba(0,0,0,0.08)] lg:hidden">
         {items.map((item) => (
           <NavLink
             key={item.key}
             to={item.path}
             {...prefetchHandlers(item.path)}
             className={({ isActive }) =>
-              `flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${
-                isActive ? 'text-primary' : 'text-text-3'
+              `flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${
+                isActive ? 'text-text' : 'text-text-3'
               }`
             }
           >
-            <span className="grid h-5 w-5 place-items-center">{item.icon}</span>
-            {item.mobileLabel ?? item.label}
+            {({ isActive }) => (
+              <>
+                <span className={`grid h-7 w-12 place-items-center rounded-full transition-colors ${isActive ? 'bg-primary-soft text-primary-soft-fg' : ''}`}>
+                  {item.icon}
+                </span>
+                {item.mobileLabel ?? item.label}
+              </>
+            )}
           </NavLink>
         ))}
         {!restricted && <button
@@ -44,15 +50,17 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
           aria-current={moreActive ? 'page' : undefined}
           onClick={() => setMoreOpen(true)}
           className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${
-            moreActive ? 'text-primary' : 'text-text-3'
+            moreActive ? 'text-text' : 'text-text-3'
           }`}
         >
-          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <rect x="4" y="4" width="6" height="6" rx="1.5" />
-            <rect x="14" y="4" width="6" height="6" rx="1.5" />
-            <rect x="4" y="14" width="6" height="6" rx="1.5" />
-            <rect x="14" y="14" width="6" height="6" rx="1.5" />
-          </svg>
+          <span className={`grid h-7 w-12 place-items-center rounded-full transition-colors ${moreActive ? 'bg-primary-soft text-primary-soft-fg' : ''}`}>
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width={20} height={20} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <rect x="4" y="4" width="6" height="6" rx="1.5" />
+              <rect x="14" y="4" width="6" height="6" rx="1.5" />
+              <rect x="4" y="14" width="6" height="6" rx="1.5" />
+              <rect x="14" y="14" width="6" height="6" rx="1.5" />
+            </svg>
+          </span>
           Más
         </button>}
       </nav>

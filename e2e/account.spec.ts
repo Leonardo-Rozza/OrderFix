@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { futureToken, seedAuth } from './helpers';
+import { futureToken, openAccountMenu, seedAuth } from './helpers';
 
 const history = [{
   id: 1, documentoId: 7, tipo: 'TERMINOS', version: '2026-08', titulo: 'Condiciones de uso',
@@ -61,8 +61,10 @@ for (const role of ['ADMIN', 'USER'] as const) {
         await expect(page.getByRole('dialog').getByRole('link', { name: 'Cuenta', exact: true })).toHaveAttribute('aria-current', 'page');
         await page.keyboard.press('Escape');
       } else {
-        await expect(page.locator('aside').getByRole('link', { name: 'Cuenta', exact: true })).toHaveAttribute('aria-current', 'page');
+        await openAccountMenu(page);
+        await expect(page.getByRole('group', { name: 'Cuenta', exact: true }).getByRole('link', { name: 'Cuenta', exact: true })).toHaveAttribute('aria-current', 'page');
       }
+      await openAccountMenu(page);
       await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
       await expect(page).toHaveURL(/\/login$/);
       await expect(page.getByRole('link', { name: /Leer Condiciones de uso/ })).toHaveCount(0);

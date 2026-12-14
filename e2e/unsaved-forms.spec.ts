@@ -88,7 +88,7 @@ test('cliente: history.back queda bloqueado hasta confirmar el descarte', async 
 }) => {
   await setup(page, context);
   await page.goto('/dashboard');
-  await page.locator('aside').getByRole('link', { name: 'Clientes', exact: true }).click();
+  await page.locator('header').getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Clientes', exact: true }).click();
   await expect(page).toHaveURL(/\/clientes$/);
 
   await openDirtyCliente(page);
@@ -260,7 +260,7 @@ test('reparación rápida: Back descarta hacia Dashboard sin competir con ?nuevo
   await setup(page, context);
   await page.goto('/dashboard');
 
-  await page.getByRole('button', { name: 'Nueva reparación', exact: true }).click();
+  await page.locator('#contenido').getByRole('button', { name: 'Nueva reparación', exact: true }).click();
   await expect(page).toHaveURL(/\/reparaciones\?nuevo=1$/);
 
   const form = page.getByRole('dialog', { name: 'Nueva reparación', exact: true });

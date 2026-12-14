@@ -14,4 +14,4 @@ export const btnGhost =
 export const btnDanger =
   'inline-flex min-h-11 min-w-0 touch-manipulation items-center justify-center gap-2 rounded-md border border-transparent bg-danger-soft px-4 py-2.5 text-[14px] font-bold text-danger-fg transition hover:border-danger focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0';
 
-export const card = 'rounded-lg border border-border bg-surface shadow-sm';
+export const card = 'rounded-2xl border border-border bg-surface shadow-sm';

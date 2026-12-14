@@ -1,6 +1,6 @@
 import { useContext, type ReactNode } from 'react';
 import { AccountProfileContext } from '../router/accountProfile';
-import { Sidebar } from '../components/Sidebar';
+import { TopBar } from '../components/TopBar';
 import { Navbar } from '../components/Navbar';
 import { BottomNav } from '../components/BottomNav';
 import { LimitePlanModal } from '../components/LimitePlanModal';
@@ -8,7 +8,7 @@ import { EmailVerificacionBanner } from '../components/EmailVerificacionBanner';
 
 interface DashboardLayoutProps {
   children: ReactNode;
-  /** Título mostrado en la barra superior (desktop) */
+  /** Título de la página (h1 visualmente oculto en la barra de escritorio) */
   title?: string;
   /** Cuenta se valida por perfil y no consulta ni exige el estado comercial. */
   accountMode?: boolean;
@@ -29,10 +29,10 @@ export const DashboardLayout = ({ children, title, accountMode = false, wide = f
     >
       Saltar al contenido
     </a>
-    <Sidebar accountMode={accountOnly} restricted={restricted} previewMode={previewMode} />
-    <div className="flex min-h-dvh flex-col lg:pl-64">
+    <div className="flex min-h-dvh flex-col">
       <EmailVerificacionBanner />
-      <Navbar title={title} restricted={restricted} />
+      <TopBar title={title} accountMode={accountOnly} restricted={restricted} previewMode={previewMode} />
+      <Navbar restricted={restricted} />
       <main id="contenido" tabIndex={-1} className="flex-1 px-4 py-5 outline-none lg:px-6 lg:py-6">
         <div className={`mx-auto min-w-0 ${wide ? 'max-w-[1800px]' : 'max-w-6xl'}`}>{children}</div>
       </main>

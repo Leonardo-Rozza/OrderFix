@@ -27,7 +27,7 @@ interface NavAccess {
   funciones: Pick<Funciones, 'inventario' | 'cobros'>;
 }
 
-/** Única regla visual de acceso compartida por sidebar y navegación móvil. */
+/** Única regla visual de acceso compartida por la barra superior y la navegación móvil. */
 export const isNavItemVisible = (item: NavItem, { isAdmin, funciones }: NavAccess) =>
   (!item.adminOnly || isAdmin) && (!item.feature || funciones[item.feature]);
 
@@ -101,3 +101,9 @@ export const navItems: NavItem[] = [
 
 export const mobileNavItems = navItems.filter((n) => n.mobile && !n.soon);
 export const mobileMoreItems = navItems.filter((n) => !n.mobile && !n.soon);
+
+/** Secciones de la barra superior de escritorio (sin las del menú de cuenta ni las futuras). */
+const ACCOUNT_MENU_KEYS = ['planes', 'cuenta', 'usuarios'];
+export const accountMenuItems = ACCOUNT_MENU_KEYS.map((key) => navItems.find((n) => n.key === key)!)
+  .filter(Boolean);
+export const topNavItems = navItems.filter((n) => !n.soon && !ACCOUNT_MENU_KEYS.includes(n.key));

@@ -163,7 +163,7 @@ test('Cobros recorre el rango con Back/Forward y Hoy sin cambiar /caja', async (
 
 test('alta por nuevo=1 reemplaza la entrada y Atrás no reabre el formulario', async ({ page }) => {
   await page.goto('/dashboard');
-  await page.getByRole('button', { name: 'Nueva reparación', exact: true }).click();
+  await page.locator('#contenido').getByRole('button', { name: 'Nueva reparación', exact: true }).click();
   await expect(page).toHaveURL(/\/reparaciones\?nuevo=1$/);
 
   const form = page.getByRole('dialog', { name: 'Nueva reparación', exact: true });

@@ -21,7 +21,7 @@ describe('AuthLayout', () => {
     const { container } = render(<AuthLayout variant="centered"><p>x</p></AuthLayout>);
     expect(container.querySelector('svg[data-auth-illustration]')).toBeNull();
     expect(screen.queryByText('Cada equipo, en su lugar.')).not.toBeInTheDocument();
-    expect(screen.getByText('ORDENFIX')).toBeInTheDocument();
+    expect(screen.getByText('OrdenFix')).toBeInTheDocument();
   });
 
   describe('page chrome outside the layout', () => {
@@ -44,5 +44,12 @@ describe('AuthLayout', () => {
       unmount();
       expect(meta.content).toBe('#0D9488');
     });
+  });
+});
+
+describe('AuthMark wordmark', () => {
+  it('renders the readable name and uppercases it with CSS', () => {
+    render(<AuthLayout variant="centered"><p>x</p></AuthLayout>);
+    expect(screen.getByText('OrdenFix')).toHaveClass('uppercase');
   });
 });

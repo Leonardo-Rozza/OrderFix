@@ -1,0 +1,93 @@
+import { Link, NavLink, useNavigate } from 'react-router';
+import { Logo } from './Logo';
+import { ThemeToggle } from './ThemeToggle';
+import { AccountMenu } from './AccountMenu';
+import { isNavItemVisible, navItems, topNavItems } from '../config/nav';
+import { useAuth } from '../store/auth.store';
+import { useFunciones } from '../api/queries/suscripcion.queries';
+import { useSessionIdentity } from '../hooks/useSessionIdentity';
+import { useSectionPrefetch } from '../hooks/useSectionPrefetch';
+
+interface TopBarProps {
+  /** Título de la página: queda como h1 visualmente oculto. */
+  title?: string;
+  accountMode?: boolean;
+  restricted?: boolean;
+  previewMode?: boolean;
+}
+
+const focusRing = 'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]';
+
+/** Barra superior de escritorio (lg+): marca, secciones centradas, "+" y cuenta. En mobile se usa Navbar + BottomNav. */
+export const TopBar = ({ title, accountMode = false, restricted = false, previewMode = false }: TopBarProps) => {
+  const { isAdmin } = useAuth();
+  const identity = useSessionIdentity();
+  const navigate = useNavigate();
+  const prefetchHandlers = useSectionPrefetch();
+  const funciones = useFunciones(!accountMode && !restricted);
+  const items = restricted
+    ? navItems.filter((item) => item.key === 'cuenta')
+    : topNavItems.filter((item) => previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones }));
+  const homeLabel = restricted ? 'Ir a Cuenta' : 'Ir al inicio';
+  const canCreate = !accountMode && !restricted && !previewMode;
+
+  return (
+    <header className="sticky top-0 z-30 hidden border-b border-border bg-bg/90 backdrop-blur lg:block">
+      <div className="mx-auto grid max-w-[1800px] grid-cols-[1fr_minmax(0,max-content)_1fr] items-center gap-6 px-6 py-2.5 xl:px-10">
+        <div className="flex min-w-0 items-center justify-self-start">
+          {title ? <h1 className="sr-only">{title}</h1> : null}
+          <Link
+            to={restricted ? '/cuenta' : '/dashboard'}
+            aria-label={identity.isLoading
+              ? `OrdenFix — Cargando taller — ${homeLabel}`
+              : `OrdenFix — Taller ${identity.taller} — ${homeLabel}`}
+            className={`rounded-lg text-text transition hover:opacity-80 hover:text-text ${focusRing}`}
+          >
+            <Logo size={32} className="gap-2.5" wordmarkClassName="hidden min-[1100px]:inline" />
+          </Link>
+        </div>
+
+        <nav
+          aria-label="Principal"
+          className="flex min-w-0 max-w-full flex-nowrap gap-1 justify-self-center overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {items.map((item) => (
+            <NavLink
+              key={item.key}
+              to={item.path}
+              {...prefetchHandlers(item.path)}
+              className={({ isActive }) =>
+                `inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-2.5 text-[15px] font-medium transition-colors ${focusRing} ${
+                  isActive
+                    ? 'border-primary text-text hover:text-text'
+                    : 'border-transparent text-text-2 hover:text-text'
+                }`
+              }
+            >
+              {item.mobileLabel ?? item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2.5 justify-self-end">
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => navigate('/reparaciones?nuevo=1')}
+              aria-label="Nueva reparación"
+              title="Nueva reparación"
+              className={`inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-md bg-primary px-3 text-[15px] font-bold text-primary-fg transition hover:bg-primary-hover xl:px-4 ${focusRing}`}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span className="hidden xl:inline">Nueva reparación</span>
+            </button>
+          )}
+          <ThemeToggle className="h-11 w-11" />
+          <AccountMenu accountMode={accountMode} restricted={restricted} previewMode={previewMode} />
+        </div>
+      </div>
+    </header>
+  );
+};

@@ -32,7 +32,9 @@
   --shadow-lg: 0 18px 48px rgba(22, 23, 26, .16);
   --ring: rgba(194, 65, 12, .28);
   --selection: rgba(194, 65, 12, .22);
-  --r-sm: 8px; --r-md: 12px; --r-lg: 18px;
+  /* Radius scale, strictly increasing: controls (inputs, buttons) = md 12px,
+     cards and panels = 2xl 18px (the `card` class). Tailwind's rounded-* map to these. */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 14px; --r-xl: 16px; --r-2xl: 18px;
 }
 
 [data-theme="dark"] {
@@ -109,9 +111,8 @@
   --radius-sm: var(--r-sm);
   --radius-md: var(--r-md);
   --radius-lg: var(--r-lg);
-  /* Literal rounded-xl / rounded-2xl follow the token scale: controls 12px, cards 18px. */
-  --radius-xl: var(--r-md);
-  --radius-2xl: var(--r-lg);
+  --radius-xl: var(--r-xl);
+  --radius-2xl: var(--r-2xl);
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);

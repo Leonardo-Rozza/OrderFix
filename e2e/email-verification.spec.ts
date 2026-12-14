@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { defaultPerfil, futureToken, mockApi, seedAuth } from './helpers';
+import { defaultPerfil, futureToken, mockApi, openAccountMenu, seedAuth } from './helpers';
 
 for (const width of [1280, 320]) {
   test(`email pendiente en ${width}px: vista previa sin datos operativos hasta confirmar el perfil`, async ({ page, context }) => {
@@ -23,6 +23,7 @@ for (const width of [1280, 320]) {
     const assertPreview = async () => {
       await expect(page.getByText('Vista previa', { exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Ya lo confirmé', exact: true })).toBeVisible();
+      await openAccountMenu(page);
       await expect(page.getByRole('button', { name: 'Cerrar sesión', exact: true })).toBeVisible();
       expect(await page.evaluate((expectedToken) => {
         const session = JSON.parse(localStorage.getItem('ordenfix-auth') ?? '{}').state;
@@ -37,7 +38,7 @@ for (const width of [1280, 320]) {
     await assertPreview();
     mkdirSync('docs/evidence/2026-09-18-stage1', { recursive: true });
     await page.screenshot({ path: `docs/evidence/2026-09-18-stage1/preview-reparaciones-${width}.png`, fullPage: true, animations: 'disabled' });
-    const navigation = width === 1280 ? page.locator('aside nav') : page.locator('nav[aria-label="Principal"]').last();
+    const navigation = width === 1280 ? page.locator('header').getByRole('navigation', { name: 'Principal' }) : page.locator('nav[aria-label="Principal"]').last();
     await expect(navigation.getByRole('link', { name: 'Reparaciones', exact: true })).toBeVisible();
     await navigation.getByRole('link', { name: 'Clientes', exact: true }).click();
     await expect(page).toHaveURL(/\/clientes$/);
@@ -55,7 +56,7 @@ for (const width of [1280, 320]) {
     verified = true;
     await page.getByRole('button', { name: 'Ya lo confirmé', exact: true }).click();
     await expect(page.getByText('Vista previa', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Nueva reparación/ })).toBeVisible();
+    await expect(page.locator('#contenido').getByRole('button', { name: /Nueva reparación/ })).toBeVisible();
     await expect.poll(() => requests.some((request) => request === 'GET /api/reparaciones')).toBe(true);
     expect(await page.evaluate((expectedToken) => {
       const session = JSON.parse(localStorage.getItem('ordenfix-auth') ?? '{}').state;

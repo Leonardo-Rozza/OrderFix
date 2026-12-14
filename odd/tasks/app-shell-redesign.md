@@ -39,7 +39,7 @@ https://claude.ai/artifact/WrbysLq8q8dJ91jB3wqZCA): `A-Inicio.dc.html` (dark),
 - [x] U1 Global tokens and type: palette for both themes, Archivo/IBM Plex Mono, display
   font utility, radius scale (controls 12px, cards 18px), Logo wrench mark, favicon,
   theme-color, `::selection`, themed toasts, DataTable on tokens. Route: delegated direct.
-- [ ] U2 Shell: desktop top bar replaces Sidebar + Navbar (logo / centered nav / "+" new repair,
+- [x] U2 Shell: desktop top bar replaces Sidebar + Navbar (logo / centered nav / "+" new repair,
   theme toggle, account menu with plan usage, Empleados, Cuenta, Cerrar sesión); mobile header
   and bottom bar restyled. Update unit and e2e selectors that pinned the sidebar. Route: delegated direct.
 - [ ] U3 Dashboard per board: date + greeting, KPI row, stage bar with legend (keeps the
@@ -71,5 +71,33 @@ https://claude.ai/artifact/WrbysLq8q8dJ91jB3wqZCA): `A-Inicio.dc.html` (dark),
   surface 4.85 / 4.56; text-3 on surface-3 4.54 / 3.93 (>= 3 required); primary on bg 6.26 / 4.74;
   primary-fg on primary 6.26 / 5.18; primary-soft-fg on primary-soft 8.33 / 6.43. No adjustments needed.
 
+- U2 (route: delegated direct, one writer). Folded in two U1 follow-ups: wordmark is "OrdenFix" in the DOM
+  with CSS `uppercase` (Logo, AuthMark; `Logo` gained `wordmarkClassName`), and the radius scale is strictly
+  increasing `--r-sm 8 / md 12 / lg 14 / xl 16 / 2xl 18` (`card` stays `rounded-2xl` = 18px; documented in
+  index.css; `rounded-xl` now 16px, `rounded-lg` 14px).
+- U2 shell: new `TopBar` (desktop `header`, `hidden lg:block`; logo link / centered nowrap scrolling nav /
+  "+ Nueva reparación" -> `/reparaciones?nuevo=1` / ThemeToggle / account menu) and `AccountMenu`
+  (@floating-ui, non-modal group "Cuenta": identity, FREE usage block, Plan, Cuenta, Empleados, Cerrar
+  sesión, Reintentar perfil; Escape and focus return). `Navbar` is now the mobile header only
+  (`lg:hidden`); `BottomNav` restyled (soft-orange pill behind the icon, rounded top). `Sidebar` deleted;
+  `DashboardLayout` lost `lg:pl-64`. The page title is a visually hidden `h1` in TopBar (same as before:
+  desktop-only). `nav.tsx` exports `topNavItems` / `accountMenuItems`. The "+" is hidden in restricted,
+  preview and account modes. Two `header` elements exist, one is `display:none` per breakpoint.
+- U2 tests: RED observed for the follow-ups and nav groups (Logo, AuthLayout, nav.test, radiusScale: 9
+  failing before the change). TopBar/AccountMenu tests (32) were written before the components but their
+  first run was together with the implementation, so no separate RED run is recorded for them. Sidebar and
+  Navbar assertions were ported (logo link names, plan usage 7/25 and CTA matrix, identity, retry,
+  Cobros -> /caja, Cuenta aria-current on subroutes, prefetch, logout -> /login, restricted/preview).
+  Navbar.test now asserts no desktop identity or heading (justified: moved to TopBar/AccountMenu).
+  Checks: `npx vitest run` 147 files / 1516 tests passed; `npm run typecheck` clean; `npx eslint src`
+  clean; `npm run build` ok. Playwright not run.
+- U2 e2e edits (not run; parent to run): `e2e/helpers.ts` (new `openAccountMenu`, no-op on mobile);
+  `e2e/unsaved-forms.spec.ts` (Clientes link now in the header nav; dashboard "Nueva reparación" scoped to
+  `#contenido` because the top-bar "+" shares the name); `e2e/list-url-state.spec.ts` (same scoping);
+  `e2e/account.spec.ts` (Cuenta current state read from the account menu; logout opens the menu first);
+  `e2e/email-verification.spec.ts` (header nav replaces `aside nav`; logout visibility opens the menu;
+  "Nueva reparación" scoped to `#contenido`). `planes.spec` and `navigation-mobile.spec` need no change
+  (hidden navs are display:none, so role queries resolve to the visible one).
+
 ## Next step
-U2.
+U3.

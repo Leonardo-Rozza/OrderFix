@@ -73,11 +73,13 @@ describe('CambioEstadoModal', () => {
     );
   });
 
-  it('entrega sin precio final: lo pide en el mismo diálogo y no deja seguir vacío', async () => {
+  it('entrega sin ningún precio: lo pide vacío en el mismo diálogo y no deja seguir vacío', async () => {
     const user = userEvent.setup();
-    const { dialog, onConfirm } = renderModal(completado, { estadoInicial: 'ENTREGADO', controlaCobros: false });
+    const sinPrecio = { ...completado, precioEstimado: null, totalRepuestos: null };
+    const { dialog, onConfirm } = renderModal(sinPrecio, { estadoInicial: 'ENTREGADO', controlaCobros: false });
 
     const precio = within(dialog).getByLabelText(/Precio final/);
+    expect(precio).toHaveValue('');
     expect(precio).toHaveAccessibleDescription(/Usá \$0 para garantías o trabajos sin cargo/);
     await user.click(within(dialog).getByRole('button', { name: 'Entregar' }));
 
@@ -86,11 +88,32 @@ describe('CambioEstadoModal', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
+  it('entrega con presupuesto: precarga el precio final con el estimado y se puede editar', async () => {
+    const user = userEvent.setup();
+    const { dialog, onConfirm } = renderModal(completado, { estadoInicial: 'ENTREGADO', controlaCobros: false });
+
+    const precio = within(dialog).getByLabelText(/Precio final/);
+    expect(precio).toHaveValue('50.000');
+    expect(precio).toHaveAccessibleDescription(/Usá \$0 para garantías o trabajos sin cargo/);
+    await user.click(within(dialog).getByRole('button', { name: 'Entregar' }));
+    expect(onConfirm).toHaveBeenCalledWith({ estado: 'ENTREGADO', precioFinal: 50000 });
+  });
+
+  it('la precarga cuenta en el saldo: estimado más repuestos, menos lo cobrado', async () => {
+    const user = userEvent.setup();
+    const { dialog } = renderModal({ ...completado, cobrado: 20000 }, { estadoInicial: 'ENTREGADO' });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Entregar' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/\$\s?40\.000 pendiente de cobro/);
+  });
+
   it('acepta $0 como precio final (garantías y trabajos sin cargo)', async () => {
     const user = userEvent.setup();
     const { dialog, onConfirm } = renderModal(completado, { estadoInicial: 'ENTREGADO', controlaCobros: false });
 
-    await user.type(within(dialog).getByLabelText(/Precio final/), '0');
+    const precio = within(dialog).getByLabelText(/Precio final/);
+    await user.clear(precio);
+    await user.type(precio, '0');
     await user.click(within(dialog).getByRole('button', { name: 'Entregar' }));
 
     expect(onConfirm).toHaveBeenCalledWith({ estado: 'ENTREGADO', precioFinal: 0 });
@@ -126,7 +149,9 @@ describe('CambioEstadoModal', () => {
     const user = userEvent.setup();
     const { dialog, onConfirm } = renderModal({ ...completado, cobrado: 5000 }, { estadoInicial: 'ENTREGADO' });
 
-    await user.type(within(dialog).getByLabelText(/Precio final/), '30000');
+    const precio = within(dialog).getByLabelText(/Precio final/);
+    await user.clear(precio);
+    await user.type(precio, '30000');
     await user.click(within(dialog).getByRole('button', { name: 'Entregar' }));
 
     expect(within(dialog).getByRole('alert')).toHaveTextContent(/\$\s?35\.000 pendiente de cobro/);

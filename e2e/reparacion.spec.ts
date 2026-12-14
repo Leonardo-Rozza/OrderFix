@@ -53,10 +53,10 @@ for (const cobrosHabilitados of [false, true]) {
   });
 }
 
-test('entregar una orden sin precio final lo pide en el mismo diálogo y acepta $0', async ({ page, context }) => {
+test('entregar una orden sin ningún precio lo pide vacío en el mismo diálogo y acepta $0', async ({ page, context }) => {
   await seedAuth(context);
   await mockApi(page, {
-    reparacionDetalle: { estado: 'COMPLETADO', precioFinal: null, total: 0, cobrado: 0, saldo: 0, fechaEntrega: null },
+    reparacionDetalle: { estado: 'COMPLETADO', precioEstimado: null, precioFinal: null, total: 0, cobrado: 0, saldo: 0, fechaEntrega: null },
   });
   const escrituras: Array<{ metodo: string; ruta: string; cuerpo: Record<string, unknown> | null }> = [];
   page.on('request', (request) => {

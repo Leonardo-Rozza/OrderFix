@@ -659,7 +659,10 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });
       expect(within(dialog).getAllByRole('radio')).toHaveLength(3);
       expect(within(dialog).getByRole('radio', { name: 'Entregado' })).toBeChecked();
-      await user.type(within(dialog).getByLabelText(/Precio final/), '0');
+      // El presupuesto viene precargado: se reemplaza por $0 (trabajo sin cargo).
+      const precioFinal = within(dialog).getByLabelText(/Precio final/);
+      await user.clear(precioFinal);
+      await user.type(precioFinal, '0');
       await user.click(within(dialog).getByRole('button', { name: 'Entregar' }));
       expect(mocks.cambiarEstado).toHaveBeenCalledWith(
         { id: 7, estado: 'ENTREGADO', precioFinal: 0 },

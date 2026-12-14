@@ -65,7 +65,10 @@ const CambioEstadoForm = ({
   const prefijo = useId();
   const [estado, setEstado] = useState<EstadoReparacion | undefined>(() =>
     primeroPermitido(destinos, estadoInicial, getEstadoMeta(reparacion.estado).next));
-  const [precio, setPrecio] = useState<number | ''>('');
+  const [precio, setPrecio] = useState<number | ''>(
+    // Precio final = mano de obra: se propone el presupuesto. Los repuestos se suman aparte, así que no entran acá.
+    () => reparacion.precioFinal ?? reparacion.precioEstimado ?? '',
+  );
   const [errorPrecio, setErrorPrecio] = useState<string>();
   const [confirmandoSaldo, setConfirmandoSaldo] = useState<number | null>(null);
 

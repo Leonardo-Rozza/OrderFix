@@ -20,6 +20,8 @@ test('seguimiento público: aprobar presupuesto cambia el estado a Aprobado', as
     (r) => /\/seguimiento\/ABC123\/presupuesto\/aprobar$/.test(r.url()) && r.method() === 'POST'
   );
   await aprobar.click();
+  // Answering asks for a confirmation that states the consequence first.
+  await page.getByRole('button', { name: 'Confirmar' }).click();
   await reqPromise;
 
   // Tras aprobar (refetch), el badge pasa a "Aprobado" y desaparecen los botones
@@ -43,6 +45,7 @@ test('seguimiento público: rechazar presupuesto cambia el estado a Rechazado', 
     (r) => /\/seguimiento\/ABC123\/presupuesto\/rechazar$/.test(r.url()) && r.method() === 'POST'
   );
   await rechazar.click();
+  await page.getByRole('button', { name: 'Confirmar' }).click();
   await reqPromise;
 
   await expect(page.getByText('Rechazado', { exact: true })).toBeVisible();

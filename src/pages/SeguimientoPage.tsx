@@ -4,6 +4,7 @@ import { hasApiErrorCode } from '../api/errors';
 import { Logo } from '../components/Logo';
 import { Loader } from '../components/Loader';
 import { EstadoBadge } from '../components/EstadoBadge';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PresupuestoBadge } from '../components/PresupuestoBadge';
 import { PASOS_SEGUIMIENTO, PASO_SEGUIMIENTO } from '../config/estados';
 import { calidadLabel } from '../config/presupuestos';
@@ -12,6 +13,7 @@ import { useSeguimientoQuery } from '../api/queries/seguimiento.queries';
 import { useResponderPresupuestoMutation } from '../api/mutations/presupuestos.mutations';
 import { btnPrimary, btnGhost } from '../components/ui';
 import { useRetryAfter } from '../hooks/useRetryAfter';
+import type { Presupuesto } from '../types';
 import { getHttpStatus } from '../utils/retryAfter';
 
 const Shell = ({ children }: { children: ReactNode }) => (
@@ -36,6 +38,7 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
   const decisionsBlocked = budgetRefresh === 'refreshing' || budgetRefresh === 'failed';
   const { data, error, isLoading, isError, isFetching, refetch } = useSeguimientoQuery(codigo);
   const responder = useResponderPresupuestoMutation(codigo ?? '');
+  const [confirmando, setConfirmando] = useState<'aprobar' | 'rechazar' | null>(null);
   const { isCoolingDown, secondsRemaining, startRetryAfter } = useRetryAfter();
 
   useEffect(() => {
@@ -249,7 +252,7 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
                   type="button"
                   className={`${btnPrimary} flex-1`}
                   disabled={responder.isPending || isCoolingDown || decisionsBlocked}
-                  onClick={() => void responderPresupuesto('aprobar')}
+                  onClick={() => setConfirmando('aprobar')}
                 >
                   Aprobar presupuesto
                 </button>
@@ -257,7 +260,7 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
                   type="button"
                   className={`${btnGhost} flex-1`}
                   disabled={responder.isPending || isCoolingDown || decisionsBlocked}
-                  onClick={() => void responderPresupuesto('rechazar')}
+                  onClick={() => setConfirmando('rechazar')}
                 >
                   Rechazar
                 </button>
@@ -271,6 +274,30 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
           </div>
         )}
       </div>
+      {data.presupuesto && confirmando && (
+        <ConfirmDialog
+          isOpen
+          tone="primary"
+          title={confirmando === 'aprobar' ? 'Aprobar presupuesto' : 'Rechazar presupuesto'}
+          message={confirmMessage(confirmando, data.presupuesto)}
+          confirmLabel="Confirmar"
+          cancelLabel="Volver"
+          onClose={() => setConfirmando(null)}
+          onConfirm={() => {
+            setConfirmando(null);
+            void responderPresupuesto(confirmando);
+          }}
+        />
+      )}
     </Shell>
   );
+};
+
+const confirmMessage = (accion: 'aprobar' | 'rechazar', presupuesto: Presupuesto): string => {
+  if (accion === 'aprobar') {
+    return `Vas a aprobar el presupuesto por ${formatMoney(presupuesto.total)}. El taller sigue con la reparación.`;
+  }
+  return presupuesto.tipo === 'ADICIONAL'
+    ? 'Si lo rechazás, el taller sigue solo con lo que ya aprobaste.'
+    : 'Si lo rechazás, el taller no repara el equipo y te avisa cuando lo puedas retirar.';
 };

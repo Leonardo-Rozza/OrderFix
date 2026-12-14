@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
+import { formatMoney } from '../utils/format';
 import { queryKeys } from '../api/queryKeys';
 import { authStore } from '../store/auth.store';
 import { API, server } from '../test/server';
@@ -112,6 +113,47 @@ describe('SeguimientoPage — errores públicos', () => {
 });
 
 
+const confirmAnswer = async (label: string) => {
+  await userEvent.click(await screen.findByRole('button', { name: label }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Confirmar' }));
+};
+
+describe('SeguimientoPage — confirmación de la respuesta', () => {
+  it.each([
+    ['ORIGINAL', 'Aprobar presupuesto', `Vas a aprobar el presupuesto por ${formatMoney(12000)}. El taller sigue con la reparación.`],
+    ['ADICIONAL', 'Aprobar presupuesto', `Vas a aprobar el presupuesto por ${formatMoney(12000)}. El taller sigue con la reparación.`],
+    ['ORIGINAL', 'Rechazar', 'Si lo rechazás, el taller no repara el equipo y te avisa cuando lo puedas retirar.'],
+    ['ADICIONAL', 'Rechazar', 'Si lo rechazás, el taller sigue solo con lo que ya aprobaste.'],
+  ] as const)('%s: %s pide confirmar y no envía hasta confirmar', async (tipo, label, message) => {
+    const bodies: unknown[] = [];
+    server.use(
+      http.get(`${API}/seguimiento/ABC123`, () => {
+        const data = tracking();
+        data.presupuesto!.tipo = tipo;
+        return HttpResponse.json(data);
+      }),
+      http.post(`${API}/seguimiento/ABC123/presupuesto/:accion`, async ({ request }) => {
+        bodies.push(await request.json());
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: label }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(message.replace(/\s+/g, ' '))).toBeVisible();
+    expect(bodies).toEqual([]);
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Volver' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(bodies).toEqual([]);
+
+    await userEvent.click(screen.getByRole('button', { name: label }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirmar' }));
+    await waitFor(() => expect(bodies).toEqual([{ presupuestoId: 1 }]));
+  });
+});
+
 describe('SeguimientoPage — respuesta al presupuesto visualizado', () => {
   it.each([
     ['aprobar', 'Aprobar presupuesto'],
@@ -133,7 +175,7 @@ describe('SeguimientoPage — respuesta al presupuesto visualizado', () => {
       }),
     );
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: label }));
+    await confirmAnswer(label);
     await waitFor(() => expect(bodies).toEqual([{ presupuestoId: 1 }]));
     await waitFor(() => expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument());
   });
@@ -161,7 +203,7 @@ describe('SeguimientoPage — respuesta al presupuesto visualizado', () => {
       }),
     );
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar presupuesto' }));
+    await confirmAnswer('Aprobar presupuesto');
     await waitFor(() => expect(reads).toBe(2));
     expect(screen.getByRole('button', { name: 'Aprobar presupuesto' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Rechazar' })).toBeDisabled();
@@ -178,7 +220,7 @@ describe('SeguimientoPage — respuesta al presupuesto visualizado', () => {
     expect(screen.getByText(/El taller cambió el presupuesto/)).toBeVisible();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Rechazar' })).toBeEnabled());
     expect(bodies).toEqual([{ presupuestoId: 1 }]);
-    await userEvent.click(screen.getByRole('button', { name: 'Rechazar' }));
+    await confirmAnswer('Rechazar');
     await waitFor(() => expect(bodies).toEqual([{ presupuestoId: 1 }, { presupuestoId: 2 }]));
   });
 
@@ -192,10 +234,10 @@ describe('SeguimientoPage — respuesta al presupuesto visualizado', () => {
       }),
     );
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: 'Aprobar presupuesto' }));
+    await confirmAnswer('Aprobar presupuesto');
     await waitFor(() => expect(screen.getByRole('button', { name: 'Aprobar presupuesto' })).toBeEnabled());
     expect(screen.queryByText(/El taller cambió el presupuesto/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Aprobar presupuesto' }));
+    await confirmAnswer('Aprobar presupuesto');
     await waitFor(() => expect(bodies).toEqual([{ presupuestoId: 1 }, { presupuestoId: 1 }]));
   });
 });
@@ -219,7 +261,7 @@ it.each([
     ),
   );
   const { client } = renderPage();
-  await userEvent.click(await screen.findByRole('button', { name: 'Aprobar presupuesto' }));
+  await confirmAnswer('Aprobar presupuesto');
   await screen.findByText('1× Reparación 2');
   await waitFor(() => expect(screen.getByRole('button', { name: 'Aprobar presupuesto' })).toBeEnabled());
   await act(async () => { await client.invalidateQueries({ queryKey: queryKeys.seguimiento.byCodigo('ABC123') }); });

@@ -1,5 +1,5 @@
 import { FormActions, Modal } from './Modal';
-import { btnGhost, btnDanger } from './ui';
+import { btnGhost, btnDanger, btnPrimary } from './ui';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -8,6 +8,8 @@ interface ConfirmDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   loading?: boolean;
+  /** 'primary' for non-destructive confirmations. Default: 'danger'. */
+  tone?: 'danger' | 'primary';
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -20,6 +22,7 @@ export const ConfirmDialog = ({
   confirmLabel = 'Eliminar',
   cancelLabel = 'Cancelar',
   loading = false,
+  tone = 'danger',
   onConfirm,
   onClose,
 }: ConfirmDialogProps) => (
@@ -34,7 +37,7 @@ export const ConfirmDialog = ({
         <button type="button" className={btnGhost} onClick={onClose} disabled={loading}>
           {cancelLabel}
         </button>
-        <button type="button" className={btnDanger} onClick={onConfirm} disabled={loading}>
+        <button type="button" className={tone === 'primary' ? btnPrimary : btnDanger} onClick={onConfirm} disabled={loading}>
           {loading ? 'Procesando…' : confirmLabel}
         </button>
       </FormActions>

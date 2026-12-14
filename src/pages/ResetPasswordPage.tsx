@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Logo } from '../components/Logo';
-import { inputClass, btnPrimary } from '../components/ui';
+import { AuthLayout } from '../components/auth/AuthLayout';
+import { authButton, authError, authField, authFieldError, authHeading, authLabel } from '../components/auth/authClasses';
 import { useResetPasswordMutation } from '../api/mutations/auth.mutations';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
@@ -44,25 +44,23 @@ export const ResetPasswordPage = () => {
   };
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-bg px-4 py-6 text-text sm:px-6 sm:py-10">
-      <div className="ofx-in w-full max-w-[420px] rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-8">
-        <Logo size={36} className="mb-5" />
+    <AuthLayout variant="centered">
         {!token ? (
           <>
-            <h1 className="text-[20px] font-extrabold tracking-tight">Link inválido</h1>
-            <p className="mt-2 text-[14px] text-text-2">
+            <h1 className={authHeading}>Link inválido</h1>
+            <p className="mt-2 text-[15px] text-text-2">
               A este link le falta el código. Abrí el enlace completo desde el email, o pedí uno nuevo.
             </p>
-            <Link to="/olvide-password" className="mt-6 block text-center text-[13.5px] font-bold text-primary hover:underline">
+            <Link to="/olvide-password" className="mt-6 block text-center text-[14px] font-bold hover:underline">
               Pedir un link nuevo
             </Link>
           </>
         ) : (
           <>
-            <h1 className="text-[20px] font-extrabold tracking-tight">Creá tu nueva contraseña</h1>
+            <h1 className={authHeading}>Creá tu nueva contraseña</h1>
             <form onSubmit={onSubmit} className="mt-5 space-y-4">
               <div>
-                <label htmlFor="nueva" className="mb-1.5 block text-[13px] font-bold">
+                <label htmlFor="nueva" className={authLabel}>
                   Nueva contraseña
                 </label>
                 <PasswordInput
@@ -74,13 +72,13 @@ export const ResetPasswordPage = () => {
                     setPassword(e.target.value);
                     if (error) setError(null);
                   }}
-                  className={inputClass(!!error)}
+                  className={error ? authFieldError : authField}
                   aria-invalid={!!error}
                   aria-describedby={error ? 'reset-password-error' : undefined}
                 />
               </div>
               <div>
-                <label htmlFor="repetir" className="mb-1.5 block text-[13px] font-bold">
+                <label htmlFor="repetir" className={authLabel}>
                   Repetila
                 </label>
                 <PasswordInput
@@ -92,17 +90,17 @@ export const ResetPasswordPage = () => {
                     setRepetir(e.target.value);
                     if (error) setError(null);
                   }}
-                  className={inputClass(!!error)}
+                  className={error ? authFieldError : authField}
                   aria-invalid={!!error}
                   aria-describedby={error ? 'reset-password-error' : undefined}
                 />
               </div>
               {error && (
-                <p id="reset-password-error" role="alert" className="text-[12.5px] font-semibold text-danger-fg">
+                <p id="reset-password-error" role="alert" className={`${authError} mt-0 font-semibold`}>
                   {error}
                 </p>
               )}
-              <button type="submit" className={`${btnPrimary} w-full py-3`} disabled={reset.isPending || retryAfter.isCoolingDown}>
+              <button type="submit" className={authButton} disabled={reset.isPending || retryAfter.isCoolingDown}>
                 {retryAfter.isCoolingDown
                   ? `Reintentá en ${retryAfter.secondsRemaining} s`
                   : reset.isPending
@@ -117,13 +115,12 @@ export const ResetPasswordPage = () => {
             </form>
             <p className="mt-4 text-center text-[12px] text-text-3">
               ¿El link venció?{' '}
-              <Link to="/olvide-password" className="font-bold text-primary hover:underline">
+              <Link to="/olvide-password" className="font-bold hover:underline">
                 Pedí uno nuevo
               </Link>
             </p>
           </>
         )}
-      </div>
-    </div>
+    </AuthLayout>
   );
 };

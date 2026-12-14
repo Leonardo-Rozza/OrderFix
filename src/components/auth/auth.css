@@ -10,6 +10,7 @@
   --text: #eceae4; --text-2: #a3a29c; --text-3: #8a8983;
   --primary: #ff6a1a; --primary-hover: #ff8a47; --primary-fg: #16171a;
   --danger: #ff7a70; --danger-soft: #3a1a18; --danger-fg: #ff9d94;
+  --success: #34d17f; --success-soft: #0e2f1e;
   --warning: #ffb000; --warning-soft: #3a2c08;
   --ring: rgba(255, 106, 26, 0.22);
   min-height: 100dvh;

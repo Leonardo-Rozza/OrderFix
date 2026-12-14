@@ -8,3 +8,5 @@ export const authButton =
 export const authNotice = 'rounded-xl border border-border bg-surface p-3 text-sm leading-6 text-text-2';
 export const authEyebrow = 'auth-mono text-xs uppercase tracking-[0.12em] text-primary';
 export const authTitle = 'm-0 text-[34px] font-bold leading-tight tracking-[-0.01em]';
+export const authFieldError = authField.replace('border-border-strong', 'border-danger');
+export const authHeading = 'm-0 text-[28px] font-bold leading-tight tracking-[-0.01em]';

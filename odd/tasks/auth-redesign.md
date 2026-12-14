@@ -40,7 +40,7 @@ screens are isolated from the rest of the app, so they go first. The app shell
 - [x] T1 Auth shell: scoped theme + fonts, `AuthLayout` (split variant), wrench
   mark, exploded-phone illustration; Login and Register adopt it; retire `AuthAside`.
   Route: delegated direct (writer trigger: 2+ non-trivial files).
-- [ ] T2 Centered variant for Olvidé contraseña, Reset password and Verificar email.
+- [x] T2 Centered variant for Olvidé contraseña, Reset password and Verificar email.
   Route: delegated direct.
 - [ ] T3 GSAP entrance animation (illustration assembly + sheet stagger) with
   reduced-motion and jsdom guards; drop `.ofx-in` on auth wrappers.
@@ -62,5 +62,10 @@ screens are isolated from the rest of the app, so they go first. The app shell
   66 files / 531 tests passed. Note: LoginPage.test.tsx still mocks the deleted
   `AuthAside` module (harmless, test left unchanged as instructed).
 
+- T2 done. RED: extended `src/pages/AuthPagesScope.test.tsx` failed 3/3 (no `.auth-a`
+  on olvide/reset/verificar pages). GREEN: 5/5. `npx vitest run src/pages src/components`
+  62 files / 495 tests passed; typecheck clean; `npx eslint src` clean. (`npm run lint`
+  scans the untracked `release-validation.local/` fixtures and fails there, pre-existing.)
+
 ## Next step
-T2.
+T3.

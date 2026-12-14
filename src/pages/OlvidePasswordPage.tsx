@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Logo } from '../components/Logo';
-import { inputClass, btnPrimary } from '../components/ui';
+import { AuthLayout } from '../components/auth/AuthLayout';
+import { authButton, authField, authHeading, authLabel } from '../components/auth/authClasses';
 import { useOlvidePasswordMutation } from '../api/mutations/auth.mutations';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 
@@ -28,28 +28,26 @@ export const OlvidePasswordPage = () => {
   };
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-bg px-4 py-6 text-text sm:px-6 sm:py-10">
-      <div className="ofx-in w-full max-w-[420px] rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-8">
-        <Logo size={36} className="mb-5" />
+    <AuthLayout variant="centered">
         {enviado ? (
           <>
-            <h1 className="text-[20px] font-extrabold tracking-tight">Revisá tu casilla 📬</h1>
-            <p className="mt-2 text-[14px] leading-relaxed text-text-2">
+            <h1 className={authHeading}>Revisá tu casilla 📬</h1>
+            <p className="mt-2 text-[15px] leading-relaxed text-text-2">
               Si <span className="font-bold">{email}</span> está registrado, te mandamos un link para crear una
               contraseña nueva. Vence en 1 hora — si no llega, revisá spam.
             </p>
-            <Link to="/login" className="mt-6 block text-center text-[13.5px] font-bold text-primary hover:underline">
+            <Link to="/login" className="mt-6 block text-center text-[14px] font-bold hover:underline">
               Volver a iniciar sesión
             </Link>
           </>
         ) : (
           <>
-            <h1 className="text-[20px] font-extrabold tracking-tight">¿Olvidaste tu contraseña?</h1>
-            <p className="mt-2 text-[14px] text-text-2">
+            <h1 className={authHeading}>¿Olvidaste tu contraseña?</h1>
+            <p className="mt-2 text-[15px] text-text-2">
               Ingresá el email de tu cuenta y te mandamos un link para crear una nueva.
             </p>
-            <form onSubmit={onSubmit} className="mt-5 space-y-4">
-              <label htmlFor="olvide-email" className="block text-[13px] font-bold">Email</label>
+            <form onSubmit={onSubmit} className="mt-5 space-y-3">
+              <label htmlFor="olvide-email" className={`${authLabel} mb-0`}>Email</label>
               <input
                 id="olvide-email"
                 type="email"
@@ -58,9 +56,9 @@ export const OlvidePasswordPage = () => {
                 placeholder="tecnico@mitaller.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className={inputClass()}
+                className={authField}
               />
-              <button type="submit" className={`${btnPrimary} w-full py-3`} disabled={olvide.isPending || retryAfter.isCoolingDown}>
+              <button type="submit" className={authButton} disabled={olvide.isPending || retryAfter.isCoolingDown}>
                 {retryAfter.isCoolingDown
                   ? `Reintentá en ${retryAfter.secondsRemaining} s`
                   : olvide.isPending
@@ -78,7 +76,6 @@ export const OlvidePasswordPage = () => {
             </Link>
           </>
         )}
-      </div>
-    </div>
+    </AuthLayout>
   );
 };

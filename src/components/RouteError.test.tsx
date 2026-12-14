@@ -16,8 +16,12 @@ const renderError = (error: unknown) => {
     errorElement: <RouteError />,
   }]);
   render(<RouterProvider router={router} />);
-  // El loader falla de forma asíncrona: esperamos a que el router monte el errorElement.
-  return waitFor(() => expect(router.state.errors).not.toBeNull());
+  // El loader falla de forma asíncrona y RouteError actúa en un efecto: recarga o reporta a Sentry.
+  // Esperamos ese efecto, no solo el estado del router; si no, una corrida lenta afirma antes de tiempo.
+  return waitFor(() => {
+    expect(router.state.errors).not.toBeNull();
+    expect(reload.mock.calls.length + vi.mocked(Sentry.captureException).mock.calls.length).toBeGreaterThan(0);
+  });
 };
 
 const reload = vi.fn();

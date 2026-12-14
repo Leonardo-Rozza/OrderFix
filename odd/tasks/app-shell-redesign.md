@@ -44,7 +44,7 @@ https://claude.ai/artifact/WrbysLq8q8dJ91jB3wqZCA): `A-Inicio.dc.html` (dark),
   and bottom bar restyled. Update unit and e2e selectors that pinned the sidebar. Route: delegated direct.
 - [x] U3 Dashboard per board: date + greeting, KPI row, stage bar with legend (keeps the
   dt/dd summary and the 12 state links), recent intakes, "Para revisar" panel. Route: delegated direct.
-- [ ] U4 Verification: typecheck, eslint src, full Vitest, build, full e2e in Docker, browser
+- [x] U4 Verification: typecheck, eslint src, full Vitest, build, full e2e in Docker, browser
   check desktop/mobile in both themes; reviews; merge and push.
 
 ## Acceptance
@@ -127,5 +127,22 @@ https://claude.ai/artifact/WrbysLq8q8dJ91jB3wqZCA): `A-Inicio.dc.html` (dark),
   mobile header "+" and needs no edit; `dashboard-compact.spec.ts` keeps its DOM contract (see KPI note) but
   its desktop vertical-fit assertion on the empty dashboard is the one to watch.
 
+- U2/U3 e2e executed (Docker): after U2 the full suite had 171 passed, 1 failed (`planes.spec.ts`: the
+  plan link moved into the account menu; fixed in 299c53c) and 1 known WebKit flake. After U3, 171 passed with
+  2 known mobile-webkit flakes (kanban.mobile, navigation-mobile "Más"); `dashboard-compact.spec.ts` passed,
+  including the empty-dashboard vertical fit.
+- U4 fixes found by screenshots and the U3 review: order numbers wrapped in the recent intakes table
+  (cce0d01, wider first column + nowrap); "Para revisar" repeated each count as a separate figure (81df1b6,
+  RED test first: count shown once, inside its sentence).
+- U4 checks on 81df1b6: `npx vitest run` 149 files / 1539 tests passed; typecheck clean; `npx eslint src`
+  clean; build ok; full Docker e2e 173 passed, 0 failed, 0 flaky. Screenshots (Docker chromium, mocked API)
+  checked at 1440x900 dark/light, 1100x760 dark and 390x844 dark/light, account menu open on desktop.
+- Reviews (owner pre-granted consent): U1 review-5421839191e9e6db approved (7 advisories), U2
+  review-e5c4463b21c97f5e approved (10 advisories; the profile-retry, openAccountMenu, nav naming and task
+  log items folded into U3), U3 review-3b11acabc8f172ac approved (7 advisories; duplicated counts fixed in
+  81df1b6). Open advisories for a later cleanup: shared create-button component (Navbar/TopBar), dense
+  greeting regex in e2e helpers, hardcoded section id, "Ver listos" link contract test, radius test cwd.
+
 ## Next step
-U4.
+Merge to main and push (owner-authorized for the redesign stream). Then: other in-app pages inherit the
+tokens; next module work per the v1 roadmap.

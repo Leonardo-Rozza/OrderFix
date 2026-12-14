@@ -93,6 +93,13 @@ screens are isolated from the rest of the app, so they go first. The app shell
   field class in `authClasses.ts`; palette literals duplicated outside `auth.css`; an untested
   single-wrapper branch in `useAuthEntrance.ts`; sheet content stays hidden until its tween runs.
 
+- Owner decision (2026-12-13): the form appears together with the phone, not after it.
+  `SHEET_START = 0.1s` in `useAuthEntrance.ts` for both variants. TDD: RED
+  `npx vitest run src/components/auth/useAuthEntrance.test.tsx` failed "expected 1.15 to be less
+  than or equal to 0.15"; GREEN 6/6, plus a test for the single-wrapper branch (review advisory).
+  Auth tests 36 passed, typecheck and `eslint src/components/auth` clean. Browser: timeline frozen
+  at 0.6s shows the full form while the phone is still assembling.
+
 ## Next step
 Owner reviews the animation pace on a real screen, then pushes. After that: address the
 advisory follow-ups in a small cleanup unit, and later the app shell (top bar, inicio).

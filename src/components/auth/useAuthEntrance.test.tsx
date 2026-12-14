@@ -50,6 +50,21 @@ describe('useAuthEntrance', () => {
     expect(animated).toEqual(expect.arrayContaining(Array.from(container.querySelectorAll('[data-auth-sheet] > *'))));
   });
 
+  it('reveals the sheet right away instead of waiting for the phone to assemble', () => {
+    stubMotion(false);
+    const { container } = render(<AuthLayout variant="split"><p>x</p><p>y</p></AuthLayout>);
+    const firstBlock = container.querySelector('[data-auth-sheet] > *');
+    const sheetCall = timeline.from.mock.calls.find(([target]) => Array.from(target as ArrayLike<Element>).includes(firstBlock!));
+    expect(sheetCall?.[2]).toBeLessThanOrEqual(0.15);
+  });
+
+  it('staggers the children of a single wrapper inside the sheet', () => {
+    stubMotion(false);
+    const { container } = render(<AuthLayout variant="centered"><div><p>x</p><p>y</p></div></AuthLayout>);
+    const animated = animatedTargets(timeline);
+    expect(animated).toEqual(expect.arrayContaining(Array.from(container.querySelectorAll('[data-auth-sheet] > div > p'))));
+  });
+
   it('skips the illustration tweens in the centered variant but still reveals the sheet', () => {
     stubMotion(false);
     const { container } = render(<AuthLayout variant="centered"><p>x</p><p>y</p></AuthLayout>);

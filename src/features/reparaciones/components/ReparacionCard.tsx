@@ -1,9 +1,9 @@
 import { PagoChip } from '../../../components/PagoChip';
 import { ORDEN_CERRADA_SIN_CAMBIOS } from '../../../config/reparacionReglas';
 import type { EstadoMeta } from '../../../config/estados';
-import { formatMoney } from '../../../utils/format';
 import { clienteLabel, equipoLabel, ordenLabel, transicionesDe } from '../reparacion';
 import type { Reparacion } from '../types';
+import { PrecioReparacion } from './PrecioReparacion';
 
 interface Props {
   reparacion: Reparacion;
@@ -50,9 +50,11 @@ export const ReparacionCard = ({
     <div className="pointer-events-none relative z-10 mt-1 text-[12.5px] font-semibold text-text-2 [overflow-wrap:anywhere]">{clienteLabel(r)}</div>
     <div className="pointer-events-none relative z-10 mt-2 line-clamp-2 text-[12.5px] leading-snug text-text-3 [overflow-wrap:anywhere]">{r.descripcionProblema}</div>
     <div className="pointer-events-none relative z-10 mt-auto flex flex-wrap items-center gap-2 pt-3">
-      <span className="max-w-full font-mono text-[13.5px] font-extrabold [overflow-wrap:anywhere]" style={{ color: meta.cssVar }}>
-        {formatMoney(r.total ?? r.precioFinal ?? r.precioEstimado)}
-      </span>
+      <PrecioReparacion
+        reparacion={r}
+        className="max-w-full font-mono text-[13.5px] font-extrabold [overflow-wrap:anywhere]"
+        style={{ color: meta.cssVar }}
+      />
       <PagoChip estadoPago={r.estadoPago} saldo={r.saldo} excedente={r.excedente} requiereRevision={r.requiereRevision} />
     </div>
     {transicionesDe(r).length === 0 ? (

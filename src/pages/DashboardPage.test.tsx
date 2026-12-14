@@ -153,6 +153,19 @@ describe('DashboardPage — consistencia de indicadores', () => {
     expect(screen.getByText('Total reparaciones')).toBeVisible();
   });
 
+  it('muestra "Sin precio" en una reciente sin ningún precio', () => {
+    const [primera] = dashboardData.ultimasReparaciones;
+    mocks.dashboard.data = {
+      ...dashboardData,
+      ultimasReparaciones: [{ ...primera, total: 0, precioEstimado: null, precioFinal: null, saldo: 0 }],
+    };
+    renderPage();
+
+    const reciente = screen.getByRole('button', { name: 'Abrir reparación #7 — Samsung S24' });
+    expect(within(reciente).getByText('Sin precio')).toBeInTheDocument();
+    expect(within(reciente).queryByText(/\$\s?0/)).not.toBeInTheDocument();
+  });
+
   it('muestra total y pendiente derivados aunque cobros no esté habilitado', () => {
     renderPage();
 

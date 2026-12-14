@@ -5,10 +5,10 @@ import { PagoChip } from '../../../components/PagoChip';
 import { Pagination } from '../../../components/Pagination';
 import { getEstadoMeta } from '../../../config/estados';
 import { usePageBounds } from '../../../hooks/usePageBounds';
-import { formatMoney } from '../../../utils/format';
 import { useReparacionesQuery } from '../api/reparaciones.queries';
 import { clienteLabel, equipoLabel, ordenLabel, transicionesDe } from '../reparacion';
 import type { EstadoReparacion, Reparacion } from '../types';
+import { PrecioReparacion } from './PrecioReparacion';
 
 /** Vista lista: una página de órdenes con su estado, pago y precio. */
 export const ReparacionesLista = ({
@@ -116,7 +116,7 @@ export const ReparacionesLista = ({
                 </div>
               </div>
               <div className="pointer-events-none relative z-10 hidden min-w-0 flex-[1.6] truncate text-[13px] text-text-3 sm:block">{r.descripcionProblema}</div>
-              <div className="pointer-events-none relative z-10 hidden w-[150px] sm:block">
+              <div className="pointer-events-none relative z-10 hidden w-[190px] shrink-0 sm:block">
                 <EstadoBadge estado={r.estado} />
                 <div className="mt-1">
                   <PagoChip
@@ -127,7 +127,7 @@ export const ReparacionesLista = ({
                   />
                 </div>
               </div>
-              <div className="pointer-events-none relative z-10 w-[80px] text-right font-mono text-[13.5px] font-bold sm:w-[96px]">{formatMoney(r.total ?? r.precioFinal ?? r.precioEstimado)}</div>
+              <div className="pointer-events-none relative z-10 w-[80px] text-right font-mono text-[13.5px] font-bold sm:w-[96px]"><PrecioReparacion reparacion={r} /></div>
               {meta.next && transicionesDe(r).includes(meta.next) ? (
                 <button
                   type="button"

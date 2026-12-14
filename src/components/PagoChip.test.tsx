@@ -23,6 +23,12 @@ describe('PagoChip', () => {
     expect(screen.getByText(/Excedente a revisar.*500/)).toBeVisible();
   });
 
+  it('mantiene el pendiente de cobro en una sola línea', () => {
+    render(<PagoChip estadoPago="PARCIAL" saldo={45000} excedente={0} />);
+
+    expect(screen.getByText(/Pendiente de cobro.*45\.000/)).toHaveClass('whitespace-nowrap');
+  });
+
   it('nombra explícitamente el pendiente de cobro', () => {
     render(<PagoChip estadoPago="PARCIAL" saldo={12345} excedente={0} />);
 

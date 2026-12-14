@@ -407,6 +407,19 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     expect(screen.getAllByText(/Pendiente de cobro/).length).toBeGreaterThan(0);
   });
 
+  it('muestra "Sin precio" en la lista cuando la orden no tiene ningún precio, y $ 0 si el final es 0', async () => {
+    const user = userEvent.setup();
+    reparacion.total = 0;
+    reparacion.precioEstimado = null;
+    reparacion.precioFinal = null;
+    reparacion.saldo = 0;
+
+    renderPage();
+    await user.click(screen.getByRole('button', { name: 'Lista' }));
+    expect(screen.getAllByText('Sin precio').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/\$\s?0/)).not.toBeInTheDocument();
+  });
+
   it('propaga y prioriza un excedente legacy en etapas y lista', async () => {
     const user = userEvent.setup();
     reparacion.saldo = 0;

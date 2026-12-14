@@ -5,7 +5,7 @@ import { DashboardRepairSummary } from '../components/DashboardRepairSummary';
 import { ErrorState } from '../components/ErrorState';
 import { ESTADOS_CERRADOS } from '../config/estados';
 import { formatMoney } from '../utils/format';
-import { equipoLabel, clienteLabel, ordenLabel } from '../features/reparaciones';
+import { equipoLabel, clienteLabel, ordenLabel, PrecioReparacion } from '../features/reparaciones';
 import { PagoChip } from '../components/PagoChip';
 import { ExportExcelButton } from '../components/ExportExcelButton';
 import { useDashboardQuery } from '../api/queries/dashboard.queries';
@@ -220,7 +220,7 @@ export const DashboardPage = () => {
                         requiereRevision={r.requiereRevision}
                       />
                     </div>
-                    <div className="col-start-2 row-start-1 min-w-0 justify-self-end text-right font-mono text-[13.5px] font-semibold [overflow-wrap:anywhere] sm:col-auto sm:row-auto sm:whitespace-nowrap">{formatMoney(r.total ?? r.precioFinal ?? r.precioEstimado)}</div>
+                    <div className="col-start-2 row-start-1 min-w-0 justify-self-end text-right font-mono text-[13.5px] font-semibold [overflow-wrap:anywhere] sm:col-auto sm:row-auto sm:whitespace-nowrap"><PrecioReparacion reparacion={r} /></div>
                   </div>
                 ))}
               </>

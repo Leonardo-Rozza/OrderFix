@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { esEditable, esEliminable, saldoAlEntregar, transicionesDe } from './reparacion';
+import { esEditable, esEliminable, precioVisible, saldoAlEntregar, transicionesDe } from './reparacion';
 import type { Reparacion } from './types';
 
 const base: Reparacion = {
@@ -50,5 +50,28 @@ describe('saldoAlEntregar', () => {
     expect(saldoAlEntregar({ ...base, precioFinal: 20000, cobrado: 0 }, undefined)).toBe(20000);
     expect(saldoAlEntregar({ ...base, cobrado: 0 }, undefined)).toBe(30000);
     expect(saldoAlEntregar({ ...base, precioFinal: 1000, cobrado: 9000 }, undefined)).toBe(0);
+  });
+});
+
+describe('precioVisible', () => {
+  const sinPrecio = { total: 0, precioFinal: null, precioEstimado: null };
+
+  it('devuelve el total de la API cuando hay precio o repuestos', () => {
+    expect(precioVisible({ ...sinPrecio, total: 60000, precioEstimado: 50000 })).toBe(60000);
+  });
+
+  it('devuelve null cuando no hay ningún precio (total 0 o ausente)', () => {
+    expect(precioVisible(sinPrecio)).toBeNull();
+    expect(precioVisible({ ...sinPrecio, total: null })).toBeNull();
+    expect(precioVisible({ ...sinPrecio, total: undefined })).toBeNull();
+  });
+
+  it('conserva un precio final real de $0 (garantía o trabajo sin cargo)', () => {
+    expect(precioVisible({ ...sinPrecio, precioFinal: 0 })).toBe(0);
+  });
+
+  it('cae al precio final y al estimado si no hay total', () => {
+    expect(precioVisible({ total: null, precioFinal: 8000, precioEstimado: 5000 })).toBe(8000);
+    expect(precioVisible({ total: 0, precioFinal: null, precioEstimado: 5000 })).toBe(5000);
   });
 });

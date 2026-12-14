@@ -45,7 +45,7 @@ export const PagoChip = ({ estadoPago, saldo, excedente, requiereRevision }: Pag
   if ((saldo ?? 0) <= 0) return null;
 
   return (
-    <span className="inline-flex max-w-full flex-wrap items-center justify-center rounded-full bg-warning-soft px-2 py-0.5 text-center text-[11px] font-extrabold leading-tight text-warning">
+    <span className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-warning-soft px-2 py-0.5 text-center text-[11px] font-extrabold leading-tight text-warning">
       Pendiente de cobro {formatMoney(saldo)}
     </span>
   );

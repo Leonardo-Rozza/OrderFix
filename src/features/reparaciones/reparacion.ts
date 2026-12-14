@@ -52,3 +52,15 @@ export const saldoAlEntregar = (r: Reparacion, precioFinal: number | undefined):
   const manoDeObra = precioFinal ?? r.precioFinal ?? r.precioEstimado ?? 0;
   return Math.max(0, manoDeObra + (r.totalRepuestos ?? 0) - (r.cobrado ?? 0));
 };
+
+/**
+ * Precio a mostrar de una orden. La API devuelve `total: 0` (no null) cuando no hay precio
+ * ni repuestos, así que un 0 sin precio final ni estimado significa "sin precio". Un precio
+ * final de 0 es real (garantía o trabajo sin cargo) y se conserva.
+ */
+export const precioVisible = (
+  r: Pick<Reparacion, 'total' | 'precioFinal' | 'precioEstimado'>,
+): number | null => {
+  if (r.total) return r.total;
+  return r.precioFinal ?? r.precioEstimado ?? null;
+};

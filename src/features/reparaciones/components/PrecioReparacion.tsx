@@ -12,6 +12,7 @@ interface Props {
 /** Precio de una orden; "Sin precio" atenuado cuando todavía no hay ninguno (en vez de "$ 0"). */
 export const PrecioReparacion = ({ reparacion, className = '', style }: Props) => {
   const precio = precioVisible(reparacion);
-  if (precio === null) return <span className={`${className} text-text-3`}>Sin precio</span>;
-  return <span className={className} style={style}>{formatMoney(precio)}</span>;
+  // inline-block: the box height follows the line height, so layout checks measure lines, not glyphs.
+  if (precio === null) return <span className={`inline-block ${className} text-text-3`}>Sin precio</span>;
+  return <span className={`inline-block ${className}`} style={style}>{formatMoney(precio)}</span>;
 };

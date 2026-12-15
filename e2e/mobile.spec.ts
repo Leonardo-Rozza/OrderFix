@@ -500,7 +500,7 @@ test('detalle con excedente: prioriza la revisión sin overflow y bloquea Regist
 
   const seccion = page.getByRole('region', { name: 'Cobros' });
   await expect(seccion.getByText('Excedente a revisar', { exact: true })).toBeVisible();
-  await expect(seccion.getByRole('alert')).toContainText('excedente histórico');
+  await expect(seccion.getByRole('alert')).toContainText('más que el total actual');
   await expect(seccion.getByRole('button', { name: 'Registrar cobro', exact: true })).toBeDisabled();
   await expect(seccion.getByText(/Referencia:/)).toContainText(referenciaLarga);
   await expectNoHorizontalOverflow(page);

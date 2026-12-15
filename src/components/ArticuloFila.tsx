@@ -117,40 +117,42 @@ export const ArticuloFila = ({
   const accion = (key: string) => ({ onMotivo: setMotivoVisible, motivoId: `${id}-${key}`, disabled });
 
   return (
-    <div data-articulo={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 transition last:border-0 hover:bg-surface-2 sm:flex-nowrap sm:gap-3">
-      <div className="min-w-0 basis-full sm:basis-auto sm:flex-[1.6]">
-        <div className="break-words text-[14px] font-bold sm:truncate">{a.nombre}</div>
-        {a.sku && <div className="truncate font-mono text-[12px] text-text-3">{a.sku}</div>}
-        {(archivado || a.stock === 0 || a.stockBajo) && (
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            {archivado && <Etiqueta tone="neutral">Archivado</Etiqueta>}
-            {a.stock === 0 ? (
-              <Etiqueta tone="danger">Sin stock</Etiqueta>
-            ) : a.stockBajo ? (
-              <Etiqueta tone="warning">Stock bajo · mín. {a.stockMinimo}</Etiqueta>
-            ) : null}
-          </div>
-        )}
-        <div className="mt-1 font-mono text-[12.5px] text-text-2 sm:hidden">{resumenMovil}</div>
-      </div>
-      <div className="hidden w-[110px] text-right font-mono text-[13.5px] font-bold sm:block">{formatMoney(a.precio)}</div>
-      <div className="hidden w-[90px] text-center sm:block">
-        <span className={`inline-block rounded-full px-2.5 py-1 font-mono text-[12.5px] font-extrabold ${claseStock(a)}`}>{a.stock}</span>
-        {a.stockMinimo > 0 && <div className="mt-0.5 text-[11.5px] text-text-3">mín. {a.stockMinimo}</div>}
-      </div>
-      <div className="flex w-full flex-wrap gap-2 sm:w-[212px] sm:flex-nowrap sm:justify-end sm:gap-1">
-        <Accion label="Ajustar stock" onClick={onAjustar} {...accion('ajustar')} icon={<path d="M7 20V4M7 4 4 7M7 4l3 3M17 4v16M17 20l-3-3M17 20l3-3" />} />
-        <Accion label="Movimientos" onClick={onMovimientos} {...accion('movimientos')} icon={<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />} />
-        <Accion label="Editar" onClick={onEditar} {...accion('editar')} icon={<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />} />
-        {archivado ? (
-          <Accion label="Reactivar" onClick={onReactivar} motivo={motivoArchivo} {...accion('archivo')} icon={<path d="M3 4h18v4H3zM5 8v12h14V8M12 17v-6M9 14l3-3 3 3" />} />
-        ) : (
-          <Accion label="Archivar" onClick={onArchivar} motivo={motivoArchivo} {...accion('archivo')} icon={<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4" />} />
-        )}
-        <Accion label="Eliminar" onClick={onEliminar} tone="danger" motivo={motivoEliminar} {...accion('eliminar')} icon={<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />} />
+    <div data-articulo={a.id} className="border-b border-border px-4 py-3 transition last:border-0 hover:bg-surface-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap sm:gap-3">
+        <div className="min-w-0 basis-full sm:basis-auto sm:flex-[1.6]">
+          <div className="break-words text-[14px] font-bold sm:truncate">{a.nombre}</div>
+          {a.sku && <div className="truncate font-mono text-[12px] text-text-3">{a.sku}</div>}
+          {(archivado || a.stock === 0 || a.stockBajo) && (
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {archivado && <Etiqueta tone="neutral">Archivado</Etiqueta>}
+              {a.stock === 0 ? (
+                <Etiqueta tone="danger">Sin stock</Etiqueta>
+              ) : a.stockBajo ? (
+                <Etiqueta tone="warning">Stock bajo · mín. {a.stockMinimo}</Etiqueta>
+              ) : null}
+            </div>
+          )}
+          <div className="mt-1 font-mono text-[12.5px] text-text-2 sm:hidden">{resumenMovil}</div>
+        </div>
+        <div className="hidden w-[110px] shrink-0 text-right font-mono text-[13.5px] font-bold sm:block">{formatMoney(a.precio)}</div>
+        <div className="hidden w-[90px] shrink-0 text-center sm:block">
+          <span className={`inline-block rounded-full px-2.5 py-1 font-mono text-[12.5px] font-extrabold ${claseStock(a)}`}>{a.stock}</span>
+          {a.stockMinimo > 0 && <div className="mt-0.5 text-[11.5px] text-text-3">mín. {a.stockMinimo}</div>}
+        </div>
+        <div className="flex w-full flex-wrap gap-2 sm:w-[212px] sm:shrink-0 sm:flex-nowrap sm:justify-end sm:gap-1">
+          <Accion label="Ajustar stock" onClick={onAjustar} {...accion('ajustar')} icon={<path d="M7 20V4M7 4 4 7M7 4l3 3M17 4v16M17 20l-3-3M17 20l3-3" />} />
+          <Accion label="Movimientos" onClick={onMovimientos} {...accion('movimientos')} icon={<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />} />
+          <Accion label="Editar" onClick={onEditar} {...accion('editar')} icon={<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />} />
+          {archivado ? (
+            <Accion label="Reactivar" onClick={onReactivar} motivo={motivoArchivo} {...accion('archivo')} icon={<path d="M3 4h18v4H3zM5 8v12h14V8M12 17v-6M9 14l3-3 3 3" />} />
+          ) : (
+            <Accion label="Archivar" onClick={onArchivar} motivo={motivoArchivo} {...accion('archivo')} icon={<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4" />} />
+          )}
+          <Accion label="Eliminar" onClick={onEliminar} tone="danger" motivo={motivoEliminar} {...accion('eliminar')} icon={<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />} />
+        </div>
       </div>
       {motivoVisible && (
-        <p role="status" className="basis-full rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-text-2">{motivoVisible}</p>
+        <p role="status" className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-[12.5px] text-text-2">{motivoVisible}</p>
       )}
     </div>
   );

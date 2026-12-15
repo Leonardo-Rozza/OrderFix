@@ -204,9 +204,9 @@ export const InventarioPage = () => {
         <div role="region" aria-label="Listado de inventario" aria-busy={isLoading || refreshing} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
           <div className="hidden items-center gap-3 border-b border-border px-4 py-3 text-[11.5px] font-extrabold uppercase tracking-wide text-text-3 sm:flex">
             <div className="min-w-0 flex-[1.6]">Artículo</div>
-            <div className="w-[110px] text-right">Precio</div>
-            <div className="w-[90px] text-center">Stock</div>
-            <div className="w-[212px]" />
+            <div className="w-[110px] shrink-0 text-right">Precio</div>
+            <div className="w-[90px] shrink-0 text-center">Stock</div>
+            <div className="w-[212px] shrink-0" />
           </div>
 
           {isLoading ? (

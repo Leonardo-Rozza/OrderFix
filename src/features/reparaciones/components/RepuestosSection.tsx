@@ -139,8 +139,8 @@ export const RepuestosSection = ({
       ) : null}
       {noSeCobran && <p className="border-t border-border px-5 py-2 text-[12.5px] text-text-3">No se cobran: la orden se canceló.</p>}
       <div className="flex items-center justify-between bg-surface-2 px-5 py-3.5">
-        <span className="text-[14px] font-extrabold">Total repuestos</span>
-        <span className="font-mono text-[15px] font-extrabold text-primary">
+        <span className="text-[14px] font-extrabold">{noSeCobran ? 'Repuestos usados (no se cobran)' : 'Total repuestos'}</span>
+        <span className={`font-mono text-[15px] font-extrabold ${noSeCobran ? 'text-text-3' : 'text-primary'}`}>
           {repuestosSuccess ? formatMoney(totalServidor ?? totalRepuestos) : '—'}
         </span>
       </div>

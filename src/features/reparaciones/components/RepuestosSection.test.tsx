@@ -29,6 +29,12 @@ describe('RepuestosSection — orden cancelada', () => {
     expect(screen.getByText('No se cobran: la orden se canceló.')).toBeVisible();
   });
 
+  it('el total de repuestos aclara que no se cobra', () => {
+    renderSection(true);
+    expect(screen.getByText('Repuestos usados (no se cobran)')).toBeVisible();
+    expect(screen.queryByText('Total repuestos')).not.toBeInTheDocument();
+  });
+
   it('sin la marca no muestra el aviso', () => {
     renderSection();
     expect(screen.queryByText(/No se cobran/)).not.toBeInTheDocument();

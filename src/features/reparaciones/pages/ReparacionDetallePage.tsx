@@ -9,6 +9,7 @@ import { CobroFormModal } from '../../../components/CobroFormModal';
 import { CobroAnulacionModal } from '../../../components/CobroAnulacionModal';
 import { ReclamoGarantiaModal } from '../../../components/ReclamoGarantiaModal';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
+import { EliminarRepuestoDialog } from '../../../components/EliminarRepuestoDialog';
 import { getEstadoMeta } from '../../../config/estados';
 import { MOTIVO_NO_ELIMINABLE, MOTIVO_NO_ELIMINABLE_CERRADA } from '../../../config/reparacionReglas';
 import {
@@ -282,10 +283,8 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
         excedente={cobrosSuccess ? cobros?.excedente : undefined}
         requiereRevision={cobrosSuccess ? cobros?.requiereRevision : undefined}
       />
-      <ConfirmDialog
-        isOpen={!!repuestoDialogs.toDelete}
-        title="Eliminar repuesto"
-        message={`¿Seguro que querés eliminar "${repuestoDialogs.toDelete?.nombre}"?`}
+      <EliminarRepuestoDialog
+        repuesto={repuestoDialogs.toDelete}
         loading={deleteRepuesto.isPending}
         onClose={repuestoDialogs.closeDelete}
         onConfirm={async () => {

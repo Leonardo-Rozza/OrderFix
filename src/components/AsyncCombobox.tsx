@@ -23,6 +23,8 @@ export interface AsyncComboboxOption<
   value: Value;
   label: string;
   sublabel?: string;
+  /** Se muestra pero no se puede elegir; el `sublabel` debe decir por qué. */
+  disabled?: boolean;
   meta?: Meta;
 }
 

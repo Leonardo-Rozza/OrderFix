@@ -27,6 +27,9 @@ describe('mensajeDeCodigo', () => {
     ['EQUIPO_CON_REPARACIONES', /reparaciones/],
     ['REPARACION_NO_ENCONTRADO', /No encontramos/],
     ['CLIENTE_NO_ENCONTRADO', /No encontramos/],
+    ['ARTICULO_ARCHIVADO', /archivado.*Reactivalo/s],
+    ['STOCK_INSUFICIENTE', /stock/i],
+    ['REPUESTO_SIN_DEVOLVER_INVALIDO', /repuestos/i],
   ])('%s tiene un mensaje en español sin nombres de enum', (code, pattern) => {
     const mensaje = mensajeDeCodigo(code);
     expect(mensaje).toMatch(pattern);
@@ -60,5 +63,20 @@ describe('getCamposInvalidos', () => {
   it('devuelve vacío para otros errores', () => {
     expect(getCamposInvalidos(apiError(409, { code: 'DATO_DUPLICADO' }))).toEqual({});
     expect(getCamposInvalidos(new Error('x'))).toEqual({});
+  });
+});
+
+describe('errores de inventario en repuestos', () => {
+  it('un 402 sin código ni mensaje explica que mover stock es PRO', () => {
+    expect(getErrorMessage(apiError(402, {}), 'x')).toMatch(/plan PRO/);
+  });
+
+  it('un 402 con mensaje propio conserva ese mensaje', () => {
+    expect(getErrorMessage(apiError(402, { message: 'Plan vencido' }), 'x')).toBe('Plan vencido');
+  });
+
+  it('STOCK_INSUFICIENTE con detalles dice cuánto hay disponible', () => {
+    const error = apiError(400, { code: 'STOCK_INSUFICIENTE', details: { articuloId: 3, stock: 2, cantidad: 5 } });
+    expect(getErrorMessage(error, 'x')).toMatch(/hay 2/);
   });
 });

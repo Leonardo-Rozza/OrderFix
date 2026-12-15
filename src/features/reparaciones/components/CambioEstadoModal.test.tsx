@@ -1,8 +1,18 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { server, API } from '../../../test/server';
+import { renderWithProviders } from '../../../test/renderWithProviders';
 import { CambioEstadoModal } from './CambioEstadoModal';
 import type { Reparacion } from '../types';
+import type { Repuesto } from '../../../types';
+
+// Al cancelar, el diálogo lee los repuestos de la orden para ofrecer devolver los del inventario.
+const repuestosDeLaOrden = (repuestos: Partial<Repuesto>[]) =>
+  server.use(http.get(`${API}/repuestos/reparacion/:id`, () => HttpResponse.json(repuestos)));
+
+beforeEach(() => repuestosDeLaOrden([]));
 
 const completado: Reparacion = {
   id: 7,
@@ -25,7 +35,7 @@ const completado: Reparacion = {
 const renderModal = (reparacion: Reparacion, props: Partial<Parameters<typeof CambioEstadoModal>[0]> = {}) => {
   const onConfirm = vi.fn();
   const onClose = vi.fn();
-  render(
+  renderWithProviders(
     <CambioEstadoModal
       reparacion={reparacion}
       controlaCobros
@@ -36,6 +46,13 @@ const renderModal = (reparacion: Reparacion, props: Partial<Parameters<typeof Ca
     />,
   );
   return { onConfirm, onClose, dialog: screen.getByRole('dialog', { name: 'Cambiar estado' }) };
+};
+
+/** Cancelar espera a conocer los repuestos: el botón se habilita cuando ya se sabe qué devolver. */
+const cancelarOrden = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) => {
+  const boton = within(dialog).getByRole('button', { name: 'Cancelar orden' });
+  await waitFor(() => expect(boton).toBeEnabled());
+  await user.click(boton);
 };
 
 describe('CambioEstadoModal', () => {
@@ -251,7 +268,7 @@ describe('CambioEstadoModal — cancelar', () => {
     const cargo = within(dialog).getByLabelText(/Cargo por revisión/);
     await user.clear(cargo);
     await user.type(cargo, '3500');
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+    await cancelarOrden(user, dialog);
 
     expect(onConfirm).toHaveBeenCalledWith({ estado: 'CANCELADO', precioFinal: 3500 });
   });
@@ -260,7 +277,7 @@ describe('CambioEstadoModal — cancelar', () => {
     const user = userEvent.setup();
     const { dialog, onConfirm } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
 
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+    await cancelarOrden(user, dialog);
 
     expect(onConfirm).toHaveBeenCalledWith({ estado: 'CANCELADO', precioFinal: 0 });
   });
@@ -270,7 +287,7 @@ describe('CambioEstadoModal — cancelar', () => {
     const { dialog, onConfirm } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
 
     await user.clear(within(dialog).getByLabelText(/Cargo por revisión/));
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+    await cancelarOrden(user, dialog);
 
     expect(onConfirm).not.toHaveBeenCalled();
     expect(await within(dialog).findByText(/Indicá cuánto le cobrás por la revisión/)).toBeVisible();
@@ -284,7 +301,7 @@ describe('CambioEstadoModal — cancelar', () => {
     await user.clear(cargo);
     await user.type(cargo, '-500');
     expect(cargo).toHaveValue('500');
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+    await cancelarOrden(user, dialog);
     expect(onConfirm).toHaveBeenCalledWith({ estado: 'CANCELADO', precioFinal: 500 });
   });
 
@@ -292,10 +309,110 @@ describe('CambioEstadoModal — cancelar', () => {
     const user = userEvent.setup();
     const { dialog, onConfirm } = renderModal({ ...ingresada, cobrado: 0 }, { estadoInicial: 'CANCELADO' });
 
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+    await cancelarOrden(user, dialog);
 
     expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
     expect(onConfirm).toHaveBeenCalledOnce();
+  });
+});
+
+describe('CambioEstadoModal — repuestos del inventario al cancelar', () => {
+  const ingresada: Reparacion = {
+    ...completado, estado: 'INGRESADO', precioEstimado: 50000, totalRepuestos: 10000, cobrado: 0,
+    transicionesPermitidas: ['EN_DIAGNOSTICO', 'CANCELADO'],
+  };
+  const pantalla: Partial<Repuesto> = { id: 11, nombre: 'Pantalla', articuloId: 3, cantidad: 2, stockDevuelto: false };
+  const bateria: Partial<Repuesto> = { id: 12, nombre: 'Batería', articuloId: 4, cantidad: 1, stockDevuelto: false };
+  const aMano: Partial<Repuesto> = { id: 13, nombre: 'Cable suelto', articuloId: null, cantidad: null, stockDevuelto: false };
+
+  it('lista cada repuesto del inventario con "Devolver al stock" tildado por defecto', async () => {
+    repuestosDeLaOrden([pantalla, bateria]);
+    const { dialog } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    const pantallaBox = await within(dialog).findByRole('checkbox', { name: /Pantalla × 2.*Devolver al stock/ });
+    const bateriaBox = within(dialog).getByRole('checkbox', { name: /Batería × 1.*Devolver al stock/ });
+    expect(pantallaBox).toBeChecked();
+    expect(bateriaBox).toBeChecked();
+    expect(dialog).toHaveTextContent('Lo que tildes vuelve al inventario. Destildá lo que ya no se puede reusar.');
+  });
+
+  it('no ofrece los repuestos cargados a mano ni los que ya volvieron al stock', async () => {
+    repuestosDeLaOrden([pantalla, aMano, { ...bateria, stockDevuelto: true }]);
+    const { dialog } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    await within(dialog).findByRole('checkbox', { name: /Pantalla/ });
+    expect(within(dialog).getAllByRole('checkbox')).toHaveLength(1);
+    expect(dialog).not.toHaveTextContent('Cable suelto');
+  });
+
+  it('manda los ids de lo que se destildó', async () => {
+    const user = userEvent.setup();
+    repuestosDeLaOrden([pantalla, bateria]);
+    const { dialog, onConfirm } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    await user.click(await within(dialog).findByRole('checkbox', { name: /Batería/ }));
+    await cancelarOrden(user, dialog);
+
+    expect(onConfirm).toHaveBeenCalledWith({ estado: 'CANCELADO', precioFinal: 0, repuestosSinDevolver: [12] });
+  });
+
+  it('con todo tildado no manda lista: todo vuelve al stock', async () => {
+    const user = userEvent.setup();
+    repuestosDeLaOrden([pantalla]);
+    const { dialog, onConfirm } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    await within(dialog).findByRole('checkbox', { name: /Pantalla/ });
+    await cancelarOrden(user, dialog);
+
+    expect(onConfirm).toHaveBeenCalledOnce();
+    expect(onConfirm.mock.calls[0][0]).not.toHaveProperty('repuestosSinDevolver');
+  });
+
+  it('sin repuestos del inventario no muestra nada extra', async () => {
+    const user = userEvent.setup();
+    repuestosDeLaOrden([aMano]);
+    const { dialog, onConfirm } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    await cancelarOrden(user, dialog);
+
+    expect(within(dialog).queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(dialog).not.toHaveTextContent(/Devolver al stock|vuelve al inventario/);
+    expect(onConfirm).toHaveBeenCalledWith({ estado: 'CANCELADO', precioFinal: 0 });
+  });
+
+  it('aparece sólo al elegir Cancelado', async () => {
+    const user = userEvent.setup();
+    repuestosDeLaOrden([pantalla]);
+    const { dialog } = renderModal(ingresada, { estadoInicial: 'EN_DIAGNOSTICO' });
+
+    expect(within(dialog).queryByRole('checkbox')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('radio', { name: 'Cancelado' }));
+    expect(await within(dialog).findByRole('checkbox', { name: /Pantalla/ })).toBeChecked();
+  });
+
+  it('mientras carga los repuestos no deja cancelar y lo explica', async () => {
+    let liberar!: () => void;
+    const puerta = new Promise<void>((resolve) => { liberar = resolve; });
+    server.use(http.get(`${API}/repuestos/reparacion/:id`, async () => {
+      await puerta;
+      return HttpResponse.json([pantalla]);
+    }));
+    const { dialog } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    expect(within(dialog).getByRole('button', { name: 'Cancelar orden' })).toBeDisabled();
+    expect(dialog).toHaveTextContent('Cargando los repuestos de la orden…');
+    liberar();
+    expect(await within(dialog).findByRole('checkbox', { name: /Pantalla/ })).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Cancelar orden' })).toBeEnabled();
+  });
+
+  it('si no se pueden cargar avisa que todo lo del inventario vuelve y deja cancelar', async () => {
+    server.use(http.get(`${API}/repuestos/reparacion/:id`, () => new HttpResponse(null, { status: 500 })));
+    const { dialog } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
+
+    expect(await within(dialog).findByText(/No pudimos cargar los repuestos/)).toBeVisible();
+    expect(dialog).toHaveTextContent('vuelven al stock');
+    expect(within(dialog).getByRole('button', { name: 'Cancelar orden' })).toBeEnabled();
   });
 });
 

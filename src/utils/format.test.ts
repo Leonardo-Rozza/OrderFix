@@ -10,6 +10,15 @@ describe('formatMoney', () => {
     expect(formatMoney(null)).toBe('—');
     expect(formatMoney(undefined)).toBe('—');
   });
+  it('muestra los centavos sólo cuando el monto los tiene', () => {
+    expect(formatMoney(1234.5)).toMatch(/1\.234,50$/);
+    expect(formatMoney(1234.56)).toMatch(/1\.234,56$/);
+    expect(formatMoney(0.5)).toMatch(/0,50$/);
+  });
+  it('un monto entero sigue sin decimales', () => {
+    expect(formatMoney(1234)).toMatch(/1\.234$/);
+    expect(formatMoney(1234.0)).not.toContain(',');
+  });
   it('formatea 0 como monto válido', () => {
     expect(formatMoney(0)).toContain('0');
     expect(formatMoney(0)).not.toBe('—');

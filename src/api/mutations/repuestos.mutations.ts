@@ -3,6 +3,7 @@ import { apiClient } from '../axios';
 import { queryKeys } from '../queryKeys';
 import type { Repuesto, RepuestoCreate, RepuestoUpdate } from '../../types';
 import { getErrorMessage, showError, showSuccess } from '../../utils/toast';
+import { hasApiErrorCode } from '../errors';
 
 // Crear repuesto
 const createRepuesto = async (repuesto: RepuestoCreate): Promise<Repuesto> => {
@@ -38,6 +39,13 @@ const invalidate = (queryClient: ReturnType<typeof useQueryClient>) => {
   queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
 };
 
+/** El stock o el archivado que mostraba la pantalla ya no es el real: se vuelve a leer el inventario. */
+const refreshInventoryOnStockError = (queryClient: ReturnType<typeof useQueryClient>, error: unknown) => {
+  if (hasApiErrorCode(error, 'STOCK_INSUFICIENTE') || hasApiErrorCode(error, 'ARTICULO_ARCHIVADO')) {
+    queryClient.invalidateQueries({ queryKey: queryKeys.inventario.all });
+  }
+};
+
 // Hook para crear repuesto
 export const useCreateRepuestoMutation = () => {
   const queryClient = useQueryClient();
@@ -49,6 +57,7 @@ export const useCreateRepuestoMutation = () => {
       showSuccess('Repuesto creado');
     },
     onError: (error) => {
+      refreshInventoryOnStockError(queryClient, error);
       showError(getErrorMessage(error, 'No se pudo crear el repuesto'));
     },
   });
@@ -65,6 +74,7 @@ export const useUpdateRepuestoMutation = () => {
       showSuccess('Repuesto actualizado');
     },
     onError: (error) => {
+      refreshInventoryOnStockError(queryClient, error);
       showError(getErrorMessage(error, 'No se pudo actualizar el repuesto'));
     },
   });

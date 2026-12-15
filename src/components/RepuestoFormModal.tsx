@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { Link } from 'react-router';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { FormActions, Modal } from './Modal';
 import { FormField } from './FormField';
 import { AsyncCombobox, type AsyncComboboxOption } from './AsyncCombobox';
@@ -14,22 +14,16 @@ import {
 } from '../api/mutations/repuestos.mutations';
 import {
   inventarioOptionsSource,
+  useArticuloQuery,
   type ArticuloOptionMeta,
 } from '../api/queries/inventario.queries';
+import { getCamposInvalidos } from '../api/errors';
+import { crearRepuestoSchema, type RepuestoFormData } from './repuestoSchema';
 import { reparacionesOptionsSource } from '../features/reparaciones';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import type { Repuesto, RepuestoCreate, RepuestoUpdate } from '../types';
 
-const schema = z.object({
-  nombre: z.string().trim().min(1, 'El nombre es requerido'),
-  descripcion: z.string().optional().or(z.literal('')),
-  precio: z.number({ message: 'El precio es requerido' }).min(0, 'Mínimo 0'),
-  reparacionId: z.union([z.number(), z.nan(), z.literal('')]).optional(),
-  articuloId: z.union([z.number(), z.nan(), z.literal('')]).optional(),
-  cantidad: z.union([z.number(), z.nan(), z.literal('')]).optional(),
-});
-
-type FormData = z.infer<typeof schema>;
+type FormData = RepuestoFormData;
 
 interface Props {
   isOpen: boolean;
@@ -52,7 +46,10 @@ export const RepuestoFormModal = ({
   const createMutation = useCreateRepuestoMutation();
   const updateMutation = useUpdateRepuestoMutation();
   // El inventario solo se ofrece al crear y si el plan lo habilita (PRO).
-  const { inventario } = useFunciones();
+  const { inventario, isLoading: planCargando, isError: planConError } = useFunciones();
+  const [articuloElegido, setArticuloElegido] = useState<ArticuloOptionMeta>();
+  // Se limpia al cerrar (no en un efecto): el próximo alta arranca sin artículo elegido.
+  const cerrar = () => { setArticuloElegido(undefined); onClose(); };
   const saving = createMutation.isPending || updateMutation.isPending;
   const selectedReparacion: AsyncComboboxOption | undefined = editing?.reparacionId
     ? {
@@ -62,18 +59,37 @@ export const RepuestoFormModal = ({
       }
     : undefined;
 
+  // Un repuesto vinculado a un artículo se puede reeditar: su cantidad mueve stock, que es del plan PRO.
+  const vinculado = editing?.articuloId != null;
+  const articuloVinculado = useArticuloQuery(editing?.articuloId, inventario && isOpen && vinculado);
+  const usaInventario = !editing && articuloElegido !== undefined;
+  const puedeCambiarCantidad = usaInventario || (vinculado && inventario);
+  // Lo que se puede usar: el stock del artículo; al editar, también lo que este repuesto ya tiene tomado.
+  const disponible = usaInventario
+    ? articuloElegido?.stock
+    : vinculado && articuloVinculado.data
+      ? articuloVinculado.data.stock + (editing?.cantidad ?? 1)
+      : undefined;
+  const schema = useMemo(
+    () => crearRepuestoSchema({ usaCantidad: puedeCambiarCantidad, disponible }),
+    [puedeCambiarCantidad, disponible],
+  );
+
   const {
     register,
     handleSubmit,
     reset,
-    watch,
     setValue,
+    setError,
+    trigger,
     control,
     formState: { errors, isDirty },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
 
-  const articuloId = watch('articuloId');
-  const usaInventario = !editing && !!numOpt(articuloId);
+  // Si lo disponible cambia (llega el artículo), la cantidad ya escrita se vuelve a revisar.
+  useEffect(() => {
+    if (puedeCambiarCantidad && disponible !== undefined) void trigger('cantidad');
+  }, [disponible, puedeCambiarCantidad, trigger]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -83,7 +99,7 @@ export const RepuestoFormModal = ({
       precio: editing?.precio ?? ('' as unknown as number),
       reparacionId: editing?.reparacionId ?? lockedReparacionId ?? '',
       articuloId: '',
-      cantidad: '',
+      cantidad: editing?.articuloId != null ? (editing.cantidad ?? 1) : '',
     });
   }, [isOpen, editing, lockedReparacionId, reset]);
 
@@ -102,6 +118,11 @@ export const RepuestoFormModal = ({
       articuloId: artId,
       cantidad: artId ? (numOpt(data.cantidad) ?? 1) : undefined,
     };
+    // Al editar un repuesto vinculado la cantidad sólo viaja si cambió: no se reenvía una cantidad vieja.
+    if (editing && vinculado && puedeCambiarCantidad) {
+      const nueva = numOpt(data.cantidad);
+      if (nueva !== undefined && nueva !== (editing.cantidad ?? 1)) base.cantidad = nueva;
+    }
 
     try {
       if (editing) {
@@ -110,8 +131,12 @@ export const RepuestoFormModal = ({
       } else {
         await createMutation.mutateAsync(base);
       }
-    } catch {
-      // La mutación muestra el error; el formulario y su guard quedan activos.
+    } catch (error) {
+      // La mutación muestra el error; el formulario y su guard quedan activos. Si el servidor marcó campos, se ven en su campo.
+      const campos = getCamposInvalidos(error);
+      for (const campo of ['nombre', 'descripcion', 'precio', 'cantidad'] as const) {
+        if (campos[campo]) setError(campo, { message: campos[campo] });
+      }
       return;
     }
     commitAndClose();
@@ -122,7 +147,7 @@ export const RepuestoFormModal = ({
       isOpen={isOpen}
       isDirty={isDirty}
       isBusy={saving}
-      onClose={onClose}
+      onClose={cerrar}
     >
       {({ requestClose, commitAndClose, isSuspended }) => (
         <Modal
@@ -137,7 +162,7 @@ export const RepuestoFormModal = ({
               <button type="button" className={btnGhost} onClick={requestClose} disabled={saving}>
                 Cancelar
               </button>
-              <button type="submit" form="repuesto-form" className={btnPrimary} disabled={saving}>
+              <button type="submit" form="repuesto-form" className={btnPrimary} disabled={saving || !!errors.cantidad}>
                 {saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Crear repuesto'}
               </button>
             </FormActions>
@@ -176,6 +201,7 @@ export const RepuestoFormModal = ({
                     onBlur={field.onBlur}
                     onChange={(v, option) => {
                       field.onChange(v ?? '');
+                      setArticuloElegido(option?.meta);
                       if (option?.meta) {
                         setValue('nombre', option.meta.nombre, { shouldDirty: true, shouldValidate: true });
                         setValue('precio', option.meta.precio, { shouldDirty: true, shouldValidate: true });
@@ -187,6 +213,12 @@ export const RepuestoFormModal = ({
               />
             )}
           </FormField>
+        ) : null}
+        {!editing && !inventario && !planCargando && !planConError ? (
+          <p className="rounded-lg bg-surface-2 px-3 py-2.5 text-[13px] text-text-2">
+            Descontar del inventario es una función del plan PRO. Por ahora cargá el repuesto a mano.{' '}
+            <Link to="/planes" className="font-bold text-primary underline">Ver planes PRO</Link>
+          </p>
         ) : null}
 
         <FormField label="Nombre" required error={errors.nombre?.message} htmlFor="nombre">
@@ -203,7 +235,7 @@ export const RepuestoFormModal = ({
           />
         </FormField>
 
-        <div className={`grid grid-cols-1 gap-4 ${usaInventario ? 'sm:grid-cols-2' : ''}`}>
+        <div className={`grid grid-cols-1 gap-4 ${usaInventario || vinculado ? 'sm:grid-cols-2' : ''}`}>
           <FormField label="Precio" required error={errors.precio?.message} htmlFor="precio">
             {(accessibility) => (
               <Controller
@@ -226,9 +258,29 @@ export const RepuestoFormModal = ({
               />
             )}
           </FormField>
-          {usaInventario && (
-            <FormField label="Cantidad (descuenta stock)" htmlFor="cantidad">
-              <input id="cantidad" type="number" step="1" min="1" {...register('cantidad', { valueAsNumber: true })} className={inputClass()} placeholder="1" />
+          {(usaInventario || vinculado) && (
+            <FormField label="Cantidad (descuenta stock)" htmlFor="cantidad" error={errors.cantidad?.message}>
+              {(accessibility) => (
+                <>
+                  <input
+                    id="cantidad"
+                    type="number"
+                    step="1"
+                    min="1"
+                    {...register('cantidad', { valueAsNumber: true, onChange: () => { if (puedeCambiarCantidad) void trigger('cantidad'); } })}
+                    disabled={!puedeCambiarCantidad}
+                    className={inputClass(!!errors.cantidad)}
+                    placeholder="1"
+                    aria-invalid={accessibility['aria-invalid']}
+                    aria-describedby={['cantidad-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}
+                  />
+                  <p id="cantidad-ayuda" className="text-[12.5px] text-text-3">
+                    {vinculado && !inventario
+                      ? (planCargando ? '' : 'Cambiar la cantidad mueve stock del inventario, que es una función del plan PRO.')
+                      : disponible !== undefined ? `Disponible: ${disponible}` : ''}
+                  </p>
+                </>
+              )}
             </FormField>
           )}
         </div>

@@ -15,7 +15,7 @@ export type ArticuloOptionMeta = Pick<Articulo, 'nombre' | 'precio' | 'stock'>;
 
 const articuloSublabel = (articulo: Articulo): string => [
   articulo.sku ? `SKU ${articulo.sku}` : undefined,
-  `Stock ${articulo.stock}`,
+  articulo.stock > 0 ? `Stock ${articulo.stock}` : 'Sin stock',
   formatMoney(articulo.precio),
 ].filter(Boolean).join(' · ');
 
@@ -38,6 +38,8 @@ export const inventarioOptionsSource = {
         value: articulo.id,
         label: articulo.nombre,
         sublabel: articuloSublabel(articulo),
+        // Sin stock no hay nada que descontar: se ve en la lista, pero no se puede elegir.
+        disabled: articulo.stock <= 0,
         meta: {
           nombre: articulo.nombre,
           precio: articulo.precio,
@@ -68,3 +70,13 @@ export const useInventarioQuery = (params: ListParams, enabled = true) => {
     placeholderData: keepPreviousData,
   });
 };
+
+/** Un artículo por id; `enabled` en falso (sin id o sin plan PRO) no pide nada. */
+export const useArticuloQuery = (id: number | null | undefined, enabled = true) => useQuery({
+  queryKey: queryKeys.inventario.detail(id ?? undefined),
+  queryFn: async () => {
+    const { data } = await apiClient.get<Articulo>(`/inventario/${id}`, { errorMode: 'inline' });
+    return data;
+  },
+  enabled: enabled && !!id,
+});

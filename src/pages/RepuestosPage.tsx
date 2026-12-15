@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { RepuestoFormModal } from '../components/RepuestoFormModal';
-import { ConfirmDialog } from '../components/ConfirmDialog';
+import { EliminarRepuestoDialog } from '../components/EliminarRepuestoDialog';
 import { Pagination } from '../components/Pagination';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
@@ -153,10 +153,8 @@ export const RepuestosPage = () => {
         editing={editing}
       />
 
-      <ConfirmDialog
-        isOpen={!!toDelete}
-        title="Eliminar repuesto"
-        message={`¿Seguro que querés eliminar "${toDelete?.nombre}"? Esta acción no se puede deshacer.`}
+      <EliminarRepuestoDialog
+        repuesto={toDelete}
         loading={deleteMutation.isPending}
         onConfirm={confirmDelete}
         onClose={() => setToDelete(null)}

@@ -88,6 +88,7 @@ export interface ApiErrorBody {
   status?: number;
   error?: string;
   message?: string;
+  detail?: string;
   path?: string;
   /** Código estable para errores de dominio que la UI puede resolver inline. */
   code?: string;
@@ -230,6 +231,8 @@ export interface Repuesto {
   reparacionId: number | null;
   articuloId?: number | null;
   cantidad?: number | null;
+  /** El stock de este repuesto ya volvió al inventario (la orden se canceló); nunca se devuelve dos veces. */
+  stockDevuelto?: boolean;
   // Denormalizado: equipo de la reparación asociada (ej: "Samsung A52")
   reparacionEquipo?: string | null;
 }
@@ -411,7 +414,10 @@ export interface Articulo {
   costo: number | null;
   stock: number;
   stockMinimo: number;
+  /** Archivado = `false`: no aparece en el selector de repuestos. */
   activo: boolean;
+  /** Algún repuesto lo usa: no se puede eliminar, sólo archivar. */
+  enUso?: boolean;
   stockBajo: boolean;
 }
 

@@ -5,6 +5,7 @@ import { MoneyInput } from '../../../components/MoneyInput';
 import { btnDanger, btnGhost, btnPrimary } from '../../../components/ui';
 import { getEstadoMeta } from '../../../config/estados';
 import { AYUDA_PRECIO_FINAL } from '../../../config/reparacionReglas';
+import { useRepuestosPorReparacionQuery } from '../../../api/queries/repuestos.queries';
 import { formatMoney } from '../../../utils/format';
 import { equipoLabel, ordenLabel, saldoAlEntregar, transicionesDe } from '../reparacion';
 import type { EstadoReparacion, Reparacion } from '../types';
@@ -45,6 +46,8 @@ export interface CambioEstado {
    * revisión o precio final, que pueden ser 0): el backend lo exige en los tres casos.
    */
   precioFinal?: number;
+  /** Sólo al cancelar: repuestos del inventario que el taller destildó y por lo tanto no vuelven al stock. */
+  repuestosSinDevolver?: number[];
 }
 
 interface Props {
@@ -93,6 +96,7 @@ const CambioEstadoForm = ({
   const [errorPrecio, setErrorPrecio] = useState<string>();
   const [errorCargo, setErrorCargo] = useState<string>();
   const [confirmandoSaldo, setConfirmandoSaldo] = useState<number | null>(null);
+  const [sinDevolver, setSinDevolver] = useState<number[]>([]);
 
   const entrega = estado === 'ENTREGADO';
   const pidePrecio = entrega && reparacion.precioFinal == null;
@@ -103,10 +107,17 @@ const CambioEstadoForm = ({
   const abandonaReparada = abandona && !abandonaSinReparar;
   const pideCargo = cancela || abandonaSinReparar;
   const muestraPrecio = pidePrecio || abandonaReparada;
+  // Al cancelar, los repuestos que salieron del inventario vuelven al stock salvo los que el taller destilde.
+  const repuestosQuery = useRepuestosPorReparacionQuery(cancela ? reparacion.id : undefined);
+  const devolvibles = (repuestosQuery.data ?? []).filter((r) => r.articuloId != null && !r.stockDevuelto);
+  const cargandoRepuestos = cancela && repuestosQuery.isPending;
 
   const confirmar = () => {
     if (!estado) return;
-    if (pideCargo) onConfirm({ estado, precioFinal: Number(cargo) });
+    if (cancela) {
+      const excluidos = devolvibles.filter((r) => sinDevolver.includes(r.id)).map((r) => r.id);
+      onConfirm({ estado, precioFinal: Number(cargo), ...(excluidos.length > 0 ? { repuestosSinDevolver: excluidos } : {}) });
+    } else if (pideCargo) onConfirm({ estado, precioFinal: Number(cargo) });
     else if (abandonaReparada) onConfirm({ estado, precioFinal: Number(precio) });
     else onConfirm({ estado, precioFinal: pidePrecio ? Number(precio) : undefined });
   };
@@ -231,10 +242,44 @@ const CambioEstadoForm = ({
           )}
         </FormField>
       )}
+      {cancela && (
+        <section aria-label="Repuestos del inventario" className="space-y-2">
+          {cargandoRepuestos && <p role="status" className="text-[12.5px] text-text-3">Cargando los repuestos de la orden…</p>}
+          {repuestosQuery.isError && (
+            <p role="alert" className="text-[12.5px] text-text-2">
+              No pudimos cargar los repuestos. Si cancelás ahora, los que salieron del inventario vuelven al stock.
+            </p>
+          )}
+          {devolvibles.length > 0 && (
+            <>
+              <p className="text-[13px] text-text-2">Lo que tildes vuelve al inventario. Destildá lo que ya no se puede reusar.</p>
+              <ul className="m-0 list-none space-y-1.5 p-0">
+                {devolvibles.map((repuesto) => (
+                  <li key={repuesto.id}>
+                    <label className="flex min-h-11 cursor-pointer touch-manipulation items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-[var(--ring)]">
+                      <input
+                        type="checkbox"
+                        checked={!sinDevolver.includes(repuesto.id)}
+                        onChange={(event) => setSinDevolver((actual) => (
+                          event.target.checked ? actual.filter((id) => id !== repuesto.id) : [...actual, repuesto.id]
+                        ))}
+                        disabled={pending}
+                        className="h-4 w-4 shrink-0 accent-[var(--primary)]"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{repuesto.nombre} × {repuesto.cantidad ?? 1}</span>
+                      <span className="shrink-0 text-[12.5px] text-text-2">Devolver al stock</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
       <FormActions>
         {/* Al cancelar la orden, "Cancelar" para cerrar se confundiría con "Cancelar orden". */}
         <button type="button" className={btnGhost} onClick={onClose} disabled={pending}>{cancela || abandona ? 'Volver' : 'Cancelar'}</button>
-        <button type="submit" className={cancela || abandona ? btnDanger : btnPrimary} disabled={pending || !estado}>
+        <button type="submit" className={cancela || abandona ? btnDanger : btnPrimary} disabled={pending || !estado || cargandoRepuestos}>
           {pending ? 'Guardando…' : entrega ? 'Entregar' : cancela ? 'Cancelar orden' : abandona ? 'Marcar como abandonada' : 'Guardar estado'}
         </button>
       </FormActions>

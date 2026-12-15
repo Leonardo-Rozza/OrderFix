@@ -31,13 +31,25 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   PLAN_SIN_SUSCRIPCION: 'Tu taller no tiene una suscripción activa.',
   CLIENTE_CON_EQUIPOS: 'No se puede eliminar un cliente que tiene equipos. Primero eliminá o pasá sus equipos a otro cliente.',
   EQUIPO_CON_REPARACIONES: 'No se puede eliminar un equipo que tiene reparaciones registradas.',
+  ARTICULO_ARCHIVADO: 'El artículo está archivado. Reactivalo para usarlo en una orden.',
+  STOCK_INSUFICIENTE: 'No hay stock suficiente de ese artículo.',
+  REPUESTO_SIN_DEVOLVER_INVALIDO: 'Alguno de los repuestos elegidos ya no está en la orden. Actualizá la pantalla y probá de nuevo.',
 };
+
+/** Un 402 sin código ni mensaje: el único caso es un taller FREE que movería stock del inventario. */
+export const MENSAJE_INVENTARIO_PRO = 'Descontar del inventario es una función del plan PRO. Cargá el repuesto a mano o pasá a PRO.';
 
 const NO_ENCONTRADO = 'No encontramos lo que buscabas. Puede haber sido eliminado.';
 
 /** Mensaje claro para un `code` conocido; `undefined` si el código no se traduce acá. */
-export const mensajeDeCodigo = (code: string | undefined): string | undefined => {
+export const mensajeDeCodigo = (
+  code: string | undefined,
+  details?: Record<string, unknown>,
+): string | undefined => {
   if (!code) return undefined;
+  if (code === 'STOCK_INSUFICIENTE' && typeof details?.stock === 'number') {
+    return `No hay stock suficiente: hay ${details.stock} disponible${details.stock === 1 ? '' : 's'}.`;
+  }
   if (MENSAJES_POR_CODIGO[code]) return MENSAJES_POR_CODIGO[code];
   if (code.endsWith('_NO_ENCONTRADO')) return NO_ENCONTRADO;
   return undefined;

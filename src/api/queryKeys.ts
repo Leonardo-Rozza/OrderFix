@@ -126,6 +126,7 @@ export const queryKeys = {
   inventario: {
     all: ['inventario'] as const,
     list: (params: ListParams) => ['inventario', params] as const,
+    detail: (id: number | undefined) => ['inventario', 'detail', id] as const,
     options: ['inventario', 'options'] as const,
     optionSearch: (params: OptionSearchParams) => ['inventario', 'options', params] as const,
   },

@@ -23,6 +23,8 @@ interface Props {
   onEliminar: (repuesto: Repuesto) => void;
 }
 
+const cantidadDe = (r: Repuesto) => r.cantidad ?? 1;
+
 export const RepuestosSection = ({
   repuestos,
   totalServidor,
@@ -37,7 +39,7 @@ export const RepuestosSection = ({
   onEditar,
   onEliminar,
 }: Props) => {
-  const totalRepuestos = useMemo(() => repuestos.reduce((sum, r) => sum + (r.precio ?? 0), 0), [repuestos]);
+  const totalRepuestos = useMemo(() => repuestos.reduce((sum, r) => sum + (r.precio ?? 0) * cantidadDe(r), 0), [repuestos]);
 
   return (
     <section
@@ -83,8 +85,23 @@ export const RepuestosSection = ({
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[14px] font-semibold">{rp.nombre}</div>
                 {rp.descripcion && <div className="truncate text-[12px] text-text-3">{rp.descripcion}</div>}
+                {rp.articuloId != null && (
+                  <div className="mt-0.5 flex flex-wrap gap-x-2 text-[12px] text-text-3">
+                    <span>Del inventario</span>
+                    {noSeCobran && (
+                      <span className={rp.stockDevuelto ? 'font-semibold text-success' : 'font-semibold text-text-2'}>
+                        {rp.stockDevuelto ? 'Devuelto al stock' : 'No volvió al stock'}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
-              <span className="font-mono text-[13.5px] font-bold">{formatMoney(rp.precio)}</span>
+              <div className="text-right">
+                <span className="block font-mono text-[13.5px] font-bold">{formatMoney((rp.precio ?? 0) * cantidadDe(rp))}</span>
+                {cantidadDe(rp) > 1 && (
+                  <span className="block font-mono text-[11.5px] text-text-3">{cantidadDe(rp)} × {formatMoney(rp.precio)}</span>
+                )}
+              </div>
               <div className="flex w-full justify-end gap-1 opacity-100 transition sm:w-auto sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                 <button
                   type="button"

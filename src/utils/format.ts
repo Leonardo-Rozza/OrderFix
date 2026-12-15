@@ -1,10 +1,12 @@
-/** Formatea un monto en pesos argentinos sin decimales: 48000 -> "$48.000". */
+/** Formatea un monto en pesos argentinos: sin decimales si es entero (48000 -> "$48.000"), con centavos si los tiene (1234,5 -> "$1.234,50"). */
 export const formatMoney = (value: number | null | undefined): string => {
   if (value === null || value === undefined) return '—';
+  const conCentavos = Math.round(value * 100) % 100 !== 0;
   return new Intl.NumberFormat('es-AR', {
     style: 'currency',
     currency: 'ARS',
-    maximumFractionDigits: 0,
+    minimumFractionDigits: conCentavos ? 2 : 0,
+    maximumFractionDigits: conCentavos ? 2 : 0,
   }).format(value);
 };
 

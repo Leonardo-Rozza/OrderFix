@@ -88,3 +88,33 @@ describe('mutaciones de repuestos — invalidación de datos derivados', () => {
     expectDependenciesInvalidated();
   });
 });
+
+describe('mutaciones de repuestos — errores de inventario', () => {
+  it.each(['STOCK_INSUFICIENTE', 'ARTICULO_ARCHIVADO'])('%s refresca el inventario para que el stock mostrado sea el real', async (code) => {
+    server.use(http.post(`${API}/repuestos`, () => HttpResponse.json({ code }, { status: 409 })));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useCreateRepuestoMutation(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ nombre: 'Pantalla', precio: 8000, articuloId: 3, cantidad: 2 }).catch(() => undefined);
+    });
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventario'] });
+  });
+
+  it('otro error no toca el inventario', async () => {
+    server.use(http.post(`${API}/repuestos`, () => new HttpResponse(null, { status: 500 })));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useCreateRepuestoMutation(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ nombre: 'Pantalla', precio: 8000 }).catch(() => undefined);
+    });
+
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+});

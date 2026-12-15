@@ -104,6 +104,40 @@ describe('useCambiarEstadoMutation (confirmada por servidor)', () => {
     expect(client.getQueryData<Reparacion>(['reparacion', 1])?.estado).toBe('EN_DIAGNOSTICO');
   });
 
+  it('cancelar manda los repuestos que no vuelven al stock e invalida repuestos e inventario', async () => {
+    let body: unknown;
+    server.use(
+      http.patch(`${API}/reparaciones/1/estado`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...baseRep, estado: 'CANCELADO' });
+      }),
+    );
+    const { result, invalidate } = setup();
+
+    act(() => result.current.mutate({ id: 1, estado: 'CANCELADO', precioFinal: 0, repuestosSinDevolver: [5, 6] }));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(body).toEqual({ estado: 'CANCELADO', precioFinal: 0, repuestosSinDevolver: [5, 6] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['repuestos'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['inventario'] });
+  });
+
+  it('cancelar sin repuestos para dejar afuera no manda la lista (todos vuelven)', async () => {
+    let body: unknown;
+    server.use(
+      http.patch(`${API}/reparaciones/1/estado`, async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({ ...baseRep, estado: 'CANCELADO' });
+      }),
+    );
+    const { result } = setup();
+
+    act(() => result.current.mutate({ id: 1, estado: 'CANCELADO', precioFinal: 0, repuestosSinDevolver: [] }));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(body).toEqual({ estado: 'CANCELADO', precioFinal: 0 });
+  });
+
   it('no inventa ningún estado si el backend falla', async () => {
     server.use(
       http.patch(`${API}/reparaciones/1/estado`, () => new HttpResponse(null, { status: 500 }))

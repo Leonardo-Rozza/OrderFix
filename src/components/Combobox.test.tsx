@@ -43,6 +43,27 @@ describe('Combobox', () => {
     expect(onChange).toHaveBeenCalledWith(2, options[1]);
   });
 
+  it('una opción deshabilitada se ve, dice por qué y no se puede elegir', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Combobox
+        id="articulo"
+        value={undefined}
+        onChange={onChange}
+        options={[...options, { value: 3, label: 'Módulo', sublabel: 'Sin stock', disabled: true }]}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /seleccioná/i }));
+    const agotada = await screen.findByRole('option', { name: /Módulo/ });
+    expect(agotada).toHaveAttribute('aria-disabled', 'true');
+    expect(agotada).toHaveTextContent('Sin stock');
+    await user.click(agotada);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('option', { name: /Módulo/ })).toBeVisible();
+  });
+
   it('consume el primer Escape antes de permitir que cierre el modal', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

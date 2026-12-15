@@ -5,11 +5,11 @@ import { RepuestosSection } from './RepuestosSection';
 
 const repuesto = { id: 1, nombre: 'Pantalla', precio: 10000 } as Repuesto;
 
-const renderSection = (noSeCobran?: boolean) =>
+const renderSection = (noSeCobran?: boolean, repuestos: Repuesto[] = [repuesto], totalServidor: number | null | undefined = 10000) =>
   render(
     <RepuestosSection
-      repuestos={[repuesto]}
-      totalServidor={10000}
+      repuestos={repuestos}
+      totalServidor={totalServidor}
       pending={false}
       error={false}
       success
@@ -32,5 +32,52 @@ describe('RepuestosSection — orden cancelada', () => {
   it('sin la marca no muestra el aviso', () => {
     renderSection();
     expect(screen.queryByText(/No se cobran/)).not.toBeInTheDocument();
+  });
+});
+
+describe('RepuestosSection — cantidad e inventario', () => {
+  const delInventario = { id: 2, nombre: 'Batería', precio: 1000, cantidad: 2, articuloId: 9, stockDevuelto: false } as Repuesto;
+  const aMano = { id: 3, nombre: 'Cable', precio: 500, cantidad: null, articuloId: null } as Repuesto;
+
+  it('muestra la cantidad por el precio unitario y el importe de la línea', () => {
+    renderSection(false, [delInventario]);
+
+    expect(screen.getByText(/^2 × \$\s?1\.000$/)).toBeVisible();
+    expect(screen.getAllByText(/^\$\s?2\.000$/).length).toBeGreaterThan(0);
+  });
+
+  it('un repuesto de una sola unidad no repite la cuenta', () => {
+    renderSection(false, [aMano]);
+
+    expect(screen.queryByText(/×/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^\$\s?500$/)).toBeVisible();
+  });
+
+  it('marca los repuestos que vienen del inventario y no los cargados a mano', () => {
+    renderSection(false, [delInventario, aMano]);
+
+    expect(screen.getAllByText('Del inventario')).toHaveLength(1);
+  });
+
+  it('suma el total local multiplicando por la cantidad cuando el backend no lo informa', () => {
+    renderSection(false, [delInventario, aMano], null);
+
+    // 2 × 1.000 + 500
+    expect(screen.getByText('Total repuestos').nextElementSibling).toHaveTextContent(/\$\s?2\.500/);
+  });
+
+  it('en una orden cancelada dice qué repuestos volvieron al stock y cuáles no', () => {
+    const devuelto = { ...delInventario, id: 4, nombre: 'Tapa', stockDevuelto: true } as Repuesto;
+    renderSection(true, [devuelto, delInventario, aMano]);
+
+    expect(screen.getAllByText('Devuelto al stock')).toHaveLength(1);
+    expect(screen.getAllByText('No volvió al stock')).toHaveLength(1);
+    expect(screen.getByText('No se cobran: la orden se canceló.')).toBeVisible();
+  });
+
+  it('en una orden abierta no habla de devoluciones', () => {
+    renderSection(false, [delInventario]);
+
+    expect(screen.queryByText(/Devuelto al stock|No volvió al stock/)).not.toBeInTheDocument();
   });
 });

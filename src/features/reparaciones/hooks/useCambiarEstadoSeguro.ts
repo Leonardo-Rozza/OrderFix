@@ -29,7 +29,7 @@ export const useCambiarEstadoSeguro = ({
   const estadoTransitionLock = useRef(false);
   const [estadoTransitionInFlight, setEstadoTransitionInFlight] = useState(false);
 
-  const cambiarEstadoSeguro = ({ estado, precioFinal }: CambioEstado) => {
+  const cambiarEstadoSeguro = ({ estado, precioFinal, repuestosSinDevolver }: CambioEstado) => {
     if (
       !reparacion ||
       estado === reparacion.estado ||
@@ -46,6 +46,7 @@ export const useCambiarEstadoSeguro = ({
         id: reparacion.id,
         estado,
         precioFinal,
+        repuestosSinDevolver,
       },
       {
         onSuccess,

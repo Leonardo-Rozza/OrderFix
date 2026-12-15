@@ -21,6 +21,8 @@ export interface ComboboxOption<Meta = unknown> {
   label: string;
   /** Texto secundario (cliente, stock…) mostrado en gris a la derecha/abajo. */
   sublabel?: string;
+  /** Se muestra pero no se puede elegir; el `sublabel` debe decir por qué. */
+  disabled?: boolean;
   /** Contexto mínimo que un formulario necesita al seleccionar la opción. */
   meta?: Meta;
 }
@@ -307,6 +309,7 @@ export const Combobox = forwardRef<HTMLButtonElement, ComboboxProps>(function Co
   };
 
   const pick = (option: ComboboxOption | null) => {
+    if (option?.disabled) return;
     if (option) onChange(option.value, option);
     else onChange(undefined, undefined);
     close(true);
@@ -439,15 +442,16 @@ export const Combobox = forwardRef<HTMLButtonElement, ComboboxProps>(function Co
                 id={`${listId}-option-${option.value}`}
                 role="option"
                 aria-selected={isSelected}
+                aria-disabled={option.disabled || undefined}
                 aria-posinset={index + 1}
                 aria-setsize={totalOptions}
                 data-option-index={index}
                 onMouseEnter={() => setActive(index)}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => pick(option)}
-                className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-[13.5px] sm:min-h-0 ${
-                  isActive ? 'bg-primary-soft' : ''
-                } ${isSelected ? 'font-bold text-primary' : 'text-text'}`}
+                className={`flex min-h-11 items-center justify-between gap-2 px-3 py-2 text-[13.5px] sm:min-h-0 ${
+                  option.disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                } ${isActive ? 'bg-primary-soft' : ''} ${isSelected ? 'font-bold text-primary' : 'text-text'}`}
               >
                 <span className="min-w-0 flex-1 truncate">{option.label}</span>
                 {option.sublabel ? (

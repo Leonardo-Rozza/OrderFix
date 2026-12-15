@@ -32,11 +32,17 @@ interface CambioEstado {
   estado: EstadoReparacion;
   /** Al entregar sin precio final cargado: se guarda junto con el estado, en el mismo request. */
   precioFinal?: number;
+  /** Sólo al cancelar: repuestos del inventario cuyo stock NO vuelve. Sin lista, todos vuelven. */
+  repuestosSinDevolver?: number[];
 }
 
-// Cambiar el estado: PATCH { estado, precioFinal? } (el precio sólo viaja si se cargó uno).
-const cambiarEstado = async ({ id, estado, precioFinal }: CambioEstado): Promise<Reparacion> => {
-  const body = precioFinal === undefined ? { estado } : { estado, precioFinal };
+// Cambiar el estado: PATCH { estado, precioFinal?, repuestosSinDevolver? } (cada campo sólo viaja si hay algo que decir).
+const cambiarEstado = async ({ id, estado, precioFinal, repuestosSinDevolver }: CambioEstado): Promise<Reparacion> => {
+  const body = {
+    estado,
+    ...(precioFinal === undefined ? {} : { precioFinal }),
+    ...(repuestosSinDevolver && repuestosSinDevolver.length > 0 ? { repuestosSinDevolver } : {}),
+  };
   const { data } = await apiClient.patch<Reparacion>(`/reparaciones/${id}/estado`, body);
   return data;
 };
@@ -129,6 +135,14 @@ export const useCambiarEstadoMutation = () => {
         reparacionId: data.id,
         reparacion: data,
       });
+      // Cancelar devuelve stock al inventario y marca los repuestos como devueltos.
+      if (data.estado === 'CANCELADO') {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.repuestos.all }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.repuestos.details }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.inventario.all }),
+        ]);
+      }
       showSuccess('Estado actualizado');
     },
   });

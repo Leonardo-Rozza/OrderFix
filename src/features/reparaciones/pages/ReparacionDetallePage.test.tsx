@@ -135,6 +135,17 @@ vi.mock('../../../components/ConfirmDialog', () => ({
     </div>
   ) : null),
 }));
+// El diálogo de baja de repuestos tiene su propio test (lee el plan y el artículo); acá sólo importa que el detalle lo abra.
+vi.mock('../../../components/EliminarRepuestoDialog', () => ({
+  EliminarRepuestoDialog: ({ repuesto, onConfirm }: { repuesto: { nombre: string } | null; onConfirm: () => void }) => (
+    repuesto ? (
+      <div role="dialog" aria-label="Eliminar repuesto">
+        <p>{`¿Seguro que querés eliminar "${repuesto.nombre}"?`}</p>
+        <button type="button" onClick={onConfirm}>Eliminar</button>
+      </div>
+    ) : null
+  ),
+}));
 
 import { authStore } from '../../../store/auth.store';
 import { chargeAccount, prepareCharge } from '../../../utils/pendingCharge';
@@ -640,6 +651,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     it('si no se puede eliminar, lo explica y ofrece cancelar la orden', async () => {
       const user = userEvent.setup();
       mocks.override = { ...reparacion, editable: true, eliminable: false, transicionesPermitidas: ['EN_DIAGNOSTICO', 'CANCELADO'] };
+      mocks.useRepuestosQuery.mockReturnValue(successResult([], mocks.refetchRepuestos));
       renderPage();
 
       const eliminar = screen.getByRole('button', { name: 'Eliminar' });
@@ -669,6 +681,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
         ...reparacion, editable: true, eliminable: false, totalRepuestos: 10000, cobrado: 25000,
         transicionesPermitidas: ['EN_DIAGNOSTICO', 'CANCELADO'],
       };
+      mocks.useRepuestosQuery.mockReturnValue(successResult([], mocks.refetchRepuestos));
       renderPage();
 
       await user.click(screen.getByRole('button', { name: 'Cancelar orden' }));

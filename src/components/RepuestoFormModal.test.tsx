@@ -333,7 +333,6 @@ describe('RepuestoFormModal', () => {
       }));
       renderUI(<RepuestoFormModal isOpen onClose={onClose} editing={linked} lockedReparacionId={lockedReparacionId} />);
       expect(screen.queryByLabelText(/artículo del inventario/i)).not.toBeInTheDocument();
-      expect(screen.queryByLabelText(/cantidad/i)).not.toBeInTheDocument();
       const input = screen.getByLabelText(label);
       await user.clear(input);
       await user.type(input, value);
@@ -374,6 +373,160 @@ describe('RepuestoFormModal', () => {
     });
   });
 
+  describe('inventario: disponibilidad y plan', () => {
+    const articulo = (id: number, nombre: string, stock: number, extra = {}) => ({
+      id, nombre, descripcion: null, sku: null, precio: 1000, costo: null, stock, stockMinimo: 0, activo: true, stockBajo: false, ...extra,
+    });
+    const listaDeArticulos = (...articulos: ReturnType<typeof articulo>[]) =>
+      http.get(`${API}/inventario`, () => HttpResponse.json({
+        content: articulos,
+        page: { size: 20, number: 0, totalElements: articulos.length, totalPages: 1 },
+      }));
+    const planFree = () => http.get(`${API}/suscripcion`, () => HttpResponse.json({
+      plan: 'FREE', estado: 'ACTIVA', reparacionesEsteMes: 0, limiteReparacionesMes: 20,
+      funciones: { inventario: false, cobros: false, empleadosMultiples: false },
+    }));
+    const elegir = async (user: ReturnType<typeof userEvent.setup>, nombre: RegExp) => {
+      await user.click(await screen.findByRole('button', { name: /artículo del inventario/i }));
+      await user.click(await screen.findByRole('option', { name: nombre }));
+    };
+
+    it('al elegir un artículo dice cuánto hay disponible', async () => {
+      const user = userEvent.setup();
+      server.use(listaDeArticulos(articulo(17, 'Módulo OLED', 3)));
+      renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+
+      await elegir(user, /módulo oled/i);
+
+      expect(screen.getByText('Disponible: 3')).toBeVisible();
+      expect(screen.getByLabelText(/cantidad/i)).toHaveAccessibleDescription(/Disponible: 3/);
+    });
+
+    it('bloquea una cantidad mayor a lo disponible y lo explica antes de enviar', async () => {
+      const user = userEvent.setup();
+      let body: Record<string, unknown> | undefined;
+      server.use(
+        listaDeArticulos(articulo(17, 'Módulo OLED', 3)),
+        http.post(`${API}/repuestos`, async ({ request }) => {
+          body = (await request.json()) as Record<string, unknown>;
+          return HttpResponse.json({ id: 4, ...body }, { status: 201 });
+        }),
+      );
+      renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+      await elegir(user, /módulo oled/i);
+
+      const cantidad = screen.getByLabelText(/cantidad/i);
+      await user.clear(cantidad);
+      await user.type(cantidad, '5');
+
+      expect(await screen.findByText('Solo hay 3 disponibles')).toBeVisible();
+      expect(screen.getByRole('button', { name: /crear repuesto/i })).toBeDisabled();
+      expect(body).toBeUndefined();
+
+      await user.clear(cantidad);
+      await user.type(cantidad, '3');
+      await user.click(screen.getByRole('button', { name: /crear repuesto/i }));
+      await waitFor(() => expect(body).toMatchObject({ articuloId: 17, cantidad: 3 }));
+    });
+
+    it('un artículo sin stock se ve pero no se puede elegir, y dice por qué', async () => {
+      const user = userEvent.setup();
+      server.use(listaDeArticulos(articulo(17, 'Módulo OLED', 3), articulo(18, 'Batería', 0)));
+      renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+
+      await user.click(await screen.findByRole('button', { name: /artículo del inventario/i }));
+      const agotado = await screen.findByRole('option', { name: /batería/i });
+      expect(agotado).toHaveAttribute('aria-disabled', 'true');
+      expect(agotado).toHaveTextContent('Sin stock');
+      await user.click(agotado);
+
+      expect(screen.queryByLabelText(/cantidad/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Disponible/)).not.toBeInTheDocument();
+    });
+
+    it('sin el plan PRO explica que elegir del inventario es PRO y deja cargar a mano', async () => {
+      server.use(planFree());
+      renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+
+      expect(await screen.findByText(/Descontar del inventario es una función del plan PRO/)).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Ver planes PRO' })).toHaveAttribute('href', '/planes');
+      expect(screen.queryByRole('button', { name: /artículo del inventario/i })).not.toBeInTheDocument();
+      expect(screen.getByLabelText(/^nombre/i)).toBeEnabled();
+    });
+
+    const vinculado: Repuesto = {
+      id: 18, nombre: 'Pantalla', descripcion: null, precio: 9000, reparacionId: 42, articuloId: 17, cantidad: 2,
+    };
+
+    it('al editar un repuesto vinculado cuenta como disponible el stock más lo que ya tiene tomado', async () => {
+      const user = userEvent.setup();
+      const requests: Record<string, unknown>[] = [];
+      server.use(
+        http.get(`${API}/inventario/17`, () => HttpResponse.json(articulo(17, 'Módulo OLED', 3))),
+        http.put(`${API}/repuestos/18`, async ({ request }) => {
+          const body = (await request.json()) as Record<string, unknown>;
+          requests.push(body);
+          return HttpResponse.json({ ...vinculado, ...body });
+        }),
+      );
+      renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={vinculado} lockedReparacionId={42} />);
+
+      expect(await screen.findByText('Disponible: 5')).toBeVisible();
+      const cantidad = screen.getByLabelText(/cantidad/i);
+      expect(cantidad).toHaveValue(2);
+
+      await user.clear(cantidad);
+      await user.type(cantidad, '6');
+      expect(await screen.findByText('Solo hay 5 disponibles')).toBeVisible();
+
+      await user.clear(cantidad);
+      await user.type(cantidad, '4');
+      await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+      await waitFor(() => expect(requests).toHaveLength(1));
+      expect(requests[0]).toMatchObject({ cantidad: 4 });
+      expect(requests[0]).not.toHaveProperty('articuloId');
+    });
+
+    it('en FREE un repuesto vinculado deja editar nombre y precio pero no la cantidad, y explica por qué', async () => {
+      const user = userEvent.setup();
+      const requests: Record<string, unknown>[] = [];
+      server.use(
+        planFree(),
+        http.put(`${API}/repuestos/18`, async ({ request }) => {
+          const body = (await request.json()) as Record<string, unknown>;
+          requests.push(body);
+          return HttpResponse.json({ ...vinculado, ...body });
+        }),
+      );
+      renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={vinculado} lockedReparacionId={42} />);
+
+      const cantidad = await screen.findByLabelText(/cantidad/i);
+      await waitFor(() => expect(cantidad).toBeDisabled());
+      expect(cantidad).toHaveAccessibleDescription(/Cambiar la cantidad mueve stock del inventario, que es una función del plan PRO/);
+
+      const nombre = screen.getByLabelText(/^nombre/i);
+      await user.clear(nombre);
+      await user.type(nombre, 'Pantalla nueva');
+      await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+      await waitFor(() => expect(requests).toHaveLength(1));
+      expect(requests[0]).toMatchObject({ nombre: 'Pantalla nueva' });
+      expect(requests[0]).not.toHaveProperty('cantidad');
+    });
+
+    it('un error de campo del servidor se muestra en el campo', async () => {
+      const user = userEvent.setup();
+      server.use(http.post(`${API}/repuestos`, () => HttpResponse.json({
+        code: 'VALIDACION_FALLIDA', details: { campos: { nombre: 'Máximo 120 caracteres' } },
+      }, { status: 400 })));
+      renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+
+      await user.type(await screen.findByLabelText(/^nombre/i), 'Cable');
+      await user.type(screen.getByLabelText(/precio/i), '100');
+      await user.click(screen.getByRole('button', { name: /crear repuesto/i }));
+
+      expect(await screen.findByText('Máximo 120 caracteres')).toBeVisible();
+    });
+  });
 });
 
 afterEach(() => { cleanup(); act(() => { authStore.getState().logout(); }); });

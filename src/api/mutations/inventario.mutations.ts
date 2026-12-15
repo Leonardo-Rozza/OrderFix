@@ -3,6 +3,7 @@ import { apiClient } from '../axios';
 import { queryKeys } from '../queryKeys';
 import type { Articulo, ArticuloCreate, ArticuloUpdate, AjusteStock } from '../../types';
 import { getErrorMessage, showError, showSuccess } from '../../utils/toast';
+import { hasApiErrorCode } from '../errors';
 
 const createArticulo = async (a: ArticuloCreate): Promise<Articulo> => {
   const { data } = await apiClient.post<Articulo>('/inventario', a);
@@ -21,6 +22,16 @@ const ajustarStock = async ({ id, ...body }: AjusteStock & { id: number }): Prom
 
 const deleteArticulo = async (id: number): Promise<void> => {
   await apiClient.delete(`/inventario/${id}`);
+};
+
+const archivarArticulo = async (id: number): Promise<Articulo> => {
+  const { data } = await apiClient.post<Articulo>(`/inventario/${id}/archivo`);
+  return data;
+};
+
+const reactivarArticulo = async (id: number): Promise<Articulo> => {
+  const { data } = await apiClient.delete<Articulo>(`/inventario/${id}/archivo`);
+  return data;
 };
 
 const invalidate = (qc: ReturnType<typeof useQueryClient>) => {
@@ -72,6 +83,34 @@ export const useDeleteArticuloMutation = () => {
       invalidate(qc);
       showSuccess('Artículo eliminado');
     },
-    onError: (e) => showError(getErrorMessage(e, 'No se pudo eliminar el artículo')),
+    onError: (e) => {
+      // Si ahora lo usa una orden, la lista todavía lo mostraba como eliminable: se vuelve a leer.
+      if (hasApiErrorCode(e, 'ARTICULO_EN_USO')) qc.invalidateQueries({ queryKey: queryKeys.inventario.all });
+      showError(getErrorMessage(e, 'No se pudo eliminar el artículo'));
+    },
+  });
+};
+
+export const useArchivarArticuloMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: archivarArticulo,
+    onSuccess: () => {
+      invalidate(qc);
+      showSuccess('Artículo archivado');
+    },
+    onError: (e) => showError(getErrorMessage(e, 'No se pudo archivar el artículo')),
+  });
+};
+
+export const useReactivarArticuloMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: reactivarArticulo,
+    onSuccess: () => {
+      invalidate(qc);
+      showSuccess('Artículo reactivado');
+    },
+    onError: (e) => showError(getErrorMessage(e, 'No se pudo reactivar el artículo')),
   });
 };

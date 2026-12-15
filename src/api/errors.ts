@@ -1,6 +1,7 @@
 import axios from 'axios';
 import type { ApiErrorBody } from '../types';
 import { MOTIVO_NO_ELIMINABLE, MOTIVO_ORDEN_CERRADA } from '../config/reparacionReglas';
+import { MOTIVO_ARTICULO_EN_USO } from '../config/inventarioReglas';
 
 /** Extrae el contrato de error sin acoplar formularios a la forma interna de Axios. */
 export const getApiErrorBody = (error: unknown): ApiErrorBody | undefined => {
@@ -31,6 +32,7 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   PLAN_SIN_SUSCRIPCION: 'Tu taller no tiene una suscripción activa.',
   CLIENTE_CON_EQUIPOS: 'No se puede eliminar un cliente que tiene equipos. Primero eliminá o pasá sus equipos a otro cliente.',
   EQUIPO_CON_REPARACIONES: 'No se puede eliminar un equipo que tiene reparaciones registradas.',
+  ARTICULO_EN_USO: MOTIVO_ARTICULO_EN_USO,
   ARTICULO_ARCHIVADO: 'El artículo está archivado. Reactivalo para usarlo en una orden.',
   STOCK_INSUFICIENTE: 'No hay stock suficiente de ese artículo.',
   REPUESTO_SIN_DEVOLVER_INVALIDO: 'Alguno de los repuestos elegidos ya no está en la orden. Actualizá la pantalla y probá de nuevo.',

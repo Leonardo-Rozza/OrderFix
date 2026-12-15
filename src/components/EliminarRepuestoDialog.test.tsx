@@ -31,7 +31,7 @@ describe('EliminarRepuestoDialog', () => {
     server.use(suscripcion(true));
     renderDialog({ id: 1, nombre: 'Cable', articuloId: null });
 
-    expect(screen.getByRole('dialog', { name: 'Eliminar repuesto' })).toHaveTextContent('¿Seguro que querés eliminar "Cable"?');
+    expect(screen.getByRole('dialog', { name: 'Eliminar repuesto' })).toHaveTextContent('¿Seguro que querés eliminar "Cable"? Esta acción no se puede deshacer.');
     expect(screen.queryByText(/vuelven al stock|vuelve al stock/)).not.toBeInTheDocument();
   });
 
@@ -43,6 +43,7 @@ describe('EliminarRepuestoDialog', () => {
     renderDialog({ id: 1, nombre: 'Pantalla', articuloId: 9, cantidad: 2 });
 
     expect(await screen.findByText(/Las 2 unidades vuelven al stock de Módulo OLED\./)).toBeVisible();
+    expect(screen.getByRole('dialog')).toHaveTextContent('Esta acción no se puede deshacer.');
   });
 
   it('una sola unidad va en singular', async () => {

@@ -1,40 +1,120 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { ArticuloFormModal } from '../components/ArticuloFormModal';
+import { ArticuloFila } from '../components/ArticuloFila';
 import { AjusteStockModal } from '../components/AjusteStockModal';
+import { MovimientosArticuloModal } from '../components/MovimientosArticuloModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { FeatureLocked } from '../components/FeatureLocked';
 import { Pagination } from '../components/Pagination';
+import { SortSelect } from '../components/SortSelect';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { btnPrimary } from '../components/ui';
-import { formatMoney } from '../utils/format';
-import { useListParams } from '../hooks/useListParams';
+import { useListParams, type UseListParamsOptions } from '../hooks/useListParams';
 import { usePageBounds } from '../hooks/usePageBounds';
-import { useInventarioQuery } from '../api/queries/inventario.queries';
+import { useInventarioQuery, useStockBajoQuery } from '../api/queries/inventario.queries';
 import { useFunciones } from '../api/queries/suscripcion.queries';
-import { useDeleteArticuloMutation } from '../api/mutations/inventario.mutations';
+import {
+  useArchivarArticuloMutation,
+  useDeleteArticuloMutation,
+  useReactivarArticuloMutation,
+} from '../api/mutations/inventario.mutations';
 import { useAuth } from '../store/auth.store';
-import { LIST_PAGE_SIZE } from '../config/lists';
+import { INVENTARIO_DEFAULT_SORT, LIST_PAGE_SIZE } from '../config/lists';
+import { AVISO_ARCHIVADOS, AVISO_STOCK_BAJO } from '../config/inventarioReglas';
+import { composeSearchParamsNormalizers, normalizeEnumParam, setCanonicalSearchParam } from '../lib/urlSearchParams';
 import type { Articulo } from '../types';
 
-const INVENTARIO_LIST_OPTIONS = { size: LIST_PAGE_SIZE } as const;
+const INVENTARIO_SORT_OPTIONS = [
+  { value: 'nombre,asc', label: 'Nombre A-Z' },
+  { value: 'nombre,desc', label: 'Nombre Z-A' },
+  { value: 'stock,asc', label: 'Menos stock' },
+  { value: 'stock,desc', label: 'Más stock' },
+  { value: 'precio,desc', label: 'Mayor precio' },
+];
+
+type Vista = 'activos' | 'stock-bajo' | 'archivados';
+
+const VISTAS: { value: Vista; label: string }[] = [
+  { value: 'activos', label: 'Activos' },
+  { value: 'stock-bajo', label: 'Stock bajo' },
+  { value: 'archivados', label: 'Archivados' },
+];
+
+const normalizeInventarioParams = composeSearchParamsNormalizers(
+  (params) => { normalizeEnumParam(params, 'vista', VISTAS.map(({ value }) => value), 'activos'); },
+);
+
+const INVENTARIO_LIST_PARAMS = {
+  size: LIST_PAGE_SIZE,
+  defaultSort: INVENTARIO_DEFAULT_SORT,
+  allowedSorts: INVENTARIO_SORT_OPTIONS.map(({ value }) => value),
+  normalizeParams: normalizeInventarioParams,
+} satisfies UseListParamsOptions;
+
+const sinAcentos = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Stock bajo llega entero (el backend no lo pagina): se busca y se ordena acá. */
+const filtrarYOrdenar = (articulos: Articulo[], q: string, sort: string | undefined): Articulo[] => {
+  const buscado = sinAcentos(q);
+  const filtrados = buscado
+    ? articulos.filter((a) => sinAcentos(`${a.nombre} ${a.sku ?? ''}`).includes(buscado))
+    : articulos;
+  const [campo, sentido] = (sort ?? INVENTARIO_DEFAULT_SORT).split(',');
+  const factor = sentido === 'desc' ? -1 : 1;
+  return [...filtrados].sort((x, y) => {
+    if (campo === 'stock' || campo === 'precio') return (x[campo] - y[campo]) * factor;
+    return x.nombre.localeCompare(y.nombre, 'es') * factor;
+  });
+};
+
+const VACIO: Record<Vista, { title: string; hint: string }> = {
+  activos: { title: 'Sin artículos', hint: 'Cargá tu primer artículo de inventario.' },
+  'stock-bajo': { title: 'Sin stock bajo', hint: 'Ningún artículo llegó a su stock mínimo.' },
+  archivados: { title: 'Sin archivados', hint: 'Los artículos que archives aparecen acá.' },
+};
 
 export const InventarioPage = () => {
   const { inventario } = useFunciones();
-  const { q, onSearch, page, setPage, replacePage, debouncedQ, size } = useListParams(INVENTARIO_LIST_OPTIONS);
-  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useInventarioQuery({ q: debouncedQ, page, size }, inventario);
+  const { q, onSearch, page, setPage, replacePage, debouncedQ, size, sort, setSort, searchParams, updateSearchParams } = useListParams(INVENTARIO_LIST_PARAMS);
+  const vista = searchParams.get('vista') as Vista | null ?? 'activos';
+  const paginada = vista !== 'stock-bajo';
+  const listado = useInventarioQuery(
+    { q: debouncedQ, page, size, sort, ...(vista === 'archivados' ? { archivados: true } : {}) },
+    inventario && paginada,
+  );
+  const stockBajo = useStockBajoQuery(inventario && !paginada);
   const { isAdmin } = useAuth();
   const deleteMutation = useDeleteArticuloMutation();
+  const archivarMutation = useArchivarArticuloMutation();
+  const reactivarMutation = useReactivarArticuloMutation();
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Articulo | null>(null);
   const [ajuste, setAjuste] = useState<Articulo | null>(null);
+  const [movimientos, setMovimientos] = useState<Articulo | null>(null);
   const [toDelete, setToDelete] = useState<Articulo | null>(null);
+  const [toArchive, setToArchive] = useState<Articulo | null>(null);
 
-  const articulos = data?.content ?? [];
-  const refreshing = isFetching && isPlaceholderData;
-  usePageBounds(page, replacePage, data?.page, !isPlaceholderData);
+  const origen = paginada ? listado : stockBajo;
+  const { isLoading, isError, refetch } = origen;
+  const refreshing = paginada && listado.isFetching && listado.isPlaceholderData;
+  const articulos = useMemo(
+    () => (paginada ? listado.data?.content ?? [] : filtrarYOrdenar(stockBajo.data ?? [], debouncedQ, sort)),
+    [paginada, listado.data, stockBajo.data, debouncedQ, sort],
+  );
+  const meta = paginada
+    ? listado.data?.page
+    : { size: articulos.length, number: 0, totalElements: articulos.length, totalPages: 1 };
+  usePageBounds(page, replacePage, paginada ? listado.data?.page : undefined, !listado.isPlaceholderData);
+
+  const setVista = (siguiente: Vista) => {
+    updateSearchParams((next) => {
+      setCanonicalSearchParam(next, 'vista', siguiente, 'activos');
+      next.delete('page');
+    });
+  };
 
   const openNew = () => {
     setEditing(null);
@@ -42,8 +122,21 @@ export const InventarioPage = () => {
   };
   const confirmDelete = async () => {
     if (!toDelete) return;
-    await deleteMutation.mutateAsync(toDelete.id);
+    try {
+      await deleteMutation.mutateAsync(toDelete.id);
+    } catch {
+      // El aviso ya explica el motivo y la lista se vuelve a leer: el diálogo no tiene nada más que ofrecer.
+    }
     setToDelete(null);
+  };
+  const confirmArchive = async () => {
+    if (!toArchive) return;
+    try {
+      await archivarMutation.mutateAsync(toArchive.id);
+    } catch {
+      // El aviso ya explica el motivo; se cierra para no dejar una confirmación vieja.
+    }
+    setToArchive(null);
   };
 
   if (!inventario) {
@@ -60,8 +153,8 @@ export const InventarioPage = () => {
   return (
     <DashboardLayout title="Inventario">
       <div className="ofx-in mx-auto max-w-[1000px] space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[180px] max-w-[360px] flex-1">
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="relative w-full min-w-0 flex-1 sm:min-w-[180px] sm:max-w-[360px]">
             <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="var(--text-3)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
               <path d="m21 21-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z" />
             </svg>
@@ -71,10 +164,11 @@ export const InventarioPage = () => {
               value={q}
               onChange={(e) => onSearch(e.target.value)}
               placeholder="Buscar por nombre o SKU…"
-              className="min-h-11 w-full rounded-lg border border-border-strong bg-surface py-2 pl-9 pr-3 text-base text-text outline-none transition placeholder:text-text-3 focus:border-primary focus:ring-[3px] focus:ring-[var(--ring)] sm:min-h-0 sm:text-[13.5px]"
+              className="min-h-11 w-full min-w-0 rounded-lg border border-border-strong bg-surface py-2 pl-9 pr-3 text-base text-text outline-none transition placeholder:text-text-3 focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0 sm:text-[13.5px]"
             />
           </div>
-          <button type="button" className={`${btnPrimary} ml-auto`} onClick={openNew}>
+          <SortSelect value={sort} onChange={setSort} options={INVENTARIO_SORT_OPTIONS} />
+          <button type="button" className={`${btnPrimary} w-full sm:ml-auto sm:w-auto`} onClick={openNew}>
             <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 5v14M5 12h14" />
             </svg>
@@ -82,108 +176,98 @@ export const InventarioPage = () => {
           </button>
         </div>
 
+        <div className="flex rounded-lg bg-surface-3 p-1 sm:w-fit" role="group" aria-label="Ver artículos">
+          {VISTAS.map((v) => (
+            <button
+              key={v.value}
+              type="button"
+              onClick={() => setVista(v.value)}
+              aria-pressed={vista === v.value}
+              className={`min-h-11 flex-1 rounded-md px-3.5 py-1.5 text-[13px] font-bold transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:flex-none ${
+                vista === v.value ? 'bg-surface text-text shadow-sm' : 'text-text-2'
+              }`}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+        {vista !== 'activos' && (
+          <p className="px-1 text-[12.5px] text-text-3">{vista === 'archivados' ? AVISO_ARCHIVADOS : AVISO_STOCK_BAJO}</p>
+        )}
+
         {refreshing && (
           <div role="status" className="px-1 text-[12.5px] font-semibold text-text-3">
             Actualizando resultados…
           </div>
         )}
 
-        <div aria-busy={refreshing} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-          <div className="flex items-center gap-3 border-b border-border px-4 py-3 text-[11.5px] font-extrabold uppercase tracking-wide text-text-3">
+        <div role="region" aria-label="Listado de inventario" aria-busy={isLoading || refreshing} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+          <div className="hidden items-center gap-3 border-b border-border px-4 py-3 text-[11.5px] font-extrabold uppercase tracking-wide text-text-3 sm:flex">
             <div className="min-w-0 flex-[1.6]">Artículo</div>
-            <div className="hidden w-[110px] text-right sm:block">Precio</div>
-            <div className="w-[70px] text-center sm:w-[90px]">Stock</div>
-            <div className="hidden w-[96px] sm:block" />
+            <div className="w-[110px] text-right">Precio</div>
+            <div className="w-[90px] text-center">Stock</div>
+            <div className="w-[212px]" />
           </div>
 
           {isLoading ? (
-            Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-0">
-                <div className="ofx-skel h-4 flex-1 rounded" />
-              </div>
-            ))
+            <div role="status" aria-label="Cargando inventario">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} aria-hidden="true" className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-0">
+                  <div className="ofx-skel h-4 flex-1 rounded" />
+                </div>
+              ))}
+            </div>
           ) : isError ? (
             <ErrorState onRetry={() => refetch()} message="No pudimos cargar el inventario." />
           ) : articulos.length === 0 ? (
             <EmptyState
-              title="Sin artículos"
-              hint={debouncedQ ? 'Probá con otra búsqueda.' : 'Cargá tu primer artículo de inventario.'}
+              title={VACIO[vista].title}
+              hint={debouncedQ ? 'Probá con otra búsqueda.' : VACIO[vista].hint}
             />
           ) : (
             articulos.map((a) => (
-              <div key={a.id} className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 transition last:border-0 hover:bg-surface-2 sm:flex-nowrap">
-                <div className="min-w-0 flex-[1.6]">
-                  <div className="truncate text-[14px] font-bold">{a.nombre}</div>
-                  {a.sku && <div className="truncate font-mono text-[12px] text-text-3">{a.sku}</div>}
-                </div>
-                <div className="hidden w-[110px] text-right font-mono text-[13.5px] font-bold sm:block">{formatMoney(a.precio)}</div>
-                <div className="w-[70px] text-center sm:w-[90px]">
-                  <span
-                    className={`inline-block rounded-full px-2.5 py-1 font-mono text-[12.5px] font-extrabold ${
-                      a.stockBajo ? 'bg-warning-soft text-warning' : 'bg-surface-3 text-text-2'
-                    }`}
-                    title={a.stockBajo ? `Stock bajo (mínimo ${a.stockMinimo})` : undefined}
-                  >
-                    {a.stock}
-                  </span>
-                </div>
-                <div className="flex w-full justify-end gap-2 sm:w-[96px] sm:gap-1">
-                  <button
-                    type="button"
-                    aria-label="Ajustar stock" title="Ajustar stock"
-                    onClick={() => setAjuste(a)}
-                    disabled={refreshing}
-                    className="grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-wait disabled:opacity-60 sm:h-8 sm:w-8"
-                  >
-                    <svg viewBox="0 0 24 24" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 5v14M5 12h14" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Editar" title="Editar"
-                    onClick={() => {
-                      setEditing(a);
-                      setFormOpen(true);
-                    }}
-                    disabled={refreshing}
-                    className="grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-wait disabled:opacity-60 sm:h-8 sm:w-8"
-                  >
-                    <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-                    </svg>
-                  </button>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      aria-label="Eliminar" title="Eliminar"
-                      onClick={() => setToDelete(a)}
-                      disabled={refreshing}
-                      className="grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-danger hover:text-danger focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-wait disabled:opacity-60 sm:h-8 sm:w-8"
-                    >
-                      <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
-                      </svg>
-                    </button>
-                  )}
-                </div>
-              </div>
+              <ArticuloFila
+                key={a.id}
+                articulo={a}
+                isAdmin={isAdmin}
+                disabled={refreshing}
+                onAjustar={() => setAjuste(a)}
+                onMovimientos={() => setMovimientos(a)}
+                onEditar={() => {
+                  setEditing(a);
+                  setFormOpen(true);
+                }}
+                onArchivar={() => setToArchive(a)}
+                onReactivar={() => reactivarMutation.mutate(a.id)}
+                onEliminar={() => setToDelete(a)}
+              />
             ))
           )}
         </div>
 
-        <Pagination meta={data?.page} onChange={setPage} disabled={refreshing} />
+        <Pagination meta={meta} onChange={setPage} disabled={refreshing} />
       </div>
 
       <ArticuloFormModal isOpen={formOpen} onClose={() => setFormOpen(false)} editing={editing} />
       {ajuste && <AjusteStockModal onClose={() => setAjuste(null)} articulo={ajuste} />}
+      {movimientos && <MovimientosArticuloModal onClose={() => setMovimientos(null)} articulo={movimientos} />}
       <ConfirmDialog
         isOpen={!!toDelete}
         title="Eliminar artículo"
-        message={`¿Seguro que querés eliminar "${toDelete?.nombre}"?`}
+        message={`¿Seguro que querés eliminar "${toDelete?.nombre}"? Esta acción no se puede deshacer.`}
         loading={deleteMutation.isPending}
         onConfirm={confirmDelete}
         onClose={() => setToDelete(null)}
+      />
+      <ConfirmDialog
+        isOpen={!!toArchive}
+        title="Archivar artículo"
+        message={`"${toArchive?.nombre}" deja de aparecer en la lista y al elegir repuestos. Sigue en sus órdenes y en el historial, y lo podés reactivar cuando quieras.`}
+        confirmLabel="Archivar"
+        tone="primary"
+        loading={archivarMutation.isPending}
+        onConfirm={confirmArchive}
+        onClose={() => setToArchive(null)}
       />
     </DashboardLayout>
   );

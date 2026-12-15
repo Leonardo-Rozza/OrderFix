@@ -4,7 +4,11 @@ import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { FormField } from './FormField';
 import { inputClass, btnGhost, btnPrimary } from './ui';
 import { useAjustarStockMutation } from '../api/mutations/inventario.mutations';
+import { getCamposInvalidos } from '../api/errors';
+import { MOTIVO_MAX } from './articuloSchema';
 import type { Articulo } from '../types';
+
+const ETIQUETA_TIPO = { entrada: 'Entrada', salida: 'Salida' } as const;
 
 interface Props {
   onClose: () => void;
@@ -18,18 +22,22 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
   const [cantidad, setCantidad] = useState('');
   const [motivo, setMotivo] = useState('');
   const [intentoEnvio, setIntentoEnvio] = useState(false);
+  // Lo que el servidor marcó por campo; se limpia en cuanto el usuario vuelve a escribir.
+  const [errorServidor, setErrorServidor] = useState<{ cantidad?: string; motivo?: string }>({});
 
   const cant = Number(cantidad);
   const esEnteroPositivo = Number.isInteger(cant) && cant > 0;
   const dejaStockNegativo = tipo === 'salida' && esEnteroPositivo && cant > articulo.stock;
-  const valido = esEnteroPositivo && !dejaStockNegativo;
+  const motivoLargo = motivo.trim().length > MOTIVO_MAX;
+  const valido = esEnteroPositivo && !dejaStockNegativo && !motivoLargo;
   const delta = tipo === 'entrada' ? cant : -cant;
   const cantidadError =
     (intentoEnvio || cantidad !== '') && !esEnteroPositivo
       ? 'La cantidad debe ser un número entero mayor a 0'
       : dejaStockNegativo
         ? `La salida no puede superar el stock actual (${articulo.stock})`
-        : undefined;
+        : errorServidor.cantidad;
+  const motivoError = motivoLargo ? `Máximo ${MOTIVO_MAX} caracteres` : errorServidor.motivo;
   const isDirty = tipo !== 'entrada' || cantidad !== '' || motivo.trim() !== '';
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>, commitAndClose: () => void) => {
@@ -38,7 +46,10 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
     if (!valido) return;
     try {
       await ajustar.mutateAsync({ id: articulo.id, delta, motivo: motivo.trim() || undefined });
-    } catch {
+    } catch (error) {
+      // La mutación muestra el aviso; si el servidor marcó campos, se ven bajo su campo.
+      const campos = getCamposInvalidos(error);
+      setErrorServidor({ cantidad: campos.delta, motivo: campos.motivo });
       return;
     }
     commitAndClose();
@@ -96,13 +107,14 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
               onClick={() => {
                 setTipo(t);
                 setIntentoEnvio(false);
+                setErrorServidor({});
               }}
               aria-pressed={tipo === t}
-              className={`min-h-11 flex-1 touch-manipulation rounded-md px-3 py-2 text-[13px] font-bold capitalize transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0 ${
+              className={`min-h-11 flex-1 touch-manipulation rounded-md px-3 py-2 text-[13px] font-bold transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0 ${
                 tipo === t ? 'bg-surface text-text shadow-sm' : 'text-text-2'
               }`}
             >
-              {t}
+              {ETIQUETA_TIPO[t]}
             </button>
           ))}
         </div>
@@ -117,21 +129,32 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
             onChange={(e) => {
               setCantidad(e.target.value);
               setIntentoEnvio(false);
+              setErrorServidor((previo) => ({ ...previo, cantidad: undefined }));
             }}
             className={inputClass(!!cantidadError)}
             placeholder="0"
           />
         </FormField>
 
-        <FormField label="Motivo" htmlFor="motivo">
-          <input
-            id="motivo"
-            type="text"
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
-            className={inputClass()}
-            placeholder="Ej: compra, conteo, rotura…"
-          />
+        <FormField label="Motivo" error={motivoError} htmlFor="motivo">
+          {(accessibility) => (
+            <>
+              <input
+                id="motivo"
+                type="text"
+                value={motivo}
+                onChange={(e) => {
+                  setMotivo(e.target.value);
+                  setErrorServidor((previo) => ({ ...previo, motivo: undefined }));
+                }}
+                className={inputClass(!!motivoError)}
+                placeholder="Ej: compra, conteo, rotura…"
+                aria-invalid={accessibility['aria-invalid']}
+                aria-describedby={['motivo-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}
+              />
+              <p id="motivo-ayuda" className="text-[12.5px] text-text-3">Queda en el historial del artículo.</p>
+            </>
+          )}
         </FormField>
 
         {valido && (

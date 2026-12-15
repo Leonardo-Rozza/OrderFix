@@ -41,7 +41,11 @@ export const RepuestosPage = () => {
   };
   const confirmDelete = async () => {
     if (!toDelete) return;
-    await deleteMutation.mutateAsync(toDelete.id);
+    try {
+      await deleteMutation.mutateAsync(toDelete.id);
+    } catch {
+      // El aviso ya explica el motivo; el diálogo no tiene nada más que ofrecer.
+    }
     setToDelete(null);
   };
 

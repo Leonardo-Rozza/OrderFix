@@ -7,7 +7,7 @@ import {
   type ListParams,
 } from '../pagination';
 import { queryKeys } from '../queryKeys';
-import type { Articulo } from '../../types';
+import type { Articulo, MovimientoStock } from '../../types';
 import type { AsyncComboboxSource } from '../../components/AsyncCombobox';
 import { formatMoney } from '../../utils/format';
 
@@ -51,19 +51,27 @@ export const inventarioOptionsSource = {
   },
 } satisfies AsyncComboboxSource<number, ArticuloOptionMeta>;
 
+/** Listado paginado; `archivados` pide sólo los archivados (sin él, sólo los activos). */
+export interface InventarioListParams extends ListParams {
+  archivados?: boolean;
+}
+
 // Listado de inventario paginado + búsqueda (server-side)
-const fetchInventario = async (params: ListParams, errorMode?: 'inline'): Promise<Page<Articulo>> => {
-  const { data } = await apiClient.get<Page<Articulo>>('/inventario', { params: toQueryParams(params), errorMode });
+const fetchInventario = async (params: InventarioListParams, errorMode?: 'inline'): Promise<Page<Articulo>> => {
+  const { data } = await apiClient.get<Page<Articulo>>('/inventario', {
+    params: { ...toQueryParams(params), ...(params.archivados ? { archivados: true } : {}) },
+    errorMode,
+  });
   return data;
 };
 
 /** Definición única del listado; la precarga pasa `inline` para que un fallo no muestre toast. */
-export const inventarioListQueryOptions = (params: ListParams, errorMode?: 'inline') => queryOptions({
+export const inventarioListQueryOptions = (params: InventarioListParams, errorMode?: 'inline') => queryOptions({
   queryKey: queryKeys.inventario.list(params),
   queryFn: () => fetchInventario(params, errorMode),
 });
 
-export const useInventarioQuery = (params: ListParams, enabled = true) => {
+export const useInventarioQuery = (params: InventarioListParams, enabled = true) => {
   return useQuery({
     ...inventarioListQueryOptions(params),
     enabled,
@@ -79,4 +87,30 @@ export const useArticuloQuery = (id: number | null | undefined, enabled = true) 
     return data;
   },
   enabled: enabled && !!id,
+});
+
+/** Artículos activos con stock bajo: lista corta y sin paginar (el backend no la pagina). */
+export const useStockBajoQuery = (enabled = true) => useQuery({
+  queryKey: queryKeys.inventario.stockBajo,
+  queryFn: async () => {
+    const { data } = await apiClient.get<Articulo[]>('/inventario/stock-bajo');
+    return data;
+  },
+  enabled,
+});
+
+export const MOVIMIENTOS_PAGE_SIZE = 10;
+
+/** Historial de stock de un artículo, del más nuevo al más viejo. */
+export const useMovimientosQuery = (id: number | undefined, page: number, size = MOVIMIENTOS_PAGE_SIZE) => useQuery({
+  queryKey: queryKeys.inventario.movimientos(id, { page, size }),
+  queryFn: async () => {
+    const { data } = await apiClient.get<Page<MovimientoStock>>(`/inventario/${id}/movimientos`, {
+      params: { page, size },
+      errorMode: 'inline',
+    });
+    return data;
+  },
+  enabled: id !== undefined,
+  placeholderData: keepPreviousData,
 });

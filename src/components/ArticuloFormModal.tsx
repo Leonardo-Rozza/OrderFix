@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { FormActions, Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
 import { FormField } from './FormField';
@@ -9,20 +8,11 @@ import { inputClass, btnGhost, btnPrimary } from './ui';
 import { useCreateArticuloMutation, useUpdateArticuloMutation } from '../api/mutations/inventario.mutations';
 import type { Articulo, ArticuloCreate, ArticuloUpdate } from '../types';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
+import { articuloSchema, type ArticuloFormData } from './articuloSchema';
+import { getCamposInvalidos } from '../api/errors';
+import { AYUDA_STOCK_MINIMO } from '../config/inventarioReglas';
 
-const opt = z.union([z.number().min(0), z.nan(), z.literal('')]).optional();
-
-const schema = z.object({
-  nombre: z.string().trim().min(1, 'El nombre es requerido'),
-  sku: z.string().optional(),
-  descripcion: z.string().optional(),
-  precio: z.number({ message: 'El precio es requerido' }).min(0, 'Mínimo 0'),
-  costo: opt,
-  stock: opt,
-  stockMinimo: opt,
-});
-
-type FormData = z.infer<typeof schema>;
+type FormData = ArticuloFormData;
 
 interface Props {
   isOpen: boolean;
@@ -43,9 +33,10 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
     register,
     handleSubmit,
     reset,
+    setError,
     control,
     formState: { errors, isDirty },
-  } = useForm<FormData>({ resolver: zodResolver(schema) });
+  } = useForm<FormData>({ resolver: zodResolver(articuloSchema) });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -69,7 +60,8 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
       descripcion: str(data.descripcion),
       precio: data.precio,
       costo: num(data.costo),
-      stockMinimo: num(data.stockMinimo),
+      // Vaciar el campo significa "sin mínimo": se guarda 0, no se conserva el valor anterior.
+      stockMinimo: num(data.stockMinimo) ?? 0,
     };
 
     try {
@@ -80,8 +72,12 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
       } else {
         await createMutation.mutateAsync({ ...base, stock: num(data.stock) });
       }
-    } catch {
-      // La mutación muestra el error; el formulario y su guard quedan activos.
+    } catch (error) {
+      // La mutación muestra el error; el formulario y su guard quedan activos. Si el servidor marcó campos, se ven en su campo.
+      const campos = getCamposInvalidos(error);
+      for (const campo of ['nombre', 'sku', 'descripcion', 'precio', 'costo', 'stock', 'stockMinimo'] as const) {
+        if (campos[campo]) setError(campo, { message: campos[campo] });
+      }
       return;
     }
     commitAndClose();
@@ -116,6 +112,7 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
           <form
             id="articulo-form"
             onSubmit={handleSubmit((data) => onSubmit(data, commitAndClose))}
+            noValidate
             aria-busy={saving}
           >
         <fieldset disabled={saving} className="m-0 min-w-0 space-y-4 border-0 p-0">
@@ -185,7 +182,22 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
             </FormField>
           )}
           <FormField label="Stock mínimo" error={errors.stockMinimo?.message} htmlFor="stockMinimo">
-            <input id="stockMinimo" type="number" step="1" min="0" {...register('stockMinimo', { valueAsNumber: true })} className={inputClass(!!errors.stockMinimo)} placeholder="0" />
+            {(accessibility) => (
+              <>
+                <input
+                  id="stockMinimo"
+                  type="number"
+                  step="1"
+                  min="0"
+                  {...register('stockMinimo', { valueAsNumber: true })}
+                  className={inputClass(!!errors.stockMinimo)}
+                  placeholder="0"
+                  aria-invalid={accessibility['aria-invalid']}
+                  aria-describedby={['stockMinimo-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}
+                />
+                <p id="stockMinimo-ayuda" className="text-[12.5px] text-text-3">{AYUDA_STOCK_MINIMO}</p>
+              </>
+            )}
           </FormField>
         </div>
         {editing && (

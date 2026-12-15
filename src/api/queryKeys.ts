@@ -125,8 +125,10 @@ export const queryKeys = {
   },
   inventario: {
     all: ['inventario'] as const,
-    list: (params: ListParams) => ['inventario', params] as const,
+    list: (params: ListParams & { archivados?: boolean }) => ['inventario', params] as const,
     detail: (id: number | undefined) => ['inventario', 'detail', id] as const,
+    stockBajo: ['inventario', 'stock-bajo'] as const,
+    movimientos: (id: number | undefined, params: { page: number; size: number }) => ['inventario', 'movimientos', id, params] as const,
     options: ['inventario', 'options'] as const,
     optionSearch: (params: OptionSearchParams) => ['inventario', 'options', params] as const,
   },

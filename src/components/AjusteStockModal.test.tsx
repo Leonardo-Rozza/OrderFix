@@ -136,4 +136,64 @@ describe('AjusteStockModal', () => {
     releaseRequest?.();
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });
+
+  it('Entrada y Salida son texto real, no mayúsculas por CSS', () => {
+    renderUI(<AjusteStockModal articulo={articulo} onClose={vi.fn()} />);
+
+    const entrada = screen.getByRole('button', { name: 'Entrada' });
+    const salida = screen.getByRole('button', { name: 'Salida' });
+    expect(entrada).toHaveTextContent('Entrada');
+    expect(entrada).not.toHaveClass('capitalize');
+    expect(salida).not.toHaveClass('capitalize');
+    expect(entrada).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('el motivo queda en el historial y no pasa de 255 caracteres', async () => {
+    const user = userEvent.setup();
+    let pedidos = 0;
+    server.use(http.post(`${API}/inventario/${articulo.id}/ajuste`, () => { pedidos += 1; return HttpResponse.json(articulo); }));
+    renderUI(<AjusteStockModal articulo={articulo} onClose={vi.fn()} />);
+
+    expect(screen.getByLabelText(/motivo/i)).toHaveAccessibleDescription(/queda en el historial del artículo/i);
+    await user.type(screen.getByLabelText(/cantidad/i), '2');
+    await user.click(screen.getByLabelText(/motivo/i));
+    await user.paste('m'.repeat(256));
+    await user.click(screen.getByRole('button', { name: /aplicar ajuste/i }));
+
+    expect(await screen.findByText('Máximo 255 caracteres')).toBeVisible();
+    expect(screen.getByLabelText(/motivo/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(pedidos).toBe(0);
+  });
+
+  it('un ajuste de 0 no se envía', async () => {
+    const user = userEvent.setup();
+    let pedidos = 0;
+    server.use(http.post(`${API}/inventario/${articulo.id}/ajuste`, () => { pedidos += 1; return HttpResponse.json(articulo); }));
+    renderUI(<AjusteStockModal articulo={articulo} onClose={vi.fn()} />);
+
+    await user.type(screen.getByLabelText(/cantidad/i), '0');
+    await user.click(screen.getByRole('button', { name: /aplicar ajuste/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/número entero mayor a 0/i);
+    expect(pedidos).toBe(0);
+  });
+
+  it('muestra bajo su campo lo que el servidor marcó', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    server.use(
+      http.post(`${API}/inventario/${articulo.id}/ajuste`, () => HttpResponse.json(
+        { code: 'VALIDACION_FALLIDA', message: 'x', details: { campos: { delta: 'El ajuste no puede ser 0', motivo: 'Motivo inválido' } } },
+        { status: 400 },
+      )),
+    );
+    renderUI(<AjusteStockModal articulo={articulo} onClose={onClose} />);
+
+    await user.type(screen.getByLabelText(/cantidad/i), '2');
+    await user.click(screen.getByRole('button', { name: /aplicar ajuste/i }));
+
+    expect(await screen.findByText('El ajuste no puede ser 0')).toBeVisible();
+    expect(screen.getByText('Motivo inválido')).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

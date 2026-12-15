@@ -5,6 +5,7 @@
  */
 export const LIST_PAGE_SIZE = 20;
 export const CLIENTES_DEFAULT_SORT = 'nombre,asc';
+export const INVENTARIO_DEFAULT_SORT = 'nombre,asc';
 export const EQUIPOS_DEFAULT_SORT = 'id,desc';
 export const REPARACIONES_DEFAULT_SORT = 'id,desc';
 export const BOARD_PAGE_SIZE = 20;

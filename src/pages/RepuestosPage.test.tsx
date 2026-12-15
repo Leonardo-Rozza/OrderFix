@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '../test/renderWithProviders';
+import { authStore } from '../store/auth.store';
 import { server, API } from '../test/server';
 
 vi.mock('../layouts/DashboardLayout', () => ({
@@ -161,5 +162,31 @@ describe('RepuestosPage — estado navegable', () => {
 
     expect(await screen.findByTestId('repuesto-form-mock')).toBeInTheDocument();
     expect(optionRequests).toBe(0);
+  });
+});
+
+describe('RepuestosPage — eliminar', () => {
+  it('si el servidor rechaza la baja cierra el diálogo y no deja una promesa rechazada', async () => {
+    const user = userEvent.setup();
+    const sinManejar = vi.fn();
+    process.on('unhandledRejection', sinManejar);
+    const token = `header.${btoa(JSON.stringify({ sid: 's', auth_time: 1, iat: 1, sub: 'o@synthetic.invalid', tallerId: 1, role: 'ROLE_ADMIN', exp: Math.floor(Date.now() / 1000) + 3600 }))}.signature`;
+    authStore.getState().login(token, 'o@synthetic.invalid');
+    server.use(
+      http.get(`${API}/repuestos`, () => HttpResponse.json(pagedRepuestos(0, 1))),
+      http.delete(`${API}/repuestos/3`, () => HttpResponse.json({ code: 'REPARACION_CERRADA', message: 'x' }, { status: 409 })),
+    );
+
+    renderWithProviders(<RepuestosPage />, { initialEntries: ['/repuestos'] });
+    await user.click(await screen.findByRole('button', { name: 'Eliminar' }));
+    const dialogo = await screen.findByRole('dialog', { name: 'Eliminar repuesto' });
+    expect(dialogo).toHaveTextContent('Esta acción no se puede deshacer.');
+    await user.click(within(dialogo).getByRole('button', { name: 'Eliminar' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    process.off('unhandledRejection', sinManejar);
+    expect(sinManejar).not.toHaveBeenCalled();
+    authStore.getState().logout();
   });
 });

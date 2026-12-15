@@ -24,6 +24,7 @@ export const EliminarRepuestoDialog = ({ repuesto, loading, onConfirm, onClose }
     const sujeto = unidades === 1 ? 'La unidad vuelve' : `Las ${unidades} unidades vuelven`;
     message += ` ${sujeto} al stock ${articulo.data ? `de ${destino}` : destino}.`;
   }
+  message += ' Esta acción no se puede deshacer.';
 
   return (
     <ConfirmDialog

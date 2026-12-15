@@ -441,6 +441,29 @@ export interface ArticuloUpdate {
   stockMinimo?: number;
 }
 
+export type TipoMovimientoStock =
+  | 'STOCK_INICIAL'
+  | 'AJUSTE'
+  | 'REPUESTO_AGREGADO'
+  | 'REPUESTO_MODIFICADO'
+  | 'REPUESTO_QUITADO'
+  | 'DEVUELTO_AL_CANCELAR';
+
+/** Una línea del historial de stock de un artículo (la más nueva primero). */
+export interface MovimientoStock {
+  id: number;
+  tipo: TipoMovimientoStock;
+  /** Con signo: positivo suma stock, negativo lo resta. */
+  delta: number;
+  stockResultante: number;
+  motivo: string | null;
+  reparacionId: number | null;
+  numeroOrden: string | null;
+  usuario: string | null;
+  /** ISO local, sin zona. */
+  fecha: string;
+}
+
 export interface AjusteStock {
   delta: number;
   motivo?: string;

@@ -13,6 +13,7 @@ import {
   CLIENTES_DEFAULT_SORT,
   DASHBOARD_CLIENTES_PARAMS,
   EQUIPOS_DEFAULT_SORT,
+  INVENTARIO_DEFAULT_SORT,
   LIST_PAGE_SIZE,
   REPARACIONES_DEFAULT_SORT,
 } from '../config/lists';
@@ -104,7 +105,7 @@ const prefetchData = (client: QueryClient, path: string, access: DataAccess) => 
       void client.prefetchQuery({ ...repuestosListQueryOptions(firstPage, 'inline'), retry });
       break;
     case '/inventario':
-      if (access.inventario) void client.prefetchQuery({ ...inventarioListQueryOptions(firstPage, 'inline'), retry });
+      if (access.inventario) void client.prefetchQuery({ ...inventarioListQueryOptions({ ...firstPage, sort: INVENTARIO_DEFAULT_SORT }, 'inline'), retry });
       break;
     case '/caja':
       if (access.cobros) void client.prefetchQuery({ ...cajaQueryOptions({}, 'inline'), retry });

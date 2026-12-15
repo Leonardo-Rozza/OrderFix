@@ -151,4 +151,104 @@ describe('ArticuloFormModal', () => {
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('dialog', { name: '¿Descartar los cambios?' })).toBeInTheDocument();
   });
+
+  it('explica el stock mínimo antes de que el usuario lo toque', () => {
+    renderWithProviders(<ArticuloFormModal isOpen onClose={vi.fn()} editing={null} />);
+
+    const campo = screen.getByLabelText(/stock mínimo/i);
+    expect(campo).toHaveAccessibleDescription(
+      'Te avisamos cuando el stock llegue a este número. Dejalo en 0 para no recibir avisos.',
+    );
+    expect(screen.getByText(/dejalo en 0 para no recibir avisos/i)).toBeVisible();
+  });
+
+  it('vaciar el stock mínimo al editar guarda 0 y no conserva el valor viejo', async () => {
+    const user = userEvent.setup();
+    let body: Record<string, unknown> | undefined;
+    server.use(
+      http.put(`${API}/inventario/4`, async ({ request }) => {
+        body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ id: 4, ...body });
+      }),
+    );
+    renderWithProviders(
+      <ArticuloFormModal
+        isOpen
+        onClose={vi.fn()}
+        editing={{
+          id: 4, nombre: 'Pantalla A52', descripcion: null, sku: null, precio: 15000, costo: null,
+          stock: 42, stockMinimo: 3, activo: true, stockBajo: false,
+        }}
+      />,
+    );
+
+    await user.clear(screen.getByLabelText(/stock mínimo/i));
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+
+    await waitFor(() => expect(body).toMatchObject({ nombre: 'Pantalla A52', stockMinimo: 0 }));
+  });
+
+  it('marca el nombre de más de 120 caracteres y no envía', async () => {
+    const user = userEvent.setup();
+    let pedidos = 0;
+    server.use(http.post(`${API}/inventario`, () => { pedidos += 1; return HttpResponse.json({ id: 1 }, { status: 201 }); }));
+    renderWithProviders(<ArticuloFormModal isOpen onClose={vi.fn()} editing={null} />);
+
+    await user.click(screen.getByLabelText(/^nombre/i));
+    await user.paste('a'.repeat(121));
+    await user.type(screen.getByLabelText(/precio venta/i), '10');
+    await user.click(screen.getByRole('button', { name: /crear artículo/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Máximo 120 caracteres');
+    expect(pedidos).toBe(0);
+  });
+
+  it('marca descripción de más de 255 y SKU de más de 60', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ArticuloFormModal isOpen onClose={vi.fn()} editing={null} />);
+
+    await user.type(screen.getByLabelText(/^nombre/i), 'Pantalla');
+    await user.type(screen.getByLabelText(/precio venta/i), '10');
+    await user.click(screen.getByLabelText(/descripción/i));
+    await user.paste('d'.repeat(256));
+    await user.click(screen.getByLabelText(/sku/i));
+    await user.paste('s'.repeat(61));
+    await user.click(screen.getByRole('button', { name: /crear artículo/i }));
+
+    const alertas = await screen.findAllByRole('alert');
+    expect(alertas.map((a) => a.textContent)).toEqual(expect.arrayContaining(['Máximo 255 caracteres', 'Máximo 60 caracteres']));
+  });
+
+  it('rechaza un stock inicial con decimales', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<ArticuloFormModal isOpen onClose={vi.fn()} editing={null} />);
+
+    await user.type(screen.getByLabelText(/^nombre/i), 'Pantalla');
+    await user.type(screen.getByLabelText(/precio venta/i), '10');
+    await user.type(screen.getByLabelText(/stock inicial/i), '1.5');
+    await user.click(screen.getByRole('button', { name: /crear artículo/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tiene que ser un número entero');
+  });
+
+  it('muestra bajo su campo lo que el servidor marcó y deja el formulario abierto', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    server.use(
+      http.post(`${API}/inventario`, () => HttpResponse.json(
+        { code: 'VALIDACION_FALLIDA', message: 'x', details: { campos: { sku: 'El SKU no es válido', nombre: 'Nombre inválido' } } },
+        { status: 400 },
+      )),
+    );
+    renderWithProviders(<ArticuloFormModal isOpen onClose={onClose} editing={null} />);
+
+    await user.type(screen.getByLabelText(/^nombre/i), 'Pantalla');
+    await user.type(screen.getByLabelText(/precio venta/i), '10');
+    await user.click(screen.getByRole('button', { name: /crear artículo/i }));
+
+    expect(await screen.findByText('El SKU no es válido')).toBeVisible();
+    expect(screen.getByText('Nombre inválido')).toBeVisible();
+    expect(screen.getByLabelText(/sku/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

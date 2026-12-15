@@ -22,3 +22,11 @@ describe('equipment catalog', () => {
     expect(AYUDA_ACCESO_EQUIPO.JOYSTICK).toMatch(/Habitualmente no necesita datos de acceso/);
   });
 });
+
+describe('AYUDA_ACCESO_EQUIPO', () => {
+  it('habla en voseo y escribe "solo" sin tilde', () => {
+    Object.values(AYUDA_ACCESO_EQUIPO).forEach((texto) => {
+      expect(texto).not.toMatch(/puedes|Complétalos|sólo/);
+    });
+  });
+});

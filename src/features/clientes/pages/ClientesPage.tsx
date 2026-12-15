@@ -70,7 +70,11 @@ export const ClientesPage = () => {
   };
   const confirmDelete = async () => {
     if (!toDelete) return;
-    await deleteMutation.mutateAsync(toDelete.id);
+    try {
+      await deleteMutation.mutateAsync(toDelete.id);
+    } catch {
+      // El aviso ya explica el motivo y la lista se vuelve a leer: el diálogo no tiene nada más que ofrecer.
+    }
     setToDelete(null);
     setFicha(null);
   };
@@ -78,8 +82,8 @@ export const ClientesPage = () => {
   return (
     <DashboardLayout title="Clientes">
       <div className="ofx-in mx-auto max-w-[1100px] space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-[180px] max-w-[360px] flex-1">
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="relative w-full min-w-0 flex-1 sm:min-w-[180px] sm:max-w-[360px]">
             <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="var(--text-3)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
               <path d="m21 21-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z" />
             </svg>
@@ -97,7 +101,7 @@ export const ClientesPage = () => {
             onChange={setSort}
             options={CLIENTE_SORT_OPTIONS}
           />
-          <button type="button" className={`${btnPrimary} ml-auto`} onClick={openNew}>
+          <button type="button" className={`${btnPrimary} w-full sm:ml-auto sm:w-auto`} onClick={openNew}>
             <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 5v14M5 12h14" />
             </svg>
@@ -112,12 +116,12 @@ export const ClientesPage = () => {
         )}
 
         <div role="region" aria-label="Listado de clientes" aria-busy={isLoading || refreshing} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-          <div className="flex items-center gap-3 border-b border-border px-4 py-3 text-[11.5px] font-extrabold uppercase tracking-wide text-text-3">
+          <div className="hidden items-center gap-3 border-b border-border px-4 py-3 text-[11.5px] font-extrabold uppercase tracking-wide text-text-3 sm:flex">
             <div className="min-w-0 flex-[1.6]">Cliente</div>
-            <div className="hidden min-w-0 flex-[1.4] sm:block">Contacto</div>
-            <div className="hidden w-[70px] text-center sm:block">Equipos</div>
-            <div className="hidden w-[70px] text-center sm:block">Repar.</div>
-            <div className="hidden w-[150px] shrink-0 text-right sm:block">Última</div>
+            <div className="min-w-0 flex-[1.4]">Contacto</div>
+            <div className="w-[70px] text-center">Equipos</div>
+            <div className="w-[110px] shrink-0 text-center">Reparaciones</div>
+            <div className="w-[150px] shrink-0 text-right">Última visita</div>
           </div>
 
           {isLoading ? (
@@ -183,7 +187,7 @@ export const ClientesPage = () => {
                 <div className="font-mono text-[13px] font-bold sm:w-[70px] sm:text-center sm:text-[14px] sm:font-extrabold">
                   {c.equiposCount ?? 0}<span className="font-sans font-normal text-text-2 sm:hidden"> {c.equiposCount === 1 ? 'equipo' : 'equipos'}</span>
                 </div>
-                <div className="font-mono text-[13px] font-bold text-text-2 sm:w-[70px] sm:text-center">
+                <div className="font-mono text-[13px] font-bold text-text-2 sm:w-[110px] sm:shrink-0 sm:text-center">
                   {c.reparacionesCount ?? 0}<span className="font-sans font-normal sm:hidden"> {c.reparacionesCount === 1 ? 'reparación' : 'reparaciones'}</span>
                 </div>
                 <div className="w-full text-[12.5px] text-text-3 sm:w-[150px] sm:shrink-0 sm:text-right sm:font-mono">
@@ -225,7 +229,7 @@ export const ClientesPage = () => {
       <ConfirmDialog
         isOpen={!!toDelete}
         title="Eliminar cliente"
-        message={`¿Seguro que querés eliminar a ${toDelete?.nombre} ${toDelete?.apellido}? Esta acción no se puede deshacer.`}
+        message={`¿Seguro que querés eliminar a ${toDelete?.nombre} ${toDelete?.apellido}? Solo se pueden eliminar clientes sin equipos. Esta acción no se puede deshacer.`}
         loading={deleteMutation.isPending}
         onConfirm={confirmDelete}
         onClose={cancelDelete}

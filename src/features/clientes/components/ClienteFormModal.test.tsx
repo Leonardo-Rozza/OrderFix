@@ -35,6 +35,19 @@ describe('ClienteFormModal', () => {
     expect(screen.queryByRole('dialog', { name: /¿descartar los cambios\?/i })).not.toBeInTheDocument();
   });
 
+  it('un email mal escrito muestra el mensaje propio y no el globo nativo del navegador', async () => {
+    const user = userEvent.setup();
+    renderUI(<ClienteFormModal isOpen onClose={vi.fn()} editing={null} />);
+
+    await user.type(screen.getByLabelText(/^nombre/i), 'Pedro');
+    await user.type(screen.getByLabelText(/apellido/i), 'Gómez');
+    await user.type(screen.getByLabelText(/teléfono/i), '1144556677');
+    await user.type(screen.getByLabelText(/email/i), 'no-es-un-email');
+    await user.click(screen.getByRole('button', { name: /crear cliente/i }));
+
+    expect(await screen.findByText('Email inválido')).toBeVisible();
+  });
+
   it('valida los campos requeridos', async () => {
     const user = userEvent.setup();
     renderUI(<ClienteFormModal isOpen onClose={vi.fn()} editing={null} />);

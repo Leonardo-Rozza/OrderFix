@@ -137,6 +137,7 @@ export const EquipoFormModal = ({
         >
           <form
             id="equipo-form"
+            noValidate
             onSubmit={handleSubmit((data) => onSubmit(data, commitAndClose))}
             aria-busy={saving}
           >

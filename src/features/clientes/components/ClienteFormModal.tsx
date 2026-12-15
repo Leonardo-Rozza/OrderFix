@@ -9,6 +9,7 @@ import {
   useCreateClienteMutation,
   useUpdateClienteMutation,
 } from '../api/clientes.mutations';
+import { TELEFONO_MAX } from '../../../utils/telefono';
 import { crearSchema, type ClienteFormData as FormData } from '../schemas';
 import type { Cliente, ClienteCreate, ClienteUpdate } from '../types';
 
@@ -94,6 +95,7 @@ export const ClienteFormModal = ({ isOpen, onClose, editing }: Props) => {
         >
           <form
             id="cliente-form"
+            noValidate
             onSubmit={handleSubmit((data) => onSubmit(data, commitAndClose))}
             aria-busy={saving}
           >
@@ -108,7 +110,7 @@ export const ClienteFormModal = ({ isOpen, onClose, editing }: Props) => {
             </div>
 
             <FormField label="Teléfono" required error={errors.telefono?.message} htmlFor="telefono">
-              <input id="telefono" type="tel" maxLength={20} {...register('telefono')} className={inputClass(!!errors.telefono)} placeholder="+54 9 11 5555-1234" />
+              <input id="telefono" type="tel" maxLength={TELEFONO_MAX} {...register('telefono')} className={inputClass(!!errors.telefono)} placeholder="+54 9 11 5555-1234" />
             </FormField>
 
             <FormField label="Email" error={errors.email?.message} htmlFor="email">

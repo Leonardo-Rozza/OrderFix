@@ -2,6 +2,12 @@ import axios from 'axios';
 import type { ApiErrorBody } from '../types';
 import { MOTIVO_NO_ELIMINABLE, MOTIVO_ORDEN_CERRADA } from '../config/reparacionReglas';
 import { MOTIVO_ARTICULO_EN_USO } from '../config/inventarioReglas';
+import {
+  MENSAJE_EMAIL_DUPLICADO,
+  MENSAJE_TELEFONO_DUPLICADO,
+  MOTIVO_CLIENTE_CON_EQUIPOS,
+  MOTIVO_EQUIPO_CON_REPARACIONES,
+} from '../config/clientesReglas';
 
 /** Extrae el contrato de error sin acoplar formularios a la forma interna de Axios. */
 export const getApiErrorBody = (error: unknown): ApiErrorBody | undefined => {
@@ -24,14 +30,16 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   TRANSICION_INVALIDA: 'Ese cambio de estado no está permitido desde el estado actual. Actualizá la pantalla y probá de nuevo.',
   VALOR_DEMASIADO_LARGO: 'Alguno de los textos es demasiado largo. Acortalo e intentá de nuevo.',
   DATO_DUPLICADO: 'Ya existe un registro con esos datos. Revisá el teléfono o el email.',
-  CLIENTE_TELEFONO_DUPLICADO: 'Ya tenés un cliente con ese teléfono.',
+  CLIENTE_TELEFONO_DUPLICADO: MENSAJE_TELEFONO_DUPLICADO,
+  CLIENTE_EMAIL_DUPLICADO: MENSAJE_EMAIL_DUPLICADO,
+  ORDEN_INVALIDO: 'No reconocemos ese orden de la lista. Elegí otro orden e intentá de nuevo.',
   DATOS_INVALIDOS: 'Alguno de los datos no es válido. Revisalos e intentá de nuevo.',
   VALIDACION_FALLIDA: 'Revisá los campos marcados e intentá de nuevo.',
   LIMITE_PLAN_ALCANZADO: 'Alcanzaste el límite de reparaciones de tu plan este mes.',
   SUSCRIPCION_NO_VIGENTE: 'La suscripción de tu taller no está vigente.',
   PLAN_SIN_SUSCRIPCION: 'Tu taller no tiene una suscripción activa.',
-  CLIENTE_CON_EQUIPOS: 'No se puede eliminar un cliente que tiene equipos. Primero eliminá o pasá sus equipos a otro cliente.',
-  EQUIPO_CON_REPARACIONES: 'No se puede eliminar un equipo que tiene reparaciones registradas.',
+  CLIENTE_CON_EQUIPOS: MOTIVO_CLIENTE_CON_EQUIPOS,
+  EQUIPO_CON_REPARACIONES: MOTIVO_EQUIPO_CON_REPARACIONES,
   ARTICULO_EN_USO: MOTIVO_ARTICULO_EN_USO,
   ARTICULO_ARCHIVADO: 'El artículo está archivado. Reactivalo para usarlo en una orden.',
   STOCK_INSUFICIENTE: 'No hay stock suficiente de ese artículo.',

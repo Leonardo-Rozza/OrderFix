@@ -206,7 +206,7 @@ export const DatosCobroFormModal = ({ isOpen, onClose, datos }: Props) => {
             className="space-y-5"
           >
             <p className="rounded-xl border border-border bg-surface-2 px-3.5 py-3 text-[12.5px] leading-relaxed text-text-2">
-              OrdenFix sólo guarda y muestra estas referencias. No accede a tu cuenta, no consulta saldos y no confirma que un pago se haya acreditado.
+              OrdenFix solo guarda y muestra estas referencias. No accede a tu cuenta, no consulta saldos y no confirma que un pago se haya acreditado.
             </p>
 
             <fieldset disabled={isBusy} className="m-0 min-w-0 space-y-4 border-0 p-0">

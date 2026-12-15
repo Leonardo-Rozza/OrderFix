@@ -153,6 +153,44 @@ describe('mutaciones de equipos — consistencia cruzada', () => {
     expect(isInvalidated(client, queryKeys.clientes.detail(cliente.id))).toBe(true);
   });
 
+  it('un eliminar rechazado por reparaciones vuelve a leer equipos y contadores del cliente', async () => {
+    server.use(
+      http.delete(`${API}/equipos/${equipo.id}`, () =>
+        HttpResponse.json({ code: 'EQUIPO_CON_REPARACIONES' }, { status: 409 }),
+      ),
+    );
+    const { client, result } = createSetup(useDeleteEquipoMutation);
+    const params = { page: 0, size: 20 };
+    client.setQueryData(queryKeys.equipos.detail(equipo.id), equipo);
+    client.setQueryData(queryKeys.equipos.list(params), { content: [equipo] });
+    client.setQueryData(queryKeys.clientes.detail(cliente.id), cliente);
+
+    await act(async () => {
+      await expect(result.current.mutateAsync(equipo.id)).rejects.toBeTruthy();
+    });
+
+    expect(client.getQueryData(queryKeys.equipos.detail(equipo.id))).toEqual(equipo);
+    expect(isInvalidated(client, queryKeys.equipos.list(params))).toBe(true);
+    expect(isInvalidated(client, queryKeys.clientes.detail(cliente.id))).toBe(true);
+  });
+
+  it('un eliminar que falla por otro motivo conserva las caches', async () => {
+    server.use(
+      http.delete(`${API}/equipos/${equipo.id}`, () =>
+        HttpResponse.json({ code: 'ERROR_INTERNO' }, { status: 500 }),
+      ),
+    );
+    const { client, result } = createSetup(useDeleteEquipoMutation);
+    const params = { page: 0, size: 20 };
+    client.setQueryData(queryKeys.equipos.list(params), { content: [equipo] });
+
+    await act(async () => {
+      await expect(result.current.mutateAsync(equipo.id)).rejects.toBeTruthy();
+    });
+
+    expect(isInvalidated(client, queryKeys.equipos.list(params))).toBe(false);
+  });
+
   it.each([400, 409, 500])('un error %s conserva todas las caches válidas', async (status) => {
     server.use(
       http.put(`${API}/equipos/${equipo.id}`, () =>

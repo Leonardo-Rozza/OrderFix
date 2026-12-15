@@ -226,7 +226,7 @@ const CobroFormContent = ({
           )}
           {exactRetry && (
             <p role="status" className="mb-4 text-[13px] text-text-2">
-              Hay un cobro pendiente de confirmación. El reintento conserva exactamente los mismos datos, aunque el saldo haya cambiado. Puedes cerrar y volver a abrir en esta pestaña sin perderlo.
+              Hay un cobro pendiente de confirmación. El reintento conserva exactamente los mismos datos, aunque el saldo haya cambiado. Podés cerrar y volver a abrir en esta pestaña sin perderlo.
             </p>
           )}
           <form

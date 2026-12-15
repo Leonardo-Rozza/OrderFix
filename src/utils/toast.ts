@@ -6,7 +6,7 @@ export const showSuccess = (message: string) => toast.success(message);
 export const showError = (message: string) => toast.error(message);
 export const showInfo = (message: string) => toast(message);
 
-export const getErrorMessage = (error: unknown, fallback = 'Ocurrió un error. Inténtalo de nuevo.') => {
+export const getErrorMessage = (error: unknown, fallback = 'Ocurrió un error. Intentá de nuevo.') => {
   // Un código de dominio conocido tiene un mensaje propio; nunca se muestra el texto crudo del servidor.
   const body = getApiErrorBody(error);
   const porCodigo = mensajeDeCodigo(body?.code, body?.details);

@@ -3,6 +3,8 @@ import { apiClient } from '../../../api/axios';
 import type { Cliente, ClienteCreate, ClienteUpdate } from '../types';
 import { getErrorMessage, showError, showSuccess } from '../../../utils/toast';
 import { reconcileClienteChanged } from '../../../api/cacheConsistency';
+import { hasApiErrorCode } from '../../../api/errors';
+import { queryKeys } from '../../../api/queryKeys';
 
 // Crear cliente
 const createCliente = async (cliente: ClienteCreate): Promise<Cliente> => {
@@ -65,6 +67,12 @@ export const useDeleteClienteMutation = () => {
       showSuccess('Cliente eliminado');
     },
     onError: (error) => {
+      // Si ahora tiene equipos, la lista y la ficha todavía lo mostraban como eliminable: se vuelven a leer.
+      if (hasApiErrorCode(error, 'CLIENTE_CON_EQUIPOS')) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.clientes.all });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.clientes.details });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.equipos.all });
+      }
       showError(getErrorMessage(error, 'No se pudo eliminar el cliente'));
     },
   });

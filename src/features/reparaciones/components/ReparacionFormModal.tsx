@@ -164,7 +164,7 @@ export const ReparacionFormModal = ({
 
   const partialCloseCopy = photoTarget
     ? {
-      message: 'La orden ya está guardada. Cerrar descarta sólo la selección local pendiente; las fotos guardadas permanecen en la orden.',
+      message: 'La orden ya está guardada. Cerrar descarta solo la selección local pendiente; las fotos guardadas permanecen en la orden.',
       discardLabel: 'Cerrar y completar después',
     }
     : undefined;

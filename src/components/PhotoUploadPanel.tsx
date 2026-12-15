@@ -94,7 +94,7 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
       if (failure instanceof PhotoIntentTerminalError || code === 'INTENCION_FOTO_EXPIRADA') {
         attempts.current.delete(currentIndex);
         await load();
-        setError('La intención anterior terminó. La orden y las fotos guardadas se conservan. Confirmá nuevamente la autorización para crear un intento nuevo sólo para las fotos pendientes.');
+        setError('La intención anterior terminó. La orden y las fotos guardadas se conservan. Confirmá nuevamente la autorización para crear un intento nuevo solo para las fotos pendientes.');
       } else if (code === 'ATESTACION_REQUERIDA') {
         // Sólo descartar solicitudes que el servidor rechazó antes de crear una intención.
         for (const [index, attempt] of attempts.current) if (!attempt.intent) attempts.current.delete(index);

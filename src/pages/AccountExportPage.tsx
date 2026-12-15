@@ -193,7 +193,7 @@ const AdminExportPage = () => {
     && (!state || ['FAILED', 'EXPIRED', 'REVOKED'].includes(state));
   const canDownload = current?.habilitada && state === 'READY' && !readMessage;
   const copy = state ? restricted && state !== 'READY'
-    ? { title: statusCopy[state].title, detail: 'Durante el cierre sólo podés descargar un respaldo que ya estuviera listo y siga vigente. No se preparan archivos nuevos.' }
+    ? { title: statusCopy[state].title, detail: 'Durante el cierre solo podés descargar un respaldo que ya estuviera listo y siga vigente. No se preparan archivos nuevos.' }
     : statusCopy[state] : null;
   return <DashboardLayout accountMode title="Exportar datos">
     <div className="ofx-in mx-auto max-w-[900px] space-y-4">

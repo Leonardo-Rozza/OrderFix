@@ -1,7 +1,9 @@
-import type { RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import { Modal } from '../../../components/Modal';
 import { Loader } from '../../../components/Loader';
 import { ErrorState } from '../../../components/ErrorState';
+import { BotonConMotivo, MotivoVisible } from '../../../components/BotonConMotivo';
+import { motivoNoEliminarCliente } from '../../../config/clientesReglas';
 import { btnGhost, btnPrimary, btnDanger } from '../../../components/ui';
 import { iniciales, formatDate, whatsappLink } from '../../../utils/format';
 import { useEquiposPorClienteQuery } from '../../equipos';
@@ -42,6 +44,8 @@ export const ClienteFichaModal = ({ isOpen, cliente, onClose, onEdit, onDelete, 
     isSuccess: equiposSuccess,
     refetch: refetchEquipos,
   } = useEquiposPorClienteQuery(isOpen ? cliente?.id : undefined);
+  // El motivo mostrado pertenece al cliente en el que se tocó: otra ficha no lo hereda.
+  const [motivoTocado, setMotivoTocado] = useState<{ clienteId: number; motivo: string } | null>(null);
 
   if (!cliente) return null;
 
@@ -53,6 +57,11 @@ export const ClienteFichaModal = ({ isOpen, cliente, onClose, onEdit, onDelete, 
     : equiposSuccess
       ? String(equipos.length)
       : '—';
+  const motivoEliminar = motivoNoEliminarCliente({
+    isAdmin: canDelete,
+    equiposCount: equiposSuccess ? equipos.length : cliente.equiposCount ?? undefined,
+  });
+  const motivoVisible = motivoTocado?.clienteId === cliente.id ? motivoTocado.motivo : null;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Ficha de cliente" size="md" restoreFocusRef={restoreFocusRef}>
@@ -80,8 +89,7 @@ export const ClienteFichaModal = ({ isOpen, cliente, onClose, onEdit, onDelete, 
             <button
               type="button"
               onClick={onNuevoEquipo}
-              disabled={!equiposSuccess}
-              className="text-[12.5px] font-bold text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+              className="text-[12.5px] font-bold text-primary hover:underline"
             >
               + Agregar equipo
             </button>
@@ -121,13 +129,14 @@ export const ClienteFichaModal = ({ isOpen, cliente, onClose, onEdit, onDelete, 
         </div>
 
         <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-between">
-          {canDelete ? (
-            <button type="button" className={btnDanger} onClick={onDelete}>
-              Eliminar
-            </button>
-          ) : (
-            <span />
-          )}
+          <BotonConMotivo
+            className={`${btnDanger} ${motivoEliminar ? 'cursor-not-allowed opacity-60' : ''}`}
+            onClick={onDelete}
+            motivo={motivoEliminar}
+            onMotivo={(motivo) => setMotivoTocado(motivo ? { clienteId: cliente.id, motivo } : null)}
+          >
+            Eliminar
+          </BotonConMotivo>
           <div className="flex flex-col-reverse gap-3 sm:flex-row">
             {cliente.telefono && (
               <a
@@ -144,6 +153,7 @@ export const ClienteFichaModal = ({ isOpen, cliente, onClose, onEdit, onDelete, 
             </button>
           </div>
         </div>
+        <MotivoVisible motivo={motivoVisible} />
       </div>
     </Modal>
   );

@@ -3,6 +3,8 @@ import { apiClient } from '../../../api/axios';
 import type { Equipo, EquipoCreate, EquipoUpdate } from '../types';
 import { getErrorMessage, showError, showSuccess } from '../../../utils/toast';
 import { reconcileEquipoChanged } from '../../../api/cacheConsistency';
+import { hasApiErrorCode } from '../../../api/errors';
+import { queryKeys } from '../../../api/queryKeys';
 
 // Crear equipo
 const createEquipo = async (equipo: EquipoCreate): Promise<Equipo> => {
@@ -65,6 +67,12 @@ export const useDeleteEquipoMutation = () => {
       showSuccess('Equipo eliminado');
     },
     onError: (error) => {
+      // Si ahora tiene reparaciones, la lista todavía lo mostraba como eliminable: se vuelve a leer.
+      if (hasApiErrorCode(error, 'EQUIPO_CON_REPARACIONES')) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.equipos.all });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.clientes.all });
+        void queryClient.invalidateQueries({ queryKey: queryKeys.clientes.details });
+      }
       showError(getErrorMessage(error, 'No se pudo eliminar el equipo'));
     },
   });

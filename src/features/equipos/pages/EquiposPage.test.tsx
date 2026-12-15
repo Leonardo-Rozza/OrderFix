@@ -260,6 +260,11 @@ describe('EquiposPage — semántica de tarjetas', () => {
     const user = userEvent.setup();
     const requests: ListRequest[] = [];
     mockEquipos(requests);
+    // Sin reparaciones: con reparaciones Eliminar queda bloqueado (cubierto en EquiposPage.delete.test).
+    server.use(http.get(`${API}/equipos`, () => HttpResponse.json({
+      content: [{ ...equipo, reparacionesCount: 0 }],
+      page: { number: 0, size: 20, totalElements: 1, totalPages: 1 },
+    })));
     const { container } = renderWithProviders(<EquiposPage />);
 
     const primary = await screen.findByRole('button', { name: 'Ver reparaciones de Apple iPhone 13' });

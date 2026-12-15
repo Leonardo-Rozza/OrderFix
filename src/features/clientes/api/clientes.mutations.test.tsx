@@ -169,6 +169,45 @@ describe('mutaciones de clientes — consistencia cruzada', () => {
     expect(isInvalidated(client, queryKeys.equipos.detail(equipo.id))).toBe(false);
   });
 
+  it('un eliminar rechazado por equipos vuelve a leer la lista, la ficha y los equipos del cliente', async () => {
+    server.use(
+      http.delete(`${API}/clientes/${cliente.id}`, () =>
+        HttpResponse.json({ code: 'CLIENTE_CON_EQUIPOS' }, { status: 409 }),
+      ),
+    );
+    const { client, result } = createSetup(useDeleteClienteMutation);
+    const params = { page: 0, size: 20 };
+    client.setQueryData(queryKeys.clientes.detail(cliente.id), cliente);
+    client.setQueryData(queryKeys.clientes.list(params), { content: [cliente] });
+    client.setQueryData(queryKeys.equipos.byCliente(cliente.id), [equipo]);
+
+    await act(async () => {
+      await expect(result.current.mutateAsync(cliente.id)).rejects.toBeTruthy();
+    });
+
+    expect(client.getQueryData(queryKeys.clientes.detail(cliente.id))).toEqual(cliente);
+    expect(isInvalidated(client, queryKeys.clientes.list(params))).toBe(true);
+    expect(isInvalidated(client, queryKeys.clientes.detail(cliente.id))).toBe(true);
+    expect(isInvalidated(client, queryKeys.equipos.byCliente(cliente.id))).toBe(true);
+  });
+
+  it('un eliminar que falla por otro motivo conserva las caches', async () => {
+    server.use(
+      http.delete(`${API}/clientes/${cliente.id}`, () =>
+        HttpResponse.json({ code: 'ERROR_INTERNO' }, { status: 500 }),
+      ),
+    );
+    const { client, result } = createSetup(useDeleteClienteMutation);
+    const params = { page: 0, size: 20 };
+    client.setQueryData(queryKeys.clientes.list(params), { content: [cliente] });
+
+    await act(async () => {
+      await expect(result.current.mutateAsync(cliente.id)).rejects.toBeTruthy();
+    });
+
+    expect(isInvalidated(client, queryKeys.clientes.list(params))).toBe(false);
+  });
+
   it('mantiene pending hasta que termina la reconciliación activa', async () => {
     const actualizado = { ...cliente, nombre: 'Augusta Ada' };
     server.use(

@@ -19,12 +19,12 @@ export const tipoEquipoLabel = (tipo: TipoEquipo | undefined) => TIPO_EQUIPO_LAB
 
 export const AYUDA_ACCESO_EQUIPO: Record<TipoEquipo, string> = {
   CELULAR: 'Si hace falta para probar el equipo, podés anotar un patrón o PIN de desbloqueo.',
-  TABLET: 'Si hace falta para probar el equipo, puedes anotar un patrón o PIN de desbloqueo.',
+  TABLET: 'Si hace falta para probar el equipo, podés anotar un patrón o PIN de desbloqueo.',
   NOTEBOOK: 'Si hace falta para probar el equipo, podés anotar la contraseña o el PIN de acceso.',
   PC_ESCRITORIO: 'Si hace falta para probar el equipo, podés anotar la contraseña o el PIN de acceso.',
   CONSOLA: 'Si la consola tiene un código de acceso necesario para probarla, podés anotarlo.',
-  JOYSTICK: 'Habitualmente no necesita datos de acceso. Complétalos solo si este equipo los requiere.',
-  MONITOR: 'Habitualmente no necesita datos de acceso. Completalos sólo si este equipo los requiere.',
+  JOYSTICK: 'Habitualmente no necesita datos de acceso. Completalos solo si este equipo los requiere.',
+  MONITOR: 'Habitualmente no necesita datos de acceso. Completalos solo si este equipo los requiere.',
   TV: 'Si el TV tiene un PIN de bloqueo necesario para probarlo, podés anotarlo.',
-  OTRO: 'Completá los datos de acceso sólo si hacen falta para probar este equipo.',
+  OTRO: 'Completá los datos de acceso solo si hacen falta para probar este equipo.',
 };

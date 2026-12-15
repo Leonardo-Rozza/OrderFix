@@ -27,6 +27,12 @@ describe('EquipoFormModal', () => {
     );
   });
 
+  it('valida con los mensajes propios, sin el globo nativo del navegador', () => {
+    renderUI(<EquipoFormModal isOpen onClose={vi.fn()} editing={null} defaultCliente={clientes[0]} />);
+
+    expect(document.getElementById('equipo-form')).toHaveAttribute('novalidate');
+  });
+
   it('crea un equipo asociado al cliente seleccionado', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

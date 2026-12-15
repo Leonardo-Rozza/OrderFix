@@ -111,7 +111,14 @@ for (const variant of [
     const ficha = page.getByRole('dialog', { name: 'Ficha de cliente' });
     await expect(ficha).toBeVisible();
     await expect(ficha.getByRole('button', { name: 'Editar datos' })).toBeVisible();
-    await expect(ficha.getByRole('button', { name: 'Eliminar', exact: true })).toHaveCount(variant.role === 'ADMIN' ? 1 : 0);
+    const eliminar = ficha.getByRole('button', { name: 'Eliminar', exact: true });
+    await expect(eliminar).toBeVisible();
+    if (variant.role === 'ADMIN') {
+      await expect(eliminar).not.toHaveAttribute('aria-disabled', 'true');
+    } else {
+      await expect(eliminar).toHaveAttribute('aria-disabled', 'true');
+      await expect(eliminar).toHaveAccessibleDescription('Solo un administrador puede eliminar clientes.');
+    }
     await ficha.press('Escape');
     await expect(ficha).toBeHidden();
     await expect(clientRow).toBeFocused();

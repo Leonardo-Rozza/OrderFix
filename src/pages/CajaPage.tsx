@@ -8,6 +8,8 @@ import { ErrorState } from '../components/ErrorState';
 import { formatMoney, formatDate } from '../utils/format';
 import { METODOS, metodoLabel } from '../config/cobros';
 import { useCajaQuery } from '../api/queries/cobros.queries';
+import { usePerfilQuery } from '../api/queries/perfil.queries';
+import { useAuth } from '../store/auth.store';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import { useUrlSearchParams } from '../hooks/useUrlSearchParams';
 import { composeSearchParamsNormalizers, normalizeIsoDateParam } from '../lib/urlSearchParams';
@@ -21,6 +23,11 @@ const normalizeCajaSearchParams = composeSearchParamsNormalizers(
 
 export const CajaPage = () => {
   const { cobros: cobrosHabilitado } = useFunciones();
+  const { isAdmin } = useAuth();
+  const perfil = usePerfilQuery();
+  // Un empleado solo entra si el taller encendió el interruptor, y entonces ve solo hoy.
+  const soloHoy = !isAdmin && perfil.data?.taller.empleadosVenCajaDelDia === true;
+  const puedeVer = isAdmin || soloHoy;
   const { searchParams, updateSearchParams } = useUrlSearchParams(normalizeCajaSearchParams);
   const location = useLocation();
   const desde = searchParams.get('desde') ?? '';
@@ -38,11 +45,11 @@ export const CajaPage = () => {
   );
   const filtroInvalido = fechasInvalidas || rangoInvalido;
   const { data, isLoading, isError, refetch } = useCajaQuery(
-    {
+    soloHoy ? {} : {
       desde: (filtroInvalido ? desde : currentDrafts.desde) || undefined,
       hasta: (filtroInvalido ? hasta : currentDrafts.hasta) || undefined,
     },
-    cobrosHabilitado && !filtroInvalido,
+    cobrosHabilitado && puedeVer && (soloHoy || !filtroInvalido),
   );
 
   const changeDate = (field: 'desde' | 'hasta', value: string) => {
@@ -70,6 +77,27 @@ export const CajaPage = () => {
     );
   }
 
+  if (!isAdmin && !soloHoy) {
+    return (
+      <DashboardLayout title="Cobros">
+        <div className="ofx-in mx-auto max-w-[900px]">
+          {perfil.isPending ? (
+            <div role="status" aria-label="Cargando cobros" className="ofx-skel h-24 rounded-2xl" />
+          ) : perfil.isError ? (
+            <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+              <ErrorState onRetry={() => void perfil.refetch()} message="No pudimos verificar tu acceso a la caja." />
+            </div>
+          ) : (
+            <EmptyState
+              title="La caja la ve solo un administrador."
+              hint="Igual podés registrar el cobro desde cada orden."
+            />
+          )}
+        </div>
+      </DashboardLayout>
+    );
+  }
+
   return (
     <DashboardLayout title="Cobros">
       <div className="ofx-in mx-auto max-w-[900px] space-y-4">
@@ -90,8 +118,14 @@ export const CajaPage = () => {
           </p>
         </aside>
 
+        {soloHoy && (
+          <p role="note" className="rounded-xl border border-border bg-surface-2 px-4 py-3 text-[13px] font-semibold text-text-2">
+            Ves solo la caja de hoy. La caja completa la ve un administrador.
+          </p>
+        )}
+
         {/* Filtro de período */}
-        <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-end">
+        {!soloHoy && <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-end">
           <div className="min-w-0 sm:w-[210px]">
             <label className="mb-1 block text-[12px] font-bold text-text-2" htmlFor="desde">Desde</label>
             <DateInput
@@ -134,13 +168,13 @@ export const CajaPage = () => {
               Hoy
             </button>
           )}
-        </div>
+        </div>}
 
-        {fechasInvalidas ? (
+        {!soloHoy && fechasInvalidas ? (
           <p role="status" className="rounded-xl border border-border bg-surface-2 px-4 py-3 text-[13px] text-text-2">
             Completá o corregí las fechas para consultar los cobros.
           </p>
-        ) : rangoInvalido ? (
+        ) : !soloHoy && rangoInvalido ? (
           <p
             id="rango-caja-error"
             role="alert"
@@ -184,7 +218,7 @@ export const CajaPage = () => {
               ) : (
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                   <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-                    <div className="text-[13px] font-bold text-text-2">Cobrado en el período</div>
+                    <div className="text-[13px] font-bold text-text-2">{soloHoy ? 'Cobrado hoy' : 'Cobrado en el período'}</div>
                     <div className="mt-1 font-mono text-[30px] font-extrabold tracking-tight text-success">{formatMoney(data.totalCobrado)}</div>
                     <div className="mt-1 text-[12.5px] text-text-3">
                       {data.cantidad} cobro{data.cantidad === 1 ? '' : 's'} · {formatDate(data.desde)}
@@ -234,7 +268,10 @@ export const CajaPage = () => {
               ) : isError || !data ? (
                 <ErrorState onRetry={() => void refetch()} message="No pudimos cargar los cobros registrados." />
               ) : data.cobros.length === 0 ? (
-                <EmptyState title="Sin cobros en el período" hint="Probá con otro rango de fechas." />
+                <EmptyState
+                  title={soloHoy ? 'Sin cobros hoy' : 'Sin cobros en el período'}
+                  hint={soloHoy ? 'Cuando se registre uno, aparece acá.' : 'Probá con otro rango de fechas.'}
+                />
               ) : (
                 data.cobros.map((cobro) => (
                   <div key={cobro.id} className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-0">

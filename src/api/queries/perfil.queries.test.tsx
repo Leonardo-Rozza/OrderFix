@@ -51,6 +51,12 @@ beforeEach(() => {
 });
 
 describe('perfil query', () => {
+  it('conserva el interruptor de caja del día del taller', async () => {
+    const conInterruptor = { ...perfil, taller: { ...perfil.taller, empleadosVenCajaDelDia: true } };
+    vi.spyOn(apiClient, 'get').mockResolvedValueOnce({ data: conInterruptor });
+    const resultado = await fetchPerfil();
+    expect(resultado.taller.empleadosVenCajaDelDia).toBe(true);
+  });
   it('Cuenta puede limitar la espera del perfil sin alterar los demás consumidores', async () => {
     const signal = new AbortController().signal;
     const get = vi.spyOn(apiClient, 'get').mockResolvedValueOnce({ data: perfil });

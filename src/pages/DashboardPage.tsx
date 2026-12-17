@@ -1,9 +1,8 @@
-import { useNavigate } from 'react-router';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { DashboardRepairSummary } from '../components/DashboardRepairSummary';
 import { ErrorState } from '../components/ErrorState';
-import { ESTADOS_CERRADOS } from '../config/estados';
+import { KpiSkeleton, PlataSection, TallerSection, TecnicosSection } from '../components/DashboardKpis';
 import { equipoLabel, clienteLabel, ordenLabel, PrecioReparacion } from '../features/reparaciones';
 import { PagoChip } from '../components/PagoChip';
 import { ExportExcelButton } from '../components/ExportExcelButton';
@@ -15,34 +14,10 @@ import { useSessionIdentity } from '../hooks/useSessionIdentity';
 import { Link } from 'react-router';
 import { dashboardDateLabel, firstName, greetingFor } from '../utils/greeting';
 
-interface KpiProps {
-  label: string;
-  value: string;
-  hint: string;
-}
-
-const Kpi = ({ label, value, hint }: KpiProps) => (
-  <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm lg:p-5">
-    <div className="flex items-center justify-between">
-      <div className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-text-2">{label}</div>
-    </div>
-    <div className="mt-1.5 font-display text-[44px] leading-none lg:text-[52px]">{value}</div>
-    <div className="mt-1.5 text-[13px] text-text-2">{hint}</div>
-  </div>
-);
-
-const KpiSkeleton = () => (
-  <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm lg:p-5" aria-hidden="true">
-    <div className="ofx-skel h-3.5 w-28 rounded" />
-    <div className="ofx-skel mt-2 h-11 w-20 rounded" />
-    <div className="ofx-skel mt-2 h-3.5 w-24 rounded" />
-  </div>
-);
-
-const ROW_COLUMNS = 'sm:grid-cols-[124px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(150px,auto)_104px]';
+const ROW_COLUMNS_CON_PLATA = 'sm:grid-cols-[124px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(150px,auto)_104px]';
+const ROW_COLUMNS_SIN_PLATA = 'sm:grid-cols-[124px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(150px,auto)]';
 
 export const DashboardPage = () => {
-  const navigate = useNavigate();
   const identity = useSessionIdentity();
   const { data: stats, isLoading, isError, refetch } = useDashboardQuery('inline');
   const {
@@ -52,32 +27,30 @@ export const DashboardPage = () => {
     refetch: refetchClientes,
   } = useClientesQuery(DASHBOARD_CLIENTES_PARAMS);
   const { inventario } = useFunciones();
-  const clientesTotal = clientesPage?.page?.totalElements;
   const dashboardReady = !isLoading && !isError && stats !== undefined
     && stats.reparacionesPorEstado != null && stats.totalReparaciones !== undefined;
-  const clientesReady = !clientesLoading
-    && !clientesError
-    && clientesTotal !== undefined;
-  const kpisLoading = !isError && !clientesError && (isLoading || clientesLoading);
-  const kpisError = isError || clientesError || (!kpisLoading && (!dashboardReady || !clientesReady));
-  const kpis = dashboardReady && clientesReady && clientesTotal !== undefined
-    ? (() => {
-        const counts = stats.reparacionesPorEstado;
-        const total = stats.totalReparaciones;
-        // Activas = equipos todavía en el taller (excluye entregadas, abandonadas y canceladas).
-        const cerradas = ESTADOS_CERRADOS.reduce((sum, estado) => sum + (counts[estado] ?? 0), 0);
-        return {
-          activas: total - cerradas,
-          equiposListos: stats.equiposListos,
-          reparacionesEsteMes: stats.reparacionesEsteMes,
-          clientesTotal,
-        };
-      })()
+  const taller = dashboardReady ? stats.taller : undefined;
+  // El backend manda `dinero: null` a los empleados: sin plata en ninguna parte de Inicio.
+  const dinero = dashboardReady ? (stats.dinero ?? null) : null;
+  const verPlata = dinero !== null;
+  const kpisLoading = !isError && isLoading;
+  const kpisError = isError || (!kpisLoading && (!dashboardReady || !taller));
+  const clientesTotal = clientesPage?.page?.totalElements;
+  const clientes = clientesError || (!clientesLoading && clientesTotal === undefined)
+    ? { state: 'error' as const }
+    : clientesLoading || clientesTotal === undefined
+      ? { state: 'loading' as const }
+      : { state: 'ok' as const, total: clientesTotal };
+  const cupo = dashboardReady && stats.limiteReparacionesMes != null
+    ? { usado: stats.cupoUsadoMes ?? stats.reparacionesEsteMes, limite: stats.limiteReparacionesMes }
     : null;
   const stockBajo = dashboardReady ? stats.articulosStockBajo : undefined;
   const counts = dashboardReady ? stats.reparacionesPorEstado : undefined;
   const total = dashboardReady ? stats.totalReparaciones : undefined;
   const recientes = dashboardReady ? (stats.ultimasReparaciones ?? []) : [];
+  const tecnicos = dashboardReady ? (stats.tecnicos ?? []) : [];
+  const reparacionesEsteMes = dashboardReady ? stats.reparacionesEsteMes : 0;
+  const rowColumns = verPlata ? ROW_COLUMNS_CON_PLATA : ROW_COLUMNS_SIN_PLATA;
 
   const retryDashboard = () => void refetch();
   const retryKpis = () => {
@@ -85,9 +58,7 @@ export const DashboardPage = () => {
   };
 
   const today = new Date();
-  const listos = dashboardReady ? stats.equiposListos : 0;
   const showStock = inventario && stockBajo !== undefined && stockBajo > 0;
-  const showListos = listos > 0;
 
   return (
     <DashboardLayout title="Inicio">
@@ -111,7 +82,7 @@ export const DashboardPage = () => {
                 </span>
               </h1>
               <p className="mt-1.5 max-w-full text-[15px] text-text-2">
-                Esto es lo que pasa hoy en{' '}
+                Resumen de{' '}
                 <span className="[overflow-wrap:anywhere]" title={identity.taller}>{identity.taller}</span>.
               </p>
             </div>
@@ -121,26 +92,29 @@ export const DashboardPage = () => {
           </div>
         </div>
 
-        <section
-          aria-label="Indicadores del taller"
-          aria-busy={kpisLoading}
-          className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4"
-        >
+        <section aria-label="Indicadores del taller" aria-busy={kpisLoading} className="space-y-5">
           {kpisLoading ? (
-            Array.from({ length: 4 }).map((_, index) => <KpiSkeleton key={index} />)
-          ) : kpisError || !kpis ? (
-            <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm sm:col-span-2 xl:col-span-4">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, index) => <KpiSkeleton key={index} />)}
+            </div>
+          ) : kpisError || !taller ? (
+            <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
               <ErrorState onRetry={retryKpis} message="No pudimos cargar los indicadores del taller." />
             </div>
           ) : (
             <>
-              <Kpi label="Reparaciones activas" value={String(kpis.activas)} hint="En taller ahora" />
-              <Kpi label="Equipos sin retirar" value={String(kpis.equiposListos)} hint="Listos para entregar" />
-              <Kpi label="Reparaciones del mes" value={String(kpis.reparacionesEsteMes)} hint="Ingresadas este mes" />
-              <Kpi label="Clientes" value={String(kpis.clientesTotal)} hint="Cartera total" />
+              {dinero && <PlataSection dinero={dinero} />}
+              <TallerSection
+                taller={taller}
+                reparacionesEsteMes={reparacionesEsteMes}
+                cupo={cupo}
+                clientes={clientes}
+              />
             </>
           )}
         </section>
+
+        {tecnicos.length > 0 && <TecnicosSection tecnicos={tecnicos} />}
 
         <DashboardRepairSummary
           counts={counts}
@@ -150,14 +124,14 @@ export const DashboardPage = () => {
           onRetry={retryDashboard}
         />
 
-        <div className={`grid grid-cols-1 items-start gap-3.5 ${showStock || showListos ? 'lg:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)]' : ''}`}>
+        <div className={`grid grid-cols-1 items-start gap-3.5 ${showStock ? 'lg:grid-cols-[minmax(0,3fr)_minmax(260px,1fr)]' : ''}`}>
           {/* Ingresos recientes */}
           <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
             <div className="flex items-center justify-between border-b border-border px-[18px] py-4">
               <div className="text-[18px] font-bold">Ingresos recientes</div>
-              <button type="button" onClick={() => navigate('/reparaciones')} className="text-[13px] font-bold text-primary hover:underline">
+              <Link to="/reparaciones" className="text-[13px] font-bold hover:underline">
                 Ver reparaciones →
-              </button>
+              </Link>
             </div>
             {isLoading ? (
               Array.from({ length: 5 }).map((_, i) => (
@@ -179,28 +153,20 @@ export const DashboardPage = () => {
               <>
                 <div
                   aria-hidden="true"
-                  className={`hidden gap-3 border-b border-border px-[18px] py-2.5 font-mono text-[11px] uppercase tracking-[0.1em] text-text-2 sm:grid ${ROW_COLUMNS}`}
+                  className={`hidden gap-3 border-b border-border px-[18px] py-2.5 font-mono text-[11px] uppercase tracking-[0.1em] text-text-2 sm:grid ${rowColumns}`}
                 >
                   <span>Orden</span>
                   <span>Equipo</span>
                   <span>Cliente</span>
                   <span>Estado</span>
-                  <span className="text-right">Total</span>
+                  {verPlata && <span className="text-right">Total</span>}
                 </div>
                 {recientes.map((r) => (
-                  <div
+                  <Link
                     key={r.id}
-                    role="button"
-                    tabIndex={0}
+                    to={`/reparaciones/${r.id}`}
                     aria-label={`Abrir reparación ${ordenLabel(r)} — ${equipoLabel(r)}`}
-                    onClick={() => navigate(`/reparaciones/${r.id}`)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        navigate(`/reparaciones/${r.id}`);
-                      }
-                    }}
-                    className={`grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-b border-border px-[18px] py-3 transition last:border-0 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-[var(--ring)] sm:items-center ${ROW_COLUMNS}`}
+                    className={`grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-b border-border px-[18px] py-3 text-text transition last:border-0 hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-[var(--ring)] sm:items-center ${rowColumns}`}
                   >
                     <span className="col-start-1 row-start-1 min-w-0 font-mono text-[13px] font-semibold text-primary [overflow-wrap:anywhere] sm:col-auto sm:row-auto sm:whitespace-nowrap">
                       {ordenLabel(r)}
@@ -212,40 +178,34 @@ export const DashboardPage = () => {
                     <div className="col-span-2 min-w-0 text-[13px] text-text-2 [overflow-wrap:anywhere] sm:col-span-1 sm:truncate sm:text-[14px] sm:text-text sm:[overflow-wrap:normal]">{clienteLabel(r)}</div>
                     <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 sm:col-span-1 sm:flex-col sm:items-start sm:gap-1">
                       <EstadoBadge estado={r.estado} />
-                      <PagoChip
-                        estado={r.estado}
-                        estadoPago={r.estadoPago}
-                        saldo={r.saldo}
-                        excedente={r.excedente}
-                        requiereRevision={r.requiereRevision}
-                      />
+                      {verPlata && (
+                        <PagoChip
+                          estado={r.estado}
+                          estadoPago={r.estadoPago}
+                          saldo={r.saldo}
+                          excedente={r.excedente}
+                          requiereRevision={r.requiereRevision}
+                        />
+                      )}
                     </div>
-                    <div className="col-start-2 row-start-1 min-w-0 justify-self-end text-right font-mono text-[13.5px] font-semibold [overflow-wrap:anywhere] sm:col-auto sm:row-auto sm:whitespace-nowrap"><PrecioReparacion reparacion={r} /></div>
-                  </div>
+                    {verPlata && (
+                      <div className="col-start-2 row-start-1 min-w-0 justify-self-end text-right font-mono text-[13.5px] font-semibold [overflow-wrap:anywhere] sm:col-auto sm:row-auto sm:whitespace-nowrap"><PrecioReparacion reparacion={r} /></div>
+                    )}
+                  </Link>
                 ))}
               </>
             )}
           </div>
 
-          {(showStock || showListos) && (
+          {showStock && (
             <section aria-labelledby="para-revisar-title" className="flex min-w-0 flex-col gap-3.5 rounded-2xl border border-border bg-surface p-4 shadow-sm">
               <h2 id="para-revisar-title" className="m-0 text-[18px] font-bold">Para revisar</h2>
-              {showStock && (
-                <div className="rounded-xl bg-warning-soft p-3.5">
-                  <span className="min-w-0 text-[14px] leading-[1.45]">
-                    <span className="block font-semibold">{stockBajo} artículo{stockBajo === 1 ? '' : 's'} con stock bajo</span>
-                    <Link to="/inventario" className="font-bold text-warning hover:text-warning hover:underline">Ver inventario →</Link>
-                  </span>
-                </div>
-              )}
-              {showListos && (
-                <div className="rounded-xl bg-surface-2 p-3.5">
-                  <span className="min-w-0 text-[14px] leading-[1.45]">
-                    <span className="block font-semibold">{listos} equipo{listos === 1 ? ' listo' : 's listos'} para retirar</span>
-                    <Link to="/reparaciones?vista=board&etapa=LISTO" className="font-bold">Ver listos →</Link>
-                  </span>
-                </div>
-              )}
+              <div className="rounded-xl bg-warning-soft p-3.5">
+                <span className="min-w-0 text-[14px] leading-[1.45]">
+                  <span className="block font-semibold">{stockBajo} artículo{stockBajo === 1 ? '' : 's'} con stock bajo</span>
+                  <Link to="/inventario" className="font-bold text-warning hover:text-warning hover:underline">Ver inventario →</Link>
+                </span>
+              </div>
             </section>
           )}
         </div>

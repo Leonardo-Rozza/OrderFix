@@ -365,7 +365,7 @@ test('identidad móvil: el perfil remoto falla cerrado y se recupera con texto l
 
   const heading = page.getByRole('heading', { name: greetingHeading(emailPrefix) });
   await expect(heading).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('Esto es lo que pasa hoy en Taller recuperado.')).toBeVisible();
+  await expect(page.getByText('Resumen de Taller recuperado.')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   const headingMetrics = await heading.evaluate((element) => ({

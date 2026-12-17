@@ -20,16 +20,22 @@ export interface NavItem {
   adminOnly?: boolean;
   /** Requiere que esta función del plan esté habilitada (PRO) */
   feature?: 'inventario' | 'cobros';
+  /** Los empleados la ven solo si el taller encendió el interruptor de la caja del día. */
+  empleadosConInterruptor?: boolean;
 }
 
 interface NavAccess {
   isAdmin: boolean;
   funciones: Pick<Funciones, 'inventario' | 'cobros'>;
+  /** Interruptor del taller: los empleados ven la caja del día. */
+  empleadosVenCaja?: boolean;
 }
 
 /** Única regla visual de acceso compartida por la barra superior y la navegación móvil. */
-export const isNavItemVisible = (item: NavItem, { isAdmin, funciones }: NavAccess) =>
-  (!item.adminOnly || isAdmin) && (!item.feature || funciones[item.feature]);
+export const isNavItemVisible = (item: NavItem, { isAdmin, funciones, empleadosVenCaja = false }: NavAccess) =>
+  (!item.adminOnly || isAdmin)
+  && (!item.empleadosConInterruptor || isAdmin || empleadosVenCaja)
+  && (!item.feature || funciones[item.feature]);
 
 /** Activa un destino tanto en su ruta principal como en pantallas hijas relacionadas. */
 export const isNavItemActive = (item: NavItem, pathname: string) =>
@@ -94,7 +100,7 @@ export const navItems: NavItem[] = [
     icon: <Svg><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></Svg>,
   },
   // Secciones futuras (roadmap) — deshabilitadas
-  { key: 'caja', label: 'Cobros', path: '/caja', feature: 'cobros', icon: <Svg><rect x="2" y="6" width="20" height="13" rx="2" /><path d="M2 10h20M16 14h2" /></Svg> },
+  { key: 'caja', label: 'Cobros', path: '/caja', feature: 'cobros', empleadosConInterruptor: true, icon: <Svg><rect x="2" y="6" width="20" height="13" rx="2" /><path d="M2 10h20M16 14h2" /></Svg> },
   { key: 'inventario', label: 'Inventario', path: '/inventario', feature: 'inventario', icon: <Svg><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10" /></Svg> },
   { key: 'reportes', label: 'Reportes', path: '#', soon: true, icon: <Svg><path d="M3 3v18h18M8 14v4M13 9v9M18 6v12" /></Svg> },
 ];

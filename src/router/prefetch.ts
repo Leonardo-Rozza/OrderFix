@@ -46,6 +46,8 @@ interface DataAccess {
   isAdmin: boolean;
   inventario: boolean;
   cobros: boolean;
+  /** Interruptor del taller: los empleados ven la caja del día. */
+  empleadosVenCaja: boolean;
 }
 
 /**
@@ -65,6 +67,7 @@ const dataAccess = (client: QueryClient): DataAccess | null => {
     isAdmin: normalizeRole(decodeToken(token)?.role) === 'ADMIN',
     inventario: suscripcion.funciones?.inventario === true,
     cobros: suscripcion.funciones?.cobros === true,
+    empleadosVenCaja: perfil.taller.empleadosVenCajaDelDia === true,
   };
 };
 
@@ -108,7 +111,8 @@ const prefetchData = (client: QueryClient, path: string, access: DataAccess) => 
       if (access.inventario) void client.prefetchQuery({ ...inventarioListQueryOptions({ ...firstPage, sort: INVENTARIO_DEFAULT_SORT }, 'inline'), retry });
       break;
     case '/caja':
-      if (access.cobros) void client.prefetchQuery({ ...cajaQueryOptions({}, 'inline'), retry });
+      // Un empleado sin permiso recibiría un 403: solo se precarga si puede verla.
+      if (access.cobros && (access.isAdmin || access.empleadosVenCaja)) void client.prefetchQuery({ ...cajaQueryOptions({}, 'inline'), retry });
       break;
     case '/usuarios':
       if (access.isAdmin) void client.prefetchQuery({ ...usuariosQueryOptions('inline'), retry });

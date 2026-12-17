@@ -24,6 +24,7 @@ const schema = z.object({
   titular: optionalText(160),
   entidad: optionalText(120),
   mostrarEnResumen: z.boolean(),
+  empleadosVenCajaDelDia: z.boolean(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -41,6 +42,7 @@ const toFormData = (datos: DatosCobro): FormData => ({
   titular: datos.titular ?? '',
   entidad: datos.entidad ?? '',
   mostrarEnResumen: datos.mostrarEnResumen,
+  empleadosVenCajaDelDia: datos.empleadosVenCajaDelDia === true,
 });
 
 const normalizeMetadata = (data: FormData): DatosCobroUpdate => ({
@@ -48,6 +50,7 @@ const normalizeMetadata = (data: FormData): DatosCobroUpdate => ({
   titular: data.titular.trim() || null,
   entidad: data.entidad.trim() || null,
   mostrarEnResumen: data.mostrarEnResumen,
+  empleadosVenCajaDelDia: data.empleadosVenCajaDelDia,
 });
 
 const qrErrorMessage = (error: unknown, action: 'subir' | 'eliminar') => {
@@ -271,6 +274,25 @@ export const DatosCobroFormModal = ({ isOpen, onClose, datos }: Props) => {
                   }}
                 />
                 <span>Mostrar estos datos cuando una orden tenga pendiente de cobro en el resumen digital.</span>
+              </label>
+
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2.5 text-[13px] font-semibold text-text-2">
+                <input
+                  type="checkbox"
+                  {...register('empleadosVenCajaDelDia')}
+                  aria-describedby="datos-cobro-caja-ayuda"
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--primary)]"
+                  onInput={() => {
+                    setMetadataError(null);
+                    setMetadataSaved(false);
+                  }}
+                />
+                <span>
+                  Los empleados pueden ver la caja del día
+                  <span id="datos-cobro-caja-ayuda" className="mt-0.5 block text-[12.5px] font-normal text-text-3">
+                    Solo la de hoy. Las demás fechas las ve un administrador.
+                  </span>
+                </span>
               </label>
             </fieldset>
 

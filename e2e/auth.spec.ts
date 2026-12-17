@@ -11,7 +11,7 @@ test('login: ingresa y llega al dashboard', async ({ page }) => {
 
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole('heading', { name: greetingHeading('Administrador') })).toBeVisible();
-  await expect(page.getByText('Esto es lo que pasa hoy en MVGR Reparaciones.')).toBeVisible();
+  await expect(page.getByText('Resumen de MVGR Reparaciones.')).toBeVisible();
   await expect(page.getByRole('link', {
     name: 'OrdenFix — Taller MVGR Reparaciones — Ir al inicio',
   })).toBeVisible();

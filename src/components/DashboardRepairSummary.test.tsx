@@ -26,7 +26,7 @@ describe('DashboardRepairSummary stage bar', () => {
     expect(screen.getByTestId('stage-bar').children).toHaveLength(0);
     const panel = screen.getByRole('region', { name: 'Reparaciones por estado' });
     expect(within(panel).getAllByRole('term')).toHaveLength(6);
-    expect(within(panel).getByText('Total reparaciones')).toBeVisible();
+    expect(within(panel).getByText('Total histórico')).toBeVisible();
     expect(within(panel).getByRole('button', { name: 'Ver todos los estados' })).toHaveAttribute('aria-expanded', 'false');
     expect(within(panel).queryAllByRole('link')).toHaveLength(0);
   });

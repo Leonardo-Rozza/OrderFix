@@ -7,14 +7,17 @@ import { createTestQueryClient } from '../test/renderWithProviders';
 import { BottomNav } from './BottomNav';
 import { prefetchSection } from '../router/prefetch';
 
-const { useAuthMock, useFuncionesMock } = vi.hoisted(() => ({
+const { useAuthMock, useFuncionesMock, empleadosVenCajaMock } = vi.hoisted(() => ({
   useAuthMock: vi.fn(),
+  empleadosVenCajaMock: vi.fn(() => false),
   useFuncionesMock: vi.fn(),
 }));
 
 vi.mock('../store/auth.store', () => ({
   useAuth: useAuthMock,
 }));
+
+vi.mock('../hooks/useEmpleadosVenCaja', () => ({ useEmpleadosVenCaja: empleadosVenCajaMock }));
 
 vi.mock('../router/prefetch', () => ({ prefetchSection: vi.fn() }));
 
@@ -47,6 +50,7 @@ const openMore = async (path = '/dashboard') => {
 describe('BottomNav', () => {
   beforeEach(() => {
     useAuthMock.mockReturnValue({ isAdmin: false });
+    empleadosVenCajaMock.mockReturnValue(false);
     useFuncionesMock.mockReturnValue({
       inventario: false,
       cobros: false,
@@ -94,7 +98,24 @@ describe('BottomNav', () => {
     expect(within(dialog).queryByText('Reportes')).not.toBeInTheDocument();
   });
 
+  it('para USER sin el interruptor de caja del día no muestra Cobros', async () => {
+    useFuncionesMock.mockReturnValue({
+      inventario: true,
+      cobros: true,
+      empleadosMultiples: true,
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+
+    const { dialog } = await openMore();
+
+    expect(within(dialog).getByRole('link', { name: 'Inventario' })).toBeVisible();
+    expect(within(dialog).queryByRole('link', { name: 'Cobros' })).not.toBeInTheDocument();
+  });
+
   it('para USER con funciones habilitadas muestra Inventario y Cobros, pero no Empleados', async () => {
+    empleadosVenCajaMock.mockReturnValue(true);
     useFuncionesMock.mockReturnValue({
       inventario: true,
       cobros: true,

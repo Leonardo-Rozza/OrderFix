@@ -21,6 +21,7 @@ const profileSchema = z.object({
     id: z.number().int().positive(),
     nombre: z.string().min(1),
     telefono: z.string().nullable(),
+    empleadosVenCajaDelDia: z.boolean().optional(),
   }),
 });
 

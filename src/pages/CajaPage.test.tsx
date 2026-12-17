@@ -5,7 +5,25 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '../test/renderWithProviders';
 import { server, API } from '../test/server';
 
-const mocks = vi.hoisted(() => ({ cobrosHabilitado: true }));
+const mocks = vi.hoisted(() => ({
+  cobrosHabilitado: true,
+  isAdmin: true,
+  perfil: {
+    data: { taller: { empleadosVenCajaDelDia: false } } as unknown,
+    isPending: false,
+    isError: false,
+  },
+}));
+
+vi.mock('../store/auth.store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../store/auth.store')>()),
+  useAuth: () => ({ isAdmin: mocks.isAdmin }),
+}));
+
+vi.mock('../api/queries/perfil.queries', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/queries/perfil.queries')>()),
+  usePerfilQuery: () => mocks.perfil,
+}));
 
 vi.mock('../layouts/DashboardLayout', () => ({
   DashboardLayout: ({ children, title }: { children: ReactNode; title?: string }) => (
@@ -42,6 +60,10 @@ const renderUI = (initialEntries: string[] = ['/caja']) => renderWithProviders(
 describe('CajaPage — rango de fechas', () => {
   beforeEach(() => {
     mocks.cobrosHabilitado = true;
+    mocks.isAdmin = true;
+    mocks.perfil.data = { taller: { empleadosVenCajaDelDia: false } };
+    mocks.perfil.isPending = false;
+    mocks.perfil.isError = false;
   });
 
   it('presenta Cobros como registro manual sin semántica bancaria o contable', async () => {
@@ -370,5 +392,54 @@ describe('CajaPage — rango de fechas', () => {
     expect(await screen.findByText(/Referencia:/)).toHaveTextContent('Referencia: OP-123');
     expect(screen.getByText('Observación: Seña inicial')).toBeVisible();
     expect(screen.queryByText(/OP-123.*Seña inicial/)).not.toBeInTheDocument();
+  });
+});
+
+describe('CajaPage — empleados', () => {
+  beforeEach(() => {
+    mocks.cobrosHabilitado = true;
+    mocks.isAdmin = false;
+    mocks.perfil.data = { taller: { empleadosVenCajaDelDia: false } };
+    mocks.perfil.isPending = false;
+    mocks.perfil.isError = false;
+  });
+
+  it('con el interruptor apagado explica que la caja es solo del administrador y no consulta nada', () => {
+    let pedidos = 0;
+    server.use(http.get(`${API}/caja`, () => { pedidos += 1; return HttpResponse.json(cajaVacia); }));
+
+    renderUI();
+
+    expect(screen.getByText('La caja la ve solo un administrador.')).toBeVisible();
+    expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Resumen de cobros' })).not.toBeInTheDocument();
+    expect(pedidos).toBe(0);
+  });
+
+  it('con el interruptor encendido muestra solo hoy, con la nota y sin selector de fechas', async () => {
+    mocks.perfil.data = { taller: { empleadosVenCajaDelDia: true } };
+    const requests: string[] = [];
+    server.use(http.get(`${API}/caja`, ({ request }) => {
+      requests.push(new URL(request.url).search);
+      return HttpResponse.json(cajaVacia);
+    }));
+
+    renderUI(['/caja?desde=2026-08-01&hasta=2026-08-15']);
+
+    expect(screen.getByText('Ves solo la caja de hoy. La caja completa la ve un administrador.')).toBeVisible();
+    expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Hasta')).not.toBeInTheDocument();
+    expect(await screen.findByText('Cobrado hoy')).toBeVisible();
+    expect(requests).toEqual(['']);
+  });
+
+  it('mientras llega el perfil no muestra el bloqueo ni consulta la caja', () => {
+    mocks.perfil.data = undefined;
+    mocks.perfil.isPending = true;
+
+    renderUI();
+
+    expect(screen.queryByText('La caja la ve solo un administrador.')).not.toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Cargando cobros' })).toBeVisible();
   });
 });

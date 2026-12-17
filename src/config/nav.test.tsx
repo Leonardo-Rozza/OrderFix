@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountMenuSections, topBarSections } from './nav';
+import { accountMenuSections, isNavItemVisible, navItems, topBarSections } from './nav';
 
 describe('desktop nav groups', () => {
   it('splits sections between the top bar and the account menu without overlap', () => {
@@ -8,5 +8,27 @@ describe('desktop nav groups', () => {
     expect(top).toEqual(['dashboard', 'reparaciones', 'clientes', 'equipos', 'repuestos', 'caja', 'inventario']);
     expect(menu).toEqual(['planes', 'cuenta', 'usuarios']);
     expect(top.some((k) => menu.includes(k))).toBe(false);
+  });
+});
+
+describe('isNavItemVisible — Cobros', () => {
+  const caja = navItems.find((item) => item.key === 'caja')!;
+  const funciones = { inventario: true, cobros: true };
+
+  it.each([
+    { isAdmin: true, empleadosVenCaja: false, visible: true },
+    { isAdmin: false, empleadosVenCaja: false, visible: false },
+    { isAdmin: false, empleadosVenCaja: true, visible: true },
+  ])('admin=$isAdmin, interruptor=$empleadosVenCaja → visible=$visible', ({ isAdmin, empleadosVenCaja, visible }) => {
+    expect(isNavItemVisible(caja, { isAdmin, funciones, empleadosVenCaja })).toBe(visible);
+  });
+
+  it('sin la función PRO nadie la ve', () => {
+    expect(isNavItemVisible(caja, { isAdmin: true, funciones: { inventario: true, cobros: false }, empleadosVenCaja: true })).toBe(false);
+  });
+
+  it('el resto de las secciones no depende del interruptor', () => {
+    const inventario = navItems.find((item) => item.key === 'inventario')!;
+    expect(isNavItemVisible(inventario, { isAdmin: false, funciones })).toBe(true);
   });
 });

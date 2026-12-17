@@ -9,6 +9,7 @@ import type { Suscripcion } from '../types';
 
 const mocks = vi.hoisted(() => ({
   isAdmin: false,
+  empleadosVenCaja: false,
   logout: vi.fn(),
   subscriptionError: false,
   suscripcion: {
@@ -34,6 +35,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../store/auth.store', () => ({
   useAuth: () => ({ isAdmin: mocks.isAdmin, logout: mocks.logout }),
 }));
+vi.mock('../hooks/useEmpleadosVenCaja', () => ({ useEmpleadosVenCaja: () => mocks.empleadosVenCaja }));
 vi.mock('../api/queries/suscripcion.queries', () => ({
   useFunciones: () => mocks.funciones,
   useSuscripcionQuery: () => ({ data: mocks.suscripcion, isError: mocks.subscriptionError }),
@@ -53,6 +55,7 @@ const LocationProbe = () => {
 
 const resetMocks = () => {
   mocks.isAdmin = false;
+  mocks.empleadosVenCaja = false;
   mocks.subscriptionError = false;
   Object.assign(mocks.suscripcion, {
     plan: 'PRO', reparacionesEsteMes: 0, limiteReparacionesMes: null,
@@ -134,9 +137,16 @@ describe('TopBar', () => {
     expect(nav()).toHaveClass('flex-nowrap', 'overflow-x-auto');
   });
 
+  it('hides Cobros from employees unless the workshop switch is on', () => {
+    mocks.funciones.cobros = true;
+    renderTopBar();
+    expect(within(nav()).queryByRole('link', { name: 'Cobros' })).not.toBeInTheDocument();
+  });
+
   it('shows Cobros (technical path /caja) and Inventario when the plan enables them', () => {
     mocks.funciones.cobros = true;
     mocks.funciones.inventario = true;
+    mocks.empleadosVenCaja = true;
     renderTopBar();
     expect(within(nav()).getByRole('link', { name: 'Cobros' })).toHaveAttribute('href', '/caja');
     expect(within(nav()).getByRole('link', { name: 'Inventario' })).toHaveAttribute('href', '/inventario');

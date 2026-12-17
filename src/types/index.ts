@@ -55,6 +55,8 @@ export interface Perfil {
     id: number;
     nombre: string;
     telefono: string | null;
+    /** Interruptor del taller: los empleados ven la caja de hoy. Ausente en backends anteriores (= apagado). */
+    empleadosVenCajaDelDia?: boolean;
   };
 }
 
@@ -145,9 +147,46 @@ export interface DashboardStats {
   equiposListos: number;
   plan: Plan;
   estadoSuscripcion: EstadoSuscripcion;
+  /** `null` en prueba PRO y en PRO: no hay tope que mostrar. */
   limiteReparacionesMes: number | null;
+  /** Reparaciones del mes contadas contra el tope del plan. */
+  cupoUsadoMes?: number;
   articulosStockBajo?: number;
   ultimasReparaciones?: Reparacion[];
+  /** `null` para empleados: nunca ven la plata del taller. */
+  dinero?: DashboardDinero | null;
+  taller?: DashboardTaller;
+  tecnicos?: DashboardTecnico[];
+}
+
+export interface DashboardDinero {
+  cobradoHoy: number;
+  cobradoMes: number;
+  /** Saldo de las órdenes terminadas (solo terminadas). */
+  pendienteDeCobro: number;
+  ordenesConSaldo: number;
+  ticketPromedioMes: number | null;
+  entregadasMes: number;
+}
+
+export interface DashboardTaller {
+  activas: number;
+  atrasadas: number;
+  listosParaRetirar: number;
+  listosDemorados: number;
+  /** Días desde los que un equipo listo cuenta como demorado (7). */
+  diasDemora: number;
+  presupuestosEsperando: number;
+  /** Promedio de días ingreso → entrega, últimos 90 días. */
+  tiempoPromedioDias: number | null;
+}
+
+export interface DashboardTecnico {
+  /** `null` es "Sin asignar". */
+  tecnicoId: number | null;
+  nombre: string;
+  activas: number;
+  terminadasMes: number;
 }
 
 /** Momento de una foto: prueba de condición de entrada o del trabajo hecho (QA). */
@@ -290,6 +329,8 @@ export interface DatosCobro {
   mostrarEnResumen: boolean;
   qrDisponible: boolean;
   qrVersion: string | null;
+  /** Los empleados pueden ver la caja del día (solo hoy). */
+  empleadosVenCajaDelDia?: boolean;
 }
 
 export interface DatosCobroUpdate {
@@ -297,6 +338,7 @@ export interface DatosCobroUpdate {
   titular: string | null;
   entidad: string | null;
   mostrarEnResumen: boolean;
+  empleadosVenCajaDelDia?: boolean;
 }
 
 export interface CobrosReparacion {

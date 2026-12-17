@@ -2,6 +2,8 @@ import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authStore } from '../store/auth.store';
 import { IdleChunkPreload } from './IdleChunkPreload';
+
+vi.mock('../hooks/useEmpleadosVenCaja', () => ({ useEmpleadosVenCaja: () => false }));
 import { pages, type PageName } from './pages';
 
 const b64url = (o: object) => btoa(JSON.stringify(o)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');

@@ -8,6 +8,7 @@ import { accountMenuSections, isNavItemActive, isNavItemVisible } from '../confi
 import { useAuth } from '../store/auth.store';
 import { useFunciones, useSuscripcionQuery } from '../api/queries/suscripcion.queries';
 import { useSessionIdentity } from '../hooks/useSessionIdentity';
+import { useEmpleadosVenCaja } from '../hooks/useEmpleadosVenCaja';
 import { useSectionPrefetch } from '../hooks/useSectionPrefetch';
 import { getOfertaPro } from '../utils/ofertaPro';
 
@@ -28,6 +29,7 @@ export const AccountMenu = ({ accountMode = false, restricted = false, previewMo
   const { pathname } = useLocation();
   const prefetchHandlers = useSectionPrefetch();
   const funciones = useFunciones(!accountMode && !restricted);
+  const empleadosVenCaja = useEmpleadosVenCaja();
   const { data: sus, isError } = useSuscripcionQuery(!accountMode && !restricted);
 
   const { refs, floatingStyles, context } = useFloating({
@@ -41,7 +43,7 @@ export const AccountMenu = ({ accountMode = false, restricted = false, previewMo
 
   const items = accountMenuSections.filter((item) => restricted
     ? item.key === 'cuenta'
-    : previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones }));
+    : previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones, empleadosVenCaja }));
 
   const limite = sus?.plan === 'FREE' ? sus.limiteReparacionesMes : null;
   const usados = sus?.reparacionesEsteMes ?? 0;

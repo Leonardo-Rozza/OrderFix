@@ -11,6 +11,10 @@ vi.mock('../layouts/DashboardLayout', () => ({
 vi.mock('../api/queries/suscripcion.queries', () => ({
   useFunciones: () => ({ cobros: true, inventario: true, empleadosMultiples: true }),
 }));
+vi.mock('../store/auth.store', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../store/auth.store')>()),
+  useAuth: () => ({ isAdmin: true }),
+}));
 vi.mock('../components/DatosCobroCard', () => ({ DatosCobroCard: () => null }));
 
 import { CajaPage } from './CajaPage';

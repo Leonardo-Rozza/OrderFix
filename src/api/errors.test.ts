@@ -33,6 +33,8 @@ describe('mensajeDeCodigo', () => {
     ['ARTICULO_ARCHIVADO', /archivado.*Reactivalo/s],
     ['STOCK_INSUFICIENTE', /stock/i],
     ['REPUESTO_SIN_DEVOLVER_INVALIDO', /repuestos/i],
+    ['CAJA_SOLO_ADMIN', /caja.*solo un administrador/i],
+    ['CAJA_SOLO_DEL_DIA', /Solo podés ver la caja de hoy/],
   ])('%s tiene un mensaje en español sin nombres de enum', (code, pattern) => {
     const mensaje = mensajeDeCodigo(code);
     expect(mensaje).toMatch(pattern);

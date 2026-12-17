@@ -4,6 +4,7 @@ import { isNavItemActive, isNavItemVisible, mobileMoreItems, mobileNavItems, nav
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import { useAuth } from '../store/auth.store';
 import { useSectionPrefetch } from '../hooks/useSectionPrefetch';
+import { useEmpleadosVenCaja } from '../hooks/useEmpleadosVenCaja';
 import { MobileMoreMenu } from './MobileMoreMenu';
 
 /** Barra de navegación inferior (solo mobile). */
@@ -13,9 +14,10 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
   const { isAdmin } = useAuth();
   const prefetchHandlers = useSectionPrefetch();
   const funciones = useFunciones(!accountMode && !restricted);
+  const empleadosVenCaja = useEmpleadosVenCaja();
   const items = restricted ? navItems.filter((item) => item.key === 'cuenta') : mobileNavItems;
   const visibleMoreItems = mobileMoreItems.filter((item) =>
-    previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones })
+    previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones, empleadosVenCaja })
   );
   const moreActive = mobileMoreItems.some((item) => isNavItemActive(item, pathname));
 

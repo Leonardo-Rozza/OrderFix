@@ -6,6 +6,7 @@ import { isNavItemVisible, navItems, topBarSections } from '../config/nav';
 import { useAuth } from '../store/auth.store';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import { useSessionIdentity } from '../hooks/useSessionIdentity';
+import { useEmpleadosVenCaja } from '../hooks/useEmpleadosVenCaja';
 import { useSectionPrefetch } from '../hooks/useSectionPrefetch';
 
 interface TopBarProps {
@@ -25,9 +26,10 @@ export const TopBar = ({ title, accountMode = false, restricted = false, preview
   const navigate = useNavigate();
   const prefetchHandlers = useSectionPrefetch();
   const funciones = useFunciones(!accountMode && !restricted);
+  const empleadosVenCaja = useEmpleadosVenCaja();
   const items = restricted
     ? navItems.filter((item) => item.key === 'cuenta')
-    : topBarSections.filter((item) => previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones }));
+    : topBarSections.filter((item) => previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones, empleadosVenCaja }));
   const homeLabel = restricted ? 'Ir a Cuenta' : 'Ir al inicio';
   const canCreate = !accountMode && !restricted && !previewMode;
 

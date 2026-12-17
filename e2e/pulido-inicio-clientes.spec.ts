@@ -14,7 +14,16 @@ const reparacion = {
   estado: 'COMPLETADO', total: 1234567, precioEstimado: 900000, precioFinal: 1234567,
   estadoPago: 'PARCIAL', saldo: 1234567, excedente: 0, requiereRevision: false,
 };
+const dinero = {
+  cobradoHoy: 15000, cobradoMes: 480000, pendienteDeCobro: 1234567, ordenesConSaldo: 1,
+  ticketPromedioMes: 38500, entregadasMes: 12,
+};
+const taller = {
+  activas: 1, atrasadas: 0, listosParaRetirar: 1, listosDemorados: 0, diasDemora: 7,
+  presupuestosEsperando: 0, tiempoPromedioDias: 6.5,
+};
 const stats = {
+  taller, tecnicos: [{ tecnicoId: 1, nombre: 'Alex', activas: 1, terminadasMes: 2 }],
   totalReparaciones: 3, equiposListos: 1, reparacionesEsteMes: 3, articulosStockBajo: 0,
   reparacionesPorEstado: { COMPLETADO: 2, INGRESADO: 1 },
   ultimasReparaciones: [
@@ -65,25 +74,36 @@ for (const variant of [
         funciones: { inventario: false, cobros: false, empleadosMultiples: false },
       },
     });
-    await page.route('**/api/dashboard', (route) => route.fulfill({ json: stats }));
+    await page.route('**/api/dashboard', (route) => route.fulfill({
+      json: { ...stats, dinero: variant.role === 'ADMIN' ? dinero : null },
+    }));
 
     await page.goto('/');
-    const row = page.getByRole('button', { name: /Abrir reparación ORD-2026-0001/ });
+    const row = page.getByRole('link', { name: /Abrir reparación ORD-2026-0001/ });
     await expect(row).toBeVisible();
     await expect(row.getByText('Completado', { exact: true })).toBeVisible();
-    await expect(row.getByText(/Pendiente de cobro.*1\.234\.567/)).toBeVisible();
-    await expect(row.getByText(/^\$\s*1\.234\.567$/)).toBeVisible();
+    if (variant.role === 'USER') {
+      // Employees never see money on Inicio.
+      await expect(page.getByRole('region', { name: 'Plata' })).toHaveCount(0);
+      await expect(row).not.toContainText(/\$|Pendiente de cobro/);
+    } else {
+      await expect(page.getByRole('region', { name: 'Plata' })).toBeVisible();
+      await expect(row.getByText(/Pendiente de cobro.*1\.234\.567/)).toBeVisible();
+      await expect(row.getByText(/^\$\s*1\.234\.567$/)).toBeVisible();
+    }
     if (variant.width < 640) {
       await expectUnclipped(row.getByText(/María de los Ángeles Fernández de la Fuente/));
-    } else {
+    } else if (variant.role === 'ADMIN') {
       const amount = await row.getByText(/^\$\s*1\.234\.567$/).evaluate((element) => ({
         height: element.getBoundingClientRect().height,
         lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),
       }));
       expect(amount.height).toBeLessThanOrEqual(amount.lineHeight + 1);
     }
-    await expect(page.getByRole('button', { name: /Abrir reparación ORD-2026-0002/ }).getByText(/Excedente a revisar.*10\.000/)).toBeVisible();
-    await expect(page.getByRole('button', { name: /Abrir reparación ORD-2026-0003/ })).not.toContainText(/Pendiente de cobro|Cobro completo registrado/);
+    if (variant.role === 'ADMIN') {
+      await expect(page.getByRole('link', { name: /Abrir reparación ORD-2026-0002/ }).getByText(/Excedente a revisar.*10\.000/)).toBeVisible();
+    }
+    await expect(page.getByRole('link', { name: /Abrir reparación ORD-2026-0003/ })).not.toContainText(/Pendiente de cobro|Cobro completo registrado/);
     await expect(page.getByRole('link', { name: 'Exportar a Excel' })).toHaveCount(variant.role === 'ADMIN' ? 1 : 0);
     await expectNoOverflow(page);
     await capture(page, testInfo, 'inicio');
@@ -142,7 +162,7 @@ for (const screen of ['inicio', 'clientes'] as const) {
       return mode === 'error'
         ? route.fulfill({ status: 500, json: { message: 'Fallo sintético' } })
         : route.fulfill({ json: screen === 'inicio'
-          ? { ...stats, totalReparaciones: 0, equiposListos: 0, reparacionesEsteMes: 0, reparacionesPorEstado: {}, ultimasReparaciones: [] }
+          ? { ...stats, dinero, totalReparaciones: 0, equiposListos: 0, reparacionesEsteMes: 0, reparacionesPorEstado: {}, ultimasReparaciones: [] }
           : { content: [], page: { number: 0, size: 20, totalElements: 0, totalPages: 0 } } });
     });
     await page.goto(screen === 'inicio' ? '/' : '/clientes');

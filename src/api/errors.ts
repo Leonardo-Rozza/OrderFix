@@ -43,6 +43,8 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   ARTICULO_EN_USO: MOTIVO_ARTICULO_EN_USO,
   ARTICULO_ARCHIVADO: 'El artículo está archivado. Reactivalo para usarlo en una orden.',
   STOCK_INSUFICIENTE: 'No hay stock suficiente de ese artículo.',
+  CAJA_SOLO_ADMIN: 'La caja la ve solo un administrador.',
+  CAJA_SOLO_DEL_DIA: 'Solo podés ver la caja de hoy.',
   REPUESTO_SIN_DEVOLVER_INVALIDO: 'Alguno de los repuestos elegidos ya no está en la orden. Actualizá la pantalla y probá de nuevo.',
 };
 

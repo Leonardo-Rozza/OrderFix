@@ -27,12 +27,15 @@ export const DashboardRepairSummary = ({ counts, total, isLoading, isError, onRe
       className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-[18px] pt-4">
-        <h2 id={headingId} className="font-mono text-[12px] font-medium uppercase tracking-[0.12em] text-text-2">
-          Reparaciones por estado
-        </h2>
+        <div>
+          <h2 id={headingId} className="font-mono text-[12px] font-medium uppercase tracking-[0.12em] text-text-2">
+            Reparaciones por estado
+          </h2>
+          <p className="m-0 mt-0.5 text-[12.5px] text-text-3">Historial completo, de todas las fechas</p>
+        </div>
         {!isLoading && !isError && counts && total !== undefined ? (
           <p className="m-0 flex items-baseline gap-2">
-            <span className="text-[12.5px] font-semibold text-text-2">Total reparaciones</span>
+            <span className="text-[12.5px] font-semibold text-text-2">Total histórico</span>
             <span className="font-display text-[26px] leading-none [overflow-wrap:anywhere]">{total}</span>
           </p>
         ) : null}

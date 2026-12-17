@@ -569,6 +569,16 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
           plan: 'FREE',
           estadoSuscripcion: 'TRIAL',
           limiteReparacionesMes: null,
+          cupoUsadoMes: 0,
+          dinero: {
+            cobradoHoy: 0, cobradoMes: 0, pendienteDeCobro: 0, ordenesConSaldo: 0,
+            ticketPromedioMes: null, entregadasMes: 0,
+          },
+          taller: {
+            activas: 0, atrasadas: 0, listosParaRetirar: 0, listosDemorados: 0, diasDemora: 7,
+            presupuestosEsperando: 0, tiempoPromedioDias: null,
+          },
+          tecnicos: [],
         },
       });
     }

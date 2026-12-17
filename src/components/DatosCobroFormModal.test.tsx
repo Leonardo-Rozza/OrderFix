@@ -21,6 +21,7 @@ const base: DatosCobro = {
   mostrarEnResumen: true,
   qrDisponible: false,
   qrVersion: null,
+  empleadosVenCajaDelDia: false,
 };
 
 describe('DatosCobroFormModal', () => {
@@ -50,6 +51,7 @@ describe('DatosCobroFormModal', () => {
           titular: null,
           entidad: 'Mercado Pago',
           mostrarEnResumen: false,
+          empleadosVenCajaDelDia: true,
         });
       }),
     );
@@ -67,6 +69,9 @@ describe('DatosCobroFormModal', () => {
     await user.clear(screen.getByLabelText('Entidad o billetera'));
     await user.type(screen.getByLabelText('Entidad o billetera'), '  Mercado Pago  ');
     await user.click(screen.getByLabelText(/Mostrar estos datos/));
+    expect(screen.getByLabelText(/^Los empleados pueden ver la caja del día/)).not.toBeChecked();
+    expect(screen.getByText(/Solo la de hoy.*Las demás fechas las ve un administrador/)).toBeVisible();
+    await user.click(screen.getByLabelText(/^Los empleados pueden ver la caja del día/));
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     await waitFor(() => expect(body).toEqual({
@@ -74,6 +79,7 @@ describe('DatosCobroFormModal', () => {
       titular: null,
       entidad: 'Mercado Pago',
       mostrarEnResumen: false,
+      empleadosVenCajaDelDia: true,
     }));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(showSuccess).toHaveBeenCalledWith('Datos para cobrar guardados');

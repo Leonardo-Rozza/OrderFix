@@ -57,6 +57,13 @@ async function prepare(page: Page, context: BrowserContext, scenario: Scenario, 
   await page.route('**/api/dashboard', (route) => route.fulfill({ json: {
     reparacionesPorEstado: data.counts, totalReparaciones: data.total,
     equiposListos: data.ready, reparacionesEsteMes: data.month, articulosStockBajo: 0,
+    cupoUsadoMes: data.month,
+    dinero: { cobradoHoy: 0, cobradoMes: 0, pendienteDeCobro: 0, ordenesConSaldo: 0, ticketPromedioMes: null, entregadasMes: 0 },
+    taller: {
+      activas: data.active, atrasadas: 0, listosParaRetirar: data.ready, listosDemorados: 0, diasDemora: 7,
+      presupuestosEsperando: 0, tiempoPromedioDias: null,
+    },
+    tecnicos: [],
     ultimasReparaciones: scenario === 'empty' ? [] : repairs,
     plan: 'FREE', estadoSuscripcion: 'TRIAL', limiteReparacionesMes: null,
   } }));
@@ -66,10 +73,10 @@ async function prepare(page: Page, context: BrowserContext, scenario: Scenario, 
   const indicators = page.getByRole('region', { name: 'Indicadores del taller' });
   await expect(indicators).toHaveAttribute('aria-busy', 'false');
   for (const [label, value] of [
-    ['Reparaciones activas', data.active], ['Equipos sin retirar', data.ready],
-    ['Reparaciones del mes', data.month], ['Clientes', scenario === 'empty' ? 0 : 1],
+    ['Reparaciones activas', data.active], ['Listos para retirar', data.ready],
+    ['Reparaciones este mes', data.month], ['Clientes', scenario === 'empty' ? 0 : 1],
   ] as const) {
-    const card = indicators.getByText(label, { exact: true }).locator('..').locator('..');
+    const card = indicators.locator('[data-kpi]').filter({ has: page.getByText(label, { exact: true }) });
     await expect(card.getByText(String(value), { exact: true })).toBeVisible();
   }
   await page.evaluate(() => document.fonts.ready);
@@ -134,7 +141,7 @@ for (const viewport of [
     await expectPhases(panel, 'empty');
     await expect(panel.getByRole('link')).toHaveCount(0);
     await expect(page.getByText('Todavía no hay reparaciones', { exact: true })).toHaveCount(1);
-    await expectGeometry(page, true);
+    await expectGeometry(page, false);
     await capture(page, `vacio-${viewport.width}-${viewport.theme}-contraido`);
 
     const collapse = await expandWithKeyboard(panel, page, 'empty');
@@ -142,7 +149,7 @@ for (const viewport of [
     await collapse.press(' ');
     await expect(panel.getByRole('button', { name: 'Ver todos los estados', exact: true })).toHaveAttribute('aria-expanded', 'false');
     await expect(panel.getByRole('link')).toHaveCount(0);
-    await expectGeometry(page, true);
+    await expectGeometry(page, false);
   });
 }
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { isNavItemVisible, navItems } from '../config/nav';
 import { useAuth } from '../store/auth.store';
+import { useEmpleadosVenCaja } from '../hooks/useEmpleadosVenCaja';
 import type { Funciones } from '../types';
 import { preloadSectionChunks, saveDataEnabled, whenIdle } from './prefetch';
 
@@ -12,9 +13,10 @@ import { preloadSectionChunks, saveDataEnabled, whenIdle } from './prefetch';
  */
 export const IdleChunkPreload = ({ funciones }: { funciones: Partial<Funciones> | undefined }) => {
   const { isAdmin } = useAuth();
+  const empleadosVenCaja = useEmpleadosVenCaja();
   const access = { inventario: funciones?.inventario === true, cobros: funciones?.cobros === true };
   const paths = navItems
-    .filter((item) => !item.soon && isNavItemVisible(item, { isAdmin, funciones: access }))
+    .filter((item) => !item.soon && isNavItemVisible(item, { isAdmin, funciones: access, empleadosVenCaja }))
     .map((item) => item.path)
     .join(',');
 

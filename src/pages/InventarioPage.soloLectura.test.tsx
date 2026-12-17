@@ -51,7 +51,7 @@ describe('InventarioPage sin PRO (solo lectura)', () => {
     renderWithProviders(<InventarioPage />, { initialEntries: ['/inventario'] });
     await screen.findByText('Pantalla OLED');
 
-    const motivo = /Inventario es PRO\. Podés ver lo cargado/;
+    const motivo = /Solo lectura: activá PRO para editar\./;
     for (const name of ['Nuevo artículo', 'Ajustar stock', 'Editar', 'Archivar', 'Eliminar']) {
       const boton = screen.getByRole('button', { name: new RegExp(`^${name}`) });
       expect(boton).toHaveAttribute('aria-disabled', 'true');
@@ -61,7 +61,15 @@ describe('InventarioPage sin PRO (solo lectura)', () => {
 
     await user.click(screen.getByRole('button', { name: /^Nuevo artículo/ }));
     expect(form.opened).not.toHaveBeenCalled();
-    expect(screen.getAllByRole('status').some((el) => motivo.test(el.textContent ?? ''))).toBe(true);
+    // The banner already explains it: clicking the disabled button adds no second line.
+    expect(screen.queryAllByRole('status')).toHaveLength(0);
+    expect(screen.getAllByText(/Inventario es PRO/)).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: /^Editar/ }));
+    const filas = screen.getAllByRole('status');
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toHaveTextContent('Solo lectura: activá PRO para editar.');
+    expect(screen.getAllByText(/Inventario es PRO/)).toHaveLength(1);
   });
 
   it('al empleado le pide que hable con el titular y no ofrece contratar', async () => {
@@ -72,7 +80,7 @@ describe('InventarioPage sin PRO (solo lectura)', () => {
 
     expect(screen.getByRole('note')).toHaveTextContent('Pedile al titular que active PRO.');
     expect(screen.queryByRole('link', { name: 'Ver planes PRO' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Editar/ })).toHaveAccessibleDescription(/Pedile al titular que active PRO/);
+    expect(screen.getByRole('button', { name: /^Editar/ })).toHaveAccessibleDescription('Solo lectura: pedile al titular que active PRO.');
   });
 
   it('con el taller vacío explica que es PRO en lugar de invitar a cargar', async () => {

@@ -25,7 +25,9 @@ test('solo lectura: Inventario se ve con el aviso, bloquea las altas con su moti
   await expect(page.getByRole('button', { name: /nuevo artículo/i })).toHaveAttribute('aria-disabled', 'true');
   // aria-disabled keeps it clickable for users so it can explain why; Playwright needs force.
   await page.getByRole('button', { name: /nuevo artículo/i }).click({ force: true });
-  await expect(page.getByRole('status').filter({ hasText: 'Inventario es PRO' })).toBeVisible();
+  // The banner is the explanation: the click adds no second line.
+  await expect(page.getByRole('status').filter({ hasText: /PRO/ })).toHaveCount(0);
+  await expect(page.getByText('Inventario es PRO', { exact: false })).toHaveCount(1);
 
   await page.getByRole('link', { name: /ver planes pro/i }).click();
   await expect(page).toHaveURL(/\/planes/);

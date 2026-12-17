@@ -52,10 +52,11 @@ describe('DatosCobroCard', () => {
     expect(await screen.findByText(datos.alias)).toBeVisible();
     const configurar = screen.getByRole('button', { name: 'Configurar' });
     expect(configurar).toHaveAttribute('aria-disabled', 'true');
-    expect(configurar).toHaveAccessibleDescription(/Cobros es PRO\. Podés ver lo cargado/);
+    expect(configurar).toHaveAccessibleDescription('Solo lectura: activá PRO para editar.');
     await userEvent.click(configurar);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(/Cobros es PRO\. Podés ver lo cargado/);
+    // The read-only banner of the page explains it: no second line under the card header.
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('muestra referencias y QR al empleado, sin ofrecer edición', async () => {

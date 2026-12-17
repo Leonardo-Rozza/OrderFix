@@ -7,7 +7,7 @@ import { MovimientosArticuloModal } from '../components/MovimientosArticuloModal
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { FeatureLocked } from '../components/FeatureLocked';
 import { SoloLecturaBanner } from '../components/SoloLecturaBanner';
-import { BotonConMotivo, MotivoVisible } from '../components/BotonConMotivo';
+import { BotonConMotivo } from '../components/BotonConMotivo';
 import { Pagination } from '../components/Pagination';
 import { SortSelect } from '../components/SortSelect';
 import { EmptyState } from '../components/EmptyState';
@@ -78,14 +78,15 @@ const VACIO: Record<Vista, { title: string; hint: string }> = {
   archivados: { title: 'Sin archivados', hint: 'Los artículos que archives aparecen acá.' },
 };
 
+const noop = () => undefined;
+
 export const InventarioPage = () => {
   const { inventario, soloLectura } = useFunciones();
   const { isAdmin } = useAuth();
   // Sin PRO el inventario se ve pero no se modifica (el servidor igual rechaza la escritura).
   const lecturaPlan = !inventario && soloLectura === true;
   const verInventario = inventario || lecturaPlan;
-  const motivoPlan = lecturaPlan ? motivoSoloLectura('Inventario', isAdmin) : undefined;
-  const [motivoNuevo, setMotivoNuevo] = useState<string | null>(null);
+  const motivoPlan = lecturaPlan ? motivoSoloLectura(isAdmin) : undefined;
   const { q, onSearch, page, setPage, replacePage, debouncedQ, size, sort, setSort, searchParams, updateSearchParams } = useListParams(INVENTARIO_LIST_PARAMS);
   const vista = searchParams.get('vista') as Vista | null ?? 'activos';
   const paginada = vista !== 'stock-bajo';
@@ -176,7 +177,7 @@ export const InventarioPage = () => {
             />
           </div>
           <SortSelect value={sort} onChange={setSort} options={INVENTARIO_SORT_OPTIONS} />
-          <BotonConMotivo className={`${btnPrimary} w-full sm:ml-auto sm:w-auto ${motivoPlan ? 'opacity-60' : ''}`} onClick={openNew} motivo={motivoPlan} onMotivo={setMotivoNuevo}>
+          <BotonConMotivo className={`${btnPrimary} w-full sm:ml-auto sm:w-auto ${motivoPlan ? 'opacity-60' : ''}`} onClick={openNew} motivo={motivoPlan} onMotivo={noop}>
             <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 5v14M5 12h14" />
             </svg>
@@ -184,7 +185,7 @@ export const InventarioPage = () => {
           </BotonConMotivo>
         </div>
         {lecturaPlan && <SoloLecturaBanner seccion="Inventario" />}
-        <MotivoVisible motivo={motivoNuevo} />
+        {/* Con el aviso de solo lectura a la vista, el motivo del plan no se repite debajo. */}
 
         <div className="flex rounded-lg bg-surface-3 p-1 sm:w-fit" role="group" aria-label="Ver artículos">
           {VISTAS.map((v) => (

@@ -218,7 +218,7 @@ describe('PlanesPage', () => {
     expect(screen.getByText(/inventario, cobros manuales y varios empleados/i)).toBeVisible();
     expect(screen.queryByText(/cobros, caja y recibo/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: accion })).toBeInTheDocument();
-    expect(screen.getByText(/ARS\s*31\.234,56/)).toBeVisible();
+    expect(screen.getByText(/\$\s*31\.234,56/)).toBeVisible();
     expect(screen.queryByRole('button', { name: /exportar a excel/i })).not.toBeInTheDocument();
     if (respuesta.estado === 'CANCELADA') {
       expect(screen.getByText('CANCELADO', { exact: true })).toBeVisible();
@@ -279,7 +279,7 @@ describe('PlanesPage', () => {
     renderPage();
 
     expect(await screen.findByText(/USD\s*480,75/)).toBeVisible();
-    expect(screen.getAllByText('La contratación de PRO no está disponible por el momento.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('La contratación de PRO no está disponible por el momento.')).toHaveLength(1);
     const contratar = screen.getByRole('button', { name: 'Suscribirme a PRO' });
     expect(contratar).toHaveAttribute('aria-disabled', 'true');
     expect(contratar).toHaveAccessibleDescription('La contratación de PRO no está disponible por el momento.');
@@ -309,7 +309,7 @@ describe('PlanesPage', () => {
     expect(checkouts).toBe(0);
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar oferta PRO' }));
     expect(await screen.findByRole('button', { name: 'Suscribirme a PRO' })).toBeEnabled();
-    expect(screen.getByText(/ARS\s*31\.234,56/)).toBeVisible();
+    expect(screen.getByText(/\$\s*31\.234,56/)).toBeVisible();
     expect(consultas).toBe(2);
     expect(checkouts).toBe(0);
   });
@@ -374,7 +374,7 @@ describe('PlanesPage', () => {
     expect(await screen.findByText('Plan gratis activo')).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(cancelaciones).toBe(1);
-    expect(screen.getAllByText('La contratación de PRO no está disponible por el momento.').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('La contratación de PRO no está disponible por el momento.')).toHaveLength(1);
   });
 
   it('mantiene PRO y la confirmación abierta si la cancelación falla, con un aviso y reintento', async () => {
@@ -499,6 +499,65 @@ describe('PlanesPage', () => {
       expect(await screen.findByRole('heading', { name: 'Plan gratis' })).toBeVisible();
       expect(screen.getAllByText('Solo lectura')).toHaveLength(2);
       expect(screen.getByText(/El plan gratis permite cargar hasta 25 reparaciones por mes/)).toBeVisible();
+    });
+
+    it('dice cuántas reparaciones van una sola vez y el estado solo explica la solo lectura', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...freeActiva, reparacionesEsteMes: 13, soloLectura: true })));
+      renderPage();
+      expect(await screen.findByText('Vas 13 de 25 reparaciones este mes')).toBeVisible();
+      expect(screen.getAllByText(/Vas 13 de 25/)).toHaveLength(1);
+      expect(screen.getByText('Inventario y cobros quedan en solo lectura.')).toBeVisible();
+    });
+
+    it('muestra el precio entero sin decimales y "por mes"', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({
+        ...freeActiva, ofertaPro: { precioMensual: 24900, moneda: 'ARS', contratacionDisponible: true },
+      })));
+      renderPage();
+      expect(await screen.findByText(/^\$\s24\.900$/)).toBeVisible();
+      expect(screen.getByText('por mes')).toBeVisible();
+      expect(screen.queryByText(/precio de contratación|ARS/)).not.toBeInTheDocument();
+    });
+
+    it('mantiene el código de moneda cuando no es ARS', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({
+        ...freeActiva, ofertaPro: { precioMensual: 480, moneda: 'USD', contratacionDisponible: true },
+      })));
+      renderPage();
+      expect(await screen.findByText(/USD\s*480,00/)).toBeVisible();
+    });
+  });
+
+  describe('tarjeta gratis durante la prueba', () => {
+    const trial = {
+      ...base,
+      plan: 'FREE',
+      estado: 'TRIAL',
+      fechaFinTrial: '2026-12-24',
+      diasRestantesPrueba: 7,
+      soloLectura: false,
+      limiteReparacionesMes: null,
+      funciones: { inventario: true, cobros: true, empleadosMultiples: true },
+    };
+
+    it('lista el plan gratis como queda al terminar la prueba, sin depender de lo vigente', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(trial)));
+      renderPage();
+      await screen.findByText('Prueba PRO activa');
+      const gratis = screen.getByRole('heading', { name: 'Plan gratis' }).parentElement as HTMLElement;
+      expect(within(gratis).getByText('25 por mes')).toBeVisible();
+      expect(within(gratis).getAllByText('Solo lectura')).toHaveLength(2);
+      expect(within(gratis).queryByText('Ilimitadas')).not.toBeInTheDocument();
+      expect(within(gratis).queryByText('Varios')).not.toBeInTheDocument();
+      expect(within(gratis).getByText('1')).toBeVisible();
+    });
+
+    it('no ofrece una acción en la tarjeta gratis', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(trial)));
+      renderPage();
+      await screen.findByText('Prueba PRO activa');
+      expect(screen.getByText('Al terminar la prueba')).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Plan gratis' })).not.toBeInTheDocument();
     });
   });
 });

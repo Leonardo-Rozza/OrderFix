@@ -47,7 +47,7 @@ export const CobrosSection = ({
   onAnular,
 }: Props) => {
   const [motivoVisible, onMotivo] = useState<string | null>(null);
-  const motivoPlan = soloLectura ? motivoSoloLectura('Cobros', isAdmin) : null;
+  const motivoPlan = soloLectura ? motivoSoloLectura(isAdmin) : null;
   return (
   <section
     className={`${card} overflow-hidden`}

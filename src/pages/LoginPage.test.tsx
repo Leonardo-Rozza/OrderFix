@@ -11,6 +11,7 @@ import { authStore } from '../store/auth.store';
 import { clearLoginNotice, setLoginNotice, peekLoginNotice } from '../store/loginNotice';
 import { clearLoginHandoff, handOffLoginState, peekLoginHandoff } from '../store/loginHandoff';
 import { API, server } from '../test/server';
+import { showError } from '../utils/toast';
 
 vi.mock('../components/AuthAside', () => ({ AuthAside: () => null }));
 vi.mock('../utils/toast', async (original) => ({
@@ -159,12 +160,16 @@ describe('Login con documentos legales', () => {
       server.use(http.post(`${API}/auth/login`, () => HttpResponse.json(
         { code: 'PLAN_FREE_SOLO_TITULAR', message: 'crudo' }, { status: 403 },
       )));
+      vi.mocked(showError).mockClear();
       mount(undefined);
       await userEvent.type(screen.getByLabelText('Email', { exact: true }), 'empleado@taller.test');
       await userEvent.type(screen.getByLabelText('Contraseña', { exact: true }), 'clave-sintetica');
       await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
       expect(await screen.findByRole('status')).toHaveTextContent(MENSAJE);
       expect(authStore.getState().isAuthenticated).toBe(false);
+      // The inline notice is the only message: no toast repeats it.
+      expect(screen.getAllByText(MENSAJE)).toHaveLength(1);
+      expect(showError).not.toHaveBeenCalled();
     });
   });
 });

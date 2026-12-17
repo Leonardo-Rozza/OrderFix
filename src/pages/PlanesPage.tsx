@@ -8,8 +8,8 @@ import { Loader } from '../components/Loader';
 import { useSuscripcionQuery } from '../api/queries/suscripcion.queries';
 import { useIniciarPagoProMutation, useCancelarSuscripcionMutation } from '../api/mutations/pagos.mutations';
 import { useAuth } from '../store/auth.store';
+import { formatPrecioPro } from '../utils/precioPro';
 import { getOfertaPro } from '../utils/ofertaPro';
-import { BotonConMotivo } from '../components/BotonConMotivo';
 
 const CheckIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -86,13 +86,7 @@ export const PlanesPage = () => {
   const features = buildFeatures(sus);
   const status = getStatus(sus);
   const oferta = getOfertaPro(sus);
-  const precioPro = oferta ? new Intl.NumberFormat('es-AR', {
-    style: 'currency',
-    currency: oferta.moneda,
-    currencyDisplay: 'code',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(oferta.precioMensual) : null;
+  const precioPro = oferta ? formatPrecioPro(oferta.precioMensual, oferta.moneda) : null;
   const puedeContratar = isAdmin && oferta?.contratacionDisponible === true && !proActivo;
   const contratacionApagada = isAdmin && oferta?.contratacionDisponible === false && !proActivo;
   const textoContratar = proSuspendido ? 'Contratar PRO' : esTrial ? 'Activar PRO ahora' : 'Suscribirme a PRO';
@@ -150,13 +144,19 @@ export const PlanesPage = () => {
             <div className="my-4">
               <span className="text-[36px] font-extrabold tracking-tight">Gratis</span>
             </div>
-            <button
-              type="button"
-              disabled
-              className={`w-full rounded-xl py-3 text-[14px] font-bold ${plan === 'FREE' ? 'bg-surface-3 text-text-2' : 'border border-border-strong bg-surface text-text-3'}`}
-            >
-              {plan === 'FREE' && !esTrial ? 'Tu plan actual' : 'Plan gratis'}
-            </button>
+            {esTrial ? (
+              <div className="w-full rounded-xl bg-surface-2 py-3 text-center text-[13px] font-semibold text-text-3">
+                Al terminar la prueba
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className={`w-full rounded-xl py-3 text-[14px] font-bold ${plan === 'FREE' ? 'bg-surface-3 text-text-2' : 'border border-border-strong bg-surface text-text-3'}`}
+              >
+                {plan === 'FREE' ? 'Tu plan actual' : 'Plan gratis'}
+              </button>
+            )}
             <div className="mt-5 flex flex-col gap-2.5">
               {features.map((f) => (
                 <FeatureRow key={f.label} value={f.free} label={f.label} />
@@ -180,7 +180,7 @@ export const PlanesPage = () => {
               {precioPro ? (
                 <>
                   <div className="break-words text-[30px] font-extrabold leading-tight tracking-tight">{precioPro}</div>
-                  <div className="mt-1 text-[13px] font-semibold text-text-3">Por mes · precio de contratación</div>
+                  <div className="mt-1 text-[13px] font-semibold text-text-3">por mes</div>
                 </>
               ) : (
                 <div className="rounded-xl border border-border bg-surface-2 p-3 text-[13px] text-text-2">
@@ -228,15 +228,15 @@ export const PlanesPage = () => {
               </div>
             ) : contratacionApagada ? (
               <div className="space-y-2">
-                <BotonConMotivo
-                  onClick={() => undefined}
-                  motivo={MOTIVO_CONTRATACION_APAGADA}
-                  onMotivo={() => undefined /* el motivo ya está a la vista debajo */}
+                <button
+                  type="button"
+                  aria-disabled="true"
+                  aria-describedby="contratacion-apagada"
                   className="w-full cursor-not-allowed rounded-xl bg-primary py-3 text-[14px] font-bold text-primary-fg opacity-60"
                 >
                   {textoContratar}
-                </BotonConMotivo>
-                <p className="rounded-xl bg-surface-3 px-3 py-3 text-center text-[12.5px] font-semibold text-text-2">
+                </button>
+                <p id="contratacion-apagada" className="rounded-xl bg-surface-3 px-3 py-3 text-center text-[12.5px] font-semibold text-text-2">
                   {MOTIVO_CONTRATACION_APAGADA}
                 </p>
               </div>

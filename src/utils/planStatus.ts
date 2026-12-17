@@ -1,4 +1,5 @@
 import type { Suscripcion } from '../types';
+import { LIMITE_REPARACIONES_FREE } from '../config/planReglas';
 import { formatCalendarDay, paidAccessLabel } from './subscriptionPresentation';
 
 /** Una fila de la comparativa. value: texto, true (incluido) o false (no incluido). */
@@ -16,7 +17,7 @@ export const FUNCIONES_CERRADAS = {
 
 /** Lo que pasa al terminar la prueba: se muestra durante la prueba para que no sorprenda. */
 export const FIN_DE_PRUEBA =
-  'Al terminar la prueba pasás al plan gratis: 25 reparaciones por mes, inventario y cobros en solo lectura, solo entra el titular.';
+  `Al terminar la prueba pasás al plan gratis: ${LIMITE_REPARACIONES_FREE} reparaciones por mes, inventario y cobros en solo lectura, solo entra el titular.`;
 
 /** Cuántas reparaciones quedan antes de avisar en el alta. */
 export const AVISO_CUPO_DESDE = 5;
@@ -52,7 +53,12 @@ export const buildFeatures = (suscripcion: Suscripcion): Feature[] => {
   const suspendida = suscripcion.estado === 'VENCIDA' || suscripcion.estado === 'CANCELADA';
   const lectura = suscripcion.soloLectura === true;
 
-  const reparacionesFree: string | boolean = freeActual
+  // During the trial the free card shows the plan as it will be afterwards, not what the trial grants.
+  const trial = suscripcion.estado === 'TRIAL';
+
+  const reparacionesFree: string | boolean = trial
+    ? `${LIMITE_REPARACIONES_FREE} por mes`
+    : freeActual
     ? suspendida
       ? false
       : suscripcion.limiteReparacionesMes === null
@@ -62,7 +68,7 @@ export const buildFeatures = (suscripcion: Suscripcion): Feature[] => {
   const reparacionesPro: string | boolean = proActual && suspendida ? false : 'Ilimitadas';
 
   // En el plan gratis (o con PRO pausado) inventario y cobros se ven pero no se modifican.
-  const freeConLectura = (activo: boolean): string | boolean => (freeActual && !suspendida && activo ? true : lectura ? SOLO_LECTURA : false);
+  const freeConLectura = (activo: boolean): string | boolean => (trial ? SOLO_LECTURA : freeActual && !suspendida && activo ? true : lectura ? SOLO_LECTURA : false);
 
   return [
     { label: 'Reparaciones por mes', free: reparacionesFree, pro: reparacionesPro },
@@ -83,7 +89,7 @@ export const buildFeatures = (suscripcion: Suscripcion): Feature[] => {
     },
     {
       label: 'Empleados',
-      free: freeActual && !suspendida && funciones.empleadosMultiples ? 'Varios' : '1',
+      free: !trial && freeActual && !suspendida && funciones.empleadosMultiples ? 'Varios' : '1',
       pro: proActual && (suspendida || !funciones.empleadosMultiples) ? false : 'Varios',
     },
   ];
@@ -137,7 +143,7 @@ export const getStatus = (suscripcion: Suscripcion) => {
     detail:
       limite === null
         ? detalleCapacidad
-        : `Vas ${suscripcion.reparacionesEsteMes} de ${limite} reparaciones este mes. Inventario y cobros quedan en solo lectura.`,
+        : 'Inventario y cobros quedan en solo lectura.',
     className: 'border-border bg-surface text-text',
   };
 };

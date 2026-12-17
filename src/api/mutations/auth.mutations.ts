@@ -31,6 +31,8 @@ export const useLoginMutation = () => {
       showSuccess('Sesión iniciada correctamente');
     },
     onError: (error) => {
+      // The login page explains this one inline; a toast would repeat it.
+      if (hasApiErrorCode(error, 'PLAN_FREE_SOLO_TITULAR')) return;
       showError(authErrorMessage(error, 'Email o contraseña incorrectos'));
     },
   });

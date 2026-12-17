@@ -29,7 +29,7 @@ describe('CobrosSection sin PRO', () => {
   it('deja ver los cobros y el resumen digital, pero registrar y anular explican el motivo', async () => {
     const user = userEvent.setup();
     const { onRegistrar, onAnular } = render(true);
-    const motivo = /Cobros es PRO\. Podés ver lo cargado/;
+    const motivo = /Solo lectura: activá PRO para editar\./;
 
     expect(screen.getByRole('link', { name: 'Resumen digital' })).toHaveAttribute('href', '/reparaciones/7/resumen');
     const registrar = screen.getByRole('button', { name: 'Registrar cobro' });
@@ -47,7 +47,7 @@ describe('CobrosSection sin PRO', () => {
 
   it('al empleado le suma el pedido al titular', () => {
     render(true, false);
-    expect(screen.getByRole('button', { name: 'Registrar cobro' })).toHaveAccessibleDescription(/Pedile al titular que active PRO/);
+    expect(screen.getByRole('button', { name: 'Registrar cobro' })).toHaveAccessibleDescription('Solo lectura: pedile al titular que active PRO.');
   });
 
   it('con PRO sigue registrando', async () => {

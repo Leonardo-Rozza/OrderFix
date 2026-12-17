@@ -38,6 +38,17 @@ describe('getStatus', () => {
     expect(status.detail).toContain('Te quedan 7 días de prueba PRO · termina el 24/12');
     expect(status.detail).toContain('Al terminar la prueba pasás al plan gratis: 25 reparaciones por mes, inventario y cobros en solo lectura, solo entra el titular.');
   });
+  it('free plan status says only the state and the read-only consequence', () => {
+    const status = getStatus({ ...free, reparacionesEsteMes: 13 });
+    expect(status.detail).toBe('Inventario y cobros quedan en solo lectura.');
+  });
+  it('free column ignores the current entitlements during the trial', () => {
+    const rows = buildFeatures(base);
+    expect(rows.find((row) => row.label === 'Reparaciones por mes')?.free).toBe('25 por mes');
+    expect(rows.find((row) => row.label.startsWith('Inventario'))?.free).toBe('Solo lectura');
+    expect(rows.find((row) => row.label.startsWith('Cobros'))?.free).toBe('Solo lectura');
+    expect(rows.find((row) => row.label === 'Empleados')?.free).toBe('1');
+  });
   it('uses plan gratis wording and never mixes English', () => {
     expect(getStatus(free).title).toBe('Plan gratis activo');
     const vencido = getStatus({ ...free, plan: 'PRO', estado: 'VENCIDA' });

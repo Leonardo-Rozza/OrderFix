@@ -210,13 +210,16 @@ export const reconcileDatosCobroChanged = async (
   await invalidateKeys(queryClient, [queryKeys.resumenes.all]);
 };
 
-/** Purge only effective nontrial FREE data; never cancel the subscription read itself. */
+/**
+ * Purge only effective nontrial FREE data; never cancel the subscription read itself.
+ * A workshop the server marks read-only may still read inventory and cobros, so nothing is purged for it.
+ */
 export const purgeRestrictedSubscriptionData = async (
   queryClient: QueryClient,
   suscripcion: Suscripcion,
   isCurrent: () => boolean = () => true,
 ): Promise<void> => {
-  if (suscripcion.plan !== 'FREE' || suscripcion.estado === 'TRIAL' || !isCurrent()) return;
+  if (suscripcion.plan !== 'FREE' || suscripcion.estado === 'TRIAL' || suscripcion.soloLectura === true || !isCurrent()) return;
   const restrictedRoots = [
     queryKeys.inventario.all, queryKeys.caja.all, queryKeys.cobros.all,
     queryKeys.datosCobro.all, queryKeys.resumenes.all,

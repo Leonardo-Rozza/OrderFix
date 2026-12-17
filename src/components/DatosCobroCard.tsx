@@ -5,11 +5,15 @@ import { useAuth } from '../store/auth.store';
 import { ErrorState } from './ErrorState';
 import { DatosCobroFormModal } from './DatosCobroFormModal';
 import { btnGhost, card } from './ui';
+import { BotonConMotivo, MotivoVisible } from './BotonConMotivo';
+import { motivoSoloLectura } from '../config/planReglas';
 import { BlobImage } from './BlobImage';
 
-export const DatosCobroCard = () => {
+/** Sin PRO (`soloLectura`) los datos se ven pero no se editan ni se cambia el QR. */
+export const DatosCobroCard = ({ soloLectura = false }: { soloLectura?: boolean }) => {
   const { isAdmin } = useAuth();
   const [editing, setEditing] = useState(false);
+  const [motivo, setMotivo] = useState<string | null>(null);
   const datosQuery = useDatosCobroQuery();
   const datos = datosQuery.data;
   const qrQuery = useQrCobroQuery(
@@ -35,11 +39,18 @@ export const DatosCobroCard = () => {
             </p>
           </div>
           {isAdmin && datos ? (
-            <button type="button" className={`${btnGhost} shrink-0`} onClick={() => setEditing(true)}>
+            <BotonConMotivo
+              className={`${btnGhost} shrink-0 ${soloLectura ? 'opacity-60' : ''}`}
+              onClick={() => setEditing(true)}
+              motivo={soloLectura ? motivoSoloLectura('Cobros', isAdmin) : null}
+              onMotivo={setMotivo}
+            >
               Configurar
-            </button>
+            </BotonConMotivo>
           ) : null}
         </div>
+
+        {motivo && <MotivoVisible motivo={motivo} className="m-4 sm:mx-5" />}
 
         {datosQuery.isLoading ? (
           <div

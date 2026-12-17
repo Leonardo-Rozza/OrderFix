@@ -444,6 +444,17 @@ describe('RepuestoFormModal', () => {
       expect(screen.queryByText(/Disponible/)).not.toBeInTheDocument();
     });
 
+    it('a un empleado sin PRO le pide que hable con el titular en vez de ofrecerle planes', async () => {
+      const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'emp@synthetic.invalid', tallerId: 1, role: 'ROLE_USER', exp: Math.floor(Date.now() / 1000) + 3600 }))}.signature`;
+      act(() => { authStore.getState().logout(); authStore.getState().login(token, 'emp@synthetic.invalid'); });
+      server.use(planFree());
+      renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+
+      expect(await screen.findByText(/Descontar del inventario es una función del plan PRO/)).toBeVisible();
+      expect(screen.getByText('Pedile al titular que active PRO.')).toBeVisible();
+      expect(screen.queryByRole('link', { name: 'Ver planes PRO' })).not.toBeInTheDocument();
+    });
+
     it('sin el plan PRO explica que elegir del inventario es PRO y deja cargar a mano', async () => {
       server.use(planFree());
       renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);

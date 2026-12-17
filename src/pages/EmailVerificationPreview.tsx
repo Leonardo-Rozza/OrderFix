@@ -76,16 +76,16 @@ export const UnverifiedSubscriptionPage = () => {
     <p className="mt-2 text-sm text-text-2">Podés cancelar una suscripción existente. Para contratar un plan o usar las funciones del taller, primero confirmá tu email.</p>
     <section className="mt-6 max-w-xl rounded-2xl border border-border bg-surface p-6">
       {subscription.isPending ? <Loader /> : subscription.isError ? <ErrorState title="No pudimos consultar tu plan" onRetry={() => void subscription.refetch()} /> : <>
-        <h2 className="text-lg font-bold">Plan {subscription.data.plan}</h2>
+        <h2 className="text-lg font-bold">Plan {subscription.data.plan === 'FREE' ? 'gratis' : 'PRO'}</h2>
         <p className="mt-2 text-sm text-text-2">{active
           ? subscription.data.renovacionCancelada === true
-            ? `Renovación cancelada.${expiry ? ` Acceso PRO disponible hasta ${expiry}.` : ' Tu acceso sigue vigente según el período confirmado.'}`
+            ? `Renovación cancelada.${expiry ? ` Seguís con PRO hasta el ${expiry}.` : ' Seguís con PRO hasta el final del período que ya pagaste.'}`
             : 'Tu suscripción PRO está activa.'
           : 'No tenés una suscripción PRO activa para cancelar.'}</p>
-        {canCancel && <button type="button" onClick={() => setConfirm(true)} className="mt-4 min-h-11 rounded-lg border border-border px-4 text-sm font-bold text-danger">Cancelar PRO</button>}
+        {canCancel && <button type="button" onClick={() => setConfirm(true)} className="mt-4 min-h-11 rounded-lg border border-border px-4 text-sm font-bold text-danger">Cancelar renovación</button>}
       </>}
     </section>
-    <ConfirmDialog isOpen={confirm && canCancel} title="Cancelar PRO" message={subscription.data ? cancellationMessage(subscription.data) : 'Se consultará el período vigente antes de confirmar.'} confirmLabel="Cancelar PRO" loading={cancel.isPending} onClose={() => setConfirm(false)} onConfirm={async () => {
+    <ConfirmDialog isOpen={confirm && canCancel} title="Cancelar renovación" message={subscription.data ? cancellationMessage(subscription.data) : 'Se consultará el período vigente antes de confirmar.'} confirmLabel="Cancelar renovación" cancelLabel="Seguir con PRO" loading={cancel.isPending} onClose={() => setConfirm(false)} onConfirm={async () => {
       if (!canCancel || cancel.isPending) return;
       try { await cancel.mutateAsync(); setConfirm(false); } catch { /* La mutation muestra el error y permite reintentar. */ }
     }} />

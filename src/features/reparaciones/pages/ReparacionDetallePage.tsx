@@ -67,7 +67,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
     limpiarCredenciales,
     refetchCredenciales,
   } = useReparacionQuery(reparacionId);
-  const { repuestos: repuestosQuery, presupuestos: presupuestosQuery, cobros: cobrosQuery, cobrosHabilitado } =
+  const { repuestos: repuestosQuery, presupuestos: presupuestosQuery, cobros: cobrosQuery, cobrosHabilitado, cobrosSoloLectura, cobrosVisible } =
     useSeccionesDeOrden(reparacionId);
   const { data: cobros, isSuccess: cobrosSuccess } = cobrosQuery;
   const responderPresupuesto = useResponderPresupuestoTallerMutation(reparacionId);
@@ -183,7 +183,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
             />
             {hasChargeRecovery && <CobroRecuperacionCard onRecuperar={() => setCobroOpen(true)} />}
             {/* Cobros (PRO) */}
-            {cobrosHabilitado && (
+            {cobrosVisible && (
               <CobrosSection
                 reparacionId={rep.id}
                 cobros={cobros}
@@ -191,6 +191,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
                 error={cobrosQuery.isError}
                 success={cobrosSuccess}
                 isAdmin={isAdmin}
+                soloLectura={cobrosSoloLectura}
                 onRetry={() => void cobrosQuery.refetch()}
                 onRegistrar={() => setCobroOpen(true)}
                 onAnular={setCobroToCancel}

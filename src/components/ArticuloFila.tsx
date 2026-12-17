@@ -20,6 +20,8 @@ interface Props {
   onArchivar: () => void;
   onReactivar: () => void;
   onEliminar: () => void;
+  /** Sin PRO el inventario es de solo lectura: bloquea todo lo que modifica y dice por qué. */
+  motivoPlan?: string;
 }
 
 const botonBase =
@@ -96,17 +98,18 @@ export const ArticuloFila = ({
   onArchivar,
   onReactivar,
   onEliminar,
+  motivoPlan,
 }: Props) => {
   const id = useId();
   const [motivoVisible, setMotivoVisible] = useState<string | null>(null);
   const archivado = !a.activo;
 
-  const motivoEliminar = !isAdmin
+  const motivoEliminar = motivoPlan ?? (!isAdmin
     ? MOTIVO_ELIMINAR_SOLO_ADMIN
     : a.enUso
       ? (archivado ? MOTIVO_ARTICULO_EN_USO_ARCHIVADO : MOTIVO_ARTICULO_EN_USO)
-      : undefined;
-  const motivoArchivo = isAdmin ? undefined : archivado ? MOTIVO_REACTIVAR_SOLO_ADMIN : MOTIVO_ARCHIVAR_SOLO_ADMIN;
+      : undefined);
+  const motivoArchivo = motivoPlan ?? (isAdmin ? undefined : archivado ? MOTIVO_REACTIVAR_SOLO_ADMIN : MOTIVO_ARCHIVAR_SOLO_ADMIN);
 
   const resumenMovil = [
     `Stock ${a.stock}`,
@@ -140,9 +143,9 @@ export const ArticuloFila = ({
           {a.stockMinimo > 0 && <div className="mt-0.5 text-[11.5px] text-text-3">mín. {a.stockMinimo}</div>}
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-[212px] sm:shrink-0 sm:flex-nowrap sm:justify-end sm:gap-1">
-          <Accion label="Ajustar stock" onClick={onAjustar} {...accion('ajustar')} icon={<path d="M7 20V4M7 4 4 7M7 4l3 3M17 4v16M17 20l-3-3M17 20l3-3" />} />
+          <Accion label="Ajustar stock" onClick={onAjustar} motivo={motivoPlan} {...accion('ajustar')} icon={<path d="M7 20V4M7 4 4 7M7 4l3 3M17 4v16M17 20l-3-3M17 20l3-3" />} />
           <Accion label="Movimientos" onClick={onMovimientos} {...accion('movimientos')} icon={<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />} />
-          <Accion label="Editar" onClick={onEditar} {...accion('editar')} icon={<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />} />
+          <Accion label="Editar" onClick={onEditar} motivo={motivoPlan} {...accion('editar')} icon={<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />} />
           {archivado ? (
             <Accion label="Reactivar" onClick={onReactivar} motivo={motivoArchivo} {...accion('archivo')} icon={<path d="M3 4h18v4H3zM5 8v12h14V8M12 17v-6M9 14l3-3 3 3" />} />
           ) : (

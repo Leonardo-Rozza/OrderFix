@@ -63,21 +63,21 @@ describe('vista previa sin email verificado', () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Plan PRO' })).toBeVisible();
     expect(screen.queryByRole('button', { name: /contratar|activar pro|suscribirme/i })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar PRO' }));
-    const dialog = screen.getByRole('dialog', { name: 'Cancelar PRO' });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar renovación' }));
+    const dialog = screen.getByRole('dialog', { name: 'Cancelar renovación' });
     expect(requests).toEqual(['GET /api/suscripcion']);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar PRO' }));
-    expect(await screen.findByRole('heading', { name: 'Plan FREE' })).toBeVisible();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }));
+    expect(await screen.findByRole('heading', { name: 'Plan gratis' })).toBeVisible();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(requests).toEqual(['GET /api/suscripcion', 'POST /api/pagos/suscripcion/cancelar']);
-    expect(screen.queryByRole('button', { name: 'Cancelar PRO' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancelar renovación' })).not.toBeInTheDocument();
     expect(authStore.getState().emailVerificado).toBe(false);
   });
 
   it('una cuenta FREE conserva ayuda sin ofrecer contratación ni cancelación', async () => {
     server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(free)));
     renderPage();
-    expect(await screen.findByRole('heading', { name: 'Plan FREE' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Plan gratis' })).toBeVisible();
     expect(screen.queryByRole('button', { name: /cancelar pro|contratar|activar pro|suscribirme/i })).not.toBeInTheDocument();
     expect(screen.getByText('No tenés una suscripción PRO activa para cancelar.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Ya lo confirmé' })).toBeEnabled();
@@ -93,14 +93,14 @@ describe('vista previa sin email verificado', () => {
       }),
     );
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar PRO' }));
-    const dialog = screen.getByRole('dialog', { name: 'Cancelar PRO' });
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar PRO' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar renovación' }));
+    const dialog = screen.getByRole('dialog', { name: 'Cancelar renovación' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }));
     await waitFor(() => expect(cancels).toBe(1));
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancelar PRO' })).toBeEnabled());
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Cancelar renovación' })).toBeEnabled());
     expect(screen.getByRole('heading', { name: 'Plan PRO', hidden: true })).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar PRO' }));
-    expect(await screen.findByRole('heading', { name: 'Plan FREE' })).toBeVisible();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }));
+    expect(await screen.findByRole('heading', { name: 'Plan gratis' })).toBeVisible();
     expect(cancels).toBe(2);
   });
 
@@ -127,11 +127,11 @@ describe('vista previa sin email verificado', () => {
       return new HttpResponse(null, { status: 500 });
     }));
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar PRO' }));
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar PRO' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar renovación' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar renovación' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('heading', { name: 'Plan PRO' })).toBeVisible();
-    expect(screen.getByText(/Renovación cancelada.*08\/11\/2030, 13:45:00 UTC/)).toBeVisible();
+    expect(screen.getByText(/Renovación cancelada.*Seguís con PRO hasta el 08\/11\/2030/)).toBeVisible();
     expect(screen.queryByRole('button', { name: /cancelar pro|contratar|activar pro|suscribirme/i })).not.toBeInTheDocument();
     expect(authStore.getState().emailVerificado).toBe(false);
     expect(requests).toEqual(['GET /api/suscripcion', 'POST /api/pagos/suscripcion/cancelar']);

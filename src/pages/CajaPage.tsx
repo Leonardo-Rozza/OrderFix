@@ -3,6 +3,7 @@ import { useLocation } from 'react-router';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { DateInput } from '../components/DateInput';
 import { FeatureLocked } from '../components/FeatureLocked';
+import { SoloLecturaBanner } from '../components/SoloLecturaBanner';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { formatMoney, formatDate } from '../utils/format';
@@ -22,7 +23,10 @@ const normalizeCajaSearchParams = composeSearchParamsNormalizers(
 );
 
 export const CajaPage = () => {
-  const { cobros: cobrosHabilitado } = useFunciones();
+  const { cobros, soloLectura } = useFunciones();
+  // Sin PRO la caja se ve (D1) pero no se modifica nada desde acá.
+  const lecturaPlan = !cobros && soloLectura === true;
+  const cobrosHabilitado = cobros || lecturaPlan;
   const { isAdmin } = useAuth();
   const perfil = usePerfilQuery();
   // Un empleado solo entra si el taller encendió el interruptor, y entonces ve solo hoy.
@@ -101,7 +105,8 @@ export const CajaPage = () => {
   return (
     <DashboardLayout title="Cobros">
       <div className="ofx-in mx-auto max-w-[900px] space-y-4">
-        <DatosCobroCard />
+        {lecturaPlan && <SoloLecturaBanner seccion="Cobros" />}
+        <DatosCobroCard soloLectura={lecturaPlan} />
 
         <aside
           role="note"

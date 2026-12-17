@@ -13,6 +13,12 @@ vi.mock('../layouts/DashboardLayout', () => ({
   DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
+const navegaciones: string[] = [];
+vi.mock('../utils/checkoutRedirect', async (original) => {
+  const actual = await original<typeof import('../utils/checkoutRedirect')>();
+  return { ...actual, openCheckout: (url: unknown) => actual.openCheckout(url, (destino) => { navegaciones.push(destino); }) };
+});
+
 vi.mock('../utils/toast', async (original) => ({
   ...await original<typeof import('../utils/toast')>(),
   showError: vi.fn(),
@@ -75,6 +81,7 @@ beforeEach(() => {
   authStore.getState().login(adminToken, 'admin@ordenfix.test');
   window.history.replaceState({}, '', '/');
   vi.mocked(showError).mockClear();
+  navegaciones.length = 0;
 });
 
 afterEach(() => {
@@ -102,7 +109,7 @@ describe('PlanesPage', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent(/verificando tu plan/i);
     expect(screen.queryByRole('button', { name: /suscribirme|activar pro|contratar pro/i })).not.toBeInTheDocument();
-    expect(await screen.findByText(/plan free activo/i)).toBeInTheDocument();
+    expect(await screen.findByText(/plan gratis activo/i)).toBeInTheDocument();
   });
 
   it('permite reintentar si no se pudo consultar la suscripción', async () => {
@@ -128,7 +135,7 @@ describe('PlanesPage', () => {
     expect(await screen.findByText(/no pudimos verificar tu plan/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /suscribirme|activar pro|contratar pro/i })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /reintentar/i }));
-    expect(await screen.findByText(/plan free activo/i)).toBeInTheDocument();
+    expect(await screen.findByText(/plan gratis activo/i)).toBeInTheDocument();
     expect(intentos).toBe(2);
   });
 
@@ -156,7 +163,7 @@ describe('PlanesPage', () => {
         limiteReparacionesMes: 25,
         funciones: { inventario: false, cobros: false, empleadosMultiples: false },
       },
-      estadoVisible: /plan free activo/i,
+      estadoVisible: /plan gratis activo/i,
       detalle: /7 de 25 reparaciones/i,
       accion: /suscribirme a pro/i,
     },
@@ -256,7 +263,7 @@ describe('PlanesPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'El plan de tu taller' })).toBeVisible();
     expect(screen.getByText(/El titular administra la suscripción/)).toBeVisible();
-    expect(screen.queryByRole('button', { name: /suscribirme|activar pro|contratar pro|cancelar pro/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /suscribirme|activar pro|contratar pro|cancelar renovación/i })).not.toBeInTheDocument();
     expect(mutations).toBe(0);
   });
 
@@ -272,8 +279,11 @@ describe('PlanesPage', () => {
     renderPage();
 
     expect(await screen.findByText(/USD\s*480,75/)).toBeVisible();
-    expect(screen.getByText('La contratación de PRO no está disponible por el momento.')).toBeVisible();
-    expect(screen.queryByRole('button', { name: /suscribirme|activar pro|contratar pro/i })).not.toBeInTheDocument();
+    expect(screen.getAllByText('La contratación de PRO no está disponible por el momento.').length).toBeGreaterThan(0);
+    const contratar = screen.getByRole('button', { name: 'Suscribirme a PRO' });
+    expect(contratar).toHaveAttribute('aria-disabled', 'true');
+    expect(contratar).toHaveAccessibleDescription('La contratación de PRO no está disponible por el momento.');
+    await userEvent.click(contratar);
     expect(checkouts).toBe(0);
   });
 
@@ -293,7 +303,7 @@ describe('PlanesPage', () => {
     renderPage();
 
     expect(await screen.findByText('Precio y contratación no disponibles')).toBeVisible();
-    expect(screen.getByText('Plan FREE activo')).toBeVisible();
+    expect(screen.getByText('Plan gratis activo')).toBeVisible();
     expect(screen.queryByText(/ARS/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /suscribirme|activar pro|contratar pro/i })).not.toBeInTheDocument();
     expect(checkouts).toBe(0);
@@ -310,7 +320,7 @@ describe('PlanesPage', () => {
 
     expect(await screen.findByText('Plan PRO activo')).toBeVisible();
     expect(screen.getByText(/Reparaciones ilimitadas.*inventario.*cobros manuales.*varios empleados/)).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Cancelar PRO' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Cancelar renovación' })).toBeEnabled();
     expect(screen.getByText('Precio y contratación no disponibles')).toBeVisible();
   });
 
@@ -323,8 +333,7 @@ describe('PlanesPage', () => {
       http.post(`${API}/pagos/suscripcion`, async () => {
         checkouts++;
         await held;
-        // Una navegación al fragmento local acredita el contrato sin abrir un proveedor.
-        return HttpResponse.json({ initPoint: `${window.location.origin}/#checkout-prueba` });
+        return HttpResponse.json({ initPoint: 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=abc' });
       }),
     );
     renderPage();
@@ -338,7 +347,7 @@ describe('PlanesPage', () => {
       fireEvent.click(button);
       await waitFor(() => expect(checkouts).toBe(1));
       release();
-      await waitFor(() => expect(window.location.hash).toBe('#checkout-prueba'));
+      await waitFor(() => expect(navegaciones).toEqual(['https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=abc']));
       expect(checkouts).toBe(1);
     } finally { release(); }
   });
@@ -354,17 +363,18 @@ describe('PlanesPage', () => {
       }),
     );
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar PRO' }));
-    const dialog = screen.getByRole('dialog', { name: 'Cancelar PRO' });
-    expect(dialog).toHaveTextContent('Se cancelará la renovación.');
-    expect(dialog).toHaveTextContent('período pagado que confirme el servicio');
-    expect(dialog).not.toHaveTextContent(/backend/i);
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar PRO' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar renovación' }));
+    const dialog = screen.getByRole('dialog', { name: 'Cancelar renovación' });
+    expect(dialog).toHaveTextContent('Vas a cancelar la renovación.');
+    expect(dialog).toHaveTextContent('Seguís con PRO hasta el final del período que ya pagaste');
+    expect(dialog).toHaveTextContent('¿Querés continuar?');
+    expect(dialog).not.toHaveTextContent(/backend|Deseas/i);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }));
 
-    expect(await screen.findByText('Plan FREE activo')).toBeVisible();
+    expect(await screen.findByText('Plan gratis activo')).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(cancelaciones).toBe(1);
-    expect(screen.getByText('La contratación de PRO no está disponible por el momento.')).toBeVisible();
+    expect(screen.getAllByText('La contratación de PRO no está disponible por el momento.').length).toBeGreaterThan(0);
   });
 
   it('mantiene PRO y la confirmación abierta si la cancelación falla, con un aviso y reintento', async () => {
@@ -379,25 +389,25 @@ describe('PlanesPage', () => {
       }),
     );
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar PRO' }));
-    const dialog = screen.getByRole('dialog', { name: 'Cancelar PRO' });
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar PRO' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar renovación' }));
+    const dialog = screen.getByRole('dialog', { name: 'Cancelar renovación' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }));
 
     await waitFor(() => expect(showError).toHaveBeenCalledTimes(1));
     expect(showError).toHaveBeenCalledWith('No pudimos confirmar la cancelación.');
     expect(dialog).toBeVisible();
     expect(screen.getByText('Plan PRO activo')).toBeInTheDocument();
-    expect(screen.queryByText('Plan FREE activo')).not.toBeInTheDocument();
-    const retry = within(dialog).getByRole('button', { name: 'Cancelar PRO' });
+    expect(screen.queryByText('Plan gratis activo')).not.toBeInTheDocument();
+    const retry = within(dialog).getByRole('button', { name: 'Cancelar renovación' });
     await waitFor(() => expect(retry).toBeEnabled());
     await userEvent.click(retry);
 
-    expect(await screen.findByText('Plan FREE activo')).toBeVisible();
+    expect(await screen.findByText('Plan gratis activo')).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(cancelaciones).toBe(2);
     expect(showError).toHaveBeenCalledTimes(1);
   });
-  it('retains paid PRO after confirmed cancellation and shows the server UTC deadline', async () => {
+  it('retains paid PRO after confirmed cancellation and shows the paid date as local dd/mm/aaaa', async () => {
     const cancelled = { ...proActiva, renovacionCancelada: true, accesoProHasta: '2030-11-08T10:45:00-03:00' };
     let cancellations = 0;
     server.use(
@@ -405,16 +415,90 @@ describe('PlanesPage', () => {
       http.post(`${API}/pagos/suscripcion/cancelar`, () => { cancellations++; return HttpResponse.json(cancelled); }),
     );
     renderPage();
-    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar PRO' }));
-    const dialog = screen.getByRole('dialog', { name: 'Cancelar PRO' });
-    expect(dialog).toHaveTextContent('funciones PRO permanecerán disponibles hasta 08/11/2030, 13:45:00 UTC');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar PRO' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar renovación' }));
+    const dialog = screen.getByRole('dialog', { name: 'Cancelar renovación' });
+    expect(dialog).toHaveTextContent('Seguís con PRO hasta el 08/11/2030 y después pasás al plan gratis');
+    expect(dialog).not.toHaveTextContent(/UTC|13:45/);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar renovación' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByText('Plan PRO activo')).toBeVisible();
-    expect(screen.getByText(/Renovación cancelada.*08\/11\/2030, 13:45:00 UTC/)).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'Cancelar PRO' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Renovación cancelada\. Seguís con PRO hasta el 08\/11\/2030\./)).toBeVisible();
+    expect(screen.queryByText(/UTC/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancelar renovación' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /contratar|activar pro|suscribirme/i })).not.toBeInTheDocument();
     expect(cancellations).toBe(1);
   });
 
+
+  describe('prueba PRO', () => {
+    const trial = {
+      ...base,
+      plan: 'FREE',
+      estado: 'TRIAL',
+      fechaFinTrial: '2026-12-24',
+      diasRestantesPrueba: 7,
+      soloLectura: false,
+      limiteReparacionesMes: null,
+      funciones: { inventario: true, cobros: true, empleadosMultiples: true },
+    };
+
+    it('muestra los días que quedan, la fecha de fin y qué pasa al terminar', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(trial)));
+      renderPage();
+
+      expect(await screen.findByText(/Te quedan 7 días de prueba PRO · termina el 24\/12/)).toBeVisible();
+      expect(screen.getByText(/Al terminar la prueba pasás al plan gratis: 25 reparaciones por mes, inventario y cobros en solo lectura, solo entra el titular\./)).toBeVisible();
+    });
+
+    it('avisa que hoy es el último día', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...trial, diasRestantesPrueba: 0 })));
+      renderPage();
+      expect(await screen.findByText(/Hoy es el último día de tu prueba PRO/)).toBeVisible();
+    });
+
+    it('no llama "Prueba PRO" a la tarjeta gratis ni recomienda PRO mientras dura la prueba', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(trial)));
+      renderPage();
+      await screen.findByText('Prueba PRO activa');
+
+      expect(screen.getByRole('heading', { name: 'Plan gratis' })).toBeVisible();
+      expect(screen.queryByText('RECOMENDADO')).not.toBeInTheDocument();
+      expect(screen.getByText('PRUEBA ACTIVA')).toBeVisible();
+      expect(screen.queryByText(/Free\b|FREE/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Activar PRO ahora' })).toBeEnabled();
+    });
+  });
+
+  describe('contratación', () => {
+    it('no redirige si el link de pago no es https y avisa el error', async () => {
+      server.use(
+        http.get(`${API}/suscripcion`, () => HttpResponse.json(freeActiva)),
+        http.post(`${API}/pagos/suscripcion`, () => HttpResponse.json({ initPoint: 'http://pago.example/checkout' })),
+      );
+      renderPage();
+      await userEvent.click(await screen.findByRole('button', { name: 'Suscribirme a PRO' }));
+
+      await waitFor(() => expect(showError).toHaveBeenCalledWith('No pudimos abrir el pago. Probá de nuevo en un momento.'));
+      expect(navegaciones).toEqual([]);
+    });
+
+    it('no redirige si falta el link de pago', async () => {
+      server.use(
+        http.get(`${API}/suscripcion`, () => HttpResponse.json(freeActiva)),
+        http.post(`${API}/pagos/suscripcion`, () => HttpResponse.json({})),
+      );
+      renderPage();
+      await userEvent.click(await screen.findByRole('button', { name: 'Suscribirme a PRO' }));
+      await waitFor(() => expect(showError).toHaveBeenCalledTimes(1));
+      expect(navegaciones).toEqual([]);
+    });
+
+    it('en el plan gratis dice qué pasa con inventario, cobros y usuarios', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...freeActiva, soloLectura: true })));
+      renderPage();
+      expect(await screen.findByRole('heading', { name: 'Plan gratis' })).toBeVisible();
+      expect(screen.getAllByText('Solo lectura')).toHaveLength(2);
+      expect(screen.getByText(/El plan gratis permite cargar hasta 25 reparaciones por mes/)).toBeVisible();
+    });
+  });
 });

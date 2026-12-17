@@ -56,7 +56,7 @@ describe('server-confirmed paid access', () => {
     await act(async () => { await result.current.mutateAsync(); });
     expect(client.getQueryData(SUSCRIPCION_KEY)).toEqual(paid);
     restricted.forEach(key => expect(client.getQueryData(key)).toEqual({ retained: true }));
-    expect(showSuccess).not.toHaveBeenCalledWith('Tu plan volvió a FREE.');
+    expect(showSuccess).not.toHaveBeenCalledWith('Tu plan volvió a ser el plan gratis.');
   });
   it('purges only restricted data on server-confirmed effective FREE reads without self-aborting', async () => {
     server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(free)));
@@ -66,6 +66,13 @@ describe('server-confirmed paid access', () => {
     expect(result.current.data).toEqual(free);
     restricted.forEach(key => expect(client.getQueryData(key)).toBeUndefined());
     expect(client.getQueryData(['clientes'])).toEqual({ retained: true });
+  });
+  it('keeps inventory and cobros caches readable when the server marks the workshop read-only', async () => {
+    server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...free, soloLectura: true })));
+    const { client, wrapper } = setup();
+    const { result } = renderHook(() => useSuscripcionQuery(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    restricted.forEach(key => expect(client.getQueryData(key)).toEqual({ retained: true }));
   });
   it('retains trial capabilities and caches on FREE/TRIAL reads', async () => {
     const trial = { ...paid, plan: 'FREE', estado: 'TRIAL', accesoProHasta: null, renovacionCancelada: false };

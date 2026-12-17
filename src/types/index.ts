@@ -129,6 +129,10 @@ export interface Suscripcion {
   reparacionesEsteMes: number;
   limiteReparacionesMes: number | null; // null = ilimitado (PRO)
   funciones: Funciones;
+  /** Días que quedan de la prueba PRO (0 = termina hoy); null fuera de la prueba. */
+  diasRestantesPrueba?: number | null;
+  /** Sin acceso PRO: inventario y cobros se pueden ver pero no modificar. */
+  soloLectura?: boolean;
   /** Opcional durante el despliegue de un backend anterior; ausencia = contratación no disponible. */
   ofertaPro?: OfertaPro | null;
 }

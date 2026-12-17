@@ -42,6 +42,22 @@ describe('DatosCobroCard', () => {
     });
   });
 
+  it('en solo lectura deja ver los datos y explica por qué no se puede configurar', async () => {
+    server.use(
+      http.get(`${API}/taller/datos-cobro`, () => HttpResponse.json({ ...datos, qrDisponible: false })),
+    );
+
+    renderWithProviders(<DatosCobroCard soloLectura />);
+
+    expect(await screen.findByText(datos.alias)).toBeVisible();
+    const configurar = screen.getByRole('button', { name: 'Configurar' });
+    expect(configurar).toHaveAttribute('aria-disabled', 'true');
+    expect(configurar).toHaveAccessibleDescription(/Cobros es PRO\. Podés ver lo cargado/);
+    await userEvent.click(configurar);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Cobros es PRO\. Podés ver lo cargado/);
+  });
+
   it('muestra referencias y QR al empleado, sin ofrecer edición', async () => {
     mocks.isAdmin = false;
     server.use(

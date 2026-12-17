@@ -29,13 +29,15 @@ interface NavAccess {
   funciones: Pick<Funciones, 'inventario' | 'cobros'>;
   /** Interruptor del taller: los empleados ven la caja del día. */
   empleadosVenCaja?: boolean;
+  /** Sin PRO el taller igual ve Inventario y Cobros, solo para consultar. */
+  soloLectura?: boolean;
 }
 
 /** Única regla visual de acceso compartida por la barra superior y la navegación móvil. */
-export const isNavItemVisible = (item: NavItem, { isAdmin, funciones, empleadosVenCaja = false }: NavAccess) =>
+export const isNavItemVisible = (item: NavItem, { isAdmin, funciones, empleadosVenCaja = false, soloLectura = false }: NavAccess) =>
   (!item.adminOnly || isAdmin)
   && (!item.empleadosConInterruptor || isAdmin || empleadosVenCaja)
-  && (!item.feature || funciones[item.feature]);
+  && (!item.feature || funciones[item.feature] || soloLectura);
 
 /** Activa un destino tanto en su ruta principal como en pantallas hijas relacionadas. */
 export const isNavItemActive = (item: NavItem, pathname: string) =>

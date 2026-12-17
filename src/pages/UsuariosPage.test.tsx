@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Usuario } from '../types';
+import { renderWithProviders } from '../test/renderWithProviders';
 
-const mocks = vi.hoisted(() => ({ updateUsuario: vi.fn() }));
+const mocks = vi.hoisted(() => ({ updateUsuario: vi.fn(), empleadosMultiples: true }));
 
 const usuarios: Usuario[] = [
   {
@@ -37,7 +38,7 @@ vi.mock('../api/queries/usuarios.queries', () => ({
 }));
 
 vi.mock('../api/queries/suscripcion.queries', () => ({
-  useFunciones: () => ({ empleadosMultiples: true }),
+  useFunciones: () => ({ empleadosMultiples: mocks.empleadosMultiples }),
 }));
 
 vi.mock('../api/mutations/usuarios.mutations', () => ({
@@ -58,6 +59,7 @@ import { UsuariosPage } from './UsuariosPage';
 describe('UsuariosPage — rol del titular', () => {
   beforeEach(() => {
     mocks.updateUsuario.mockClear();
+    mocks.empleadosMultiples = true;
     usuarios[0].emailVerificado = true;
     usuarios[1].active = true;
     delete usuarios[1].emailVerificado;
@@ -115,5 +117,21 @@ describe('UsuariosPage — rol del titular', () => {
     await user.click(screen.getAllByRole('button', { name: 'Activo' })[1]);
     expect(mocks.updateUsuario).toHaveBeenCalledWith({ id: 2, active: false });
     expect(mocks.updateUsuario).not.toHaveBeenCalledWith(expect.objectContaining({ role: expect.anything() }));
+  });
+
+  it('en el plan gratis explica la regla y lleva a planes sin recargar la página', async () => {
+    mocks.empleadosMultiples = false;
+    const { router } = renderWithProviders(<UsuariosPage />, {
+      initialEntries: ['/usuarios'],
+      routePath: '/usuarios',
+      additionalRoutes: [{ path: '/planes', element: <div>PANTALLA PLANES</div> }],
+    });
+
+    expect(screen.getByText(/El plan gratis incluye 1 usuario: el titular/)).toBeVisible();
+    expect(screen.getByText(/los empleados que ya cargaste vuelven a entrar al activar PRO/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Nuevo empleado' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Ver planes' }));
+    expect(router.state.location.pathname).toBe('/planes');
+    expect(screen.getByText('PANTALLA PLANES')).toBeVisible();
   });
 });

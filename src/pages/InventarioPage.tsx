@@ -6,6 +6,8 @@ import { AjusteStockModal } from '../components/AjusteStockModal';
 import { MovimientosArticuloModal } from '../components/MovimientosArticuloModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { FeatureLocked } from '../components/FeatureLocked';
+import { SoloLecturaBanner } from '../components/SoloLecturaBanner';
+import { BotonConMotivo, MotivoVisible } from '../components/BotonConMotivo';
 import { Pagination } from '../components/Pagination';
 import { SortSelect } from '../components/SortSelect';
 import { EmptyState } from '../components/EmptyState';
@@ -23,6 +25,7 @@ import {
 import { useAuth } from '../store/auth.store';
 import { INVENTARIO_DEFAULT_SORT, LIST_PAGE_SIZE } from '../config/lists';
 import { AVISO_ARCHIVADOS, AVISO_STOCK_BAJO } from '../config/inventarioReglas';
+import { motivoSoloLectura } from '../config/planReglas';
 import { composeSearchParamsNormalizers, normalizeEnumParam, setCanonicalSearchParam } from '../lib/urlSearchParams';
 import type { Articulo } from '../types';
 
@@ -76,16 +79,21 @@ const VACIO: Record<Vista, { title: string; hint: string }> = {
 };
 
 export const InventarioPage = () => {
-  const { inventario } = useFunciones();
+  const { inventario, soloLectura } = useFunciones();
+  const { isAdmin } = useAuth();
+  // Sin PRO el inventario se ve pero no se modifica (el servidor igual rechaza la escritura).
+  const lecturaPlan = !inventario && soloLectura === true;
+  const verInventario = inventario || lecturaPlan;
+  const motivoPlan = lecturaPlan ? motivoSoloLectura('Inventario', isAdmin) : undefined;
+  const [motivoNuevo, setMotivoNuevo] = useState<string | null>(null);
   const { q, onSearch, page, setPage, replacePage, debouncedQ, size, sort, setSort, searchParams, updateSearchParams } = useListParams(INVENTARIO_LIST_PARAMS);
   const vista = searchParams.get('vista') as Vista | null ?? 'activos';
   const paginada = vista !== 'stock-bajo';
   const listado = useInventarioQuery(
     { q: debouncedQ, page, size, sort, ...(vista === 'archivados' ? { archivados: true } : {}) },
-    inventario && paginada,
+    verInventario && paginada,
   );
-  const stockBajo = useStockBajoQuery(inventario && !paginada);
-  const { isAdmin } = useAuth();
+  const stockBajo = useStockBajoQuery(verInventario && !paginada);
   const deleteMutation = useDeleteArticuloMutation();
   const archivarMutation = useArchivarArticuloMutation();
   const reactivarMutation = useReactivarArticuloMutation();
@@ -139,7 +147,7 @@ export const InventarioPage = () => {
     setToArchive(null);
   };
 
-  if (!inventario) {
+  if (!verInventario) {
     return (
       <DashboardLayout title="Inventario">
         <FeatureLocked
@@ -168,13 +176,15 @@ export const InventarioPage = () => {
             />
           </div>
           <SortSelect value={sort} onChange={setSort} options={INVENTARIO_SORT_OPTIONS} />
-          <button type="button" className={`${btnPrimary} w-full sm:ml-auto sm:w-auto`} onClick={openNew}>
+          <BotonConMotivo className={`${btnPrimary} w-full sm:ml-auto sm:w-auto ${motivoPlan ? 'opacity-60' : ''}`} onClick={openNew} motivo={motivoPlan} onMotivo={setMotivoNuevo}>
             <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 5v14M5 12h14" />
             </svg>
             Nuevo artículo
-          </button>
+          </BotonConMotivo>
         </div>
+        {lecturaPlan && <SoloLecturaBanner seccion="Inventario" />}
+        <MotivoVisible motivo={motivoNuevo} />
 
         <div className="flex rounded-lg bg-surface-3 p-1 sm:w-fit" role="group" aria-label="Ver artículos">
           {VISTAS.map((v) => (
@@ -222,7 +232,7 @@ export const InventarioPage = () => {
           ) : articulos.length === 0 ? (
             <EmptyState
               title={VACIO[vista].title}
-              hint={debouncedQ ? 'Probá con otra búsqueda.' : VACIO[vista].hint}
+              hint={debouncedQ ? 'Probá con otra búsqueda.' : lecturaPlan && vista === 'activos' ? 'Con PRO podés cargar tu inventario y controlar el stock.' : VACIO[vista].hint}
             />
           ) : (
             articulos.map((a) => (
@@ -231,6 +241,7 @@ export const InventarioPage = () => {
                 articulo={a}
                 isAdmin={isAdmin}
                 disabled={refreshing}
+                motivoPlan={motivoPlan}
                 onAjustar={() => setAjuste(a)}
                 onMovimientos={() => setMovimientos(a)}
                 onEditar={() => {

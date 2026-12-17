@@ -22,9 +22,10 @@ test('planes: muestra precio del servicio y altas apagadas sin iniciar checkout 
 
   await page.goto('/planes');
   await expect(page.getByText(/12\.345,67/)).toBeVisible();
-  await expect(page.getByText('Plan FREE activo', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /suscribirme|activar pro|reactivar pro|contratar pro/i })).toHaveCount(0);
-  await expect(page.getByText(/contratación.*no está disponible/i)).toBeVisible();
+  await expect(page.getByText('Plan gratis activo', { exact: true })).toBeVisible();
+  // Con las altas apagadas el botón queda bloqueado y la razón se ve en pantalla.
+  await expect(page.getByRole('button', { name: /suscribirme|activar pro|reactivar pro|contratar pro/i })).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByText(/contratación.*no está disponible/i).first()).toBeVisible();
   expect(checkoutRequests).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const capture = testInfo.outputPath('planes-movil-altas-apagadas.png');
@@ -48,7 +49,7 @@ test('planes: el empleado consulta el precio y no inicia ni cancela suscripcione
 
   await page.goto('/planes');
   await expect(page.getByText(/12\.345,67/)).toBeVisible();
-  await expect(page.getByRole('button', { name: /suscribirme|activar pro|reactivar pro|contratar pro|cancelar pro/i })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /suscribirme|activar pro|reactivar pro|contratar pro|cancelar renovación/i })).toHaveCount(0);
   await expect(page.getByText('La suscripción la gestiona el titular del taller.', { exact: true })).toBeVisible();
   // The plan link lives in the account menu on desktop (it replaced the sidebar plan block).
   await openAccountMenu(page);
@@ -81,7 +82,8 @@ test('planes: ADMIN contrata una vez y el retorno confirma sólo con un GET PRO,
 
   await page.clock.fastForward(60_000);
   await expect(page.getByRole('heading', { name: 'Todavía no pudimos confirmarlo' })).toBeVisible();
-  await expect(page.getByText(/si completaste la suscripción en Mercado Pago/i)).toBeVisible();
+  await expect(page.getByText(/si mercado pago te cobró/i)).toBeVisible();
+  await expect(page.getByText(/escribí a soporte con la fecha del pago/i)).toBeVisible();
   await expect(page.getByRole('heading', { name: /ya sos pro/i })).toHaveCount(0);
   // Una lectura posterior confirma la suscripción; la URL de retorno no lo hace.
   await page.route('**/api/suscripcion', (route) => route.fulfill({ json: {
@@ -117,12 +119,12 @@ test('planes: apagar altas no impide cancelar PRO ni quita capacidades antes de 
   await page.goto('/planes');
   await expect(page.getByText('Plan PRO activo', { exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: /inventario/i })).toBeVisible();
-  await page.getByRole('button', { name: 'Cancelar PRO', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancelar renovación', exact: true }).click();
   expect(cancellations).toBe(0);
-  const dialog = page.getByRole('dialog', { name: 'Cancelar PRO' });
+  const dialog = page.getByRole('dialog', { name: 'Cancelar renovación' });
   await expect(dialog).not.toContainText('backend');
-  await dialog.getByRole('button', { name: 'Cancelar PRO', exact: true }).click();
-  await expect(page.getByText('Plan FREE activo', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancelar renovación', exact: true }).click();
+  await expect(page.getByText('Plan gratis activo', { exact: true })).toBeVisible();
   expect(cancellations).toBe(1);
   expect(checkouts).toBe(0);
 });
@@ -150,19 +152,20 @@ test('planes: renovar cancelado conserva PRO pagado y sólo el servidor confirma
     if (request.method() === 'POST' && request.url().endsWith('/api/pagos/suscripcion')) checkoutRequests.push(request.url());
   });
   await page.goto('/planes');
-  await page.getByRole('button', { name: 'Cancelar PRO', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Cancelar PRO' });
-  await expect(dialog).toContainText('funciones PRO permanecerán disponibles hasta');
-  await dialog.getByRole('button', { name: 'Cancelar PRO', exact: true }).click();
+  await page.getByRole('button', { name: 'Cancelar renovación', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cancelar renovación' });
+  await expect(dialog).toContainText('Seguís con PRO hasta el');
+  await dialog.getByRole('button', { name: 'Cancelar renovación', exact: true }).click();
   await expect(page.getByText('Plan PRO activo', { exact: true })).toBeVisible();
-  await expect(page.getByText(/Renovación cancelada.*Acceso PRO disponible hasta/).first()).toBeVisible();
+  await expect(page.getByText(/Renovación cancelada\. Seguís con PRO hasta el/).first()).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: /inventario/i })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Cancelar PRO', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Cancelar renovación', exact: true })).toHaveCount(0);
   const initialReads = reads;
-  current = { ...current, ...free, accesoProHasta: deadline, renovacionCancelada: true };
+  current = { ...current, ...free, soloLectura: true, accesoProHasta: deadline, renovacionCancelada: true };
   await page.clock.fastForward(60_001);
-  await expect(page.getByText('Plan FREE activo', { exact: true })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: /inventario/i })).toHaveCount(0);
+  await expect(page.getByText('Plan gratis activo', { exact: true })).toBeVisible();
+  // Sin PRO inventario y cobros siguen a la vista, solo para consultar.
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: /inventario/i })).toBeVisible();
   expect(reads).toBe(initialReads + 1);
   expect(cancellations).toBe(1); expect(checkoutRequests).toEqual([]);
 });

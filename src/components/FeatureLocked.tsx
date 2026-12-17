@@ -1,9 +1,11 @@
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
+import { useAuth } from '../store/auth.store';
 import { btnPrimary } from './ui';
+import { PEDIR_AL_TITULAR } from '../config/planReglas';
 
 /** Pantalla de upsell para funciones que requieren plan PRO. */
 export const FeatureLocked = ({ titulo, detalle }: { titulo: string; detalle: string }) => {
-  const navigate = useNavigate();
+  const { isAdmin } = useAuth();
   return (
     <div className="ofx-in mx-auto max-w-md py-16 text-center">
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-primary-soft text-primary-soft-fg">
@@ -13,9 +15,13 @@ export const FeatureLocked = ({ titulo, detalle }: { titulo: string; detalle: st
       </span>
       <h1 className="mt-4 text-[20px] font-extrabold">{titulo}</h1>
       <p className="mt-2 text-[14px] text-text-2">{detalle}</p>
-      <button type="button" className={`${btnPrimary} mt-6`} onClick={() => navigate('/planes')}>
-        Ver planes PRO
-      </button>
+      {isAdmin ? (
+        <Link to="/planes" className={`${btnPrimary} mt-6`}>
+          Ver planes PRO
+        </Link>
+      ) : (
+        <p className="mt-6 text-[14px] font-semibold text-text-2">{PEDIR_AL_TITULAR}</p>
+      )}
     </div>
   );
 };

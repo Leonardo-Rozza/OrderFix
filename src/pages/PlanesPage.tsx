@@ -1,4 +1,5 @@
-import { cancellationMessage, paidAccessLabel } from '../utils/subscriptionPresentation';
+import { cancellationMessage } from '../utils/subscriptionPresentation';
+import { buildFeatures, getStatus } from '../utils/planStatus';
 import { useState } from 'react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -8,111 +9,7 @@ import { useSuscripcionQuery } from '../api/queries/suscripcion.queries';
 import { useIniciarPagoProMutation, useCancelarSuscripcionMutation } from '../api/mutations/pagos.mutations';
 import { useAuth } from '../store/auth.store';
 import { getOfertaPro } from '../utils/ofertaPro';
-import type { Suscripcion } from '../types';
-
-/** Una fila de la comparativa. value: texto, true (incluido) o false (no incluido). */
-interface Feature {
-  label: string;
-  free: string | boolean;
-  pro: string | boolean;
-}
-
-const FUNCIONES_CERRADAS = {
-  inventario: false,
-  cobros: false,
-  empleadosMultiples: false,
-};
-
-const buildFeatures = (suscripcion: Suscripcion): Feature[] => {
-  const funciones = suscripcion.funciones ?? FUNCIONES_CERRADAS;
-  const freeActual = suscripcion.plan === 'FREE';
-  const proActual = suscripcion.plan === 'PRO';
-  const suspendida = suscripcion.estado === 'VENCIDA' || suscripcion.estado === 'CANCELADA';
-
-  const reparacionesFree: string | boolean = freeActual
-    ? suspendida
-      ? false
-      : suscripcion.limiteReparacionesMes === null
-        ? 'Ilimitadas'
-        : `${suscripcion.limiteReparacionesMes} por mes`
-    : 'Límite mensual';
-  const reparacionesPro: string | boolean = proActual && suspendida ? false : 'Ilimitadas';
-
-  return [
-    { label: 'Reparaciones por mes', free: reparacionesFree, pro: reparacionesPro },
-    { label: 'Clientes, equipos y repuestos', free: true, pro: true },
-    { label: 'Tablero por estado', free: true, pro: true },
-    { label: 'Presupuestos', free: true, pro: true },
-    { label: 'Dashboard', free: true, pro: true },
-    { label: 'Seguimiento público + WhatsApp', free: true, pro: true },
-    {
-      label: 'Inventario con stock',
-      free: freeActual ? !suspendida && funciones.inventario : false,
-      pro: proActual ? !suspendida && funciones.inventario : true,
-    },
-    {
-      label: 'Cobros manuales, datos para cobrar y resumen digital',
-      free: freeActual ? !suspendida && funciones.cobros : false,
-      pro: proActual ? !suspendida && funciones.cobros : true,
-    },
-    {
-      label: 'Empleados',
-      free: freeActual && !suspendida && funciones.empleadosMultiples ? 'Varios' : '1',
-      pro: proActual && (suspendida || !funciones.empleadosMultiples) ? false : 'Varios',
-    },
-  ];
-};
-
-const getStatus = (suscripcion: Suscripcion) => {
-  const funciones = suscripcion.funciones ?? FUNCIONES_CERRADAS;
-  const extras = [
-    funciones.inventario ? 'inventario' : null,
-    funciones.cobros ? 'cobros manuales' : null,
-    funciones.empleadosMultiples ? 'varios empleados' : null,
-  ].filter((item): item is string => item !== null);
-  const capacidad =
-    suscripcion.limiteReparacionesMes === null
-      ? 'Reparaciones ilimitadas'
-      : `${suscripcion.limiteReparacionesMes} reparaciones por mes`;
-  const detalleCapacidad = `${capacidad}${extras.length > 0 ? ` · ${extras.join(', ')}` : ''}.`;
-
-  if (suscripcion.estado === 'TRIAL') {
-    return {
-      title: 'Prueba PRO activa',
-      detail: detalleCapacidad,
-      className: 'border-primary/35 bg-primary-soft text-primary-soft-fg',
-    };
-  }
-
-  if (suscripcion.plan === 'PRO' && suscripcion.estado === 'ACTIVA') {
-    return {
-      title: 'Plan PRO activo',
-      detail: suscripcion.renovacionCancelada === true
-        ? `${detalleCapacidad} Renovación cancelada.${paidAccessLabel(suscripcion) ? ` Acceso PRO disponible hasta ${paidAccessLabel(suscripcion)}.` : ' El acceso sigue vigente según el período confirmado.'}`
-        : detalleCapacidad,
-      className: 'border-success/35 bg-success-soft text-success',
-    };
-  }
-
-  if (suscripcion.estado === 'VENCIDA' || suscripcion.estado === 'CANCELADA') {
-    const estado = suscripcion.estado === 'VENCIDA' ? 'vencido' : 'cancelado';
-    return {
-      title: `Plan ${suscripcion.plan} ${estado}`,
-      detail: 'Las funciones PRO están pausadas. Consultá abajo las opciones disponibles para el taller.',
-      className: 'border-warning/40 bg-warning-soft text-warning',
-    };
-  }
-
-  const limite = suscripcion.limiteReparacionesMes;
-  return {
-    title: 'Plan FREE activo',
-    detail:
-      limite === null
-        ? detalleCapacidad
-        : `Vas ${suscripcion.reparacionesEsteMes} de ${limite} reparaciones este mes.`,
-    className: 'border-border bg-surface text-text',
-  };
-};
+import { BotonConMotivo } from '../components/BotonConMotivo';
 
 const CheckIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -137,6 +34,8 @@ const FeatureRow = ({ value, label, accent }: { value: string | boolean; label: 
     <span className={value === false ? 'text-text-3' : 'font-semibold'}>{label}</span>
   </div>
 );
+
+const MOTIVO_CONTRATACION_APAGADA = 'La contratación de PRO no está disponible por el momento.';
 
 export const PlanesPage = () => {
   const { data: sus, isPending, isError, isFetching, refetch } = useSuscripcionQuery();
@@ -195,6 +94,8 @@ export const PlanesPage = () => {
     maximumFractionDigits: 2,
   }).format(oferta.precioMensual) : null;
   const puedeContratar = isAdmin && oferta?.contratacionDisponible === true && !proActivo;
+  const contratacionApagada = isAdmin && oferta?.contratacionDisponible === false && !proActivo;
+  const textoContratar = proSuspendido ? 'Contratar PRO' : esTrial ? 'Activar PRO ahora' : 'Suscribirme a PRO';
 
   const suscribir = () => {
     if (puedeContratar && !iniciarPago.isPending) iniciarPago.mutate();
@@ -233,7 +134,7 @@ export const PlanesPage = () => {
               />
             </div>
             <div className="mt-2 text-[12.5px] text-text-2">
-              El plan FREE permite cargar hasta {limite} reparaciones por mes.
+              El plan gratis permite cargar hasta {limite} reparaciones por mes.
             </div>
           </div>
         )}
@@ -242,9 +143,9 @@ export const PlanesPage = () => {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {/* FREE */}
           <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
-            <div className="text-[16px] font-extrabold">{esTrial ? 'Prueba PRO' : 'Free'}</div>
+            <h2 className="text-[16px] font-extrabold">Plan gratis</h2>
             <div className="mt-0.5 text-[13px] text-text-3">
-              {esTrial ? 'Experiencia completa durante la prueba' : 'Para arrancar a ordenarte'}
+              {esTrial ? 'Lo que queda al terminar la prueba' : 'Para arrancar a ordenarte'}
             </div>
             <div className="my-4">
               <span className="text-[36px] font-extrabold tracking-tight">Gratis</span>
@@ -254,7 +155,7 @@ export const PlanesPage = () => {
               disabled
               className={`w-full rounded-xl py-3 text-[14px] font-bold ${plan === 'FREE' ? 'bg-surface-3 text-text-2' : 'border border-border-strong bg-surface text-text-3'}`}
             >
-              {plan === 'FREE' ? (esTrial ? 'Prueba actual' : 'Tu plan actual') : 'Plan Free'}
+              {plan === 'FREE' && !esTrial ? 'Tu plan actual' : 'Plan gratis'}
             </button>
             <div className="mt-5 flex flex-col gap-2.5">
               {features.map((f) => (
@@ -266,10 +167,10 @@ export const PlanesPage = () => {
           {/* PRO */}
           <div className={`relative rounded-2xl border-2 bg-surface p-6 shadow-md ${proSuspendido ? 'border-warning' : 'border-primary'}`}>
             <span className={`absolute -top-3 left-6 rounded-full px-3 py-1 text-[11.5px] font-extrabold tracking-wide ${proSuspendido ? 'border border-warning bg-warning-soft text-warning' : 'bg-primary text-primary-fg'}`}>
-              {proActivo ? 'TU PLAN' : proSuspendido ? (sus.estado === 'CANCELADA' ? 'CANCELADO' : 'VENCIDO') : 'RECOMENDADO'}
+              {proActivo ? 'TU PLAN' : proSuspendido ? (sus.estado === 'CANCELADA' ? 'CANCELADO' : 'VENCIDO') : esTrial ? 'PRUEBA ACTIVA' : 'RECOMENDADO'}
             </span>
             <div className="flex items-center gap-2">
-              <div className="text-[16px] font-extrabold">PRO</div>
+              <h2 className="text-[16px] font-extrabold">PRO</h2>
               <svg viewBox="0 0 24 24" width={17} height={17} fill="var(--primary)" stroke="none">
                 <path d="M5 16 3 6l5.5 4L12 4l3.5 6L21 6l-2 10z" />
               </svg>
@@ -307,7 +208,7 @@ export const PlanesPage = () => {
                     onClick={() => setConfirmCancel(true)}
                     className="w-full rounded-xl py-2 text-[12.5px] font-bold text-text-3 transition hover:text-danger"
                   >
-                    Cancelar PRO
+                    Cancelar renovación
                   </button>
                 )}
               </div>
@@ -319,21 +220,25 @@ export const PlanesPage = () => {
                 aria-busy={iniciarPago.isPending}
                 className="w-full rounded-xl bg-primary py-3 text-[14px] font-bold text-primary-fg shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60"
               >
-                {iniciarPago.isPending
-                  ? 'Redirigiendo…'
-                  : proSuspendido
-                    ? 'Contratar PRO'
-                    : esTrial
-                      ? 'Activar PRO ahora'
-                      : 'Suscribirme a PRO'}
+                {iniciarPago.isPending ? 'Redirigiendo…' : textoContratar}
               </button>
             ) : !isAdmin ? (
               <div className="rounded-xl bg-surface-3 px-3 py-3 text-center text-[12.5px] font-semibold text-text-2">
                 La suscripción la gestiona el titular del taller.
               </div>
-            ) : oferta ? (
-              <div className="rounded-xl bg-surface-3 px-3 py-3 text-center text-[12.5px] font-semibold text-text-2">
-                La contratación de PRO no está disponible por el momento.
+            ) : contratacionApagada ? (
+              <div className="space-y-2">
+                <BotonConMotivo
+                  onClick={() => undefined}
+                  motivo={MOTIVO_CONTRATACION_APAGADA}
+                  onMotivo={() => undefined /* el motivo ya está a la vista debajo */}
+                  className="w-full cursor-not-allowed rounded-xl bg-primary py-3 text-[14px] font-bold text-primary-fg opacity-60"
+                >
+                  {textoContratar}
+                </BotonConMotivo>
+                <p className="rounded-xl bg-surface-3 px-3 py-3 text-center text-[12.5px] font-semibold text-text-2">
+                  {MOTIVO_CONTRATACION_APAGADA}
+                </p>
               </div>
             ) : null}
             <div className="mt-5 flex flex-col gap-2.5">
@@ -347,9 +252,10 @@ export const PlanesPage = () => {
 
       <ConfirmDialog
         isOpen={confirmCancel && isAdmin && proActivo && sus.renovacionCancelada !== true}
-        title="Cancelar PRO"
+        title="Cancelar renovación"
         message={cancellationMessage(sus)}
-        confirmLabel="Cancelar PRO"
+        confirmLabel="Cancelar renovación"
+        cancelLabel="Seguir con PRO"
         loading={cancelar.isPending}
         onClose={() => setConfirmCancel(false)}
         onConfirm={async () => {

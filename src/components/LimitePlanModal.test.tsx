@@ -31,9 +31,9 @@ const renderModal = (withBaseForm = false) =>
     </MemoryRouter>,
   );
 
-const dispararLimite = (message?: string) =>
+const dispararLimite = (message?: string, code?: string) =>
   act(() => {
-    window.dispatchEvent(new CustomEvent(LIMITE_PLAN_EVENT, { detail: { message } }));
+    window.dispatchEvent(new CustomEvent(LIMITE_PLAN_EVENT, { detail: { message, code } }));
   });
 
 describe('LimitePlanModal', () => {
@@ -106,13 +106,41 @@ describe('LimitePlanModal', () => {
     expect(screen.queryByText(/límite de tu plan/i)).not.toBeInTheDocument();
   });
 
-  it('orienta al empleado al titular y conserva la consulta del plan', () => {
+  it('orienta al empleado al titular sin ofrecerle contratar', () => {
     auth.isAdmin = false;
     renderModal();
     dispararLimite();
 
-    expect(screen.getByText(/Contactá al titular del taller para revisar el plan/)).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Consultar plan' })).toBeVisible();
+    expect(screen.getByText(/Pedile al titular que active PRO/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Consultar plan|Ver planes/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Entendido' })).toBeVisible();
     expect(screen.queryByText(/Pasá a PRO|Consultá las opciones disponibles/)).not.toBeInTheDocument();
   });
+
+  it.each([
+    ['LIMITE_PLAN_ALCANZADO', /límite de tu plan/i, 'Consultar plan'],
+    ['FUNCION_PRO', /Esto es una función PRO/, 'Ver planes PRO'],
+    ['SUSCRIPCION_NO_VIGENTE', /Tu suscripción venció/, 'Ver planes PRO'],
+    ['PLAN_SIN_SUSCRIPCION', /Tu suscripción venció/, 'Ver planes PRO'],
+    ['EMPLEADOS_PLAN_FREE', /plan gratis tiene 1 usuario/i, 'Ver planes PRO'],
+  ])('para %s muestra el título propio y el CTA del titular', async (code, titulo, cta) => {
+    const user = userEvent.setup();
+    renderModal();
+    dispararLimite('Mensaje del servidor.', code);
+    expect(screen.getByRole('dialog', { name: titulo })).toBeVisible();
+    expect(screen.getByText(/Mensaje del servidor\./)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: cta }));
+    expect(screen.getByText('PANTALLA PLANES')).toBeInTheDocument();
+  });
+
+  it.each(['FUNCION_PRO', 'SUSCRIPCION_NO_VIGENTE', 'EMPLEADOS_PLAN_FREE'])(
+    'para %s un empleado solo ve la orientación al titular',
+    (code) => {
+      auth.isAdmin = false;
+      renderModal();
+      dispararLimite('Mensaje del servidor.', code);
+      expect(screen.getByText(/Pedile al titular que active PRO/)).toBeVisible();
+      expect(screen.queryByRole('button', { name: /Ver planes|Consultar plan/ })).not.toBeInTheDocument();
+    },
+  );
 });

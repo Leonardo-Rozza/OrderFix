@@ -17,6 +17,7 @@ import { showError } from '../utils/toast';
 import { captureError } from '../lib/sentry';
 import { authStore } from '../store/auth.store';
 import { subscribeUnsavedChangesRelease } from '../lib/unsavedChangesLifecycle';
+import { peekLoginNotice, clearLoginNotice } from '../store/loginNotice';
 
 // Dejamos el pathname en /login (vía history) para que el 401 no intente navegar.
 beforeEach(() => {
@@ -336,6 +337,40 @@ describe('axios interceptor de errores', () => {
     const evento = handler.mock.calls[0][0] as CustomEvent<{ message: string }>;
     expect(evento.detail.message).toContain('Tope del plan');
     window.removeEventListener(LIMITE_PLAN_EVENT, handler);
+  });
+
+  it.each([
+    ['LIMITE_PLAN_ALCANZADO'],
+    ['FUNCION_PRO'],
+    ['EMPLEADOS_PLAN_FREE'],
+    ['SUSCRIPCION_NO_VIGENTE'],
+    ['PLAN_SIN_SUSCRIPCION'],
+  ])('publica el código %s del 402 junto al mensaje en español', async (code) => {
+    const handler = vi.fn();
+    window.addEventListener(LIMITE_PLAN_EVENT, handler);
+    server.use(http.post(`${API}/inventario`, () => HttpResponse.json({ code, message: 'texto crudo' }, { status: 402 })));
+    try {
+      await expect(apiClient.post('/inventario', {})).rejects.toBeTruthy();
+      const detail = (handler.mock.calls[0][0] as CustomEvent<{ message: string; code?: string }>).detail;
+      expect(detail.code).toBe(code);
+      expect(detail.message).not.toBe('texto crudo');
+    } finally { window.removeEventListener(LIMITE_PLAN_EVENT, handler); }
+  });
+
+  it('un 403 PLAN_FREE_SOLO_TITULAR cierra la sesión, guarda el aviso y no pide validar la sesión', async () => {
+    clearLoginNotice();
+    authStore.getState().login('token-empleado', 'empleado@taller.com');
+    let validations = 0;
+    server.use(
+      http.get(`${API}/clientes`, () => HttpResponse.json({ code: 'PLAN_FREE_SOLO_TITULAR', message: 'x' }, { status: 403 })),
+      http.get(`${API}/suscripcion`, () => { validations += 1; return HttpResponse.json({}); }),
+    );
+    await expect(apiClient.get('/clientes')).rejects.toBeTruthy();
+    expect(authStore.getState().isAuthenticated).toBe(false);
+    expect(peekLoginNotice()).toBe('plan-free-solo-titular');
+    expect(validations).toBe(0);
+    expect(showError).not.toHaveBeenCalled();
+    clearLoginNotice();
   });
 
   it('conserva una sesión válida y avisa sin permisos ante un 403 inline de rol', async () => {

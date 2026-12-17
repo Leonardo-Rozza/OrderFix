@@ -27,6 +27,15 @@ describe('isNavItemVisible — Cobros', () => {
     expect(isNavItemVisible(caja, { isAdmin: true, funciones: { inventario: true, cobros: false }, empleadosVenCaja: true })).toBe(false);
   });
 
+  it('en solo lectura se ve aunque la función PRO esté apagada', () => {
+    const apagadas = { inventario: false, cobros: false };
+    const inventario = navItems.find((item) => item.key === 'inventario')!;
+    expect(isNavItemVisible(caja, { isAdmin: true, funciones: apagadas, soloLectura: true })).toBe(true);
+    expect(isNavItemVisible(inventario, { isAdmin: true, funciones: apagadas, soloLectura: true })).toBe(true);
+    expect(isNavItemVisible(inventario, { isAdmin: true, funciones: apagadas, soloLectura: false })).toBe(false);
+    expect(isNavItemVisible(caja, { isAdmin: false, funciones: apagadas, soloLectura: true })).toBe(false);
+  });
+
   it('el resto de las secciones no depende del interruptor', () => {
     const inventario = navItems.find((item) => item.key === 'inventario')!;
     expect(isNavItemVisible(inventario, { isAdmin: false, funciones })).toBe(true);

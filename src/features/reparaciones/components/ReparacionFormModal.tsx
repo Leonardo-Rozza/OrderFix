@@ -2,6 +2,11 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormActions, Modal } from '../../../components/Modal';
+import { BotonConMotivo } from '../../../components/BotonConMotivo';
+import { PlanCta } from '../../../components/PlanCta';
+import { useSuscripcionQuery } from '../../../api/queries/suscripcion.queries';
+import { quotaWarning } from '../../../utils/planStatus';
+import { motivoCupoAgotado } from '../../../config/planReglas';
 import { UnsavedChangesGuard } from '../../../components/UnsavedChangesGuard';
 import { FormField } from '../../../components/FormField';
 import { PhotoUploadPanel } from '../../../components/PhotoUploadPanel';
@@ -57,6 +62,10 @@ export const ReparacionFormModal = ({
   const formKeyRef = useRef<string | null>(null);
   const { isAdmin, token } = useAuth();
   const tecnicos = useTecnicosAsignables(isAdmin, editing);
+  // El cupo mensual solo se mira al crear: editar o cambiar el estado de una orden no lo consume.
+  const { data: suscripcion } = useSuscripcionQuery(isOpen && !editing);
+  const cupo = !editing ? quotaWarning(suscripcion) : null;
+  const motivoCupo = cupo?.agotada ? motivoCupoAgotado(isAdmin) : null;
 
   const {
     register,
@@ -191,7 +200,12 @@ export const ReparacionFormModal = ({
               <button type="button" className={btnGhost} onClick={guard.requestClose} disabled={blocking}>
                 {photoTarget ? 'Cerrar y completar después' : 'Cancelar'}
               </button>
-              {!photoTarget && <button type="submit" form="reparacion-form" className={btnPrimary} disabled={blocking}>
+              {!photoTarget && motivoCupo && (
+                <BotonConMotivo className={`${btnPrimary} opacity-60`} onClick={() => undefined} motivo={motivoCupo} onMotivo={() => undefined}>
+                  Crear reparación
+                </BotonConMotivo>
+              )}
+              {!photoTarget && !motivoCupo && <button type="submit" form="reparacion-form" className={btnPrimary} disabled={blocking}>
                 {uploadingPhotos
                   ? 'Subiendo fotos…'
                   : saving
@@ -219,6 +233,16 @@ export const ReparacionFormModal = ({
             onSubmit={handleSubmit((data) => guardar(data, guard.commitAndClose), onInvalid)}
             noValidate
           >
+            {cupo && (
+              <p
+                role="status"
+                className="mb-4 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-[13px] font-semibold text-warning"
+              >
+                {cupo.agotada
+                  ? <>{motivoCupo}{' '}{isAdmin && <PlanCta />}</>
+                  : <>Te quedan {cupo.restantes} de {suscripcion?.limiteReparacionesMes} este mes</>}
+              </p>
+            )}
             {errorGeneral && (
               <p role="alert" className="mb-4 rounded-lg border border-danger bg-danger-soft px-3 py-2 text-[13px] text-danger-fg">
                 {errorGeneral}

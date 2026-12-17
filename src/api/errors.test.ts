@@ -85,3 +85,18 @@ describe('errores de inventario en repuestos', () => {
     expect(getErrorMessage(error, 'x')).toMatch(/hay 2/);
   });
 });
+
+describe('mensajes de plan por código', () => {
+  it.each([
+    ['FUNCION_PRO', /función PRO/],
+    ['EMPLEADOS_PLAN_FREE', /plan gratis permite 1 usuario/],
+    ['SUSCRIPCION_NO_VIGENTE', /venció/],
+    ['PLAN_SIN_SUSCRIPCION', /suscripción/],
+    ['PLAN_FREE_SOLO_TITULAR', /volvió al plan gratis.*titular/],
+    ['LIMITE_PLAN_ALCANZADO', /límite/],
+  ])('%s se traduce a español claro', (code, pattern) => {
+    const mensaje = mensajeDeCodigo(code);
+    expect(mensaje).toMatch(pattern);
+    expect(mensaje).not.toMatch(/FREE|_/);
+  });
+});

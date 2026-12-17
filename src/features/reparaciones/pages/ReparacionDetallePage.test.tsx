@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   deleteRepuesto: vi.fn(),
   isAdmin: true,
   cobrosEnabled: true,
+  soloLectura: false,
   loading: false,
   override: null as Reparacion | null,
 }));
@@ -73,7 +74,7 @@ vi.mock('../../../api/queries/cobros.queries', () => ({
 }));
 
 vi.mock('../../../api/queries/suscripcion.queries', () => ({
-  useFunciones: () => ({ cobros: mocks.cobrosEnabled }),
+  useFunciones: () => ({ cobros: mocks.cobrosEnabled, soloLectura: mocks.soloLectura }),
 }));
 
 vi.mock('../../../api/mutations/presupuestos.mutations', () => ({
@@ -194,6 +195,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     mocks.useCobrosQuery.mockReturnValue(pendingResult(mocks.refetchCobros));
     mocks.isAdmin = true;
     mocks.cobrosEnabled = true;
+    mocks.soloLectura = false;
     mocks.loading = false;
     mocks.override = null;
     sessionStorage.clear();
@@ -241,6 +243,20 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     expect(screen.getByRole('button', { name: 'Volver al tablero' })).toBeEnabled();
     expect(screen.queryByRole('region', { name: 'Cobros' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cambiar estado' })).not.toBeInTheDocument();
+  });
+
+  it('sin PRO muestra los cobros ya cargados en solo lectura y no deja registrar', () => {
+    mocks.cobrosEnabled = false;
+    mocks.soloLectura = true;
+    mocks.useCobrosQuery.mockReturnValue(successResult({
+      total: 5000, cobrado: 2000, saldo: 3000, excedente: 0, requiereRevision: false, pagado: false, cobros: [],
+    }, mocks.refetchCobros));
+    renderPage();
+
+    expect(mocks.useCobrosQuery).toHaveBeenCalledWith(7);
+    const cobros = screen.getByRole('region', { name: 'Cobros' });
+    expect(within(cobros).getByRole('button', { name: 'Registrar cobro' })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(cobros).getByRole('link', { name: 'Resumen digital' })).toBeVisible();
   });
 
   it('muestra loaders locales, no inventa vacíos ni importes y bloquea las acciones dependientes', () => {

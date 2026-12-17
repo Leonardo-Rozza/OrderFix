@@ -29,7 +29,7 @@ export const TopBar = ({ title, accountMode = false, restricted = false, preview
   const empleadosVenCaja = useEmpleadosVenCaja();
   const items = restricted
     ? navItems.filter((item) => item.key === 'cuenta')
-    : topBarSections.filter((item) => previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones, empleadosVenCaja }));
+    : topBarSections.filter((item) => previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones, empleadosVenCaja, soloLectura: funciones.soloLectura }));
   const homeLabel = restricted ? 'Ir a Cuenta' : 'Ir al inicio';
   const canCreate = !accountMode && !restricted && !previewMode;
 

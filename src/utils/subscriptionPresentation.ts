@@ -13,16 +13,32 @@ export const paidAccessDeadline = (subscription: Suscripcion): number | null => 
   const instant = Date.parse(value);
   return Number.isFinite(instant) ? instant : null;
 };
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** "2026-12-24" -> "24/12/2026". Calendar dates are never routed through Date, so the day cannot shift. */
+export const formatCalendarDate = (value: string | null | undefined): string | null => {
+  const parts = value ? DATE_ONLY.exec(value) : null;
+  return parts ? `${parts[3]}/${parts[2]}/${parts[1]}` : null;
+};
+
+/** "2026-12-24" -> "24/12". */
+export const formatCalendarDay = (value: string | null | undefined): string | null => {
+  const full = formatCalendarDate(value);
+  return full ? full.slice(0, 5) : null;
+};
+
+/** Paid-through day in the viewer's local calendar: dd/mm/aaaa, no time and no zone suffix. */
 export const paidAccessLabel = (subscription: Suscripcion): string | null => {
   const instant = paidAccessDeadline(subscription);
-  return instant === null ? null : `${new Intl.DateTimeFormat('es-AR', {
-    timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
-  }).format(instant)} UTC`;
+  return instant === null ? null : new Intl.DateTimeFormat('es-AR', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+  }).format(instant);
 };
+
+/** Cancelling stops the renewal only: the paid period stays. */
 export const cancellationMessage = (subscription: Suscripcion): string => {
   const expiry = paidAccessLabel(subscription);
   return subscription.plan === 'PRO' && expiry
-    ? `Se cancelará la renovación. Las funciones PRO permanecerán disponibles hasta ${expiry}. ¿Deseas continuar?`
-    : 'Se cancelará la renovación. El acceso PRO se conservará hasta finalizar el período pagado que confirme el servicio. ¿Deseas continuar?';
+    ? `Vas a cancelar la renovación. Seguís con PRO hasta el ${expiry} y después pasás al plan gratis. No se te vuelve a cobrar. ¿Querés continuar?`
+    : 'Vas a cancelar la renovación. Seguís con PRO hasta el final del período que ya pagaste y después pasás al plan gratis. No se te vuelve a cobrar. ¿Querés continuar?';
 };

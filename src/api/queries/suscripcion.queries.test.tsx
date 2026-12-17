@@ -31,6 +31,18 @@ const suscripcion = (
   funciones,
 });
 
+describe('useFunciones — solo lectura', () => {
+  it('expone soloLectura del servidor y falla cerrado si falta', async () => {
+    server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({
+      ...suscripcion('FREE', 'ACTIVA', { inventario: false, cobros: false, empleadosMultiples: false }), soloLectura: true,
+    })));
+    const { result } = renderHook(() => useFunciones(), { wrapper: createWrapper() });
+    expect(result.current.soloLectura).toBe(false);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current).toMatchObject({ inventario: false, cobros: false, soloLectura: true });
+  });
+});
+
 describe('useFunciones', () => {
   it('falla cerrado mientras la suscripción todavía se está resolviendo', async () => {
     server.use(

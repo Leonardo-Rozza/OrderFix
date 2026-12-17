@@ -6,6 +6,8 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useLoginMutation } from '../api/mutations/auth.mutations';
 import { useAuth } from '../store/auth.store';
 import { clearLoginHandoff, peekLoginHandoff } from '../store/loginHandoff';
+import { clearLoginNotice, peekLoginNotice } from '../store/loginNotice';
+import { hasApiErrorCode, MENSAJE_SOLO_TITULAR } from '../api/errors';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { authButton, authError, authEyebrow, authField, authLabel, authNotice, authTitle } from '../components/auth/authClasses';
 import { PasswordInput } from '../components/PasswordInput';
@@ -48,7 +50,13 @@ export const LoginPage = () => {
   const accessDeactivated = entryState?.accessDeactivated === true;
   const returnToClosure = entryState?.from?.pathname === '/cuenta/cierre';
 
+  // El 403 de plan gratis cierra la sesión con recarga completa: el aviso viaja en sessionStorage.
+  const [soloTitularStored] = useState(() => peekLoginNotice() === 'plan-free-solo-titular');
+  const [soloTitularLogin, setSoloTitularLogin] = useState(false);
+  const soloTitular = soloTitularStored || soloTitularLogin;
+
   useEffect(() => clearLoginHandoff(), []);
+  useEffect(() => clearLoginNotice(), []);
 
   useEffect(() => {
     if (entryState?.workshopClosureNotice === undefined && entryState?.sessionExpired === undefined) return;
@@ -70,6 +78,7 @@ export const LoginPage = () => {
       login(res.token, res.email, res.emailVerificado);
       navigate(returnToClosure ? '/cuenta/cierre' : '/dashboard', { replace: true });
     } catch (error) {
+      setSoloTitularLogin(hasApiErrorCode(error, 'PLAN_FREE_SOLO_TITULAR'));
       retryAfter.startRetryAfter(error);
     }
   };
@@ -85,6 +94,7 @@ export const LoginPage = () => {
 
         {notice && <p role="status" className={authNotice}>{notice}</p>}
         {expiredNotice && <p role="status" className={authNotice}>{expiredNotice}</p>}
+        {soloTitular && <p role="status" className={authNotice}>{MENSAJE_SOLO_TITULAR}</p>}
         {accessDeactivated && <p role="status" className={authNotice}>
           Tu acceso fue desactivado. Tus sesiones anteriores ya no permiten ingresar.
         </p>}

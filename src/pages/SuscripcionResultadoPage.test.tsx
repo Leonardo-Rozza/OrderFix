@@ -4,7 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { ReactNode } from 'react';
 import { http, HttpResponse } from 'msw';
-import { SuscripcionResultadoPage } from './SuscripcionResultadoPage';
+import { SuscripcionResultadoPage, PagoSinConfirmar } from './SuscripcionResultadoPage';
 import { ProtectedRoute } from '../router/guards';
 import { authStore } from '../store/auth.store';
 import { queryClient } from '../api/queryClient';
@@ -138,4 +138,27 @@ describe('SuscripcionResultadoPage — retorno con guard y caché reales', () =>
     await waitFor(() => expect(screen.getByRole('heading', { name: /ya sos pro/i })).toBeVisible());
     expect(consultas).toBeGreaterThan(consultasAntesDeReintentar);
   }, 15000);
+});
+
+describe('PagoSinConfirmar', () => {
+  it('dice qué hacer si Mercado Pago cobró pero PRO todavía no está activo', () => {
+    const onRetry = vi.fn();
+    const onPlanes = vi.fn();
+    render(<PagoSinConfirmar onRetry={onRetry} onPlanes={onPlanes} />);
+
+    expect(screen.getByRole('heading', { name: 'Todavía no pudimos confirmarlo' })).toBeVisible();
+    expect(screen.getByText(/Si Mercado Pago te cobró, esperá unos minutos y volvé a revisar desde Planes/)).toBeVisible();
+    expect(screen.getByText(/Si pasa un rato y PRO sigue sin activarse, escribí a soporte con la fecha del pago/)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver planes' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(onPlanes).toHaveBeenCalledTimes(1);
+  });
+
+  it('no usa emoji en la confirmación de PRO', async () => {
+    server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(pro)), http.get(`${API}/perfil`, () => HttpResponse.json(perfil)));
+    renderReturn();
+    const titulo = await screen.findByRole('heading', { name: /ya sos pro/i }, { timeout: 6000 });
+    expect(titulo).toHaveTextContent(/^Ya sos PRO$/);
+  }, 8000);
 });

@@ -16,6 +16,9 @@ const mocks = vi.hoisted(() => ({
     reparacionesEsteMes: 0,
     limiteReparacionesMes: null as number | null,
     ofertaPro: { precioMensual: 456.78, moneda: 'ARS', contratacionDisponible: true } as Suscripcion['ofertaPro'],
+    estado: undefined as Suscripcion['estado'] | undefined,
+    fechaFinTrial: null as string | null,
+    diasRestantesPrueba: null as number | null,
   },
   funciones: { inventario: false, cobros: false, empleadosMultiples: false },
   identity: {
@@ -56,6 +59,7 @@ const resetMocks = () => {
   mocks.subscriptionError = false;
   Object.assign(mocks.suscripcion, {
     plan: 'PRO', reparacionesEsteMes: 0, limiteReparacionesMes: null,
+    estado: undefined, fechaFinTrial: null, diasRestantesPrueba: null,
     ofertaPro: { precioMensual: 456.78, moneda: 'ARS', contratacionDisponible: true },
   });
   Object.assign(mocks.funciones, { inventario: false, cobros: false, empleadosMultiples: false });
@@ -147,12 +151,30 @@ describe('AccountMenu', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/login');
   });
 
-  it('shows the FREE plan usage with a link to /planes', async () => {
+  it('shows the free plan usage with a link to /planes', async () => {
     freePlan();
     const { menu } = await open();
-    expect(within(menu).getByText('Plan FREE')).toBeVisible();
+    expect(within(menu).getByText('Plan gratis')).toBeVisible();
     expect(within(menu).getByText('7/25')).toBeVisible();
     expect(within(menu).getByRole('link', { name: /Ver plan del taller/ })).toHaveAttribute('href', '/planes');
+  });
+
+  it('shows the trial days left and the end date with a link to /planes', async () => {
+    Object.assign(mocks.suscripcion, {
+      plan: 'FREE', estado: 'TRIAL', fechaFinTrial: '2026-12-24', diasRestantesPrueba: 7, limiteReparacionesMes: null,
+    });
+    const { menu } = await open();
+    const link = within(menu).getByRole('link', { name: /Te quedan 7 días de prueba PRO · termina el 24\/12/ });
+    expect(link).toHaveAttribute('href', '/planes');
+    expect(within(menu).queryByText('Plan gratis')).not.toBeInTheDocument();
+  });
+
+  it('says today is the last trial day', async () => {
+    Object.assign(mocks.suscripcion, {
+      plan: 'FREE', estado: 'TRIAL', fechaFinTrial: '2026-12-24', diasRestantesPrueba: 0, limiteReparacionesMes: null,
+    });
+    const { menu } = await open();
+    expect(within(menu).getByText(/Hoy es el último día de tu prueba PRO/)).toBeVisible();
   });
 
   it.each([
@@ -175,18 +197,18 @@ describe('AccountMenu', () => {
   it('hides the usage block for paid plans, account mode and restricted access', async () => {
     const { unmount } = renderMenu();
     await userEvent.click(trigger());
-    expect(screen.queryByText('Plan FREE')).not.toBeInTheDocument();
+    expect(screen.queryByText('Plan gratis')).not.toBeInTheDocument();
     unmount();
 
     freePlan();
     const second = renderMenu('/cuenta', { accountMode: true });
     await userEvent.click(trigger());
-    expect(screen.queryByText('Plan FREE')).not.toBeInTheDocument();
+    expect(screen.queryByText('Plan gratis')).not.toBeInTheDocument();
     second.unmount();
 
     renderMenu('/cuenta', { restricted: true, accountMode: true });
     await userEvent.click(trigger());
-    expect(screen.queryByText('Plan FREE')).not.toBeInTheDocument();
+    expect(screen.queryByText('Plan gratis')).not.toBeInTheDocument();
   });
 
   it('shows a local skeleton while the identity loads', async () => {

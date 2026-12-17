@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Link } from 'react-router';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormActions, Modal } from './Modal';
 import { FormField } from './FormField';
@@ -21,6 +20,7 @@ import { getCamposInvalidos } from '../api/errors';
 import { crearRepuestoSchema, type RepuestoFormData } from './repuestoSchema';
 import { reparacionesOptionsSource } from '../features/reparaciones';
 import { useFunciones } from '../api/queries/suscripcion.queries';
+import { PlanCta } from './PlanCta';
 import type { Repuesto, RepuestoCreate, RepuestoUpdate } from '../types';
 
 type FormData = RepuestoFormData;
@@ -217,7 +217,7 @@ export const RepuestoFormModal = ({
         {!editing && !inventario && !planCargando && !planConError ? (
           <p className="rounded-lg bg-surface-2 px-3 py-2.5 text-[13px] text-text-2">
             Descontar del inventario es una función del plan PRO. Por ahora cargá el repuesto a mano.{' '}
-            <Link to="/planes" className="font-bold text-primary underline">Ver planes PRO</Link>
+            <PlanCta />
           </p>
         ) : null}
 

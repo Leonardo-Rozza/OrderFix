@@ -11,6 +11,7 @@ import { useSessionIdentity } from '../hooks/useSessionIdentity';
 import { useEmpleadosVenCaja } from '../hooks/useEmpleadosVenCaja';
 import { useSectionPrefetch } from '../hooks/useSectionPrefetch';
 import { getOfertaPro } from '../utils/ofertaPro';
+import { trialLine } from '../utils/planStatus';
 
 interface AccountMenuProps {
   accountMode?: boolean;
@@ -20,7 +21,7 @@ interface AccountMenuProps {
 
 const focusRing = 'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]';
 
-/** Menú de cuenta de escritorio: identidad, consumo del plan FREE, Plan/Empleados/Cuenta y cierre de sesión. */
+/** Menú de cuenta de escritorio: identidad, consumo del plan gratis o días de prueba, Plan/Empleados/Cuenta y cierre de sesión. */
 export const AccountMenu = ({ accountMode = false, restricted = false, previewMode = false }: AccountMenuProps) => {
   const [open, setOpen] = useState(false);
   const { isAdmin, logout } = useAuth();
@@ -43,8 +44,9 @@ export const AccountMenu = ({ accountMode = false, restricted = false, previewMo
 
   const items = accountMenuSections.filter((item) => restricted
     ? item.key === 'cuenta'
-    : previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones, empleadosVenCaja }));
+    : previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones, empleadosVenCaja, soloLectura: funciones.soloLectura }));
 
+  const prueba = sus ? trialLine(sus) : null;
   const limite = sus?.plan === 'FREE' ? sus.limiteReparacionesMes : null;
   const usados = sus?.reparacionesEsteMes ?? 0;
   const pct = limite ? Math.min(100, Math.round((usados / limite) * 100)) : 0;
@@ -130,13 +132,25 @@ export const AccountMenu = ({ accountMode = false, restricted = false, previewMo
                 className={`my-1 block rounded-lg bg-surface-2 px-3 py-2.5 transition hover:bg-surface-3 ${focusRing}`}
               >
                 <div className="mb-1.5 flex items-center justify-between text-[12px]">
-                  <span className="font-bold text-text-2">Plan FREE</span>
+                  <span className="font-bold text-text-2">Plan gratis</span>
                   <span className="font-mono font-bold text-text-3">{usados}/{limite}</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">
                   <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: pct >= 80 ? 'var(--warning)' : 'var(--primary)' }} />
                 </div>
                 <div className="mt-1.5 text-[11.5px] font-bold text-primary">{ofrecePro ? 'Ver opciones PRO →' : 'Ver plan del taller →'}</div>
+              </Link>
+            )}
+
+            {!accountMode && !restricted && prueba && (
+              <Link
+                to="/planes"
+                {...prefetchHandlers('/planes')}
+                onClick={() => setOpen(false)}
+                className={`my-1 block rounded-lg bg-primary-soft px-3 py-2.5 text-primary-soft-fg transition hover:opacity-90 ${focusRing}`}
+              >
+                <div className="text-[12px] font-bold">{prueba}</div>
+                <div className="mt-1 text-[11.5px] font-bold">Ver plan del taller →</div>
               </Link>
             )}
 

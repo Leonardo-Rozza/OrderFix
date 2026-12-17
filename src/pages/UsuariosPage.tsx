@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { UsuarioFormModal } from '../components/UsuarioFormModal';
 import { EmptyState } from '../components/EmptyState';
@@ -43,12 +44,12 @@ export const UsuariosPage = () => {
               Nuevo empleado
             </button>
           ) : (
-            <span className="rounded-lg bg-surface-3 px-3 py-2 text-[12.5px] font-semibold text-text-2">
-              Sumar empleados es PRO ·{' '}
-              <a href="/planes" className="font-bold text-primary">
+            <p className="rounded-lg bg-surface-3 px-3 py-2 text-[12.5px] font-semibold text-text-2 sm:max-w-[320px]">
+              El plan gratis incluye 1 usuario: el titular. Con PRO sumás empleados, y los empleados que ya cargaste vuelven a entrar al activar PRO.{' '}
+              <Link to="/planes" className="font-bold text-primary">
                 Ver planes
-              </a>
-            </span>
+              </Link>
+            </p>
           )}
         </div>
 

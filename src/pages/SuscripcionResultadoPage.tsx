@@ -58,7 +58,7 @@ export const SuscripcionResultadoPage = () => {
                   <path d="M20 6 9 17l-5-5" />
                 </svg>
               </span>
-              <h1 className="mt-4 text-[20px] font-extrabold">¡Ya sos PRO! 🎉</h1>
+              <h1 className="mt-4 text-[20px] font-extrabold">Ya sos PRO</h1>
               <p className="mt-2 text-[14px] text-text-2">
                 Tu suscripción quedó activa. Ahora tenés reparaciones ilimitadas y todas las funciones PRO.
               </p>
@@ -75,28 +75,36 @@ export const SuscripcionResultadoPage = () => {
               </p>
             </>
           ) : (
-            <>
-              <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-warning-soft text-warning">
-                <svg viewBox="0 0 24 24" width={28} height={28} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-                </svg>
-              </span>
-              <h1 className="mt-4 text-[20px] font-extrabold">Todavía no pudimos confirmarlo</h1>
-              <p className="mt-2 text-[14px] text-text-2">
-                Si completaste la suscripción en Mercado Pago, la confirmación puede demorar un poco más. Revisá en unos minutos desde la pantalla de Planes.
-              </p>
-              <div className="mt-6 flex flex-col gap-3">
-                <button type="button" className={btnPrimary} onClick={reintentar}>
-                  Reintentar
-                </button>
-                <button type="button" className={btnGhost} onClick={() => navigate('/planes')}>
-                  Ver planes
-                </button>
-              </div>
-            </>
+            <PagoSinConfirmar onRetry={reintentar} onPlanes={() => navigate('/planes')} />
           )}
         </div>
       </div>
     </DashboardLayout>
   );
 };
+
+/** El retorno de Mercado Pago no pudo confirmar PRO: explica qué hacer si el cobro ya se hizo. */
+export const PagoSinConfirmar = ({ onRetry, onPlanes }: { onRetry: () => void; onPlanes: () => void }) => (
+  <>
+    <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-warning-soft text-warning">
+      <svg viewBox="0 0 24 24" width={28} height={28} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+      </svg>
+    </span>
+    <h1 className="mt-4 text-[20px] font-extrabold">Todavía no pudimos confirmarlo</h1>
+    <p className="mt-2 text-[14px] text-text-2">
+      Si Mercado Pago te cobró, esperá unos minutos y volvé a revisar desde Planes: la confirmación puede demorar.
+    </p>
+    <p className="mt-2 text-[14px] text-text-2">
+      Si pasa un rato y PRO sigue sin activarse, escribí a soporte con la fecha del pago.
+    </p>
+    <div className="mt-6 flex flex-col gap-3">
+      <button type="button" className={btnPrimary} onClick={onRetry}>
+        Reintentar
+      </button>
+      <button type="button" className={btnGhost} onClick={onPlanes}>
+        Ver planes
+      </button>
+    </div>
+  </>
+);

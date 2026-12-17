@@ -11,6 +11,50 @@ const beneficios = [
   'Cobros manuales y varios empleados',
 ];
 
+interface Variante {
+  titulo: string;
+  mensajePorDefecto: string;
+  /** Texto del botón del titular. */
+  cta: string;
+  /** Orientación extra para el titular. */
+  titular: string;
+  beneficios: boolean;
+}
+
+const VARIANTES: Record<string, Variante> = {
+  LIMITE_PLAN_ALCANZADO: {
+    titulo: 'Llegaste al límite de tu plan',
+    mensajePorDefecto: 'Alcanzaste el tope de reparaciones de tu plan este mes.',
+    cta: 'Consultar plan',
+    titular: 'Consultá las opciones disponibles para el plan de tu taller.',
+    beneficios: true,
+  },
+  FUNCION_PRO: {
+    titulo: 'Esto es una función PRO',
+    mensajePorDefecto: 'Podés ver lo que ya cargaste, pero para sumar o editar necesitás PRO.',
+    cta: 'Ver planes PRO',
+    titular: 'Activá PRO para usarla.',
+    beneficios: true,
+  },
+  SUSCRIPCION_NO_VIGENTE: {
+    titulo: 'Tu suscripción venció',
+    mensajePorDefecto: 'La suscripción de tu taller ya no está vigente.',
+    cta: 'Ver planes PRO',
+    titular: 'Volvé a activar PRO para recuperar estas funciones.',
+    beneficios: false,
+  },
+  EMPLEADOS_PLAN_FREE: {
+    titulo: 'El plan gratis tiene 1 usuario',
+    mensajePorDefecto: 'El plan gratis permite 1 usuario: el titular.',
+    cta: 'Ver planes PRO',
+    titular: 'Con PRO podés sumar empleados, y los que ya cargaste vuelven a entrar.',
+    beneficios: false,
+  },
+};
+VARIANTES.PLAN_SIN_SUSCRIPCION = VARIANTES.SUSCRIPCION_NO_VIGENTE;
+
+const varianteDe = (code: string | null): Variante => (code ? VARIANTES[code] : undefined) ?? VARIANTES.LIMITE_PLAN_ALCANZADO;
+
 const Check = () => (
   <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-success" aria-hidden="true">
     <path d="M20 6 9 17l-5-5" />
@@ -18,7 +62,8 @@ const Check = () => (
 );
 
 /**
- * Modal global que aparece cuando el backend responde 402 (límite del plan).
+ * Modal global que aparece cuando el backend responde 402. El título y la
+ * orientación dependen del código (límite, función PRO, usuarios, suscripción) y del rol.
  * Escucha el CustomEvent `ofx:limite-plan` despachado por el interceptor de axios.
  */
 export const LimitePlanModal = () => {
@@ -26,14 +71,17 @@ export const LimitePlanModal = () => {
   const { isAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
+  const [code, setCode] = useState<string | null>(null);
   const descriptionId = useId();
+  const variante = varianteDe(code);
   const safeActionRef = useRef<HTMLButtonElement>(null);
   const restoreFocusOnCloseRef = useRef(true);
 
   useEffect(() => {
     const handler = (e: Event) => {
-      const detail = (e as CustomEvent<{ message?: string }>).detail;
+      const detail = (e as CustomEvent<{ message?: string; code?: string }>).detail;
       setMensaje(detail?.message ?? null);
+      setCode(detail?.code ?? null);
       restoreFocusOnCloseRef.current = true;
       setOpen(true);
     };
@@ -55,7 +103,7 @@ export const LimitePlanModal = () => {
     <Modal
       isOpen={open}
       onClose={close}
-      title="Llegaste al límite de tu plan"
+      title={variante.titulo}
       size="sm"
       layer="global"
       showCloseButton={false}
@@ -65,11 +113,13 @@ export const LimitePlanModal = () => {
       footer={(
         <FormActions>
           <button ref={safeActionRef} type="button" onClick={close} className={btnGhost}>
-            Ahora no
+            {isAdmin ? 'Ahora no' : 'Entendido'}
           </button>
-          <button type="button" onClick={verPlanes} className={btnPrimary}>
-            Consultar plan
-          </button>
+          {isAdmin && (
+            <button type="button" onClick={verPlanes} className={btnPrimary}>
+              {variante.cta}
+            </button>
+          )}
         </FormActions>
       )}
     >
@@ -82,21 +132,21 @@ export const LimitePlanModal = () => {
             PLAN PRO
           </div>
           <p id={descriptionId} className="mt-3 text-[14px] leading-relaxed text-text-2">
-            {mensaje ?? 'Alcanzaste el tope de reparaciones de tu plan este mes.'}{' '}
-            {isAdmin
-              ? 'Consultá las opciones disponibles para el plan de tu taller.'
-              : 'Contactá al titular del taller para revisar el plan. La suscripción la gestiona él.'}
+            {mensaje ?? variante.mensajePorDefecto}{' '}
+            {isAdmin ? variante.titular : 'Pedile al titular que active PRO.'}
           </p>
         </div>
 
-        <div className="flex flex-col gap-3">
-          {beneficios.map((beneficio) => (
-            <div key={beneficio} className="flex items-center gap-2.5 text-[14px] font-semibold">
-              <Check />
-              {beneficio}
-            </div>
-          ))}
-        </div>
+        {variante.beneficios && (
+          <div className="flex flex-col gap-3">
+            {beneficios.map((beneficio) => (
+              <div key={beneficio} className="flex items-center gap-2.5 text-[14px] font-semibold">
+                <Check />
+                {beneficio}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </Modal>
   );

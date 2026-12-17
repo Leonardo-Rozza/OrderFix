@@ -17,7 +17,7 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
   const empleadosVenCaja = useEmpleadosVenCaja();
   const items = restricted ? navItems.filter((item) => item.key === 'cuenta') : mobileNavItems;
   const visibleMoreItems = mobileMoreItems.filter((item) =>
-    previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones, empleadosVenCaja })
+    previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones, empleadosVenCaja, soloLectura: funciones.soloLectura })
   );
   const moreActive = mobileMoreItems.some((item) => isNavItemActive(item, pathname));
 

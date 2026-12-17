@@ -7,6 +7,7 @@ import { getErrorMessage, showError, showSuccess } from '../../utils/toast';
 import { reconcileSuscripcionDegraded } from '../cacheConsistency';
 import { captureSubscriptionSession, isSubscriptionSessionCurrent } from '../subscriptionSession';
 import { paidAccessLabel } from '../../utils/subscriptionPresentation';
+import { openCheckout } from '../../utils/checkoutRedirect';
 
 // Inicia la suscripción PRO en MercadoPago y devuelve la URL de checkout.
 const iniciarPagoPro = async (): Promise<CheckoutResponse> => {
@@ -24,7 +25,10 @@ export const useIniciarPagoProMutation = () => {
   return useMutation({
     mutationFn: iniciarPagoPro,
     onSuccess: (data) => {
-      window.location.href = data.initPoint;
+      // Un link ausente o que no sea https nunca se abre: se avisa en lugar de navegar.
+      if (!openCheckout(data?.initPoint)) {
+        showError('No pudimos abrir el pago. Probá de nuevo en un momento.');
+      }
     },
     onError: (error) => {
       showError(getErrorMessage(error, 'No pudimos iniciar el pago, probá de nuevo en un momento.'));
@@ -58,10 +62,10 @@ export const useCancelarSuscripcionMutation = () => {
       await reconcileSuscripcionDegraded(queryClient, suscripcion, current);
       if (!current()) throw new CanceledError('Subscription mutation session changed');
       if (suscripcion.plan === 'FREE' && suscripcion.estado !== 'TRIAL') {
-        showSuccess('Tu plan volvió a FREE.');
+        showSuccess('Tu plan volvió a ser el plan gratis.');
       } else if (suscripcion.renovacionCancelada === true) {
         const expiry = paidAccessLabel(suscripcion);
-        showSuccess(expiry ? `Renovación cancelada. Acceso PRO disponible hasta ${expiry}.` : 'Renovación cancelada. Tu acceso vigente se conserva según el período confirmado.');
+        showSuccess(expiry ? `Renovación cancelada. Seguís con PRO hasta el ${expiry}.` : 'Renovación cancelada. Seguís con PRO hasta el final del período que ya pagaste.');
       }
     },
     onError: (error) => {

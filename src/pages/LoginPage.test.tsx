@@ -8,6 +8,7 @@ import { LoginPage } from './LoginPage';
 import { AccountRoute } from '../router/AccountRoute';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
+import { clearLoginNotice, setLoginNotice, peekLoginNotice } from '../store/loginNotice';
 import { clearLoginHandoff, handOffLoginState, peekLoginHandoff } from '../store/loginHandoff';
 import { API, server } from '../test/server';
 
@@ -34,6 +35,7 @@ const mount = (state: unknown) => {
 };
 beforeEach(() => {
   clearLoginHandoff();
+  clearLoginNotice();
   authStore.getState().logout();
   window.history.replaceState({}, '', '/login');
   server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([])));
@@ -138,5 +140,31 @@ describe('Login con documentos legales', () => {
   it('ignora un motivo de cierre desconocido', () => {
     mount({ sessionExpired: 'otro' });
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  describe('taller en plan gratis (solo titular)', () => {
+    const MENSAJE = 'Tu taller volvió al plan gratis. Pedile al titular que active PRO para volver a entrar.';
+
+    it('muestra el aviso guardado al cerrar la sesión y lo consume', async () => {
+      setLoginNotice('plan-free-solo-titular');
+      const router = mount(undefined);
+      expect(screen.getByRole('status')).toHaveTextContent(MENSAJE);
+      expect(peekLoginNotice()).toBeNull();
+      await act(async () => { await router.navigate('/dashboard'); });
+      await act(async () => { await router.navigate('/login'); });
+      expect(screen.queryByText(MENSAJE)).not.toBeInTheDocument();
+    });
+
+    it('explica el 403 del login con el mensaje del plan y no inicia sesión', async () => {
+      server.use(http.post(`${API}/auth/login`, () => HttpResponse.json(
+        { code: 'PLAN_FREE_SOLO_TITULAR', message: 'crudo' }, { status: 403 },
+      )));
+      mount(undefined);
+      await userEvent.type(screen.getByLabelText('Email', { exact: true }), 'empleado@taller.test');
+      await userEvent.type(screen.getByLabelText('Contraseña', { exact: true }), 'clave-sintetica');
+      await userEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+      expect(await screen.findByRole('status')).toHaveTextContent(MENSAJE);
+      expect(authStore.getState().isAuthenticated).toBe(false);
+    });
   });
 });

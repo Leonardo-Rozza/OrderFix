@@ -28,6 +28,12 @@ const renderUI = (ui: ReactElement) => renderWithProviders(ui);
 
 beforeEach(() => {
   authStore.getState().logout();
+  // Al crear, el formulario lee el cupo del plan: por defecto, PRO sin tope.
+  server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({
+    plan: 'PRO', estado: 'ACTIVA', fechaInicio: null, fechaFinTrial: null, proximoCobro: null,
+    reparacionesEsteMes: 0, limiteReparacionesMes: null,
+    funciones: { inventario: true, cobros: true, empleadosMultiples: true },
+  })));
   vi.mocked(showError).mockClear();
   vi.mocked(showSuccess).mockClear();
 });
@@ -908,7 +914,7 @@ describe('ReparacionFormModal — no pierde lo escrito', () => {
     await completarMinimos(user);
     await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
 
-    await user.click(await screen.findByRole('button', { name: 'Ahora no' }));
+    await user.click(await screen.findByRole('button', { name: 'Entendido' }));
 
     expect(screen.getByLabelText(/^nombre/i)).toHaveValue('Juan');
     expect(screen.getByLabelText(/teléfono/i)).toHaveValue('1155551234');
@@ -958,5 +964,86 @@ describe('ReparacionFormModal — nombres accesibles', () => {
     expect(screen.getByRole('textbox', { name: 'Nombre' })).toBeInTheDocument();
     unmount();
     authStore.getState().logout();
+  });
+});
+
+describe('ReparacionFormModal — cupo mensual del plan gratis', () => {
+  const free = (reparacionesEsteMes: number) => http.get(`${API}/suscripcion`, () => HttpResponse.json({
+    plan: 'FREE', estado: 'ACTIVA', fechaInicio: '2026-12-01', fechaFinTrial: null, proximoCobro: null,
+    reparacionesEsteMes, limiteReparacionesMes: 25, soloLectura: true,
+    funciones: { inventario: false, cobros: false, empleadosMultiples: false },
+  }));
+  const loginAs = (role: 'ROLE_ADMIN' | 'ROLE_USER') => {
+    const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, role, exp: Math.floor(Date.now() / 1000) + 3600 }))}.firma`;
+    authStore.getState().login(token, 'cuenta@taller.test');
+  };
+
+  it('avisa cuántas quedan cuando son cinco o menos', async () => {
+    loginAs('ROLE_ADMIN');
+    server.use(free(22), http.get(`${API}/usuarios`, () => HttpResponse.json([])));
+    renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+
+    expect(await screen.findByText('Te quedan 3 de 25 este mes')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Crear reparación' })).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('no avisa mientras sobran más de cinco', async () => {
+    loginAs('ROLE_ADMIN');
+    let consultas = 0;
+    server.use(
+      http.get(`${API}/suscripcion`, () => {
+        consultas += 1;
+        return HttpResponse.json({
+          plan: 'FREE', estado: 'ACTIVA', fechaInicio: null, fechaFinTrial: null, proximoCobro: null,
+          reparacionesEsteMes: 10, limiteReparacionesMes: 25,
+          funciones: { inventario: false, cobros: false, empleadosMultiples: false },
+        });
+      }),
+      http.get(`${API}/usuarios`, () => HttpResponse.json([])),
+    );
+    renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+    await waitFor(() => expect(consultas).toBeGreaterThan(0));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText(/Te quedan \d+ de 25 este mes/)).not.toBeInTheDocument();
+  });
+
+  it('con cero deshabilita crear con el motivo y lleva a planes al titular, sin enviar nada', async () => {
+    loginAs('ROLE_ADMIN');
+    const user = userEvent.setup();
+    let altas = 0;
+    server.use(
+      free(25),
+      http.get(`${API}/usuarios`, () => HttpResponse.json([])),
+      http.post(`${API}/reparaciones/ingreso-rapido`, () => { altas += 1; return HttpResponse.json({}); }),
+    );
+    renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+
+    await screen.findAllByText(/Llegaste a las 25 reparaciones/);
+    const crear = screen.getByRole('button', { name: 'Crear reparación' });
+    expect(crear).toHaveAttribute('aria-disabled', 'true');
+    expect(crear).toHaveAccessibleDescription(/Llegaste a las 25 reparaciones de este mes en el plan gratis\. Activá PRO para seguir cargando\./);
+    expect(screen.getByRole('link', { name: 'Ver planes PRO' })).toHaveAttribute('href', '/planes');
+    await completarMinimos(user);
+    await user.click(crear);
+    expect(altas).toBe(0);
+  });
+
+  it('al empleado con cero le pide que hable con el titular', async () => {
+    loginAs('ROLE_USER');
+    server.use(free(25));
+    renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+
+    await screen.findAllByText(/Llegaste a las 25 reparaciones/);
+    expect(screen.getByRole('button', { name: 'Crear reparación' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getAllByText(/Pedile al titular que active PRO/)[0]).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Ver planes PRO' })).not.toBeInTheDocument();
+  });
+
+  it('editar una reparación existente no se bloquea por el cupo', async () => {
+    loginAs('ROLE_ADMIN');
+    server.use(free(25), http.get(`${API}/usuarios`, () => HttpResponse.json([])));
+    renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={reparacionEnEdicion} />);
+    expect(await screen.findByRole('button', { name: 'Guardar cambios' })).not.toHaveAttribute('aria-disabled');
+    expect(screen.queryByText(/Te quedan|Llegaste a las 25/)).not.toBeInTheDocument();
   });
 });

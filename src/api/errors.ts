@@ -18,6 +18,9 @@ export const getApiErrorBody = (error: unknown): ApiErrorBody | undefined => {
 export const hasApiErrorCode = (error: unknown, code: string) =>
   getApiErrorBody(error)?.code === code;
 
+/** Un taller que volvió al plan gratis: solo el titular puede entrar. */
+export const MENSAJE_SOLO_TITULAR = 'Tu taller volvió al plan gratis. Pedile al titular que active PRO para volver a entrar.';
+
 /**
  * Mensajes en español para los errores de dominio del backend, por `code`.
  * Es el único lugar donde se traduce un código: nunca se muestran nombres de enum.
@@ -36,8 +39,11 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   DATOS_INVALIDOS: 'Alguno de los datos no es válido. Revisalos e intentá de nuevo.',
   VALIDACION_FALLIDA: 'Revisá los campos marcados e intentá de nuevo.',
   LIMITE_PLAN_ALCANZADO: 'Alcanzaste el límite de reparaciones de tu plan este mes.',
-  SUSCRIPCION_NO_VIGENTE: 'La suscripción de tu taller no está vigente.',
+  FUNCION_PRO: 'Esto es una función PRO. Activá PRO para usarla.',
+  EMPLEADOS_PLAN_FREE: 'El plan gratis permite 1 usuario. Para sumar empleados activá PRO.',
+  SUSCRIPCION_NO_VIGENTE: 'Tu suscripción venció. Activá PRO de nuevo para volver a usar estas funciones.',
   PLAN_SIN_SUSCRIPCION: 'Tu taller no tiene una suscripción activa.',
+  PLAN_FREE_SOLO_TITULAR: MENSAJE_SOLO_TITULAR,
   CLIENTE_CON_EQUIPOS: MOTIVO_CLIENTE_CON_EQUIPOS,
   EQUIPO_CON_REPARACIONES: MOTIVO_EQUIPO_CON_REPARACIONES,
   ARTICULO_EN_USO: MOTIVO_ARTICULO_EN_USO,

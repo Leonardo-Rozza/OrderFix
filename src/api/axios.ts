@@ -8,6 +8,7 @@ import { getErrorMessage, showError } from '../utils/toast';
 import { captureError } from '../lib/sentry';
 import { releaseUnsavedChangesGuards } from '../lib/unsavedChangesLifecycle';
 import { resolveApiBaseUrl } from '../config/apiBaseUrl';
+import { setLoginNotice } from '../store/loginNotice';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
@@ -32,7 +33,7 @@ const API_BASE_URL = resolveApiBaseUrl({
   development: import.meta.env.DEV,
 });
 
-/** Evento global para el límite de plan (402). El modal "Pasá a PRO" lo escucha. */
+/** Evento global para los 402 de plan (límite, función PRO, usuarios, suscripción). El modal del plan lo escucha. */
 export const LIMITE_PLAN_EVENT = 'ofx:limite-plan';
 export const EMAIL_VERIFICATION_REQUIRED_EVENT = 'ofx:email-verification-required';
 
@@ -226,13 +227,24 @@ apiClient.interceptors.response.use(
       }
     }
 
+    // D2: un taller que volvió al plan gratis solo deja entrar al titular. No es una sesión
+    // dudosa que haya que validar: se cierra y el login explica el motivo.
+    if (status === 403 && (error.response?.data as { code?: unknown } | undefined)?.code === 'PLAN_FREE_SOLO_TITULAR') {
+      const sentAuthorization = AxiosHeaders.from(error.config?.headers).get('Authorization');
+      if (!sentBySession(sentAuthorization)) throw error;
+      setLoginNotice('plan-free-solo-titular');
+      closeInvalidSession();
+      throw error;
+    }
+
     if (status === 401) {
       // Token inválido o vencido → cerrar sesión
       closeInvalidSession();
     } else if (status === 402) {
-      // Límite del plan / suscripción no vigente → modal de upgrade
+      // Límite, función PRO, usuarios o suscripción no vigente → modal según el código
       const message = getErrorMessage(error, 'Alcanzaste el límite de tu plan.');
-      window.dispatchEvent(new CustomEvent(LIMITE_PLAN_EVENT, { detail: { message } }));
+      const code = (error.response?.data as { code?: unknown } | undefined)?.code;
+      window.dispatchEvent(new CustomEvent(LIMITE_PLAN_EVENT, { detail: { message, code: typeof code === 'string' ? code : undefined } }));
     } else if (status === 403) {
       if (isBaseSessionRequest(error.config?.url)) {
         // Estos recursos aceptan ambos roles: su 403 significa sesión revocada.

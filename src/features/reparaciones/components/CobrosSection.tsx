@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { BotonConMotivo, MotivoVisible } from '../../../components/BotonConMotivo';
+import { motivoSoloLectura } from '../../../config/planReglas';
 import { ErrorState } from '../../../components/ErrorState';
 import { btnGhost, card } from '../../../components/ui';
 import { metodoLabel } from '../../../config/cobros';
@@ -23,6 +26,8 @@ interface Props {
   error: boolean;
   success: boolean;
   isAdmin: boolean;
+  /** Sin PRO los cobros se ven pero no se registran ni se anulan. */
+  soloLectura?: boolean;
   onRetry: () => void;
   onRegistrar: () => void;
   onAnular: (cobro: Cobro) => void;
@@ -36,10 +41,14 @@ export const CobrosSection = ({
   error: cobrosError,
   success: cobrosSuccess,
   isAdmin,
+  soloLectura = false,
   onRetry,
   onRegistrar,
   onAnular,
-}: Props) => (
+}: Props) => {
+  const [motivoVisible, onMotivo] = useState<string | null>(null);
+  const motivoPlan = soloLectura ? motivoSoloLectura('Cobros', isAdmin) : null;
+  return (
   <section
     className={`${card} overflow-hidden`}
     aria-labelledby="cobros-section-title"
@@ -61,34 +70,47 @@ export const CobrosSection = ({
       >
         Resumen digital
       </Link>
-      <button
-        type="button"
-        onClick={() => onRegistrar()}
-        disabled={
-          !cobrosSuccess
-          || !cobros
-          || cobros.saldo <= 0
-          || cobros.requiereRevision
-        }
-        title={
-          cobros?.requiereRevision
-            ? 'Revisá el excedente antes de registrar otro cobro'
-            : cobrosSuccess && cobros && cobros.saldo <= 0
-              ? 'La orden no tiene pendiente de cobro'
-              : undefined
-        }
-        className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-2.5 sm:py-1"
-      >
-        <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-        Registrar cobro
-      </button>
+      {soloLectura ? (
+        <BotonConMotivo
+          onClick={() => onRegistrar()}
+          motivo={motivoPlan}
+          onMotivo={onMotivo}
+          className="inline-flex min-h-11 cursor-not-allowed items-center gap-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-[12.5px] font-bold text-text-2 opacity-60 sm:min-h-0 sm:px-2.5 sm:py-1"
+        >
+          Registrar cobro
+        </BotonConMotivo>
+      ) : (
+        <button
+          type="button"
+          onClick={() => onRegistrar()}
+          disabled={
+            !cobrosSuccess
+            || !cobros
+            || cobros.saldo <= 0
+            || cobros.requiereRevision
+          }
+          title={
+            cobros?.requiereRevision
+              ? 'Revisá el excedente antes de registrar otro cobro'
+              : cobrosSuccess && cobros && cobros.saldo <= 0
+                ? 'La orden no tiene pendiente de cobro'
+                : undefined
+          }
+          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-2.5 sm:py-1"
+        >
+          <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          Registrar cobro
+        </button>
+      )}
     </div>
 
     <p className="border-b border-border px-4 py-3 text-[12.5px] leading-relaxed text-text-3 sm:px-5">
       Control opcional de cobros recibidos por fuera de OrdenFix. Los importes reflejan lo registrado por el taller.
     </p>
+
+    <MotivoVisible motivo={motivoVisible} className="m-4 sm:mx-5" />
 
     {cobrosPending ? (
       <SectionLoader label="cobros" />
@@ -185,7 +207,19 @@ export const CobrosSection = ({
                 <span className={`shrink-0 font-mono text-[14px] font-bold ${anulado ? 'text-text-3 line-through decoration-danger' : ''}`}>
                   {formatMoney(c.monto)}
                 </span>
-                {isAdmin && !anulado && (
+                {isAdmin && !anulado && (soloLectura ? (
+                  <BotonConMotivo
+                    aria-label={`Anular cobro de ${formatMoney(c.monto)} del ${formatDate(c.fecha)}`}
+                    onClick={() => onAnular(c)}
+                    motivo={motivoPlan}
+                    onMotivo={onMotivo}
+                    className="grid h-11 w-11 shrink-0 cursor-not-allowed place-items-center rounded-lg border border-border-strong bg-surface text-text-2 opacity-60 sm:h-8 sm:w-8"
+                  >
+                    <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+                    </svg>
+                  </BotonConMotivo>
+                ) : (
                   <button
                     type="button"
                     aria-label={`Anular cobro de ${formatMoney(c.monto)} del ${formatDate(c.fecha)}`}
@@ -197,7 +231,7 @@ export const CobrosSection = ({
                       <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
                     </svg>
                   </button>
-                )}
+                ))}
               </div>
             );
           })
@@ -205,4 +239,6 @@ export const CobrosSection = ({
       </>
     ) : null}
   </section>
-);
+
+  );
+};

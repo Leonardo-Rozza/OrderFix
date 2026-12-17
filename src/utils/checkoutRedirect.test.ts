@@ -11,6 +11,11 @@ describe('isSecureCheckoutUrl', () => {
     'http://www.mercadopago.com.ar/checkout', 'javascript:alert(1)', 'data:text/html,hola', '//evil.example/x',
     '/relativo', 'https://', '', '   ', null, undefined, 42, {},
   ])('rechaza %s', (url) => expect(isSecureCheckoutUrl(url)).toBe(false));
+
+  it('acepta un retorno http del mismo origen de la app, pero no otro host http', () => {
+    expect(isSecureCheckoutUrl(`${window.location.origin}/suscripcion/resultado`)).toBe(true);
+    expect(isSecureCheckoutUrl('http://otro-host.example/suscripcion/resultado')).toBe(false);
+  });
 });
 
 describe('openCheckout', () => {

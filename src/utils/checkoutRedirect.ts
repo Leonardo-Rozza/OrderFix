@@ -1,8 +1,12 @@
-/** El checkout del proveedor de pagos solo se abre si el servidor devolvió un link https válido. */
+/**
+ * El checkout del proveedor de pagos solo se abre si el servidor devolvió un link https válido,
+ * o un retorno del mismo origen de la app (seguro aunque el entorno local sea http).
+ */
 export const isSecureCheckoutUrl = (value: unknown): value is string => {
   if (typeof value !== 'string' || value.trim() !== value || value === '') return false;
   try {
     const url = new URL(value);
+    if (url.origin === window.location.origin) return true;
     return url.protocol === 'https:' && url.hostname !== '';
   } catch {
     return false;

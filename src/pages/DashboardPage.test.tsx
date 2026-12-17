@@ -531,6 +531,16 @@ describe('DashboardPage — plata, taller y técnicos', () => {
     expect(within(taller).queryByRole('link', { name: /Ver atrasadas/ })).not.toBeInTheDocument();
   });
 
+  it('Taller muestra "Menos de 1 día" cuando las reparaciones se entregan en el día', () => {
+    dashboardData.taller = { ...tallerData, tiempoPromedioDias: 0.4 };
+    renderPage();
+
+    const taller = screen.getByRole('region', { name: 'Taller' });
+    const tiempo = within(taller).getByText('Tiempo promedio de reparación').closest('[data-kpi]')!;
+    expect(tiempo).toHaveTextContent('Menos de 1 día');
+    expect(tiempo).not.toHaveTextContent('0,4');
+  });
+
   it('Técnicos lista nombre, activas y terminadas este mes', () => {
     renderPage();
 

@@ -23,9 +23,9 @@ interface KpiProps {
 }
 
 export const Kpi = ({ label, value, hint, extra, link, valueTone }: KpiProps) => (
-  <div data-kpi className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm lg:p-5">
+  <div data-kpi className="min-w-0 rounded-2xl border border-border bg-surface p-3 shadow-sm sm:p-4 lg:p-5">
     <div className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-text-2">{label}</div>
-    <div className={`mt-1.5 font-display text-[40px] leading-none [overflow-wrap:anywhere] lg:text-[46px] ${valueTone === 'danger' ? 'text-danger-fg' : ''}`}>
+    <div className={`mt-1.5 font-display text-[30px] leading-none [overflow-wrap:anywhere] sm:text-[40px] lg:text-[46px] ${valueTone === 'danger' ? 'text-danger-fg' : ''}`}>
       {value}
     </div>
     <div className="mt-1.5 text-[13px] text-text-2">{hint}</div>
@@ -39,7 +39,7 @@ export const Kpi = ({ label, value, hint, extra, link, valueTone }: KpiProps) =>
 );
 
 export const KpiSkeleton = () => (
-  <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm lg:p-5" aria-hidden="true">
+  <div className="rounded-2xl border border-border bg-surface p-3 shadow-sm sm:p-4 lg:p-5" aria-hidden="true">
     <div className="ofx-skel h-3.5 w-28 rounded" />
     <div className="ofx-skel mt-2 h-11 w-20 rounded" />
     <div className="ofx-skel mt-2 h-3.5 w-24 rounded" />
@@ -53,7 +53,7 @@ export const KpiSection = ({ id, title, children }: { id: string; title: string;
   </section>
 );
 
-const grid = 'grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-4';
+const grid = 'grid grid-cols-2 gap-2.5 sm:gap-3.5 xl:grid-cols-4';
 
 /** Solo se monta para quien el backend le envía `dinero` (administradores). */
 export const PlataSection = ({ dinero }: { dinero: DashboardDinero }) => (
@@ -116,7 +116,9 @@ export const TallerSection = ({ taller, reparacionesEsteMes, cupo, clientes }: T
         label="Tiempo promedio de reparación"
         value={taller.tiempoPromedioDias === null
           ? '—'
-          : <>{formatDays(taller.tiempoPromedioDias)}<span className="text-[20px]">{taller.tiempoPromedioDias === 1 ? ' día' : ' días'}</span></>}
+          : taller.tiempoPromedioDias < 1
+            ? <span className="text-[20px] sm:text-[24px]">Menos de 1 día</span>
+            : <>{formatDays(taller.tiempoPromedioDias)}<span className="text-[20px]">{taller.tiempoPromedioDias === 1 ? ' día' : ' días'}</span></>}
         hint={taller.tiempoPromedioDias === null ? 'Sin entregas en los últimos 90 días' : 'Últimos 90 días'}
       />
       <Kpi

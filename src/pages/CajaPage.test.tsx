@@ -427,6 +427,8 @@ describe('CajaPage — empleados', () => {
     renderUI(['/caja?desde=2026-08-01&hasta=2026-08-15']);
 
     expect(screen.getByText('Ves solo la caja de hoy. La caja completa la ve un administrador.')).toBeVisible();
+    expect(screen.getByRole('note', { name: 'Qué muestra Cobros' })).toHaveTextContent(/registrados manualmente en OrdenFix hoy\./);
+    expect(screen.queryByText(/período seleccionado/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Hasta')).not.toBeInTheDocument();
     expect(await screen.findByText('Cobrado hoy')).toBeVisible();

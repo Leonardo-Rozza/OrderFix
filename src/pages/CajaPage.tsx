@@ -112,7 +112,7 @@ export const CajaPage = () => {
             Qué muestra Cobros
           </h2>
           <p className="mt-1">
-            Incluye solo cobros registrados manualmente en OrdenFix durante el período seleccionado.
+            Incluye solo cobros registrados manualmente en OrdenFix {soloHoy ? 'hoy.' : 'durante el período seleccionado.'}
             No es un balance contable, no representa el saldo de una cuenta bancaria o billetera ni confirma acreditaciones reales.
             No contempla egresos, gastos ni comisiones; el efectivo también depende de lo que registre el taller.
           </p>

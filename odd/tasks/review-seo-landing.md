@@ -1,0 +1,120 @@
+# Review: SEO, share previews, icons, theme and cross-module consistency
+
+Branch: `review/seo-landing` (frontend). Backend untouched unless a task says otherwise.
+
+## Objective
+
+Make OrdenFix discoverable and presentable before Google login:
+
+- a public landing page at `/`;
+- correct share previews (Open Graph and Twitter) and icons on every platform;
+- a theme that follows the operating system;
+- the UX inconsistencies between modules found in the audit fixed.
+
+## Owner decisions
+
+- 2026-12-18: build a public landing page at `/` ("Armemos la landing pública en /"). Logged-out visitors see the landing; a visitor with a session goes to `/dashboard`.
+
+## Current state (audit 2026-12-18)
+
+- No landing: `/` redirects to `/dashboard`, which redirects to `/login`. The app is a client-rendered SPA with no prerender.
+- `index.html` has one description, a static `<title>OrdenFix</title>`, a static `theme-color` `#16171A`, and no `og:*`, `twitter:*` or canonical tags.
+- Missing files:
+  - There is no `favicon.ico`. `vercel.json` rewrites every path to `/`, so `/favicon.ico`, `/robots.txt` and `/sitemap.xml` all return `index.html` with a 200.
+  - There is no `apple-touch-icon` and no web manifest.
+  - Effect: Safari, iOS and some crawlers fall back to a generic icon on a white tile.
+- `document.title` is set only by Seguimiento (`usePublicPageMeta`), so every other route shows "OrdenFix".
+- Theme:
+  - It follows the OS only on first load, and only while `ThemeToggle` (and so `useTheme`) is mounted.
+  - The first click persists a choice forever, and there is no way back to "Sistema".
+  - The `theme-color` meta never follows the theme.
+- Token pages (`/reset-password`, `/invitacion`, `/verificar-email`) are indexable, and their referrer policy is `strict-origin-when-cross-origin`.
+- On mobile and tablet, list pages have no h1 (the sr-only h1 lives in the desktop-only TopBar).
+- Disabled actions with no visible reason:
+  - AccountExportPage (download blocked by busy, cooldown or forbidden).
+  - AccountClosurePage (confirm).
+  - AccountAccessExitPage (confirm).
+  - SeguimientoPage (approve and reject while blocked or cooling down).
+- Copy drift:
+  - "Orden #…" vs "reparación" in Repuestos, Caja, Presupuesto, Resumen and Fotos.
+  - Page titles that do not match the h1: Cuenta, Baja, Detalle.
+  - Local date formatters instead of `utils/format.ts` in LegalDocument, AccountExport, AccountClosure, AccountLegalHistory.
+
+Out of scope, kept as follow-ups:
+
+- A shared PageHeader and a width scale for list pages: these belong to the pending app-shell redesign.
+- Unifying the three loading idioms.
+- Renaming "Guardar" to "Guardar cambios" everywhere.
+- Prerendering any route other than `/`.
+
+## Constraints
+
+- UI copy stays in the app's Rioplatense Spanish. Code, comments and docs are in English.
+- Owner UX rule: disabled actions explain why in visible text, and the UI stays simple.
+- CSP in `vercel.json` forbids inline scripts. `img-src` allows https.
+- The PRO price is not public, because only the authenticated subscription endpoint returns it. The landing shows these facts without a price:
+  - 14 días de prueba, sin tarjeta (`plan.trial-dias=14`).
+  - Plan gratis de hasta 25 reparaciones por mes (`plan.free.max-reparaciones-mes`).
+- Keep Seguimiento's existing `noindex` and `no-referrer`.
+- No new heavy dependencies. Images are generated once and committed as static files.
+- No AI attribution in commits.
+
+## Implementation choices
+
+- **Theme:**
+  - The default and the mode after a reset is "Sistema", which follows the OS live (the listener lives in `ThemeBootstrapper`, mounted always).
+  - The toggle cycles Claro, Oscuro, Sistema, with a visible label or tooltip saying the current mode.
+  - The `theme-color` meta follows the effective theme.
+- **Landing SEO:**
+  - The build prerenders the landing markup into `dist/index.html`. Every other path is served from an app shell without landing markup, so deep links never flash the landing.
+  - Tradeoff: a visitor with a session who opens `/` sees the landing for an instant until the app redirects.
+- **Share image:** a 1200×630 PNG rendered from HTML with the Playwright Docker image already used by `scripts/e2e-docker.sh`. Playwright is never installed locally.
+
+## Tasks
+
+TDD ON (prior explicit choice, `odd/tasks/charge-session-expiry.md:15`). The runner is Vitest (`npx vitest run`), with e2e through `scripts/e2e-docker.sh`.
+
+- [ ] T1 Icons and share metadata (delegated)
+  - Add `favicon.ico` (16/32/48), `apple-touch-icon.png` (180, opaque), `icon-192.png`, `icon-512.png` and a maskable 512, plus `site.webmanifest`.
+  - Add `og-image.png` (1200×630) and static OG/Twitter/canonical tags in the HTML served at `/`.
+  - Make sure `/favicon.ico`, `/robots.txt`, `/sitemap.xml` and `/site.webmanifest` are served as real files, not the SPA.
+- [ ] T2 Theme follows the OS (delegated)
+  - The listener lives in `ThemeBootstrapper`.
+  - Three modes, Claro, Oscuro and Sistema, with a visible label.
+  - The `theme-color` meta follows the effective theme.
+- [ ] T3 Titles, indexing and headings (delegated)
+  - Add `usePageTitle` ("Clientes · OrdenFix") in DashboardLayout, AuthLayout and LegalDocumentPage, and align the titles with the h1.
+  - Split `useNoIndex` out of `usePublicPageMeta` and apply it to the token pages.
+  - Set `Referrer-Policy: no-referrer` for the token pages in `vercel.json`.
+  - Add `robots.txt` (disallow the app routes) and `sitemap.xml` (`/`, `/register`, `/login`, `/terminos`, `/privacidad`).
+  - Move the h1 from the TopBar to DashboardLayout so every breakpoint has one.
+- [ ] T4 Public landing at `/` (delegated)
+  - The page shows what OrdenFix is, the main modules, how the client follows the repair, the plans without a price, the FAQ and the CTAs "Probar gratis" (`/register`) and "Entrar" (`/login`).
+  - A visitor with a session goes to `/dashboard`.
+  - Build-time prerender into `dist/index.html`; deep links use the app shell.
+  - Follow design direction A (dark blueprint, orange, Archivo and IBM Plex Mono) and honour reduced motion.
+- [ ] T5 Cross-module UX consistency (delegated)
+  - Give the disabled actions in Export, Closure, AccessExit and Seguimiento a visible reason.
+  - Change "Orden #…" to the "reparación" wording, keeping "N.º de orden" only for the OF code.
+  - Reuse the `utils/format.ts` date helpers.
+  - Align empty-state copy.
+- [ ] T6 Checks and hands-on
+  - Full Vitest, tsc, eslint and build, then the Docker e2e.
+  - Local hands-on: landing, share tags, icons in light and dark tabs, theme modes, titles.
+
+## Acceptance criteria
+
+- A logged-out visitor sees the landing at `/` with real HTML content without JS (view-source contains the headline). A visitor with a session ends on `/dashboard`.
+- Share debuggers would read `og:title`, `og:description`, `og:image` (an absolute https URL, 1200×630) and `twitter:card=summary_large_image`.
+- `/favicon.ico` serves an icon. iOS gets an opaque apple-touch-icon. Chrome and Safari tabs show the orange tile with no white box.
+- Theme: "Sistema" follows OS changes live on every page, the toggle shows its mode, and `theme-color` matches.
+- Every route has a specific `document.title`. Token pages are `noindex` and use `no-referrer`.
+- No disabled primary action without a visible reason in the touched pages.
+
+## Progress
+
+- 2026-12-18: audit done and the landing decision taken.
+
+## Next step
+
+T1 delegated writer.

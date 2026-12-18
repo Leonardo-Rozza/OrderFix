@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/check-public-release.mjs --if-deploy && tsc -b && vite build && node scripts/check-public-release.mjs --artifacts-if-deploy",
-    "build:public": "node scripts/check-public-release.mjs --force && tsc -b && vite build && node scripts/check-public-release.mjs --artifacts",
+    "build": "node scripts/check-public-release.mjs --if-deploy && tsc -b && vite build && node scripts/prerender-landing.mjs && node scripts/check-public-release.mjs --artifacts-if-deploy",
+    "build:public": "node scripts/check-public-release.mjs --force && tsc -b && vite build && node scripts/prerender-landing.mjs && node scripts/check-public-release.mjs --artifacts",
     "check:public-release": "node scripts/check-public-release.mjs --force",
     "lint": "eslint .",
     "preview": "vite preview",

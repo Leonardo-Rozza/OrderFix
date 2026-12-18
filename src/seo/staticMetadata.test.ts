@@ -51,6 +51,28 @@ describe('index.html share metadata', () => {
   });
 });
 
+describe('index.html structured data', () => {
+  const doc = parseHead();
+  const block = doc.head.querySelector('script[type="application/ld+json"]');
+
+  it('declares a SoftwareApplication without any PRO price', () => {
+    expect(block).not.toBeNull();
+    const data = JSON.parse(block?.textContent ?? '{}');
+    expect(data).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'OrdenFix',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      url: 'https://www.orden-fix.com.ar/',
+      inLanguage: 'es-AR',
+    });
+    expect(data.description).toBeTruthy();
+    expect(data.offers).toMatchObject({ '@type': 'Offer', price: '0', priceCurrency: 'ARS' });
+    expect(JSON.stringify(data)).not.toMatch(/PRO/);
+  });
+});
+
 describe('static icon assets', () => {
   it('ships every referenced file with the right dimensions', () => {
     expect(pngSize('public/og-image.png')).toEqual({ width: 1200, height: 630 });
@@ -96,6 +118,21 @@ describe('vercel.json static serving', () => {
     expect(og.headers).toContainEqual({ key: 'Cache-Control', value: 'public, max-age=86400' });
     const manifest = rule('/site.webmanifest');
     expect(manifest.headers).toContainEqual({ key: 'Content-Type', value: 'application/manifest+json' });
+  });
+});
+
+describe('vercel.json app shell', () => {
+  const vercel = JSON.parse(read('vercel.json'));
+
+  it('rewrites every unknown path to the app shell, never to the prerendered landing', () => {
+    expect(vercel.rewrites).toEqual([{ source: '/(.*)', destination: '/app.html' }]);
+  });
+
+  it('keeps the security and token-page header blocks', () => {
+    const sources = vercel.headers.map((h: { source: string }) => h.source);
+    for (const source of ['/(.*)', '/seguimiento/(.*)', '/reset-password(.*)', '/invitacion(.*)', '/verificar-email(.*)']) {
+      expect(sources).toContain(source);
+    }
   });
 });
 

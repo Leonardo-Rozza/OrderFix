@@ -59,3 +59,21 @@ export const whatsappLink = (telefono: string | null | undefined, mensaje: strin
   const num = whatsappNumber(telefono) ?? (telefono ?? '').replace(/\D/g, '');
   return `https://wa.me/${num}?text=${encodeURIComponent(mensaje)}`;
 };
+
+const parseDate = (value: string): Date => new Date(value.length <= 10 ? `${value}T00:00:00` : value);
+
+/** Fecha con el mes completo: "11 de diciembre de 2026". Acepta ISO o YYYY-MM-DD. */
+export const formatDateLong = (value: string | null | undefined): string => {
+  if (!value) return '—';
+  const date = parseDate(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString('es-AR', { dateStyle: 'long' });
+};
+
+/** Fecha larga con hora: "11 de diciembre de 2026, 12:30". */
+export const formatDateTimeLong = (value: string | null | undefined): string => {
+  if (!value) return '—';
+  const date = parseDate(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleString('es-AR', { dateStyle: 'long', timeStyle: 'short' });
+};

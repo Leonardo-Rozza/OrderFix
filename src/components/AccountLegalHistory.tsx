@@ -3,12 +3,12 @@ import { isAxiosError } from 'axios';
 import { Link } from 'react-router';
 import type { LegalAcceptance } from '../api/legal';
 import { useAcceptancesQuery } from '../api/queries/legal.queries';
+import { formatDateTimeLong } from '../utils/format';
 import { btnGhost, card } from './ui';
 
 const contextLabels: Record<LegalAcceptance['contexto'], string> = {
   REGISTRO: 'Registro de cuenta', REACEPTACION: 'Nueva aceptación',
 };
-const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeStyle: 'short' });
 
 /** Documents accepted by the current user, newest first, each linking to the exact version. */
 export const AccountLegalHistory = () => {
@@ -32,7 +32,7 @@ export const AccountLegalHistory = () => {
       {query.data.map((acceptance) => <li key={acceptance.id} className="min-w-0 space-y-1 border-t border-border pt-3">
         <p className="text-sm font-bold">{acceptance.titulo} · versión {acceptance.version}</p>
         <p className="text-xs text-text-3">
-          {contextLabels[acceptance.contexto]} · <time dateTime={acceptance.aceptadoEn}>{dateFormat.format(new Date(acceptance.aceptadoEn))}</time>
+          {contextLabels[acceptance.contexto]} · <time dateTime={acceptance.aceptadoEn}>{formatDateTimeLong(acceptance.aceptadoEn)}</time>
         </p>
         <Link to={`/legales/${acceptance.documentoId}`} className="inline-block text-sm font-semibold text-primary underline">
           Leer {acceptance.titulo} versión {acceptance.version}

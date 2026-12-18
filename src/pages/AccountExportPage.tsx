@@ -9,6 +9,7 @@ import { useRetryAfter } from '../hooks/useRetryAfter';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
+import { formatDateTime } from '../utils/format';
 import { sessionKey } from '../utils/jwt';
 import { exportPeriodLabel, exportPeriodOptions, type ExportPeriod } from '../utils/exportPeriod';
 
@@ -40,9 +41,6 @@ const errorMessage = (error: unknown) => {
   if (failure?.status === 503) return 'La exportación no está disponible en este momento. Podés volver a intentarlo más tarde.';
   return 'No pudimos completar la operación. Revisá tu conexión y volvé a intentar.';
 };
-const dateTime = (value: string) => new Intl.DateTimeFormat('es-AR', {
-  dateStyle: 'medium', timeStyle: 'short',
-}).format(new Date(value));
 
 const AdminExportPage = () => {
   const { taller, accesoTaller } = useAccountProfile();
@@ -242,7 +240,7 @@ const AdminExportPage = () => {
           {copy ? <>
             <p className={`text-[15px] font-extrabold ${state === 'READY' ? 'text-success' : 'text-text'}`}>{copy.title}</p>
             <p className="mt-1 text-sm leading-6 text-text-2">{copy.detail}</p>
-            {status && <p className="mt-2 text-[12.5px] text-text-3">Vencimiento: {dateTime(status.expiresAt)} · hora local</p>}
+            {status && <p className="mt-2 text-[12.5px] text-text-3">Vencimiento: {formatDateTime(status.expiresAt)} · hora local</p>}
           </> : reading && !current ? <p role="status" className="text-sm text-text-2">Consultando exportaciones…</p>
             : current && <p className="text-sm text-text-2">Todavía no hay un respaldo para esta cuenta.</p>}
           {current?.habilitada === false && <p className="mt-2 text-sm leading-6 text-text-2">{restricted

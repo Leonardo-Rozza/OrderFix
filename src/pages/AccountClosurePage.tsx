@@ -12,12 +12,10 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { releaseUnsavedChangesGuards } from '../lib/unsavedChangesLifecycle';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
+import { formatDateTimeLong } from '../utils/format';
 import { sessionKey } from '../utils/jwt';
 import { handOffLoginState } from '../store/loginHandoff';
 
-const dateTime = (value: string) => new Intl.DateTimeFormat('es-AR', {
-  dateStyle: 'long', timeStyle: 'short',
-}).format(new Date(value));
 const failureMessage = (error: unknown) => {
   const failure = error instanceof WorkshopClosureError ? error : null;
   if (failure?.code === 'PASSWORD_ACTUAL_INVALIDA') return 'La contraseña actual no es correcta. Volvé a ingresarla.';
@@ -200,8 +198,8 @@ const AdminWorkshopClosure = () => {
           {restricted ? <>
             <p className="mt-2 text-sm leading-6 text-text-2">El trabajo del taller está suspendido. El titular puede consultar Cuenta y los respaldos que sigan disponibles durante el plazo de recuperación.</p>
             <dl className="mt-4 space-y-3 text-sm">
-              <div><dt className="font-bold text-text-2">Cierre confirmado</dt><dd className="mt-1">{dateTime(status.confirmadoEn!)}</dd></div>
-              <div><dt className="font-bold text-text-2">Restauración disponible hasta</dt><dd className="mt-1 font-bold">{dateTime(status.reversibleHasta!)}</dd></div>
+              <div><dt className="font-bold text-text-2">Cierre confirmado</dt><dd className="mt-1">{formatDateTimeLong(status.confirmadoEn!)}</dd></div>
+              <div><dt className="font-bold text-text-2">Restauración disponible hasta</dt><dd className="mt-1 font-bold">{formatDateTimeLong(status.reversibleHasta!)}</dd></div>
               <div><dt className="font-bold text-text-2">Referencia de cierre</dt><dd className="mt-1 break-all font-mono text-[12px]">{status.referencia}</dd></div>
             </dl>
             <p className="mt-4 text-sm leading-6 text-text-2">Restaurar vuelve a habilitar el acceso y requiere que cada usuario inicie sesión otra vez. No renueva automáticamente tu suscripción ni amplía el plazo del cierre.</p>
@@ -211,7 +209,7 @@ const AdminWorkshopClosure = () => {
             <p>No se podrán crear nuevos respaldos. Si ya hay un ZIP listo y válido, podrá descargarse mientras siga disponible; el cierre no extiende su vencimiento.</p>
           </div>}
           <p className="mt-4 text-sm leading-6 text-text-2">El cierre no confirma el envío de correos ni la cancelación de la renovación de OrdenFix. Tampoco elimina de inmediato tus datos, reparaciones o evidencia.</p>
-          <p className="mt-4 text-xs text-text-3">Estado consultado el {dateTime(status.observadoEn)}.</p>
+          <p className="mt-4 text-xs text-text-3">Estado consultado el {formatDateTimeLong(status.observadoEn)}.</p>
         </section>
         <section aria-labelledby="closure-export-title" className={`${card} p-4 sm:p-5`}>
           <h2 id="closure-export-title" className="text-[16px] font-extrabold">Tu copia de los datos</h2>
@@ -250,7 +248,7 @@ const AdminWorkshopClosure = () => {
           <h2 id="closure-history-title" className="text-[16px] font-extrabold">Última confirmación registrada</h2>
           {status.ultimaOperacion ? <dl className="mt-4 space-y-3 text-sm">
             <div><dt className="font-bold text-text-2">Operación</dt><dd className="mt-1">{status.ultimaOperacion.proposito === 'CERRAR' ? 'Cierre del taller' : 'Restauración del acceso'}</dd></div>
-            <div><dt className="font-bold text-text-2">Registrada</dt><dd className="mt-1">{dateTime(status.ultimaOperacion.registradaEn)}</dd></div>
+            <div><dt className="font-bold text-text-2">Registrada</dt><dd className="mt-1">{formatDateTimeLong(status.ultimaOperacion.registradaEn)}</dd></div>
             <div><dt className="font-bold text-text-2">Identificador de la operación</dt><dd className="mt-1 break-all font-mono text-[12px]">{status.ultimaOperacion.operacionId}</dd></div>
             <div><dt className="font-bold text-text-2">Referencia asociada</dt><dd className="mt-1 break-all font-mono text-[12px]">{status.ultimaOperacion.referencia}</dd></div>
           </dl> : <p className="mt-2 text-sm leading-6 text-text-2">Todavía no hay confirmaciones de cierre o restauración registradas.</p>}

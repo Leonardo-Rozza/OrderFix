@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatMoney, formatDate, formatDateTime, iniciales, whatsappLink } from './format';
+import { formatMoney, formatDate, formatDateLong, formatDateTime, formatDateTimeLong, iniciales, whatsappLink } from './format';
 
 describe('formatMoney', () => {
   it('formatea ARS sin decimales', () => {
@@ -79,5 +79,30 @@ describe('whatsappLink', () => {
   });
   it('tolera teléfono nulo', () => {
     expect(whatsappLink(null, 'Hola')).toBe('https://wa.me/?text=Hola');
+  });
+});
+
+describe('formatDateLong', () => {
+  it('escribe el mes completo: "11 de diciembre de 2026"', () => {
+    expect(formatDateLong('2026-12-11T12:00:00')).toBe('11 de diciembre de 2026');
+  });
+  it('acepta YYYY-MM-DD sin correrse de día', () => {
+    expect(formatDateLong('2026-06-16')).toBe('16 de junio de 2026');
+  });
+  it('devuelve em dash si falta y el original si no se puede leer', () => {
+    expect(formatDateLong(null)).toBe('—');
+    expect(formatDateLong('no-es-fecha')).toBe('no-es-fecha');
+  });
+});
+
+describe('formatDateTimeLong', () => {
+  it('suma la hora a la fecha larga', () => {
+    const out = formatDateTimeLong('2026-12-11T12:30:00');
+    expect(out).toMatch(/^11 de diciembre de 2026/);
+    expect(out).toMatch(/12:30/);
+  });
+  it('devuelve em dash si falta y el original si no se puede leer', () => {
+    expect(formatDateTimeLong(undefined)).toBe('—');
+    expect(formatDateTimeLong('no-es-fecha')).toBe('no-es-fecha');
   });
 });

@@ -8,8 +8,7 @@ import { Logo } from '../components/Logo';
 import { Markdown } from '../lib/markdown';
 import { useAuth } from '../store/auth.store';
 import { usePageTitle } from '../hooks/usePageTitle';
-
-const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' });
+import { formatDateLong } from '../utils/format';
 
 const Shell = ({ title, children }: { title: string; children: React.ReactNode }) => {
   const { isAuthenticated } = useAuth();
@@ -43,7 +42,7 @@ const DocumentBody = ({ document }: { document: LegalDocument }) => (
     <Markdown source={document.contenido} />
     <p className="mt-6 border-t border-border pt-3 text-[13px] text-text-3">
       Versión {document.version} · publicada el{' '}
-      <time dateTime={document.publicadoEn}>{dateFormat.format(new Date(document.publicadoEn))}</time>
+      <time dateTime={document.publicadoEn}>{formatDateLong(document.publicadoEn)}</time>
     </p>
   </article>
 );

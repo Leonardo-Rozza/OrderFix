@@ -131,10 +131,10 @@ describe('PresupuestoFormModal', () => {
     const user = userEvent.setup();
     renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
 
-    expect(screen.getByText('Al crearlo, la orden pasa a Presupuestado.')).toBeInTheDocument();
+    expect(screen.getByText('Al crearlo, la reparación pasa a Presupuestado.')).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText('Tipo'), 'ADICIONAL');
-    expect(screen.getByText('Al crearlo, la orden pasa a Esperando adicional.')).toBeInTheDocument();
-    expect(screen.queryByText('Al crearlo, la orden pasa a Presupuestado.')).not.toBeInTheDocument();
+    expect(screen.getByText('Al crearlo, la reparación pasa a Esperando adicional.')).toBeInTheDocument();
+    expect(screen.queryByText('Al crearlo, la reparación pasa a Presupuestado.')).not.toBeInTheDocument();
   });
 
   it('warns that a new budget replaces the pending one only when there is one', () => {

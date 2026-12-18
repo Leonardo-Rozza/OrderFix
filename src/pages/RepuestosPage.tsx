@@ -100,7 +100,7 @@ export const RepuestosPage = () => {
             <ErrorState onRetry={() => refetch()} message="No pudimos cargar los repuestos." />
           ) : repuestos.length === 0 ? (
             <EmptyState
-              title="Sin repuestos"
+              title={debouncedQ ? 'Sin resultados para tu búsqueda' : 'No hay repuestos'}
               hint={debouncedQ ? 'Probá con otra búsqueda.' : 'Cargá repuestos o agregalos desde una reparación.'}
             />
           ) : (
@@ -110,11 +110,11 @@ export const RepuestosPage = () => {
                   <div className="break-words text-[14px] font-bold sm:truncate">{r.nombre}</div>
                   {r.descripcion && <div className="break-words text-[12.5px] text-text-3 sm:truncate">{r.descripcion}</div>}
                   <div className="mt-1 truncate text-[12.5px] text-text-2 sm:hidden">
-                    {r.reparacionId ? (r.reparacionEquipo ?? `Orden #${r.reparacionId}`) : 'Sin asociar'}
+                    {r.reparacionId ? (r.reparacionEquipo ?? `Reparación #`) : 'Sin asociar'}
                   </div>
                 </div>
                 <div className="hidden w-[130px] truncate text-[13px] text-text-2 sm:block">
-                  {r.reparacionId ? (r.reparacionEquipo ?? `Orden #${r.reparacionId}`) : 'Sin asociar'}
+                  {r.reparacionId ? (r.reparacionEquipo ?? `Reparación #`) : 'Sin asociar'}
                 </div>
                 <div className="min-w-0 flex-1 font-mono text-[13.5px] font-bold sm:w-[110px] sm:flex-none sm:text-right">{formatMoney(r.precio)}</div>
                 <div className="flex shrink-0 justify-end gap-1.5 sm:w-[72px] sm:gap-1">

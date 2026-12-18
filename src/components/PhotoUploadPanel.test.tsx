@@ -52,10 +52,10 @@ describe('PhotoUploadPanel', () => {
     expect(preparePhotoAttempt).toHaveBeenCalledWith(photos[0], snapshot);
     expect(localStorage.length).toBe(0);
   });
-  it('backend deshabilitado no transmite archivos y explica que la orden se conserva', async () => {
+  it('backend deshabilitado no transmite archivos y explica que la reparación se conserva', async () => {
     vi.mocked(getPhotoRequirements).mockRejectedValue({ response: { status: 503, data: { code: 'FOTOS_PRIVADAS_NO_DISPONIBLES' } } });
     render(<PhotoUploadPanel repairId={9} photos={photos} onComplete={vi.fn()} onBusyChange={vi.fn()} />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('la orden se conserva');
+    expect(await screen.findByRole('alert')).toHaveTextContent('la reparación se conserva');
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(preparePhotoAttempt).not.toHaveBeenCalled();
     expect(uploadPhotoAttempt).not.toHaveBeenCalled();

@@ -191,7 +191,7 @@ describe('InventarioPage — orden y vista en la URL', () => {
     server.use(http.get(`${API}/inventario/stock-bajo`, () => HttpResponse.json([])));
     renderWithProviders(<InventarioPage />, { initialEntries: ['/inventario?vista=stock-bajo'] });
 
-    expect(await screen.findByText('Sin stock bajo')).toBeVisible();
+    expect(await screen.findByText('No hay artículos con stock bajo')).toBeVisible();
     expect(screen.getByText(/ningún artículo llegó a su stock mínimo/i)).toBeVisible();
   });
 

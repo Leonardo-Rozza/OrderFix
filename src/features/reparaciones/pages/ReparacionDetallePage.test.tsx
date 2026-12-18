@@ -660,7 +660,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       mocks.override = cerrada;
       renderPage();
 
-      expect(screen.getByText('Orden cerrada: no cambia más de estado.')).toBeVisible();
+      expect(screen.getByText('Reparación cerrada: no cambia más de estado.')).toBeVisible();
       expect(screen.queryByRole('button', { name: 'Cambiar estado' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Marcar como/ })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Cancelar orden' })).not.toBeInTheDocument();

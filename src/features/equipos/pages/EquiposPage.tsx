@@ -142,7 +142,7 @@ export const EquiposPage = () => {
         ) : equipos.length === 0 ? (
           <div className="rounded-2xl border border-border bg-surface">
             <EmptyState
-              title="Sin equipos"
+              title={debouncedQ || tipo ? 'Sin resultados para tu búsqueda' : 'No hay equipos'}
               hint={debouncedQ || tipo ? 'Probá con otra búsqueda o tipo de equipo.' : 'Registrá el primer equipo de un cliente.'}
             />
           </div>

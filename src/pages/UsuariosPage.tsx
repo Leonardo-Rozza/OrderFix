@@ -83,7 +83,7 @@ export const UsuariosPage = () => {
           ) : isError ? (
             <ErrorState onRetry={() => refetch()} message="No pudimos cargar los empleados." />
           ) : usuarios.length === 0 ? (
-            <EmptyState title="Sin empleados" hint="Invitá al primer empleado de tu taller." />
+            <EmptyState title="No hay empleados" hint="Invitá al primer empleado de tu taller." />
           ) : (
             usuarios.map((u) => {
               // El id es lo seguro; el email solo sirve mientras el perfil todavía no cargó.

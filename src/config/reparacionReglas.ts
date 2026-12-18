@@ -15,4 +15,4 @@ export const MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA =
 
 export const AYUDA_PRECIO_FINAL = 'Usá $0 para garantías o trabajos sin cargo.';
 
-export const ORDEN_CERRADA_SIN_CAMBIOS = 'Orden cerrada: no cambia más de estado.';
+export const ORDEN_CERRADA_SIN_CAMBIOS = 'Reparación cerrada: no cambia más de estado.';

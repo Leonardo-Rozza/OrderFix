@@ -37,7 +37,7 @@ export type PhotoAttempt = {
 export class PhotoIntentTerminalError extends Error {
   constructor() { super('La intención de foto finalizó. Revisá la autorización para iniciar otra carga.'); }
 }
-const unavailable = () => new Error('La carga de fotos privadas no está disponible. La orden se conserva.');
+const unavailable = () => new Error('La carga de fotos privadas no está disponible. La reparación se conserva.');
 const parse = <T>(schema: z.ZodType<T>, value: unknown): T => {
   const parsed = schema.safeParse(value);
   if (!parsed.success) throw unavailable();

@@ -73,9 +73,9 @@ const filtrarYOrdenar = (articulos: Articulo[], q: string, sort: string | undefi
 };
 
 const VACIO: Record<Vista, { title: string; hint: string }> = {
-  activos: { title: 'Sin artículos', hint: 'Cargá tu primer artículo de inventario.' },
-  'stock-bajo': { title: 'Sin stock bajo', hint: 'Ningún artículo llegó a su stock mínimo.' },
-  archivados: { title: 'Sin archivados', hint: 'Los artículos que archives aparecen acá.' },
+  activos: { title: 'No hay artículos', hint: 'Cargá tu primer artículo de inventario.' },
+  'stock-bajo': { title: 'No hay artículos con stock bajo', hint: 'Ningún artículo llegó a su stock mínimo.' },
+  archivados: { title: 'No hay artículos archivados', hint: 'Los artículos que archives aparecen acá.' },
 };
 
 const noop = () => undefined;
@@ -232,7 +232,7 @@ export const InventarioPage = () => {
             <ErrorState onRetry={() => refetch()} message="No pudimos cargar el inventario." />
           ) : articulos.length === 0 ? (
             <EmptyState
-              title={VACIO[vista].title}
+              title={debouncedQ ? 'Sin resultados para tu búsqueda' : VACIO[vista].title}
               hint={debouncedQ ? 'Probá con otra búsqueda.' : lecturaPlan && vista === 'activos' ? 'Con PRO podés cargar tu inventario y controlar el stock.' : VACIO[vista].hint}
             />
           ) : (

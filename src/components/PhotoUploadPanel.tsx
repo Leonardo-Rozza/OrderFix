@@ -40,7 +40,7 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
       const value = await getPhotoRequirements(repairId, request.signal);
       if (!request.signal.aborted) setSnapshot(value);
     } catch {
-      if (!request.signal.aborted) setError('La carga de fotos privadas no está disponible. No se enviaron archivos nuevos; la orden se conserva.');
+      if (!request.signal.aborted) setError('La carga de fotos privadas no está disponible. No se enviaron archivos nuevos; la reparación se conserva.');
     }
   }, [repairId]);
 
@@ -94,23 +94,23 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
       if (failure instanceof PhotoIntentTerminalError || code === 'INTENCION_FOTO_EXPIRADA') {
         attempts.current.delete(currentIndex);
         await load();
-        setError('La intención anterior terminó. La orden y las fotos guardadas se conservan. Confirmá nuevamente la autorización para crear un intento nuevo solo para las fotos pendientes.');
+        setError('La intención anterior terminó. La reparación y las fotos guardadas se conservan. Confirmá nuevamente la autorización para crear un intento nuevo solo para las fotos pendientes.');
       } else if (code === 'ATESTACION_REQUERIDA') {
         // Sólo descartar solicitudes que el servidor rechazó antes de crear una intención.
         for (const [index, attempt] of attempts.current) if (!attempt.intent) attempts.current.delete(index);
         await load();
-        setError('Confirmá que el cliente autorizó registrar las fotos de su equipo para guardar esta orden.');
+        setError('Confirmá que el cliente autorizó registrar las fotos de su equipo para guardar esta reparación.');
       } else if (code === 'OPERACION_EN_PROGRESO') {
         setRetryAt(Date.now() + Math.max(1, photoRetryAfterSeconds(failure)) * 1000);
         setError('La operación sigue en curso. Esperá un momento y reintentá las fotos con el mismo intento.');
       } else if (code === 'FOTO_LIMITE_ALCANZADO') {
-        setError('Esta orden alcanzó el límite de fotos. Cerrá esta selección y eliminá una foto que ya no necesites antes de volver a cargar. La orden se conserva.');
+        setError('Esta reparación alcanzó el límite de fotos. Cerrá esta selección y eliminá una foto que ya no necesites antes de volver a cargar. La reparación se conserva.');
       } else if (code === 'FOTO_INVALIDA') {
-        setError('No pudimos validar la imagen. La orden se conserva; cerrá y elegí otra foto JPEG o PNG, de hasta 8 MB, 25 megapíxeles y 12.000 píxeles por lado.');
+        setError('No pudimos validar la imagen. La reparación se conserva; cerrá y elegí otra foto JPEG o PNG, de hasta 8 MB, 25 megapíxeles y 12.000 píxeles por lado.');
       } else if (code === 'IDEMPOTENCY_KEY_REUTILIZADA') {
-        setError('No se pudo reutilizar este intento. La orden se conserva; cerrá y seleccioná las fotos nuevamente.');
+        setError('No se pudo reutilizar este intento. La reparación se conserva; cerrá y seleccioná las fotos nuevamente.');
       } else {
-        setError('No se completó la carga de fotos. La orden se conserva. Reintentar continúa sobre la misma orden y las fotos ya guardadas no se duplican.');
+        setError('No se completó la carga de fotos. La reparación se conserva. Reintentar continúa sobre la misma reparación y las fotos ya guardadas no se duplican.');
       }
     } finally {
       lock.current = false;
@@ -120,7 +120,7 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
 
   return (
     <section aria-label="Confirmar fotos privadas" className="min-w-0 space-y-4">
-      <p className="font-semibold">La orden ya está guardada. Falta confirmar y cargar las fotos.</p>
+      <p className="font-semibold">La reparación ya está guardada. Falta confirmar y cargar las fotos.</p>
       <p className="text-sm text-text-2">{completed} de {photos.length} fotos guardadas. La confirmación corresponde únicamente a esta reparación.</p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {!snapshot ? (

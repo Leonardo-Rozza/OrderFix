@@ -90,8 +90,8 @@ test('inventario: el historial muestra el ajuste y el uso en una orden con su en
   await page.getByRole('button', { name: 'Movimientos', exact: true }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Movimientos · Pantalla iPhone 11' });
-  await expect(dialog.getByText('Usado en orden')).toBeVisible();
-  await expect(dialog.getByRole('link', { name: /Orden 0031/ })).toHaveAttribute('href', '/reparaciones/31');
+  await expect(dialog.getByText('Usado en reparación')).toBeVisible();
+  await expect(dialog.getByRole('link', { name: /Reparación 0031/ })).toHaveAttribute('href', '/reparaciones/31');
   await expect(dialog.getByText('compra mayorista')).toBeVisible();
   await expect(dialog.getByLabel('Suma 5')).toHaveText('+5');
   await expect(dialog.getByLabel('Resta 1')).toHaveText('−1');

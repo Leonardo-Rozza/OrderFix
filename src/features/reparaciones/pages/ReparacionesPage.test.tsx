@@ -831,7 +831,7 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     renderPage(['/reparaciones?vista=board&etapa=CERRADAS']);
 
     const card = screen.getByTestId('card-9');
-    expect(within(card).getByText('Orden cerrada: no cambia más de estado.')).toBeVisible();
+    expect(within(card).getByText('Reparación cerrada: no cambia más de estado.')).toBeVisible();
     expect(within(card).queryByRole('button', { name: /Cambiar estado/ })).not.toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: 'Avanzar' })).not.toBeInTheDocument();
   });

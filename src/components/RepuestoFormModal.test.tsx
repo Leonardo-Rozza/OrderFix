@@ -259,7 +259,7 @@ describe('RepuestoFormModal', () => {
     renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={editing} />);
 
     const selector = screen.getByRole('button', { name: /reparación asociada/i });
-    expect(selector).toHaveTextContent('Orden #42');
+    expect(selector).toHaveTextContent('Reparación #42');
     expect(selector).toHaveTextContent('Samsung A52');
     expect(listRequests).toBe(0);
 

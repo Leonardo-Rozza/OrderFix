@@ -137,7 +137,7 @@ export const ClientesPage = () => {
             <ErrorState onRetry={() => refetch()} message="No pudimos cargar los clientes." />
           ) : clientes.length === 0 ? (
             <EmptyState
-              title="Sin clientes"
+              title={debouncedQ ? 'Sin resultados para tu búsqueda' : 'No hay clientes'}
               hint={debouncedQ ? 'Probá con otra búsqueda.' : 'Cargá tu primer cliente para empezar.'}
             />
           ) : (

@@ -757,11 +757,11 @@ test('resumen digital: adapta columnas, textos largos, montos y QR sin overflow'
 
   await page.goto('/reparaciones/1/resumen');
 
-  await expect(page.getByRole('heading', { name: 'Resumen digital de la orden' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Resumen digital de la reparación' })).toBeVisible();
   await expect(page.getByText(tallerLargo).first()).toBeVisible();
   await expect(page.getByText(`Referencia: ${referenciaLarga}`)).toBeVisible();
   await expect(page.getByText(aliasLargo)).toBeVisible();
-  await expect(page.getByAltText('QR para pagar la orden ORD-2026-0001')).toHaveAttribute('src', /^blob:/);
+  await expect(page.getByAltText('QR para pagar la reparación ORD-2026-0001')).toHaveAttribute('src', /^blob:/);
   await expect(page.getByRole('note', { name: 'Documento informativo' })).toContainText('ARCA');
   await expect(page.getByRole('button', { name: /imprimir/i })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);

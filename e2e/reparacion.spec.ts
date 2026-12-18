@@ -45,7 +45,7 @@ for (const cobrosHabilitados of [false, true]) {
       await dialog.getByRole('button', { name: 'Confirmar entrega', exact: true }).click();
     }
 
-    await expect(page.getByText('Orden cerrada: no cambia más de estado.')).toBeVisible();
+    await expect(page.getByText('Reparación cerrada: no cambia más de estado.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Editar', exact: true })).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByText('Pendiente de cobro $ 50.000', { exact: true })).toBeVisible();
     expect(escrituras).toEqual(['/api/reparaciones/1/estado']);
@@ -77,7 +77,7 @@ test('entregar una orden sin ningún precio lo pide vacío en el mismo diálogo 
   await dialog.getByLabel(/Precio final/).fill('0');
   await dialog.getByRole('button', { name: 'Entregar', exact: true }).click();
 
-  await expect(page.getByText('Orden cerrada: no cambia más de estado.')).toBeVisible();
+  await expect(page.getByText('Reparación cerrada: no cambia más de estado.')).toBeVisible();
   expect(escrituras).toHaveLength(1);
   expect(escrituras[0]).toEqual({ metodo: 'PATCH', ruta: '/api/reparaciones/1/estado', cuerpo: { estado: 'ENTREGADO', precioFinal: 0 } });
 });

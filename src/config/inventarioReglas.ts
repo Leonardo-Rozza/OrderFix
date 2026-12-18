@@ -26,8 +26,8 @@ export const AVISO_STOCK_BAJO =
 export const ETIQUETA_MOVIMIENTO: Record<TipoMovimientoStock, string> = {
   STOCK_INICIAL: 'Stock inicial',
   AJUSTE: 'Ajuste',
-  REPUESTO_AGREGADO: 'Usado en orden',
-  REPUESTO_MODIFICADO: 'Cambio en orden',
-  REPUESTO_QUITADO: 'Quitado de orden',
+  REPUESTO_AGREGADO: 'Usado en reparación',
+  REPUESTO_MODIFICADO: 'Cambio en reparación',
+  REPUESTO_QUITADO: 'Quitado de reparación',
   DEVUELTO_AL_CANCELAR: 'Devuelto al cancelar',
 };

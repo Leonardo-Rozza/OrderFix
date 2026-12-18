@@ -66,11 +66,11 @@ describe('MovimientosArticuloModal', () => {
 
     expect(within(items[1]).getByLabelText('Resta 2')).toHaveTextContent('−2');
     expect(within(items[1]).getByLabelText('Resta 2')).toHaveClass('text-danger-fg');
-    expect(items[1]).toHaveTextContent('Usado en orden');
+    expect(items[1]).toHaveTextContent('Usado en reparación');
 
     expect(items[2]).toHaveTextContent('Stock inicial');
-    expect(items[3]).toHaveTextContent('Cambio en orden');
-    expect(items[4]).toHaveTextContent('Quitado de orden');
+    expect(items[3]).toHaveTextContent('Cambio en reparación');
+    expect(items[4]).toHaveTextContent('Quitado de reparación');
     expect(items[5]).toHaveTextContent('Devuelto al cancelar');
   });
 
@@ -80,7 +80,7 @@ describe('MovimientosArticuloModal', () => {
     ]))));
     render();
 
-    const link = await screen.findByRole('link', { name: /Orden 0040/ });
+    const link = await screen.findByRole('link', { name: /Reparación 0040/ });
     expect(link).toHaveAttribute('href', '/reparaciones/40');
   });
 
@@ -90,7 +90,7 @@ describe('MovimientosArticuloModal', () => {
     ]))));
     render();
 
-    expect(await screen.findByRole('link', { name: /Orden #41/ })).toHaveAttribute('href', '/reparaciones/41');
+    expect(await screen.findByRole('link', { name: /Reparación #41/ })).toHaveAttribute('href', '/reparaciones/41');
   });
 
   it('un ajuste sin orden no muestra enlace', async () => {
@@ -105,7 +105,7 @@ describe('MovimientosArticuloModal', () => {
     server.use(http.get(`${API}/inventario/12/movimientos`, () => HttpResponse.json(pagina([]))));
     render();
 
-    expect(await screen.findByText('Sin movimientos')).toBeVisible();
+    expect(await screen.findByText('No hay movimientos')).toBeVisible();
   });
 
   it('muestra un esqueleto mientras carga', async () => {
@@ -116,7 +116,7 @@ describe('MovimientosArticuloModal', () => {
     render();
 
     expect(await screen.findByRole('status', { name: 'Cargando movimientos' })).toBeVisible();
-    await screen.findByText('Sin movimientos');
+    await screen.findByText('No hay movimientos');
   });
 
   it('ante un error ofrece reintentar', async () => {

@@ -171,7 +171,7 @@ for (const screen of ['inicio', 'clientes'] as const) {
       : page.getByRole('region', { name: 'Listado de clientes' });
     try {
       await expect(loading).toHaveAttribute('aria-busy', 'true');
-      await expect(page.getByText(screen === 'inicio' ? 'Todavía no hay reparaciones' : 'Sin clientes', { exact: true })).toHaveCount(0);
+      await expect(page.getByText(screen === 'inicio' ? 'Todavía no hay reparaciones' : 'No hay clientes', { exact: true })).toHaveCount(0);
       await capture(page, testInfo, 'carga');
     } finally {
       release();
@@ -182,7 +182,7 @@ for (const screen of ['inicio', 'clientes'] as const) {
     await capture(page, testInfo, 'error');
     mode = 'empty';
     await page.getByRole('button', { name: 'Reintentar', exact: true }).first().click();
-    await expect(page.getByText(screen === 'inicio' ? 'Todavía no hay reparaciones' : 'Sin clientes', { exact: true })).toBeVisible();
+    await expect(page.getByText(screen === 'inicio' ? 'Todavía no hay reparaciones' : 'No hay clientes', { exact: true })).toBeVisible();
     await expect(loading).toHaveAttribute('aria-busy', 'false');
     await expect(page.getByRole('button', { name: screen === 'inicio' ? 'Nueva reparación' : 'Nuevo cliente', exact: true })).toBeVisible();
     await expectNoOverflow(page);

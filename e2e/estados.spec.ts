@@ -44,5 +44,5 @@ test('estado vacío: listado sin resultados muestra el mensaje', async ({ page, 
   await mockApi(page, { clientes: [] });
 
   await page.goto('/clientes');
-  await expect(page.getByText('Sin clientes')).toBeVisible();
+  await expect(page.getByText('No hay clientes')).toBeVisible();
 });

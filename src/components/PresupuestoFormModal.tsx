@@ -163,8 +163,8 @@ export const PresupuestoFormModal = ({ isOpen, onClose, reparacionId, hasPending
             </Select>
             <p className="mt-1 text-[12px] text-text-3">
               {tipo === 'ADICIONAL'
-                ? 'Al crearlo, la orden pasa a Esperando adicional.'
-                : 'Al crearlo, la orden pasa a Presupuestado.'}
+                ? 'Al crearlo, la reparación pasa a Esperando adicional.'
+                : 'Al crearlo, la reparación pasa a Presupuestado.'}
             </p>
             {hasPendingBudget && (
               <p className="mt-1 text-[12px] text-text-3">

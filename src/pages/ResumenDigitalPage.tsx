@@ -52,12 +52,12 @@ export const ResumenDigitalPage = () => {
           <ErrorState
             title="No se pudo cargar el resumen digital"
             message={validId
-              ? 'Reintentá o volvé al detalle de la orden.'
-              : 'La orden indicada no es válida.'}
+              ? 'Reintentá o volvé al detalle de la reparación.'
+              : 'La reparación indicada no es válida.'}
             onRetry={validId ? () => void resumenQuery.refetch() : undefined}
           />
           <div className="border-t border-border p-4 text-center">
-            <Link to={ordenPath} className={btnGhost}>Volver a la orden</Link>
+            <Link to={ordenPath} className={btnGhost}>Volver a la reparación</Link>
           </div>
         </div>
       </main>
@@ -90,7 +90,7 @@ export const ResumenDigitalPage = () => {
             to={ordenPath}
             className={btnGhost}
           >
-            ← Volver a la orden
+            ← Volver a la reparación
           </Link>
         </nav>
 
@@ -112,10 +112,10 @@ export const ResumenDigitalPage = () => {
             </div>
             <div className="min-w-0 sm:text-right">
               <h1 id="resumen-digital-title" className="text-[18px] font-extrabold tracking-tight">
-                Resumen digital de la orden
+                Resumen digital de la reparación
               </h1>
               <div className="mt-1 font-mono text-[13px] font-bold [overflow-wrap:anywhere]">
-                Orden {ordenVisible}
+                Reparación {ordenVisible}
               </div>
               <div className="mt-0.5 text-[12.5px] text-text-3">{formatDate(resumen.fecha)}</div>
               <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
@@ -159,7 +159,7 @@ export const ResumenDigitalPage = () => {
             </section>
 
             <section aria-labelledby="detalle-orden-title" className="min-w-0">
-              <h2 id="detalle-orden-title" className="text-[15px] font-extrabold">Detalle de la orden</h2>
+              <h2 id="detalle-orden-title" className="text-[15px] font-extrabold">Detalle de la reparación</h2>
               <div className="mt-3 overflow-hidden rounded-xl border border-border">
                 {resumen.detalle.repuestos.length === 0 ? (
                   <p className="px-4 py-3 text-[13px] text-text-3">Sin repuestos registrados.</p>
@@ -271,7 +271,7 @@ export const ResumenDigitalPage = () => {
                       {qrQuery.data ? (
                         <BlobImage
                           blob={qrQuery.data}
-                          alt={`QR para pagar la orden ${ordenVisible}`}
+                          alt={`QR para pagar la reparación ${ordenVisible}`}
                           className="h-full w-full object-contain p-2"
                         />
                       ) : qrQuery.isError ? (

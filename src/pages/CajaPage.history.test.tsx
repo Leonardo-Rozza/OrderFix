@@ -28,7 +28,7 @@ it('restaura el rango si Atrás llega antes de confirmar el render de Hoy', asyn
   const { router } = renderWithProviders(<CajaPage />, {
     initialEntries: [`/caja${initialSearch}`],
   });
-  await screen.findByText('Sin cobros en el período');
+  await screen.findByText('No hay cobros en el período');
   const initialKey = router.state.location.key;
 
   // El router publica la URL antes de que React confirme su transición.

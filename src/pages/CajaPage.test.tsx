@@ -93,7 +93,7 @@ describe('CajaPage — rango de fechas', () => {
     expect(screen.getByRole('heading', { name: 'Cobros es una función PRO' })).toBeVisible();
     expect(screen.getByText(/registro manual de cobros por período/i)).toBeVisible();
     expect(screen.getByText(/datos para cobrar/i)).toBeVisible();
-    expect(screen.getByText(/resumen digital de cada orden/i)).toBeVisible();
+    expect(screen.getByText(/resumen digital de cada reparación/i)).toBeVisible();
     expect(screen.queryByText(/caja por período|recibo imprimible/i)).not.toBeInTheDocument();
   });
 
@@ -218,7 +218,7 @@ describe('CajaPage — rango de fechas', () => {
       return HttpResponse.json(cajaVacia);
     }));
     const { router, queryClient } = renderUI(['/caja?desde=2028-02-01&hasta=2028-02-28&externo=1']);
-    await screen.findByText('Sin cobros en el período');
+    await screen.findByText('No hay cobros en el período');
     expect(requests).toHaveLength(1);
 
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '31/02/2028' } });
@@ -245,7 +245,7 @@ describe('CajaPage — rango de fechas', () => {
     expect(params.get('hasta')).toBe('2028-03-15');
     expect(router.state.location.search).toBe('?desde=2028-02-29&hasta=2028-03-15&externo=1');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(await screen.findByText('Sin cobros en el período')).toBeVisible();
+    expect(await screen.findByText('No hay cobros en el período')).toBeVisible();
 
     await act(async () => { await router.navigate(-1); });
     expect(screen.getByLabelText('Desde')).toHaveValue('01/02/2028');
@@ -262,7 +262,7 @@ describe('CajaPage — rango de fechas', () => {
       return HttpResponse.json(cajaVacia);
     }));
     const { router } = renderUI(['/caja?desde=2026-08-01&hasta=2026-08-15&externo=1']);
-    await screen.findByText('Sin cobros en el período');
+    await screen.findByText('No hay cobros en el período');
     fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '20/08/2026' } });
     fireEvent.blur(screen.getByLabelText('Desde'));
     expect(screen.getAllByRole('alert')).toHaveLength(1);
@@ -328,10 +328,10 @@ describe('CajaPage — rango de fechas', () => {
     expect(resumen).toHaveAttribute('aria-busy', 'true');
     expect(movimientos).toHaveAttribute('aria-busy', 'true');
     expect(within(resumen).queryByText(/\$|0/)).not.toBeInTheDocument();
-    expect(within(movimientos).queryByText('Sin cobros en el período')).not.toBeInTheDocument();
+    expect(within(movimientos).queryByText('No hay cobros en el período')).not.toBeInTheDocument();
 
     releaseRequest();
-    expect(await within(movimientos).findByText('Sin cobros en el período')).toBeInTheDocument();
+    expect(await within(movimientos).findByText('No hay cobros en el período')).toBeInTheDocument();
   });
 
   it('reemplaza los totales desconocidos por error y permite reintentar', async () => {

@@ -75,7 +75,7 @@ export const CajaPage = () => {
       <DashboardLayout title="Cobros" ownHeading>
         <FeatureLocked
           titulo="Cobros es una función PRO"
-          detalle="El registro manual de cobros por período, los datos para cobrar y el resumen digital de cada orden están disponibles en el plan PRO."
+          detalle="El registro manual de cobros por período, los datos para cobrar y el resumen digital de cada reparación están disponibles en el plan PRO."
         />
       </DashboardLayout>
     );
@@ -94,7 +94,7 @@ export const CajaPage = () => {
           ) : (
             <EmptyState
               title="La caja la ve solo un administrador."
-              hint="Igual podés registrar el cobro desde cada orden."
+              hint="Igual podés registrar el cobro desde cada reparación."
             />
           )}
         </div>
@@ -257,7 +257,7 @@ export const CajaPage = () => {
                 </h2>
               </div>
               <div className="flex items-center gap-3 border-b border-border px-4 py-2.5 text-[11.5px] font-extrabold uppercase tracking-wide text-text-3">
-                <div className="min-w-0 flex-1">Orden y fecha</div>
+                <div className="min-w-0 flex-1">Reparación y fecha</div>
                 <div className="hidden w-[120px] sm:block">Método</div>
                 <div className="w-[110px] text-right">Monto</div>
               </div>
@@ -274,14 +274,14 @@ export const CajaPage = () => {
                 <ErrorState onRetry={() => void refetch()} message="No pudimos cargar los cobros registrados." />
               ) : data.cobros.length === 0 ? (
                 <EmptyState
-                  title={soloHoy ? 'Sin cobros hoy' : 'Sin cobros en el período'}
+                  title={soloHoy ? 'No hay cobros hoy' : 'No hay cobros en el período'}
                   hint={soloHoy ? 'Cuando se registre uno, aparece acá.' : 'Probá con otro rango de fechas.'}
                 />
               ) : (
                 data.cobros.map((cobro) => (
                   <div key={cobro.id} className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-0">
                     <div className="min-w-0 flex-1">
-                      <div className="text-[13.5px] font-semibold">Orden #{cobro.reparacionId}</div>
+                      <div className="text-[13.5px] font-semibold">Reparación #{cobro.reparacionId}</div>
                       <div className="min-w-0 break-words text-[12px] text-text-3">
                         {formatDate(cobro.fecha)}
                         <span className="sm:hidden"> · {metodoLabel(cobro.metodo)}</span>

@@ -125,7 +125,7 @@ test('editar y usar la reparación de un repuesto nunca consulta su detalle', as
   await expect(page.getByRole('heading', { name: 'Editar repuesto' })).toBeVisible();
 
   const selected = page.getByRole('button', { name: 'Reparación asociada' });
-  await expect(selected).toContainText('Orden #42');
+  await expect(selected).toContainText('Reparación #42');
   await expect(selected).toContainText('Samsung A52');
   await selected.click();
 

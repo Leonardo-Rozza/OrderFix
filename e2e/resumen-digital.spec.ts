@@ -106,19 +106,19 @@ test('resumen digital: usa el contrato canónico, muestra datos seguros y vuelve
   await page.goto('/reparaciones/1/resumen');
   await canonicalRequest;
 
-  await expect(page.getByRole('heading', { name: 'Resumen digital de la orden' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Resumen digital de la reparación' })).toBeVisible();
   await expect(page.getByText('Servicio Técnico Integral del Centro').first()).toBeVisible();
-  await expect(page.getByText('Orden ORD-2026-0001')).toBeVisible();
+  await expect(page.getByText('Reparación ORD-2026-0001')).toBeVisible();
   await expect(page.getByText(/Módulo de pantalla original/)).toBeVisible();
   await expect(page.getByText('Referencia:').locator('..')).toContainText('OP-123456789');
   await expect(page.getByRole('region', { name: 'Datos para cobrar' })).toContainText('ordenfix.taller');
-  await expect(page.getByAltText('QR para pagar la orden ORD-2026-0001')).toHaveAttribute('src', /^blob:/);
+  await expect(page.getByAltText('QR para pagar la reparación ORD-2026-0001')).toHaveAttribute('src', /^blob:/);
   await expect(page.getByRole('note', { name: 'Documento informativo' })).toContainText('no reemplaza los emitidos por ARCA');
   await expect(page.getByText(/Generado con/)).toContainText('OrdenFix');
   await expect(page.getByRole('button', { name: /imprimir/i })).toHaveCount(0);
   expect(legacyApiRequests).toEqual([]);
 
-  const back = page.getByRole('link', { name: '← Volver a la orden' });
+  const back = page.getByRole('link', { name: '← Volver a la reparación' });
   await expect(back).toHaveAttribute('href', '/reparaciones/1');
   await back.click();
   await expect(page).toHaveURL(/\/reparaciones\/1$/);
@@ -141,7 +141,7 @@ test('compatibilidad: /recibo redirige con replace al resumen y usa una sola API
   await canonicalRequest;
 
   await expect(page).toHaveURL(/\/reparaciones\/1\/resumen$/);
-  await expect(page.getByRole('heading', { name: 'Resumen digital de la orden' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Resumen digital de la reparación' })).toBeVisible();
   expect(requestedPaths).toEqual(['/api/reparaciones/1/resumen-digital']);
 });
 
@@ -166,7 +166,7 @@ test('resumen digital: no consulta ni muestra QR cuando el backend no publica da
   });
 
   await page.goto('/reparaciones/1/resumen');
-  await expect(page.getByRole('heading', { name: 'Resumen digital de la orden' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Resumen digital de la reparación' })).toBeVisible();
   await page.waitForLoadState('networkidle');
 
   await expect(page.getByRole('region', { name: 'Datos para cobrar' })).toHaveCount(0);

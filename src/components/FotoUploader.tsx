@@ -40,7 +40,7 @@ export const FotoUploader = ({ id, value = [], onChange, disabled = false }: Fot
             setError('Elegí imágenes JPEG o PNG de hasta 8 MB cada una.');
           }
         }} />
-      <p className="text-xs text-text-3">Selección local. Revisarás la autorización de esta orden antes de enviar las fotos.</p>
+      <p className="text-xs text-text-3">Selección local. Revisarás la autorización de esta reparación antes de enviar las fotos.</p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </div>
   );

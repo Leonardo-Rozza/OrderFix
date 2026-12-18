@@ -36,7 +36,7 @@ const Movimiento = ({ movimiento: m }: { movimiento: MovimientoStock }) => (
             to={`/reparaciones/${m.reparacionId}`}
             className="text-[13px] font-bold text-primary underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]"
           >
-            Orden {m.numeroOrden ?? `#${m.reparacionId}`}
+            Reparación {m.numeroOrden ?? `#${m.reparacionId}`}
           </Link>
         )}
       </div>
@@ -87,7 +87,7 @@ export const MovimientosArticuloModal = ({ articulo, onClose }: Props) => {
           ) : isError ? (
             <ErrorState onRetry={() => refetch()} message="No pudimos cargar los movimientos." />
           ) : movimientos.length === 0 ? (
-            <EmptyState title="Sin movimientos" hint="Acá vas a ver cada ajuste y cada uso en una orden." />
+            <EmptyState title="No hay movimientos" hint="Acá vas a ver cada ajuste y cada uso en una reparación." />
           ) : (
             <ul>
               {movimientos.map((m) => <Movimiento key={m.id} movimiento={m} />)}

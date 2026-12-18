@@ -54,7 +54,7 @@ export const RepuestoFormModal = ({
   const selectedReparacion: AsyncComboboxOption | undefined = editing?.reparacionId
     ? {
         value: editing.reparacionId,
-        label: `Orden #${editing.reparacionId}`,
+        label: `Reparación #${editing.reparacionId}`,
         sublabel: editing.reparacionEquipo?.trim() || 'Asociación actual',
       }
     : undefined;

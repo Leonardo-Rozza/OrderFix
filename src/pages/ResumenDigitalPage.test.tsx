@@ -114,9 +114,9 @@ describe('ResumenDigitalPage', () => {
 
     const { unmount } = renderPage();
 
-    expect(await screen.findByRole('heading', { name: 'Resumen digital de la orden' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Resumen digital de la reparación' })).toBeVisible();
     expect(screen.getByText('CelExpress Servicio Técnico')).toBeVisible();
-    expect(screen.getByText('Orden OF-000123')).toBeVisible();
+    expect(screen.getByText('Reparación OF-000123')).toBeVisible();
     expect(screen.getByText('Ana Pérez')).toBeVisible();
     expect(screen.getByText('Samsung A54')).toBeVisible();
     expect(screen.getByText(/Módulo de pantalla original/)).toBeVisible();
@@ -124,12 +124,12 @@ describe('ResumenDigitalPage', () => {
     expect(screen.getByText(/Referencia:/)).toHaveTextContent(resumenBase.pagos[0].referencia!);
     expect(screen.getByRole('heading', { name: 'Datos para cobrar' })).toBeVisible();
     expect(screen.getByText(resumenBase.datosCobro!.alias!)).toHaveClass('[overflow-wrap:anywhere]');
-    expect(await screen.findByAltText('QR para pagar la orden OF-000123')).toHaveAttribute('src', 'blob:qr-resumen');
+    expect(await screen.findByAltText('QR para pagar la reparación OF-000123')).toHaveAttribute('src', 'blob:qr-resumen');
     expect(screen.getByRole('note', { name: 'Documento informativo' })).toHaveTextContent(/no es factura ni comprobante fiscal/i);
     expect(screen.getByText(/Generado con/).closest('footer')).toHaveTextContent('Generado con OrdenFix');
     expect(screen.queryByRole('button', { name: /imprimir/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/^Recibo$/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '← Volver a la orden' }))
+    expect(screen.getByRole('link', { name: '← Volver a la reparación' }))
       .toHaveAttribute('href', '/reparaciones/7');
     expect(requests).toEqual(['/api/reparaciones/7/resumen-digital']);
 
@@ -141,7 +141,7 @@ describe('ResumenDigitalPage', () => {
     server.use(http.get(`${API}/reparaciones/7/resumen-digital`, () => HttpResponse.json(resumenBase)));
     document.title = 'OrdenFix';
     const { unmount } = renderPage();
-    await screen.findByRole('heading', { name: 'Resumen digital de la orden' });
+    await screen.findByRole('heading', { name: 'Resumen digital de la reparación' });
     expect(document.title).toBe('Resumen digital · OrdenFix');
     unmount();
     expect(document.title).toBe('OrdenFix');
@@ -181,7 +181,7 @@ describe('ResumenDigitalPage', () => {
     renderPage();
 
     expect(await screen.findByText('Cobro completo registrado')).toBeVisible();
-    expect(screen.getByText('Orden #7')).toBeVisible();
+    expect(screen.getByText('Reparación #7')).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Datos para cobrar' })).not.toBeInTheDocument();
     expect(screen.getByText('Sin cobros registrados.')).toBeVisible();
     expect(qrRequests).toBe(0);
@@ -227,13 +227,13 @@ describe('ResumenDigitalPage', () => {
     renderPage();
 
     expect(await screen.findByText('No se pudo cargar el resumen digital')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Volver a la orden' }))
+    expect(screen.getByRole('link', { name: 'Volver a la reparación' }))
       .toHaveAttribute('href', '/reparaciones/7');
     const retry = screen.getByRole('button', { name: 'Reintentar' });
     expect(retry).toBeVisible();
     await user.click(retry);
 
     await waitFor(() => expect(attempts).toBe(2));
-    expect(await screen.findByRole('heading', { name: 'Resumen digital de la orden' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Resumen digital de la reparación' })).toBeVisible();
   });
 });

@@ -87,7 +87,7 @@ describe('InventarioPage sin PRO (solo lectura)', () => {
     login('ROLE_ADMIN');
     server.use(http.get(`${API}/inventario`, () => HttpResponse.json(paged([]))));
     renderWithProviders(<InventarioPage />, { initialEntries: ['/inventario'] });
-    expect(await screen.findByText('Sin artículos')).toBeVisible();
+    expect(await screen.findByText('No hay artículos')).toBeVisible();
     expect(screen.queryByText('Cargá tu primer artículo de inventario.')).not.toBeInTheDocument();
     expect(screen.getByText(/Con PRO podés cargar tu inventario/)).toBeVisible();
   });

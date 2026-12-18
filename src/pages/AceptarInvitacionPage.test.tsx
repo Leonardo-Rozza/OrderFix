@@ -5,11 +5,18 @@ import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { API, server } from '../test/server';
+import { authStore } from '../store/auth.store';
 
 const toast = vi.hoisted(() => ({ showSuccess: vi.fn(), showError: vi.fn() }));
 vi.mock('../utils/toast', async (original) => ({ ...await original<typeof import('../utils/toast')>(), ...toast }));
 
 import { AceptarInvitacionPage } from './AceptarInvitacionPage';
+
+const sessionToken = () => {
+  const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '');
+  const now = Math.floor(Date.now() / 1000);
+  return `${b64({ alg: 'none' })}.${b64({ sub: 'titular@t.com', role: 'ROLE_ADMIN', sid: 'titular', auth_time: now, iat: now, exp: now + 3600 })}.sig`;
+};
 
 const renderPage = (url = '/invitacion?token=abc') => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
@@ -30,7 +37,7 @@ const fill = async (password: string, repeat = password) => {
 };
 
 describe('AceptarInvitacionPage', () => {
-  beforeEach(() => { toast.showSuccess.mockClear(); toast.showError.mockClear(); });
+  beforeEach(() => { authStore.getState().logout(); toast.showSuccess.mockClear(); toast.showError.mockClear(); });
 
   it('sends the token and the password, then goes to login with a success message', async () => {
     let body: unknown;
@@ -43,6 +50,16 @@ describe('AceptarInvitacionPage', () => {
     expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
     expect(body).toEqual({ token: 'abc', nuevaPassword: 'secreto1' });
     expect(toast.showSuccess).toHaveBeenCalledWith('Listo, ya tenés tu contraseña. Ingresá con tu email.');
+  });
+
+  it('ends a session left open on this browser so the invited person does not land in it', async () => {
+    authStore.getState().login(sessionToken(), 'titular@t.com', true);
+    server.use(http.post(`${API}/auth/invitacion/aceptar`, () => HttpResponse.json({ message: 'ok' })));
+    renderPage();
+    await fill('secreto1');
+    expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
+    expect(authStore.getState().isAuthenticated).toBe(false);
+    expect(authStore.getState().token).toBeNull();
   });
 
   it('says the rule up front', () => {

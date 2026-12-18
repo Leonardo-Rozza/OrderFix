@@ -7,6 +7,7 @@ import { getApiErrorBody, mensajeDeCodigo } from '../api/errors';
 import { MENSAJE_PASSWORD_LARGA, passwordFitsBytes } from '../utils/password';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
+import { authStore } from '../store/auth.store';
 
 /**
  * Pantalla a la que llega el link de la invitación ({front}/invitacion?token=...).
@@ -41,6 +42,8 @@ export const AceptarInvitacionPage = () => {
     }
     try {
       await aceptar.mutateAsync({ token, nuevaPassword: password });
+      // Una sesión abierta en este navegador es de otra persona: /login la reabriría.
+      if (authStore.getState().isAuthenticated) authStore.getState().logout();
       navigate('/login', { replace: true });
     } catch (mutationError) {
       const code = getApiErrorBody(mutationError)?.code;

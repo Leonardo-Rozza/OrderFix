@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   soloLectura: false,
   loading: false,
   override: null as Reparacion | null,
+  tallerTelefono: '1145678900' as string | null,
 }));
 
 const reparacion: Reparacion = {
@@ -67,6 +68,10 @@ vi.mock('../../../api/queries/repuestos.queries', () => ({
 
 vi.mock('../../../api/queries/presupuestos.queries', () => ({
   usePresupuestosQuery: mocks.usePresupuestosQuery,
+}));
+
+vi.mock('../../../api/queries/perfil.queries', () => ({
+  usePerfilQuery: () => ({ data: { taller: { id: 1, nombre: 'Taller', telefono: mocks.tallerTelefono } } }),
 }));
 
 vi.mock('../../../api/queries/cobros.queries', () => ({
@@ -198,6 +203,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     mocks.soloLectura = false;
     mocks.loading = false;
     mocks.override = null;
+    mocks.tallerTelefono = '1145678900';
     sessionStorage.clear();
     authStore.getState().logout();
   });
@@ -217,6 +223,20 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       expect(screen.getByRole('link', { name: 'Ver página →' })).toHaveAttribute('href', '/seguimiento/synthetic-tracking');
       expect(screen.getByRole('button', { name: 'Cambiar estado' })).toBeEnabled();
     } finally { reparacion.clienteTelefono = phone; reparacion.codigoSeguimiento = code; }
+  });
+
+  it.each([
+    [null, true],
+    ['1145678900', false],
+  ])('workshop phone %s: contact warning on the tracking card is shown: %s', (telefono, warns) => {
+    mocks.tallerTelefono = telefono;
+    const code = reparacion.codigoSeguimiento;
+    reparacion.codigoSeguimiento = 'synthetic-tracking';
+    try {
+      renderPage();
+      expect(screen.queryByText(/taller no tiene teléfono cargado/) !== null).toBe(warns);
+      expect(screen.getByRole('button', { name: 'Copiar link' })).toBeEnabled();
+    } finally { reparacion.codigoSeguimiento = code; }
   });
 
   it.each(['paid', 'excess', 'unavailable', 'plan'])('permite abrir la recuperación sin habilitar nuevos cobros: %s', async (state) => {

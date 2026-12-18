@@ -346,7 +346,7 @@ export const PresupuestoFormModal = ({ isOpen, onClose, reparacionId, hasPending
           </div>
         </div>
 
-        <FormField label="Observaciones" error={errors.observaciones?.message} htmlFor="observaciones">
+        <FormField label="Nota para el cliente (la ve en el link)" error={errors.observaciones?.message} htmlFor="observaciones">
           <textarea id="observaciones" rows={2} {...register('observaciones')} className={`${inputClass()} resize-none`} placeholder="Ej: demora 48hs, garantía 30 días…" />
         </FormField>
             </fieldset>

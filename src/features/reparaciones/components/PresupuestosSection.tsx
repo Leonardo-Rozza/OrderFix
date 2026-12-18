@@ -4,7 +4,7 @@ import { card } from '../../../components/ui';
 import { calidadLabel } from '../../../config/presupuestos';
 import { MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA } from '../../../config/reparacionReglas';
 import type { Presupuesto } from '../../../types';
-import { formatDate, formatMoney } from '../../../utils/format';
+import { formatDate, formatDayAndTime, formatMoney } from '../../../utils/format';
 import { SectionLoader } from './DetalleEstados';
 
 interface Props {
@@ -126,6 +126,12 @@ export const PresupuestosSection = ({
             )}
             {pendiente && p.validoHasta && (
               <div className="mt-1.5 text-[12px] text-text-3">Válido hasta el {formatDate(p.validoHasta)}</div>
+            )}
+            {p.respondidoPor === 'CLIENTE' && (p.estado === 'APROBADO' || p.estado === 'RECHAZADO') && (
+              <div className="mt-2 text-[12.5px] font-semibold text-text-2">
+                El cliente {p.estado === 'APROBADO' ? 'aprobó' : 'rechazó'} el presupuesto
+                {formatDayAndTime(p.fechaRespuesta) ? ` el ${formatDayAndTime(p.fechaRespuesta)}` : ''}
+              </div>
             )}
             {p.observaciones && <div className="mt-2 text-[12.5px] text-text-3">{p.observaciones}</div>}
 

@@ -62,3 +62,21 @@ describe('PresupuestosSection — answering', () => {
     expect(onResponder).toHaveBeenCalledWith(2, 'aprobar');
   });
 });
+
+
+describe('PresupuestosSection — who answered', () => {
+  it.each([
+    ['APROBADO', 'aprobó'],
+    ['RECHAZADO', 'rechazó'],
+  ] as const)('shows when the customer %s from the link', (estado, verbo) => {
+    renderSection([budget({ estado, respondidoPor: 'CLIENTE', fechaRespuesta: '2026-12-18T14:30:00' })]);
+
+    expect(screen.getByText(`El cliente ${verbo} el presupuesto el 18/12 a las 14:30`)).toBeVisible();
+  });
+
+  it('says nothing about the customer when the workshop recorded the answer', () => {
+    renderSection([budget({ estado: 'APROBADO', respondidoPor: 'TALLER', fechaRespuesta: '2026-12-18T14:30:00' })]);
+
+    expect(screen.queryByText(/El cliente aprobó/)).not.toBeInTheDocument();
+  });
+});

@@ -59,13 +59,18 @@ export const EstadoOrdenCard = ({
     <button
       onClick={onAvisar}
       disabled={!clienteTelefono}
+      aria-describedby={clienteTelefono ? undefined : 'avisar-motivo'}
       className={`${btnGhost} mt-2.5 w-full`}
-      title={clienteTelefono ? 'Avisar por WhatsApp' : 'El cliente no tiene teléfono'}
     >
       <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
         <path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.7A8.4 8.4 0 1 1 21 11.5z" />
       </svg>
       Avisar al cliente
     </button>
+    {!clienteTelefono && (
+      <p id="avisar-motivo" className="mt-2 text-[12.5px] text-text-2">
+        Este cliente no tiene teléfono cargado. Agregalo en su ficha para avisarle por WhatsApp, o copiá el link de seguimiento y pasáselo.
+      </p>
+    )}
   </div>
 );

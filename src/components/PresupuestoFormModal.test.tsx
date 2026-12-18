@@ -207,4 +207,11 @@ describe('PresupuestoFormModal', () => {
     await waitFor(() => expect(body).toBeDefined());
     expect(body!.items[0]).not.toHaveProperty('calidad');
   });
+
+  it('avisa que la nota la ve el cliente en el link', () => {
+    renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={7} />);
+
+    expect(screen.getByLabelText('Nota para el cliente (la ve en el link)')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Observaciones')).not.toBeInTheDocument();
+  });
 });

@@ -16,6 +16,7 @@ import {
   useResponderPresupuestoTallerMutation,
   useRepresupuestarMutation,
 } from '../../../api/mutations/presupuestos.mutations';
+import { usePerfilQuery } from '../../../api/queries/perfil.queries';
 import { useDeleteRepuestoMutation } from '../../../api/mutations/repuestos.mutations';
 import { useAuth } from '../../../store/auth.store';
 import type { Cobro, Repuesto } from '../../../types';
@@ -73,6 +74,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
   const responderPresupuesto = useResponderPresupuestoTallerMutation(reparacionId);
   const represupuestarPresupuesto = useRepresupuestarMutation(reparacionId);
   const { isAdmin } = useAuth();
+  const { data: perfil } = usePerfilQuery();
   const hasChargeRecovery = useCobroPendiente(reparacionId);
   const deleteMutation = useDeleteReparacionMutation();
   const deleteRepuesto = useDeleteRepuestoMutation();
@@ -214,7 +216,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
             />
             <RepairEmailStatusCard repairId={rep.id} />
             <GarantiaCard reparacion={rep} onReclamo={() => setReclamoOpen(true)} />
-            {rep.codigoSeguimiento && <SeguimientoCard codigoSeguimiento={rep.codigoSeguimiento} />}
+            {rep.codigoSeguimiento && <SeguimientoCard codigoSeguimiento={rep.codigoSeguimiento} tallerTelefono={perfil?.taller.telefono} />}
             <AccionesOrden
               editable={editable}
               eliminable={eliminable}

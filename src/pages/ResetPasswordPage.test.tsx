@@ -5,7 +5,14 @@ import { http, HttpResponse } from 'msw';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { API, server } from '../test/server';
+import { authStore } from '../store/auth.store';
 import { ResetPasswordPage } from './ResetPasswordPage';
+
+const sessionToken = () => {
+  const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '');
+  const now = Math.floor(Date.now() / 1000);
+  return `${b64({ alg: 'none' })}.${b64({ sub: 'titular@t.com', role: 'ROLE_ADMIN', sid: 'titular', auth_time: now, iat: now, exp: now + 3600 })}.sig`;
+};
 
 const renderPage = () => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
@@ -39,5 +46,16 @@ describe('ResetPasswordPage password limits', () => {
     await fill('ñ'.repeat(40));
     expect(await screen.findByRole('alert')).toHaveTextContent('Usá hasta 72 caracteres sin acentos ni emojis.');
     expect(called).toBe(false);
+  });
+});
+
+describe('ResetPasswordPage with a session already open', () => {
+  it('ends the local session after a successful reset so /login does not bounce into it', async () => {
+    authStore.getState().login(sessionToken(), 'titular@t.com', true);
+    server.use(http.post(`${API}/auth/password/reset`, () => HttpResponse.json({})));
+    renderPage();
+    await fill('secreto1');
+    expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
+    expect(authStore.getState().isAuthenticated).toBe(false);
   });
 });

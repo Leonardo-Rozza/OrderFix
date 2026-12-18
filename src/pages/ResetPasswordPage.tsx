@@ -6,6 +6,7 @@ import { useResetPasswordMutation } from '../api/mutations/auth.mutations';
 import { MENSAJE_PASSWORD_LARGA, passwordFitsBytes } from '../utils/password';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
+import { authStore } from '../store/auth.store';
 
 /**
  * Pantalla a la que llega el link del email ({front}/reset-password?token=...).
@@ -38,6 +39,8 @@ export const ResetPasswordPage = () => {
     }
     try {
       await reset.mutateAsync({ token, nuevaPassword: password });
+      // Una sesión abierta en este navegador es de otra persona: /login la reabriría.
+      if (authStore.getState().isAuthenticated) authStore.getState().logout();
       navigate('/login', { replace: true });
     } catch (mutationError) {
       retryAfter.startRetryAfter(mutationError);

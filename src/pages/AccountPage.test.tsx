@@ -100,4 +100,20 @@ describe('AccountPage', () => {
 
     expect(screen.getByText('No informado')).toBeVisible();
   });
+
+  it('lets the owner edit the workshop phone and explains why it matters', () => {
+    render(<AccountPage />);
+
+    expect(screen.getByLabelText('Teléfono')).toHaveValue('+54 11 4567-8900');
+    expect(screen.getByText('Tus clientes lo usan para escribirte por WhatsApp o llamarte desde el link de seguimiento.')).toBeVisible();
+  });
+
+  it('shows employees the phone read-only with a note that only the owner changes it', () => {
+    mocks.profile.mockReturnValue({ ...profile, usuario: { ...profile.usuario, role: 'USER' } });
+    render(<AccountPage />);
+
+    expect(screen.queryByLabelText('Teléfono')).not.toBeInTheDocument();
+    expect(screen.getByText('+54 11 4567-8900')).toBeVisible();
+    expect(screen.getByText('Solo el titular puede cambiar el teléfono del taller.')).toBeVisible();
+  });
 });

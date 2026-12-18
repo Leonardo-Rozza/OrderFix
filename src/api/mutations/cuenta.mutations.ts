@@ -26,6 +26,22 @@ export const useUpdateNombrePerfilMutation = () => {
   });
 };
 
+/** El titular cambia el teléfono público del taller (el link de seguimiento arma sus botones con él). */
+export const useUpdateTelefonoTallerMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (telefono: string) => {
+      await apiClient.patch('/taller/telefono', { telefono });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: PERFIL_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['account-session'] });
+      showSuccess('Guardamos el teléfono del taller');
+    },
+    onError: (error) => showError(getErrorMessage(error, 'No se pudo guardar el teléfono')),
+  });
+};
+
 /**
  * Cambia la contraseña. El servidor cierra las otras sesiones y devuelve una sesión nueva:
  * se reemplaza el token guardado para que esta siga abierta.

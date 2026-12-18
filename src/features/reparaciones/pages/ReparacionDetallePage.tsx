@@ -216,7 +216,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
             />
             <RepairEmailStatusCard repairId={rep.id} />
             <GarantiaCard reparacion={rep} onReclamo={() => setReclamoOpen(true)} />
-            {rep.codigoSeguimiento && <SeguimientoCard codigoSeguimiento={rep.codigoSeguimiento} tallerTelefono={perfil?.taller.telefono} />}
+            {rep.codigoSeguimiento && <SeguimientoCard codigoSeguimiento={rep.codigoSeguimiento} tallerTelefono={perfil?.taller.telefono} esTitular={perfil?.usuario?.role === 'ADMIN'} />}
             <AccionesOrden
               editable={editable}
               eliminable={eliminable}

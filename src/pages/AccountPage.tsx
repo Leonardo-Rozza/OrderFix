@@ -2,6 +2,7 @@ import { AccountContacts } from '../components/AccountContacts';
 import { AccountLegalHistory } from '../components/AccountLegalHistory';
 import { AccountNameForm } from '../components/AccountNameForm';
 import { AccountPasswordForm } from '../components/AccountPasswordForm';
+import { AccountTelefonoTallerForm } from '../components/AccountTelefonoTallerForm';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { useAccountProfile } from '../router/accountProfile';
 import { Link } from 'react-router';
@@ -46,11 +47,13 @@ export const AccountPage = () => {
               </div>
             ))}
           </dl>
+          {!isAdmin && <p className="mt-4 text-[13px] leading-relaxed text-text-2">Solo el titular puede cambiar el teléfono del taller.</p>}
         </section>
 
         {/* Con el taller en cierre el servidor rechaza estos cambios (423 CUENTA_EN_CIERRE). */}
         {!restricted && <>
           <AccountNameForm key={usuario.username} username={usuario.username} />
+          {isAdmin && <AccountTelefonoTallerForm key={taller.telefono ?? ''} telefono={taller.telefono} />}
           <AccountPasswordForm />
         </>}
 

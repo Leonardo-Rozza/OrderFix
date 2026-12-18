@@ -24,7 +24,7 @@ describe('UsuarioFormModal', () => {
     expect(screen.queryByRole('combobox', { name: /rol/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/administrador \(admin\)/i)).not.toBeInTheDocument();
 
-    await user.type(screen.getByLabelText(/usuario/i), 'juan');
+    await user.type(screen.getByLabelText(/nombre/i), 'juan');
     await user.type(screen.getByLabelText(/email/i), 'juan@taller.com');
     await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), 'secreto1');
     await user.click(screen.getByRole('button', { name: /crear empleado/i }));
@@ -40,7 +40,7 @@ describe('UsuarioFormModal', () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     renderWithProviders(<UsuarioFormModal isOpen onClose={onClose} />);
-    await user.type(screen.getByLabelText(/usuario/i), 'x');
+    await user.type(screen.getByLabelText(/nombre/i), 'x');
     await user.type(screen.getByLabelText(/email/i), 'x@x.com');
     await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), '123');
     await user.click(screen.getByRole('button', { name: /crear empleado/i }));
@@ -64,7 +64,7 @@ describe('UsuarioFormModal', () => {
     );
     renderWithProviders(<UsuarioFormModal isOpen onClose={onClose} />);
 
-    const username = screen.getByLabelText(/usuario/i);
+    const username = screen.getByLabelText(/nombre/i);
     await user.type(username, 'juan');
     await user.type(screen.getByLabelText(/email/i), 'juan@taller.com');
     await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), 'secreto1');
@@ -104,7 +104,7 @@ describe('UsuarioFormModal', () => {
     const onClose = vi.fn();
     renderWithProviders(<UsuarioFormModal isOpen onClose={onClose} />);
 
-    const username = screen.getByLabelText(/usuario/i);
+    const username = screen.getByLabelText(/nombre/i);
     const password = screen.getByLabelText(/contraseña/i, { selector: 'input' });
     await user.type(username, 'juan');
     await user.type(password, 'secreto-super-privado');
@@ -140,7 +140,7 @@ describe('UsuarioFormModal', () => {
     );
     renderWithProviders(<UsuarioFormModal isOpen onClose={onClose} />);
 
-    await user.type(screen.getByLabelText(/usuario/i), 'juan');
+    await user.type(screen.getByLabelText(/nombre/i), 'juan');
     await user.type(screen.getByLabelText(/email/i), 'juan@taller.com');
     const password = screen.getByLabelText(/contraseña/i, { selector: 'input' });
     await user.type(password, 'secreto1');
@@ -151,5 +151,60 @@ describe('UsuarioFormModal', () => {
     expect(onClose).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('dialog', { name: '¿Descartar los cambios?' })).toBeInTheDocument();
+  });
+
+  it('asks for the person\'s name, not a "usuario"', () => {
+    renderWithProviders(<UsuarioFormModal isOpen onClose={vi.fn()} />);
+    expect(screen.getByLabelText(/nombre/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^usuario/i)).not.toBeInTheDocument();
+  });
+
+  it('rejects a password over 72 bytes even if it has fewer than 72 characters', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<UsuarioFormModal isOpen onClose={vi.fn()} />);
+    await user.type(screen.getByLabelText(/nombre/i), 'x');
+    await user.type(screen.getByLabelText(/email/i), 'x@x.com');
+    await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), 'ñ'.repeat(40));
+    await user.click(screen.getByRole('button', { name: /crear empleado/i }));
+    expect(await screen.findByText('Usá hasta 72 caracteres sin acentos ni emojis.')).toBeInTheDocument();
+  });
+
+  it('accepts a password of exactly 72 bytes', async () => {
+    const user = userEvent.setup();
+    let body: Record<string, unknown> | undefined;
+    server.use(http.post(`${API}/usuarios`, async ({ request }) => {
+      body = (await request.json()) as Record<string, unknown>;
+      return HttpResponse.json({ id: 9, ...body }, { status: 201 });
+    }));
+    renderWithProviders(<UsuarioFormModal isOpen onClose={vi.fn()} />);
+    await user.type(screen.getByLabelText(/nombre/i), 'x');
+    await user.type(screen.getByLabelText(/email/i), 'x@x.com');
+    await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), 'a'.repeat(72));
+    await user.click(screen.getByRole('button', { name: /crear empleado/i }));
+    await waitFor(() => expect(body).toBeDefined());
+  });
+
+  it('shows EMAIL_EN_USO next to the email field', async () => {
+    const user = userEvent.setup();
+    server.use(http.post(`${API}/usuarios`, () => HttpResponse.json({ code: 'EMAIL_EN_USO', message: 'x' }, { status: 409 })));
+    renderWithProviders(<UsuarioFormModal isOpen onClose={vi.fn()} />);
+    await user.type(screen.getByLabelText(/nombre/i), 'juan');
+    await user.type(screen.getByLabelText(/email/i), 'juan@taller.com');
+    await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), 'secreto1');
+    await user.click(screen.getByRole('button', { name: /crear empleado/i }));
+    const message = await screen.findByText('Ya existe una cuenta con ese email. Usá otro.');
+    expect(screen.getByLabelText(/email/i)).toHaveAttribute('aria-invalid', 'true');
+    expect(message).toBeInTheDocument();
+  });
+
+  it('shows PASSWORD_DEMASIADO_LARGA next to the password field', async () => {
+    const user = userEvent.setup();
+    server.use(http.post(`${API}/usuarios`, () => HttpResponse.json({ code: 'PASSWORD_DEMASIADO_LARGA', message: 'x' }, { status: 400 })));
+    renderWithProviders(<UsuarioFormModal isOpen onClose={vi.fn()} />);
+    await user.type(screen.getByLabelText(/nombre/i), 'juan');
+    await user.type(screen.getByLabelText(/email/i), 'juan@taller.com');
+    await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), 'secreto1');
+    await user.click(screen.getByRole('button', { name: /crear empleado/i }));
+    expect(await screen.findByText('La contraseña es demasiado larga. Usá hasta 72 caracteres sin acentos ni emojis.')).toBeInTheDocument();
   });
 });

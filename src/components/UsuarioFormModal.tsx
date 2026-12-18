@@ -9,11 +9,13 @@ import { useCreateUsuarioMutation } from '../api/mutations/usuarios.mutations';
 import type { UsuarioCreate } from '../types';
 import { PasswordInput } from './PasswordInput';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
+import { MENSAJE_PASSWORD_LARGA, passwordFitsBytes } from '../utils/password';
+import { getApiErrorBody, mensajeDeCodigo } from '../api/errors';
 
 const schema = z.object({
-  username: z.string().trim().min(1, 'El usuario es requerido').max(50, 'Máximo 50'),
+  username: z.string().trim().min(1, 'El nombre es requerido').max(50, 'Máximo 50'),
   email: z.string().trim().min(1, 'El email es requerido').email('Email inválido'),
-  password: z.string().min(6, 'Mínimo 6 caracteres').max(100, 'Máximo 100 caracteres'),
+  password: z.string().min(6, 'Mínimo 6 caracteres').refine(passwordFitsBytes, MENSAJE_PASSWORD_LARGA),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -32,6 +34,7 @@ export const UsuarioFormModal = ({ isOpen, onClose }: Props) => {
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors, isDirty },
   } = useForm<FormData>({ resolver: zodResolver(schema), defaultValues: defaults });
 
@@ -53,8 +56,12 @@ export const UsuarioFormModal = ({ isOpen, onClose }: Props) => {
     };
     try {
       await createMutation.mutateAsync(payload);
-    } catch {
-      // La mutación muestra el error; el formulario y su guard quedan activos.
+    } catch (error) {
+      // Algunos códigos se muestran junto al campo; el resto, en el aviso de la mutación.
+      const code = getApiErrorBody(error)?.code;
+      if (code === 'EMAIL_EN_USO') setError('email', { type: 'server', message: mensajeDeCodigo(code) });
+      if (code === 'PASSWORD_DEMASIADO_LARGA') setError('password', { type: 'server', message: mensajeDeCodigo(code) });
+      // El formulario y su guard quedan activos.
       return;
     }
     commitAndClose();
@@ -95,8 +102,8 @@ export const UsuarioFormModal = ({ isOpen, onClose }: Props) => {
               aria-busy={createMutation.isPending}
               className="m-0 min-w-0 space-y-4 border-0 p-0"
             >
-            <FormField label="Usuario" required error={errors.username?.message} htmlFor="username">
-              <input id="username" type="text" {...register('username')} className={inputClass(!!errors.username)} placeholder="Ej: juan" />
+            <FormField label="Nombre" required error={errors.username?.message} htmlFor="username">
+              <input id="username" type="text" {...register('username')} className={inputClass(!!errors.username)} placeholder="Ej: Juan Pérez" />
             </FormField>
             <FormField label="Email" required error={errors.email?.message} htmlFor="email">
               <input id="email" type="email" {...register('email')} className={inputClass(!!errors.email)} placeholder="juan@taller.com" />

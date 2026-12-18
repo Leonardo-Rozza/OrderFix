@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../axios';
 import { queryKeys } from '../queryKeys';
 import type { Usuario, UsuarioCreate, UsuarioUpdate } from '../../types';
+import { getApiErrorBody } from '../errors';
 import { getErrorMessage, showError, showSuccess } from '../../utils/toast';
 
 // Crear empleado
@@ -24,7 +25,12 @@ export const useCreateUsuarioMutation = () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.usuarios.all });
       showSuccess('Empleado creado');
     },
-    onError: (error) => showError(getErrorMessage(error, 'No se pudo crear el empleado')),
+    onError: (error) => {
+      // Estos dos se muestran junto al campo del formulario.
+      const code = getApiErrorBody(error)?.code;
+      if (code === 'EMAIL_EN_USO' || code === 'PASSWORD_DEMASIADO_LARGA') return;
+      showError(getErrorMessage(error, 'No se pudo crear el empleado'));
+    },
   });
 };
 
@@ -32,9 +38,9 @@ export const useUpdateUsuarioMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: updateUsuario,
-    onSuccess: () => {
+    onSuccess: (usuario) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.usuarios.all });
-      showSuccess('Empleado actualizado');
+      showSuccess(`${usuario.username} ${usuario.active ? 'activado' : 'desactivado'}`);
     },
     onError: (error) => showError(getErrorMessage(error, 'No se pudo actualizar el empleado')),
   });

@@ -12,6 +12,7 @@ import { useRetryAfter } from '../hooks/useRetryAfter';
 import { hasApiErrorCode } from '../api/errors';
 import { documentSetKey, LEGAL_OUTDATED_CODE, legalPath } from '../api/legal';
 import { useLegalDocumentsQuery } from '../api/queries/legal.queries';
+import { MENSAJE_PASSWORD_LARGA, passwordFitsBytes } from '../utils/password';
 import { LegalFooterLinks } from '../components/LegalLinks';
 
 const registerSchema = z.object({
@@ -19,7 +20,7 @@ const registerSchema = z.object({
   telefonoTaller: z.string().trim().max(20, 'Máximo 20 caracteres').optional().or(z.literal('')),
   nombreAdmin: z.string().trim().min(1, 'Tu nombre es requerido').max(50, 'Máximo 50 caracteres'),
   email: z.string().trim().min(1, 'El email es requerido').email('Email inválido'),
-  password: z.string().min(6, 'Mínimo 6 caracteres').max(100, 'Máximo 100 caracteres'),
+  password: z.string().min(6, 'Mínimo 6 caracteres').refine(passwordFitsBytes, MENSAJE_PASSWORD_LARGA),
 });
 
 type RegisterFormData = z.infer<typeof registerSchema>;

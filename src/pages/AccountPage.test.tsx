@@ -43,7 +43,7 @@ describe('AccountPage', () => {
     expect(screen.getByRole('heading', { name: 'Tu cuenta', level: 1 })).toBeVisible();
     expect(screen.getByText('Ana Técnica')).toBeVisible();
     expect(screen.getByText('ana@taller.com')).toBeVisible();
-    expect(screen.getByText('Titular del taller')).toBeVisible();
+    expect(screen.getByText('Titular', { exact: true })).toBeVisible();
     expect(screen.getByText('Taller del Centro')).toBeVisible();
     expect(screen.getByText('+54 11 4567-8900')).toBeVisible();
     expect(screen.getByRole('region', { name: 'Historial legal propio' })).toBeVisible();
@@ -63,7 +63,7 @@ describe('AccountPage', () => {
     expect(screen.getByText('Empleado', { exact: true })).toBeVisible();
     expect(screen.getByText(/Podés dar de baja tu propio acceso/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Dar de baja mi acceso' })).toHaveAttribute('href', '/cuenta/baja-acceso');
-    expect(screen.queryByText('Titular del taller', { exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByText('Titular', { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /empleados|cerrar|exportar/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });

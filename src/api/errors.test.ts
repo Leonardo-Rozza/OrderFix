@@ -100,3 +100,13 @@ describe('mensajes de plan por código', () => {
     expect(mensaje).not.toMatch(/FREE|_/);
   });
 });
+
+describe('mensajes de usuarios por código', () => {
+  it('EMAIL_EN_USO pide usar otro email', () => {
+    expect(mensajeDeCodigo('EMAIL_EN_USO')).toBe('Ya existe una cuenta con ese email. Usá otro.');
+  });
+
+  it('PASSWORD_DEMASIADO_LARGA explica el límite', () => {
+    expect(mensajeDeCodigo('PASSWORD_DEMASIADO_LARGA')).toBe('La contraseña es demasiado larga. Usá hasta 72 caracteres sin acentos ni emojis.');
+  });
+});

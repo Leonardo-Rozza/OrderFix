@@ -5,6 +5,11 @@ import { UsuarioFormModal } from '../components/UsuarioFormModal';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { btnPrimary } from '../components/ui';
+import { BotonConMotivo, MotivoVisible } from '../components/BotonConMotivo';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { nombreDeRol } from '../utils/roles';
+import type { Usuario } from '../types';
+import { usePerfilQuery } from '../api/queries/perfil.queries';
 import { iniciales } from '../utils/format';
 import { useUsuariosQuery } from '../api/queries/usuarios.queries';
 import { useFunciones } from '../api/queries/suscripcion.queries';
@@ -16,7 +21,12 @@ export const UsuariosPage = () => {
   const { empleadosMultiples } = useFunciones();
   const { data: usuarios = [], isLoading, isError, refetch } = useUsuariosQuery(isAdmin);
   const updateUsuario = useUpdateUsuarioMutation();
+  const perfil = usePerfilQuery();
   const [formOpen, setFormOpen] = useState(false);
+  const [aDesactivar, setADesactivar] = useState<Usuario | null>(null);
+  const [motivoTocado, setMotivoTocado] = useState<{ id: number; motivo: string } | null>(null);
+  const miId = perfil.data?.usuario.id;
+  const miEmail = email?.trim().toLowerCase();
 
   if (!isAdmin) {
     return (
@@ -34,7 +44,7 @@ export const UsuariosPage = () => {
       <div className="ofx-in mx-auto max-w-[900px] space-y-4">
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[13.5px] text-text-2">
-            Gestioná los empleados de tu taller. El rol administrador corresponde únicamente al titular.
+            Gestioná los empleados de tu taller. Solo el titular puede sumar o desactivar empleados.
           </p>
           {empleadosMultiples ? (
             <button type="button" className={btnPrimary} onClick={() => setFormOpen(true)}>
@@ -55,9 +65,9 @@ export const UsuariosPage = () => {
 
         <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
           <div className="hidden items-center gap-3 border-b border-border px-4 py-3 text-[11.5px] font-extrabold uppercase tracking-wide text-text-3 sm:flex">
-            <div className="min-w-0 flex-[1.6]">Usuario</div>
+            <div className="min-w-0 flex-[1.6]">Nombre</div>
             <div className="w-[150px]">Rol</div>
-            <div className="w-[110px] text-right">Estado</div>
+            <div className="w-[210px] text-right">Estado</div>
           </div>
 
           {isLoading ? (
@@ -73,9 +83,12 @@ export const UsuariosPage = () => {
             <EmptyState title="Sin empleados" hint="Sumá el primer usuario de tu taller." />
           ) : (
             usuarios.map((u) => {
-              const esYo = u.email === email;
+              // El id es lo seguro; el email solo sirve mientras el perfil todavía no cargó.
+              const esYo = miId !== undefined ? u.id === miId : u.email.trim().toLowerCase() === miEmail;
+              const guardando = updateUsuario.isPending && updateUsuario.variables?.id === u.id;
+              const accion = u.active ? 'Desactivar' : 'Activar';
               return (
-                <div key={u.id} className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 last:border-0 sm:flex-nowrap">
+                <div key={u.id} data-usuario-id={u.id} className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 last:border-0 sm:flex-nowrap">
                   <div className="flex min-w-0 basis-full items-center gap-3 sm:flex-[1.6] sm:basis-auto">
                     <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-[13px] font-extrabold text-primary-soft-fg">
                       {iniciales(u.username)}
@@ -86,37 +99,47 @@ export const UsuariosPage = () => {
                         {esYo && <span className="ml-2 text-[11px] font-bold text-text-3">(vos)</span>}
                       </div>
                       <div className="truncate text-[12.5px] text-text-3">{u.email}</div>
-                      <div className="mt-1 break-words text-[12px] leading-5 text-text-2">
-                        {u.emailVerificado === true
-                          ? 'Email verificado'
-                          : u.emailVerificado === false
-                            ? 'Email pendiente de verificación'
-                            : 'Verificación de email no disponible'}
-                      </div>
+                      {u.emailVerificado === true && (
+                        <div className="mt-1 break-words text-[12px] leading-5 text-text-2">Email verificado</div>
+                      )}
+                      {u.emailVerificado === false && (
+                        <div className="mt-1 break-words text-[12px] leading-5 text-text-2">
+                          <span className="font-bold">Falta confirmar el email</span>
+                          <span className="block text-text-3">Le mandamos un link a su email.</span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   <div className="min-w-0 flex-1 sm:w-[150px] sm:flex-none">
                     <span className="inline-flex min-h-11 items-center rounded-full bg-surface-2 px-3 text-[12.5px] font-bold text-text-2 sm:min-h-0 sm:py-1">
-                      {u.role === 'ADMIN' ? 'Administrador titular' : 'Empleado'}
+                      {nombreDeRol(u.role)}
                     </span>
                   </div>
 
-                  <div className="flex justify-end sm:w-[110px]">
-                    <button
-                      type="button"
-                      disabled={esYo || updateUsuario.isPending}
-                      onClick={() => updateUsuario.mutate({ id: u.id, active: !u.active })}
-                      className={`min-h-11 rounded-full px-4 py-2 text-[12px] font-bold transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60 sm:min-h-0 sm:px-3 sm:py-1 ${
-                        u.active
-                          ? 'bg-st-completado-bg text-st-completado'
-                          : 'bg-danger-soft text-danger-fg'
+                  <div className="flex flex-wrap items-center justify-end gap-2 sm:w-[210px]">
+                    <span
+                      className={`inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold ${
+                        u.active ? 'bg-st-completado-bg text-st-completado' : 'bg-danger-soft text-danger-fg'
                       }`}
-                      title={esYo ? 'No podés cambiar tu propio estado' : u.active ? 'Desactivar' : 'Activar'}
                     >
                       {u.active ? 'Activo' : 'Inactivo'}
-                    </button>
+                    </span>
+                    <BotonConMotivo
+                      aria-label={`${accion} a ${u.username}`}
+                      disabled={guardando}
+                      motivo={esYo ? 'No podés desactivar tu propia cuenta.' : null}
+                      onMotivo={(motivo) => setMotivoTocado(motivo ? { id: u.id, motivo } : null)}
+                      onClick={() => {
+                        if (u.active) setADesactivar(u);
+                        else updateUsuario.mutate({ id: u.id, active: true });
+                      }}
+                      className="min-h-11 rounded-full border border-border bg-surface px-4 py-2 text-[12px] font-bold text-text-2 transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60 aria-disabled:opacity-60 sm:min-h-0 sm:px-3 sm:py-1"
+                    >
+                      {guardando ? 'Guardando…' : accion}
+                    </BotonConMotivo>
                   </div>
+                  {motivoTocado?.id === u.id && <MotivoVisible motivo={motivoTocado.motivo} className="basis-full" />}
                 </div>
               );
             })
@@ -124,6 +147,17 @@ export const UsuariosPage = () => {
         </div>
       </div>
 
+      <ConfirmDialog
+        isOpen={aDesactivar !== null}
+        title={`¿Desactivar a ${aDesactivar?.username ?? ''}?`}
+        message="No va a poder entrar al sistema. Sus reparaciones y cobros quedan como están. Podés volver a activarlo cuando quieras."
+        confirmLabel="Desactivar"
+        onClose={() => setADesactivar(null)}
+        onConfirm={() => {
+          if (aDesactivar) updateUsuario.mutate({ id: aDesactivar.id, active: false });
+          setADesactivar(null);
+        }}
+      />
       <UsuarioFormModal isOpen={formOpen} onClose={() => setFormOpen(false)} />
     </DashboardLayout>
   );

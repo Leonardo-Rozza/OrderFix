@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { AuthLayout } from '../components/auth/AuthLayout';
 import { authButton, authError, authField, authFieldError, authHeading, authLabel } from '../components/auth/authClasses';
 import { useResetPasswordMutation } from '../api/mutations/auth.mutations';
+import { MENSAJE_PASSWORD_LARGA, passwordFitsBytes } from '../utils/password';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 
@@ -27,8 +28,8 @@ export const ResetPasswordPage = () => {
       setError('La contraseña debe tener al menos 6 caracteres');
       return;
     }
-    if (password.length > 100) {
-      setError('La contraseña puede tener hasta 100 caracteres');
+    if (!passwordFitsBytes(password)) {
+      setError(MENSAJE_PASSWORD_LARGA);
       return;
     }
     if (password !== repetir) {

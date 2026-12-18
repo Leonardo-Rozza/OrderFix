@@ -36,6 +36,8 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   CLIENTE_TELEFONO_DUPLICADO: MENSAJE_TELEFONO_DUPLICADO,
   CLIENTE_EMAIL_DUPLICADO: MENSAJE_EMAIL_DUPLICADO,
   ORDEN_INVALIDO: 'No reconocemos ese orden de la lista. Elegí otro orden e intentá de nuevo.',
+  EMAIL_EN_USO: 'Ya existe una cuenta con ese email. Usá otro.',
+  PASSWORD_DEMASIADO_LARGA: 'La contraseña es demasiado larga. Usá hasta 72 caracteres sin acentos ni emojis.',
   DATOS_INVALIDOS: 'Alguno de los datos no es válido. Revisalos e intentá de nuevo.',
   VALIDACION_FALLIDA: 'Revisá los campos marcados e intentá de nuevo.',
   LIMITE_PLAN_ALCANZADO: 'Alcanzaste el límite de reparaciones de tu plan este mes.',

@@ -62,7 +62,7 @@ describe('useSessionIdentity', () => {
       taller: 'CelExpress',
       email: 'juan@celexpress.com',
       rol: 'ADMIN',
-      rolVisible: 'Administrador',
+      rolVisible: 'Titular',
       iniciales: 'JP',
       isFallback: false,
       isError: false,

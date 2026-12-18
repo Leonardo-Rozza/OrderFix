@@ -5,7 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Usuario } from '../types';
 import { renderWithProviders } from '../test/renderWithProviders';
 
-const mocks = vi.hoisted(() => ({ updateUsuario: vi.fn(), empleadosMultiples: true }));
+const mocks = vi.hoisted(() => ({
+  updateUsuario: vi.fn(),
+  empleadosMultiples: true,
+  pending: false,
+  variables: undefined as { id: number; active: boolean } | undefined,
+  perfilId: 1 as number | undefined,
+}));
 
 const usuarios: Usuario[] = [
   {
@@ -43,8 +49,15 @@ vi.mock('../api/queries/suscripcion.queries', () => ({
 
 vi.mock('../api/mutations/usuarios.mutations', () => ({
   useUpdateUsuarioMutation: () => ({
-    isPending: false,
+    isPending: mocks.pending,
+    variables: mocks.variables,
     mutate: mocks.updateUsuario,
+  }),
+}));
+
+vi.mock('../api/queries/perfil.queries', () => ({
+  usePerfilQuery: () => ({
+    data: mocks.perfilId === undefined ? undefined : { usuario: { id: mocks.perfilId, email: 'otro@taller.com' } },
   }),
 }));
 
@@ -60,6 +73,9 @@ describe('UsuariosPage — rol del titular', () => {
   beforeEach(() => {
     mocks.updateUsuario.mockClear();
     mocks.empleadosMultiples = true;
+    mocks.pending = false;
+    mocks.variables = undefined;
+    mocks.perfilId = 1;
     usuarios[0].emailVerificado = true;
     usuarios[1].active = true;
     delete usuarios[1].emailVerificado;
@@ -67,28 +83,101 @@ describe('UsuariosPage — rol del titular', () => {
 
   it.each([
     [true, true], [true, false], [false, true], [false, false],
-  ])('separates activation %s from email verification %s', async (active, verified) => {
-    const user = userEvent.setup();
+  ])('separates activation %s from email verification %s', (active, verified) => {
     usuarios[1].active = active;
     usuarios[1].emailVerificado = verified;
     render(<UsuariosPage />);
     const employeeIdentity = within(screen.getByText('tecnico@taller.com').parentElement!);
-    const expected = verified ? 'Email verificado' : 'Email pendiente de verificación';
+    const expected = verified ? 'Email verificado' : 'Falta confirmar el email';
     expect(employeeIdentity.getByText(expected, { exact: true })).toBeInTheDocument();
     expect(employeeIdentity.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /verificar|reenviar/i })).not.toBeInTheDocument();
-    const activation = screen.getAllByRole('button', { name: active ? 'Activo' : 'Inactivo' })
-      .find((button) => !button.hasAttribute('disabled'))!;
-    await user.click(activation);
-    expect(mocks.updateUsuario).toHaveBeenCalledExactlyOnceWith({ id: 2, active: !active });
-    expect(employeeIdentity.getByText(expected, { exact: true })).toBeInTheDocument();
+    const row = screen.getByText('tecnico@taller.com').closest('[data-usuario-id]') as HTMLElement;
+    expect(within(row).getByText(active ? 'Activo' : 'Inactivo', { exact: true }).tagName).not.toBe('BUTTON');
+    expect(within(row).getByRole('button', { name: `${active ? 'Desactivar' : 'Activar'} a tecnico` })).toBeEnabled();
+  });
+
+  it('explains the pending email with a short hint', () => {
+    usuarios[1].emailVerificado = false;
+    render(<UsuariosPage />);
+    expect(screen.getByText('Falta confirmar el email')).toBeInTheDocument();
+    expect(screen.getByText('Le mandamos un link a su email.')).toBeInTheDocument();
+  });
+
+  it('asks for confirmation before deactivating and only then calls the mutation', async () => {
+    const user = userEvent.setup();
+    render(<UsuariosPage />);
+    await user.click(screen.getByRole('button', { name: 'Desactivar a tecnico' }));
+    expect(mocks.updateUsuario).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog', { name: '¿Desactivar a tecnico?' });
+    expect(dialog).toHaveTextContent('No va a poder entrar al sistema. Sus reparaciones y cobros quedan como están. Podés volver a activarlo cuando quieras.');
+    await user.click(within(dialog).getByRole('button', { name: 'Desactivar' }));
+    expect(mocks.updateUsuario).toHaveBeenCalledExactlyOnceWith({ id: 2, active: false });
+  });
+
+  it('cancelling the confirmation does not deactivate', async () => {
+    const user = userEvent.setup();
+    render(<UsuariosPage />);
+    await user.click(screen.getByRole('button', { name: 'Desactivar a tecnico' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    expect(mocks.updateUsuario).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('reactivating needs no confirmation', async () => {
+    const user = userEvent.setup();
+    usuarios[1].active = false;
+    render(<UsuariosPage />);
+    await user.click(screen.getByRole('button', { name: 'Activar a tecnico' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mocks.updateUsuario).toHaveBeenCalledExactlyOnceWith({ id: 2, active: true });
+  });
+
+  it('on your own row the action explains why it cannot be used and does nothing', async () => {
+    const user = userEvent.setup();
+    render(<UsuariosPage />);
+    const own = screen.getByRole('button', { name: 'Desactivar a titular' });
+    expect(own).toHaveAccessibleDescription('No podés desactivar tu propia cuenta.');
+    await user.click(own);
+    expect(screen.getByRole('status')).toHaveTextContent('No podés desactivar tu propia cuenta.');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(mocks.updateUsuario).not.toHaveBeenCalled();
+  });
+
+  it('marks "(vos)" by user id, not by email', () => {
+    mocks.perfilId = 2;
+    render(<UsuariosPage />);
+    const mine = screen.getAllByText('(vos)');
+    expect(mine).toHaveLength(1);
+    expect(mine[0].parentElement).toHaveTextContent('tecnico');
+  });
+
+  it('falls back to the normalized session email while the profile is not loaded', () => {
+    mocks.perfilId = undefined;
+    render(<UsuariosPage />);
+    expect(screen.getAllByText('(vos)')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Desactivar a titular' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('only the row being saved shows pending; the others stay usable', () => {
+    mocks.pending = true;
+    mocks.variables = { id: 2, active: false };
+    usuarios.push({ id: 3, username: 'otra', email: 'otra@taller.com', role: 'USER', active: true });
+    try {
+      render(<UsuariosPage />);
+      expect(screen.getByRole('button', { name: 'Desactivar a tecnico' })).toBeDisabled();
+      expect(screen.getByText('Guardando…')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Desactivar a otra' })).toBeEnabled();
+    } finally {
+      usuarios.pop();
+    }
   });
 
   it('does not infer verification from an older response that omits the field', () => {
     render(<UsuariosPage />);
     const employeeIdentity = within(screen.getByText('tecnico@taller.com').parentElement!);
-    expect(employeeIdentity.getByText('Verificación de email no disponible')).toBeInTheDocument();
-    expect(employeeIdentity.queryByText('Email pendiente de verificación')).not.toBeInTheDocument();
+    expect(employeeIdentity.queryByText('Verificación de email no disponible')).not.toBeInTheDocument();
+    expect(employeeIdentity.queryByText('Falta confirmar el email')).not.toBeInTheDocument();
     expect(employeeIdentity.queryByText('Email verificado')).not.toBeInTheDocument();
   });
 
@@ -96,11 +185,11 @@ describe('UsuariosPage — rol del titular', () => {
     usuarios[1].emailVerificado = false;
     const { rerender } = render(<UsuariosPage />);
     const employeeIdentity = within(screen.getByText('tecnico@taller.com').parentElement!);
-    expect(employeeIdentity.getByText('Email pendiente de verificación')).toBeInTheDocument();
+    expect(employeeIdentity.getByText('Falta confirmar el email')).toBeInTheDocument();
     usuarios[1].emailVerificado = true;
     rerender(<UsuariosPage />);
     expect(employeeIdentity.getByText('Email verificado')).toBeInTheDocument();
-    expect(employeeIdentity.queryByText('Email pendiente de verificación')).not.toBeInTheDocument();
+    expect(employeeIdentity.queryByText('Falta confirmar el email')).not.toBeInTheDocument();
     expect(mocks.updateUsuario).not.toHaveBeenCalled();
   });
 
@@ -108,13 +197,15 @@ describe('UsuariosPage — rol del titular', () => {
     const user = userEvent.setup();
     render(<UsuariosPage />);
 
-    expect(screen.getByText(/el rol administrador corresponde únicamente al titular/i)).toBeInTheDocument();
-    expect(screen.getByText('Administrador titular', { exact: true })).toBeInTheDocument();
+    expect(screen.getByText(/solo el titular puede sumar o desactivar empleados/i)).toBeInTheDocument();
+    expect(screen.getByText('Titular', { exact: true })).toBeInTheDocument();
+    expect(screen.queryByText(/administrador titular/i)).not.toBeInTheDocument();
     expect(screen.getByText('Empleado', { exact: true })).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /admin/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getAllByRole('button', { name: 'Activo' })[1]);
+    await user.click(screen.getByRole('button', { name: 'Desactivar a tecnico' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Desactivar' }));
     expect(mocks.updateUsuario).toHaveBeenCalledWith({ id: 2, active: false });
     expect(mocks.updateUsuario).not.toHaveBeenCalledWith(expect.objectContaining({ role: expect.anything() }));
   });

@@ -1,7 +1,7 @@
 import { usePerfilQuery } from '../api/queries/perfil.queries';
 import { useAuth } from '../store/auth.store';
 import { isTokenExpired } from '../utils/jwt';
-import type { Rol } from '../types';
+import { nombreDeRol } from '../utils/roles';
 
 const clean = (value: string | null | undefined) => value?.trim() || null;
 
@@ -16,12 +16,6 @@ const initialsFrom = (value: string | null) => {
   const first = parts[0]?.[0] ?? '';
   const last = parts.length > 1 ? parts[parts.length - 1]?.[0] ?? '' : '';
   return `${first}${last}`.toUpperCase() || '—';
-};
-
-const visibleRole = (role: Rol | null) => {
-  if (role === 'ADMIN') return 'Administrador';
-  if (role === 'USER') return 'Empleado';
-  return 'Usuario';
 };
 
 /**
@@ -46,7 +40,7 @@ export const useSessionIdentity = () => {
     taller: workshopName ?? 'Mi taller',
     email: email ?? '',
     rol: role,
-    rolVisible: visibleRole(role),
+    rolVisible: nombreDeRol(role),
     iniciales: initialsFrom(profileName ?? emailPrefix(email)),
     isLoading: validSession && query.isPending,
     isFallback: !query.data,

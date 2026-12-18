@@ -194,4 +194,19 @@ describe('registro', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Crear taller' })).toBeEnabled());
     expect(screen.queryByRole('link', { name: /Términos/ })).not.toBeInTheDocument();
   });
+
+  it('rejects a password over 72 bytes before sending it', async () => {
+    documents([]);
+    const bodies = captureRegister();
+    renderPage();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Nombre del taller'), registration.nombreTaller);
+    await user.type(screen.getByLabelText('Tu nombre'), registration.nombreAdmin);
+    await user.type(screen.getByLabelText('Email'), registration.email);
+    await user.type(screen.getByLabelText('Contraseña'), 'ñ'.repeat(40));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Crear taller' })).toBeEnabled());
+    await submit(user);
+    expect(await screen.findByText('Usá hasta 72 caracteres sin acentos ni emojis.')).toBeInTheDocument();
+    expect(bodies).toEqual([]);
+  });
 });

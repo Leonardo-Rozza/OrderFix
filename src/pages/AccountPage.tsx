@@ -4,6 +4,7 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { useAccountProfile } from '../router/accountProfile';
 import { Link } from 'react-router';
 import { btnGhost } from '../components/ui';
+import { nombreDeRol } from '../utils/roles';
 import { workshopClosureEnabled } from '../config/workshopClosure';
 
 export const AccountPage = () => {
@@ -33,7 +34,7 @@ export const AccountPage = () => {
             {[
               ['Nombre', usuario.username],
               ['Email de la cuenta', usuario.email],
-              ['Rol', isAdmin ? 'Titular del taller' : 'Empleado'],
+              ['Rol', nombreDeRol(usuario.role)],
               ['Taller', taller.nombre],
               ['Teléfono del taller', taller.telefono?.trim() || 'No informado'],
             ].map(([label, value]) => (

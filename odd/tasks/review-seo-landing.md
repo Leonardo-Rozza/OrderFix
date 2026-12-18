@@ -93,7 +93,7 @@ TDD ON (prior explicit choice, `odd/tasks/charge-session-expiry.md:15`). The run
   - A visitor with a session goes to `/dashboard`.
   - Build-time prerender into `dist/index.html`; deep links use the app shell.
   - Follow design direction A (dark blueprint, orange, Archivo and IBM Plex Mono) and honour reduced motion.
-- [ ] T5 Cross-module UX consistency (delegated)
+- [x] T5 Cross-module UX consistency (delegated, ed49746, 1981d21 and 585f235)
   - Give the disabled actions in Export, Closure, AccessExit and Seguimiento a visible reason.
   - Change "Orden #…" to the "reparación" wording, keeping "N.º de orden" only for the OF code.
   - Reuse the `utils/format.ts` date helpers.
@@ -141,6 +141,23 @@ TDD ON (prior explicit choice, `odd/tasks/charge-session-expiry.md:15`). The run
     - All copy lives in `src/features/landing/landingContent.ts`.
   - Open questions for the owner: the hero headline and the "Ejemplo ilustrativo" order card; whether to drop the PRO footnote; whether the Excel export deserves its full-width card.
 
+- 2026-12-18: T5 done, route delegated (one writer), commits ed49746 (date helpers), 1981d21 (disabled reasons) and 585f235 (copy).
+  - Evidence: `npx vitest run` 191 files / 2094 tests pass; `npx tsc -b --noEmit` clean; `npx eslint src e2e vite.config.ts` clean; `npm run build` ok. E2E not run (T6); e2e specs edited for the new copy.
+  - RED observed: the new format helper tests failed first with `TypeError: formatDateTimeLong is not a function` (not an assertion RED); the export, closure, access-exit and tracking reason tests failed with real `Unable to find an element with the text` errors, and 17 existing tests failed on the old copy before they were updated.
+  - Disabled reasons (visible text, plus `aria-describedby` on the buttons that have one):
+    - Export: one line under the Excel button (under the ZIP button when restricted): "Procesando tu pedido. Esperá a que termine." / "Esperá N s para volver a intentar." / "El reporte Excel no está disponible: solo el titular del taller con el email verificado puede exportar."
+    - Closure: "Para continuar, escribí tu contraseña actual y la frase CERRAR MI TALLER." (or only the missing part, or the 100-character limit).
+    - Access exit: "Para continuar, escribí tu contraseña actual y marcá la confirmación." (or only the missing part).
+    - Seguimiento: "Todavía no podés responder: estamos actualizando el presupuesto." / "Para responder, primero actualizá el presupuesto." The cooldown line "Demasiadas solicitudes. Reintentá en N s." already existed.
+  - Copy (old → new):
+    - "Orden #id" → "Reparación #id" (Repuestos, Caja, RepuestoFormModal selected label); "Orden y fecha" → "Reparación y fecha"; Caja and Email preview "Orden" column → "Reparación".
+    - "Orden 0040" → "Reparación 0040" (MovimientosArticuloModal); "Orden OF-…" → "Reparación OF-…" and "la orden" → "la reparación" in ResumenDigitalPage (h1, back link, detail, QR alt, errors).
+    - "la orden pasa a …" → "la reparación pasa a …"; PhotoUploadPanel, FotoUploader, repairPhotos "orden" → "reparación".
+    - "Usado en / Cambio en / Quitado de orden" → "… reparación"; "Orden cerrada: no cambia más de estado." → "Reparación cerrada: …".
+    - Empty states: "Sin clientes/equipos/repuestos/empleados/movimientos/artículos/cobros…" → "No hay …"; filtered lists in Clientes, Equipos, Repuestos and Inventario → "Sin resultados para tu búsqueda".
+  - Dates: added `formatDateLong` and `formatDateTimeLong` to utils/format.ts (same local-time convention as the existing helpers, graceful on invalid input). LegalDocumentPage, AccountClosurePage and AccountLegalHistory use them; AccountExportPage uses `formatDateTime` ("18 dic 2026, 14:30" instead of the Intl medium style).
+  - Skipped: DataTable's default empty text (no usages); RepuestosSection `disabled` plus `aria-disabled` (different conditions, deliberate: it keeps the closed-repair button focusable with its reason, so not a bug); the Dashboard "Orden" column header, the many remaining "la orden" strings in the repair detail, estados, reparacionReglas and form/error copy, and ReparacionesLista's "No encontramos reparaciones" (it cannot tell filtered from empty). Left for a follow-up pass.
+
 ## Next step
 
-T5 delegated writer: cross-module UX consistency.
+T6: checks and hands-on (Docker e2e, local hands-on).

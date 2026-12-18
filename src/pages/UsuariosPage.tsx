@@ -131,7 +131,7 @@ export const UsuariosPage = () => {
                     </span>
                   </div>
 
-                  <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 sm:w-[260px] sm:flex-none">
+                  <div className="contents sm:flex sm:w-[260px] sm:flex-none sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
                     <span
                       className={`inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold ${
                         u.active ? 'bg-st-completado-bg text-st-completado' : 'bg-danger-soft text-danger-fg'
@@ -139,6 +139,8 @@ export const UsuariosPage = () => {
                     >
                       {u.active ? 'Activo' : 'Inactivo'}
                     </span>
+                    {/* On phones the badges share one line and the actions start the next one. */}
+                    <span aria-hidden="true" className="basis-full sm:hidden" />
                     <BotonConMotivo
                       aria-label={`Editar a ${u.username}`}
                       motivo={esYo ? 'Tu nombre lo cambiás desde Cuenta.' : null}

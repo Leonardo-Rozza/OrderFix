@@ -125,7 +125,9 @@ test('el titular no puede dar de baja su acceso con la operación del empleado',
   await page.goto('/cuenta/baja-acceso');
   await expect(page).toHaveURL(/\/cuenta$/);
   await expect(page.getByRole('heading', { name: 'Tu cuenta' })).toBeVisible();
-  await expect(page.getByLabel('Contraseña actual', { exact: true })).toHaveCount(0);
+  // Cuenta tiene su propio campo "Contraseña actual" (Cambiar contraseña): la baja se reconoce por su confirmación y su acción.
+  await expect(page.getByRole('checkbox', { name: confirmation })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: action })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Dar de baja mi acceso', exact: true })).toHaveCount(0);
   expect(posts).toBe(0);
   expect(requests.filter((request) => request.includes('/suscripcion'))).toEqual([]);

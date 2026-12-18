@@ -88,7 +88,7 @@ TDD ON (prior explicit choice, `odd/tasks/charge-session-expiry.md:15`). The run
   - Set `Referrer-Policy: no-referrer` for the token pages in `vercel.json`.
   - Add `robots.txt` (disallow the app routes) and `sitemap.xml` (`/`, `/register`, `/login`, `/terminos`, `/privacidad`).
   - Move the h1 from the TopBar to DashboardLayout so every breakpoint has one.
-- [ ] T4 Public landing at `/` (delegated)
+- [x] T4 Public landing at `/` (delegated, 0b47fde and 38e48ab)
   - The page shows what OrdenFix is, the main modules, how the client follows the repair, the plans without a price, the FAQ and the CTAs "Probar gratis" (`/register`) and "Entrar" (`/login`).
   - A visitor with a session goes to `/dashboard`.
   - Build-time prerender into `dist/index.html`; deep links use the app shell.
@@ -121,6 +121,26 @@ TDD ON (prior explicit choice, `odd/tasks/charge-session-expiry.md:15`). The run
   - Deviations: `useNoIndex` now sends `noindex, nofollow` (Seguimiento sent `noindex`; its unit and e2e assertions updated). Pages that draw their own h1 pass `ownHeading` to DashboardLayout (Inicio, Planes, Cuenta, Export, Cierre, Baja, Suscripcion, previews, locked Inventario and Cobros). ResumenDigital got a title too. Auth titles: Iniciá sesión, Creá tu taller, Recuperar contraseña, Restablecer contraseña, Aceptar invitación, Verificar email.
   - E2E not run (Docker e2e is T6); only the Seguimiento robots assertion needed a change.
 
+- 2026-12-18: T4 done, route delegated (one writer), commits 0b47fde (landing, route, e2e) and 38e48ab (prerender, app shell, JSON-LD).
+  - Evidence: `npx vitest run` 191 files / 2082 tests pass; `npx tsc -b --noEmit` clean; `npx eslint src e2e vite.config.ts` clean; `npm run build` ok. `dist/index.html` has one `<h1` with the headline and the JSON-LD; `dist/app.html` has an empty root div and the og tags; `dist-ssr` is gone. E2E not run (T6).
+  - RED observed first: stubbed LandingPage (`<main />`) and injectRootMarkup (identity) gave 12 real failures (4 AssertionError on the injection, 8 landmark/heading lookups and `expected '<main></main>' to contain '<h1'`); useLandingEntrance stub failed `expected "from" to be called 1 times, but got 0 times`; the routes test for `/` failed on the missing h1; the JSON-LD and `/app.html` rewrite tests failed (`expected null not to be null`, rewrite mismatch).
+  - Deviations:
+    - The landing is imported statically in `routes.tsx` (not `lazy`), so the router never shows `HydrateFallback` over the prerendered markup.
+    - `LandingRoute` (guards.tsx) decides synchronously: the auth store is hydrated from localStorage, so there is no unknown-session state. A valid token goes to `/dashboard` with replace, with no profile request and no spinner; ProtectedRoute validates against the backend there. An expired token shows the landing.
+    - The client uses `createRoot` and replaces the static markup. The entrance animation only slides blocks by 14px and never touches opacity, so the swap does not blink. The only markup difference is the current-year footer text, which is the year of the build.
+    - `useAuthPageChrome` adds the `auth-page` class to `<html>` only after mount, so the prerendered page has no dark overscroll background until JS runs.
+    - JSON-LD lives in `index.html`, so `app.html` and the dev server carry it too (harmless, the app routes are disallowed in robots.txt).
+    - The SSR build uses `configFile: false` with only the React plugin, because the app config's `manualChunks` does not apply to SSR. Tailwind is not needed there: the CSS comes from the client build.
+    - `build:public` also runs the prerender.
+    - The feature grid has 7 cards (the brief listed 7): the Excel card spans the full row.
+  - Landing copy for owner approval:
+    - h1: "Gestioná tu taller de reparaciones, de la recepción a la entrega."
+    - Sub: "Órdenes, clientes, presupuestos y cobros en un solo lugar. Tu cliente sigue su equipo desde un link."
+    - CTAs: "Probar gratis", "Ya tengo cuenta". Note: "14 días de prueba, sin tarjeta."
+    - Sections: "Todo lo que pasa en el taller" (7 cards, PRO badge on Cobros y caja and Inventario de repuestos), "Cómo funciona" (Cargá el equipo, Reparalo y avisá, Entregá), "Planes" (Plan gratis: "Gratis", hasta 25 reparaciones por mes, 1 usuario; PRO: "Precio en la app"; "Probá PRO 14 días, sin tarjeta. Al terminar, tu taller pasa al plan gratis."), "Preguntas frecuentes" (5), final CTA "Ordená tu taller desde hoy.".
+    - All copy lives in `src/features/landing/landingContent.ts`.
+  - Open questions for the owner: the hero headline and the "Ejemplo ilustrativo" order card; whether to drop the PRO footnote; whether the Excel export deserves its full-width card.
+
 ## Next step
 
-T4 delegated writer: public landing at `/`.
+T5 delegated writer: cross-module UX consistency.

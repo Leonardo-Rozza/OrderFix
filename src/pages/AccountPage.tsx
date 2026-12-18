@@ -48,8 +48,11 @@ export const AccountPage = () => {
           </dl>
         </section>
 
-        <AccountNameForm key={usuario.username} username={usuario.username} />
-        <AccountPasswordForm />
+        {/* Con el taller en cierre el servidor rechaza estos cambios (423 CUENTA_EN_CIERRE). */}
+        {!restricted && <>
+          <AccountNameForm key={usuario.username} username={usuario.username} />
+          <AccountPasswordForm />
+        </>}
 
         <AccountLegalHistory />
         {isAdmin && <section aria-labelledby="account-export-title" className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">

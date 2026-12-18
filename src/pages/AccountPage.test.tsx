@@ -64,6 +64,14 @@ describe('AccountPage', () => {
     expect(screen.getByLabelText('Contraseña actual', { selector: 'input' })).toBeVisible();
   });
 
+  it('hides the name and password changes while the workshop is closing (restricted access)', () => {
+    mocks.profile.mockReturnValue({ ...profile, accesoTaller: 'RESTRICTED' });
+    render(<AccountPage />);
+    expect(screen.queryByRole('heading', { name: 'Tu nombre' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Cambiar contraseña' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tu cuenta', level: 1 })).toBeVisible();
+  });
+
   it('shows the same edits to an employee', () => {
     mocks.profile.mockReturnValue({ ...profile, usuario: { ...profile.usuario, role: 'USER' } });
     render(<AccountPage />);

@@ -107,21 +107,21 @@ export const defaultPerfil = {
 
 const defaultSeguimiento = {
   codigo: 'ABC123',
+  finalizada: false,
   estado: 'EN_PROCESO',
   marca: 'Apple',
   modelo: 'iPhone 13',
   taller: 'MVGR Reparaciones',
+  tallerTelefono: '+54 9 11 4567-8900',
   fechaIngreso: '2026-06-10',
   fechaEstimadaEntrega: '2026-06-20',
   presupuesto: {
     id: 1,
-    reparacionId: 1,
     estado: 'PENDIENTE',
     items: [{ descripcion: 'Pantalla', cantidad: 1, precioUnitario: 50000 }],
     total: 50000,
     observaciones: null,
     fechaRespuesta: null,
-    createdAt: '2026-06-10T00:00:00',
   },
 };
 

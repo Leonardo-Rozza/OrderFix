@@ -6,16 +6,18 @@ test('seguimiento público: el nombre completo del taller se ajusta sin desborda
   await mockApi(page, {
     seguimiento: {
       codigo: 'ABC123',
+      finalizada: false,
       estado: 'PRESUPUESTADO',
       marca: 'Samsung',
       modelo: 'S21',
       taller,
+      tallerTelefono: '+54 9 11 4567-8900',
       fechaIngreso: '2026-09-01',
       fechaEstimadaEntrega: null,
       presupuesto: {
-        id: 1, reparacionId: 1, estado: 'PENDIENTE', tipo: 'ORIGINAL',
+        id: 1, estado: 'PENDIENTE', tipo: 'ORIGINAL',
         items: [{ descripcion: 'Reparación de pantalla', cantidad: 1, precioUnitario: 12000 }],
-        total: 12000, observaciones: null, fechaRespuesta: null, createdAt: '2026-09-01T12:00:00',
+        total: 12000, observaciones: null, fechaRespuesta: null,
       },
     },
   });
@@ -25,6 +27,8 @@ test('seguimiento público: el nombre completo del taller se ajusta sin desborda
   const nombre = page.getByText(taller, { exact: true });
   await expect(nombre).toBeVisible();
   await expect(page.getByRole('button', { name: /aprobar presupuesto/i })).toBeVisible();
+  // El contacto con el taller entra en el ancho del teléfono.
+  await expect(page.getByRole('link', { name: 'Escribile al taller por WhatsApp' })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 
   const geometry = await nombre.evaluate((element) => {

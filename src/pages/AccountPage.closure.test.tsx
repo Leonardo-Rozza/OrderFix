@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -11,7 +12,7 @@ vi.mock('../components/AccountLegalHistory', () => ({ AccountLegalHistory: () =>
 import { AccountPage } from './AccountPage';
 const profile: Perfil = { accesoTaller: 'RESTRICTED', usuario: { id: 1, username: 'Titular', email: 'titular@ordenfix.test', role: 'ADMIN', emailVerificado: true },
   taller: { id: 2, nombre: 'Taller Centro', telefono: null } };
-const mount = () => render(<MemoryRouter><AccountProfileContext value={profile}><AccountPage /></AccountProfileContext></MemoryRouter>);
+const mount = () => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><AccountProfileContext value={profile}><AccountPage /></AccountProfileContext></MemoryRouter></QueryClientProvider>);
 beforeEach(() => { flags.enabled = true; });
 it('Cuenta restringida explica el acceso y sólo ofrece respaldos previos', () => {
   mount();

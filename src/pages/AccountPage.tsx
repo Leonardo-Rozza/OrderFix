@@ -1,5 +1,7 @@
 import { AccountContacts } from '../components/AccountContacts';
 import { AccountLegalHistory } from '../components/AccountLegalHistory';
+import { AccountNameForm } from '../components/AccountNameForm';
+import { AccountPasswordForm } from '../components/AccountPasswordForm';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { useAccountProfile } from '../router/accountProfile';
 import { Link } from 'react-router';
@@ -45,6 +47,9 @@ export const AccountPage = () => {
             ))}
           </dl>
         </section>
+
+        <AccountNameForm key={usuario.username} username={usuario.username} />
+        <AccountPasswordForm />
 
         <AccountLegalHistory />
         {isAdmin && <section aria-labelledby="account-export-title" className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">

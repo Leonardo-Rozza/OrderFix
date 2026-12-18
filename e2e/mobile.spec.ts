@@ -429,7 +429,7 @@ test('smoke móvil: todos los formularios críticos respetan viewport, controles
     await openAuditAndClose(
       page,
       page.getByRole('button', { name: 'Nuevo empleado', exact: true }),
-      { title: 'Nuevo empleado', cta: 'Crear empleado' },
+      { title: 'Nuevo empleado', cta: 'Enviar invitación' },
     );
   });
 

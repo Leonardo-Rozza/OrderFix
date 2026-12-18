@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { UsuarioFormModal } from '../components/UsuarioFormModal';
+import { UsuarioEditModal } from '../components/UsuarioEditModal';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { btnPrimary } from '../components/ui';
@@ -13,7 +14,7 @@ import { usePerfilQuery } from '../api/queries/perfil.queries';
 import { iniciales } from '../utils/format';
 import { useUsuariosQuery } from '../api/queries/usuarios.queries';
 import { useFunciones } from '../api/queries/suscripcion.queries';
-import { useUpdateUsuarioMutation } from '../api/mutations/usuarios.mutations';
+import { useReenviarInvitacionMutation, useUpdateUsuarioMutation } from '../api/mutations/usuarios.mutations';
 import { useAuth } from '../store/auth.store';
 
 export const UsuariosPage = () => {
@@ -21,9 +22,11 @@ export const UsuariosPage = () => {
   const { empleadosMultiples } = useFunciones();
   const { data: usuarios = [], isLoading, isError, refetch } = useUsuariosQuery(isAdmin);
   const updateUsuario = useUpdateUsuarioMutation();
+  const reenviar = useReenviarInvitacionMutation();
   const perfil = usePerfilQuery();
   const [formOpen, setFormOpen] = useState(false);
   const [aDesactivar, setADesactivar] = useState<Usuario | null>(null);
+  const [aEditar, setAEditar] = useState<Usuario | null>(null);
   const [motivoTocado, setMotivoTocado] = useState<{ id: number; motivo: string } | null>(null);
   const miId = perfil.data?.usuario.id;
   const miEmail = email?.trim().toLowerCase();
@@ -44,7 +47,7 @@ export const UsuariosPage = () => {
       <div className="ofx-in mx-auto max-w-[900px] space-y-4">
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[13.5px] text-text-2">
-            Gestioná los empleados de tu taller. Solo el titular puede sumar o desactivar empleados.
+            Gestioná los empleados de tu taller. Solo el titular puede invitar o desactivar empleados.
           </p>
           {empleadosMultiples ? (
             <button type="button" className={btnPrimary} onClick={() => setFormOpen(true)}>
@@ -67,7 +70,7 @@ export const UsuariosPage = () => {
           <div className="hidden items-center gap-3 border-b border-border px-4 py-3 text-[11.5px] font-extrabold uppercase tracking-wide text-text-3 sm:flex">
             <div className="min-w-0 flex-[1.6]">Nombre</div>
             <div className="w-[150px]">Rol</div>
-            <div className="w-[210px] text-right">Estado</div>
+            <div className="w-[260px] text-right">Estado</div>
           </div>
 
           {isLoading ? (
@@ -80,12 +83,13 @@ export const UsuariosPage = () => {
           ) : isError ? (
             <ErrorState onRetry={() => refetch()} message="No pudimos cargar los empleados." />
           ) : usuarios.length === 0 ? (
-            <EmptyState title="Sin empleados" hint="Sumá el primer usuario de tu taller." />
+            <EmptyState title="Sin empleados" hint="Invitá al primer empleado de tu taller." />
           ) : (
             usuarios.map((u) => {
               // El id es lo seguro; el email solo sirve mientras el perfil todavía no cargó.
               const esYo = miId !== undefined ? u.id === miId : u.email.trim().toLowerCase() === miEmail;
               const guardando = updateUsuario.isPending && updateUsuario.variables?.id === u.id;
+              const reenviando = reenviar.isPending && reenviar.variables?.id === u.id;
               const accion = u.active ? 'Desactivar' : 'Activar';
               return (
                 <div key={u.id} data-usuario-id={u.id} className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 last:border-0 sm:flex-nowrap">
@@ -104,8 +108,18 @@ export const UsuariosPage = () => {
                       )}
                       {u.emailVerificado === false && (
                         <div className="mt-1 break-words text-[12px] leading-5 text-text-2">
-                          <span className="font-bold">Falta confirmar el email</span>
-                          <span className="block text-text-3">Le mandamos un link a su email.</span>
+                          <span className="font-bold">Invitación pendiente</span>
+                          <span className="block text-text-3">Todavía no abrió el link del email para crear su contraseña.</span>
+                          <BotonConMotivo
+                            aria-label={`Reenviar invitación a ${u.username}`}
+                            disabled={reenviando}
+                            motivo={u.active ? null : 'Está desactivado: activalo primero para reenviarle la invitación.'}
+                            onMotivo={(motivo) => setMotivoTocado(motivo ? { id: u.id, motivo } : null)}
+                            onClick={() => reenviar.mutate({ id: u.id, email: u.email })}
+                            className="mt-1 min-h-11 rounded-full border border-border bg-surface px-3 py-2 text-[12px] font-bold text-text-2 transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60 aria-disabled:opacity-60 sm:min-h-0 sm:py-1"
+                          >
+                            {reenviando ? 'Enviando…' : 'Reenviar invitación'}
+                          </BotonConMotivo>
                         </div>
                       )}
                     </div>
@@ -117,7 +131,7 @@ export const UsuariosPage = () => {
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-end gap-2 sm:w-[210px]">
+                  <div className="flex flex-wrap items-center justify-end gap-2 sm:w-[260px]">
                     <span
                       className={`inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold ${
                         u.active ? 'bg-st-completado-bg text-st-completado' : 'bg-danger-soft text-danger-fg'
@@ -125,6 +139,15 @@ export const UsuariosPage = () => {
                     >
                       {u.active ? 'Activo' : 'Inactivo'}
                     </span>
+                    <BotonConMotivo
+                      aria-label={`Editar a ${u.username}`}
+                      motivo={esYo ? 'Tu nombre lo cambiás desde Cuenta.' : null}
+                      onMotivo={(motivo) => setMotivoTocado(motivo ? { id: u.id, motivo } : null)}
+                      onClick={() => setAEditar(u)}
+                      className="min-h-11 rounded-full border border-border bg-surface px-4 py-2 text-[12px] font-bold text-text-2 transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] aria-disabled:opacity-60 sm:min-h-0 sm:px-3 sm:py-1"
+                    >
+                      Editar
+                    </BotonConMotivo>
                     <BotonConMotivo
                       aria-label={`${accion} a ${u.username}`}
                       disabled={guardando}
@@ -158,6 +181,7 @@ export const UsuariosPage = () => {
           setADesactivar(null);
         }}
       />
+      {aEditar && <UsuarioEditModal usuario={aEditar} onClose={() => setAEditar(null)} />}
       <UsuarioFormModal isOpen={formOpen} onClose={() => setFormOpen(false)} />
     </DashboardLayout>
   );

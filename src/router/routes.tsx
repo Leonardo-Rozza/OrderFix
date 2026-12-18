@@ -55,6 +55,8 @@ const appRoutes: RouteObject[] = [
   { element: <PublicRoute><Outlet /></PublicRoute>, children: publicRoutes },
   // Llega desde el link del email; debe funcionar con o sin sesión abierta.
   { path: '/reset-password', lazy: page(pages.resetPassword, 'ResetPasswordPage') },
+  // Ídem: el link de la invitación a un empleado funciona con o sin sesión abierta.
+  { path: '/invitacion', lazy: page(pages.aceptarInvitacion, 'AceptarInvitacionPage') },
   // Ídem: el link del email de bienvenida se puede abrir estando logueado o no.
   { path: '/verificar-email', lazy: page(pages.verificarEmail, 'VerificarEmailPage') },
   { element: <ProtectedRoute><Outlet /></ProtectedRoute>, children: protectedRoutes },

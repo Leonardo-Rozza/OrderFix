@@ -11,7 +11,7 @@ const createUsuario = async (usuario: UsuarioCreate): Promise<Usuario> => {
   return data;
 };
 
-// Actualizar rol / activo
+// Actualizar estado, nombre o email
 const updateUsuario = async ({ id, ...cambios }: UsuarioUpdate & { id: number }): Promise<Usuario> => {
   const { data } = await apiClient.patch<Usuario>(`/usuarios/${id}`, cambios);
   return data;
@@ -21,15 +21,14 @@ export const useCreateUsuarioMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createUsuario,
-    onSuccess: () => {
+    onSuccess: (usuario) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.usuarios.all });
-      showSuccess('Empleado creado');
+      showSuccess(`Le mandamos la invitación a ${usuario.email}`);
     },
     onError: (error) => {
-      // Estos dos se muestran junto al campo del formulario.
-      const code = getApiErrorBody(error)?.code;
-      if (code === 'EMAIL_EN_USO' || code === 'PASSWORD_DEMASIADO_LARGA') return;
-      showError(getErrorMessage(error, 'No se pudo crear el empleado'));
+      // Este se muestra junto al campo del formulario.
+      if (getApiErrorBody(error)?.code === 'EMAIL_EN_USO') return;
+      showError(getErrorMessage(error, 'No se pudo invitar al empleado'));
     },
   });
 };
@@ -38,10 +37,31 @@ export const useUpdateUsuarioMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: updateUsuario,
-    onSuccess: (usuario) => {
+    onSuccess: (usuario, cambios) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.usuarios.all });
-      showSuccess(`${usuario.username} ${usuario.active ? 'activado' : 'desactivado'}`);
+      if (cambios.email !== undefined) {
+        showSuccess(`Corregimos el email y le mandamos la invitación a ${usuario.email}`);
+      } else if (cambios.username !== undefined) {
+        showSuccess(`Guardamos el nombre de ${usuario.username}`);
+      } else {
+        showSuccess(`${usuario.username} ${usuario.active ? 'activado' : 'desactivado'}`);
+      }
     },
-    onError: (error) => showError(getErrorMessage(error, 'No se pudo actualizar el empleado')),
+    onError: (error) => {
+      // El formulario de edición los muestra junto al campo del email.
+      const code = getApiErrorBody(error)?.code;
+      if (code === 'EMAIL_EN_USO' || code === 'EMAIL_NO_EDITABLE') return;
+      showError(getErrorMessage(error, 'No se pudo actualizar el empleado'));
+    },
+  });
+};
+
+export const useReenviarInvitacionMutation = () => {
+  return useMutation({
+    mutationFn: async ({ id }: { id: number; email: string }) => {
+      await apiClient.post(`/usuarios/${id}/invitacion`);
+    },
+    onSuccess: (_data, { email }) => showSuccess(`Le mandamos la invitación de nuevo a ${email}`),
+    onError: (error) => showError(getErrorMessage(error, 'No se pudo reenviar la invitación')),
   });
 };

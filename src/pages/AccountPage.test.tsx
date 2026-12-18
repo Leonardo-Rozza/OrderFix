@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render as renderUi, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
@@ -19,7 +20,9 @@ vi.mock('../components/AccountLegalHistory', () => ({
 
 import { AccountPage } from './AccountPage';
 
-const render = (content: ReactNode) => renderUi(<MemoryRouter>{content}</MemoryRouter>);
+const render = (content: ReactNode) => renderUi(
+  <QueryClientProvider client={new QueryClient()}><MemoryRouter>{content}</MemoryRouter></QueryClientProvider>,
+);
 
 const profile: Perfil = {
   usuario: { id: 8, username: 'Ana Técnica', email: 'ana@taller.com', role: 'ADMIN', emailVerificado: true },
@@ -53,6 +56,21 @@ describe('AccountPage', () => {
     expect(screen.queryByRole('button', { name: /cerrar|exportar|enviar/i })).not.toBeInTheDocument();
   });
 
+  it('lets any signed-in user edit their own name and change their password', () => {
+    render(<AccountPage />);
+    expect(screen.getByRole('heading', { name: 'Tu nombre' })).toBeVisible();
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Ana Técnica');
+    expect(screen.getByRole('heading', { name: 'Cambiar contraseña' })).toBeVisible();
+    expect(screen.getByLabelText('Contraseña actual', { selector: 'input' })).toBeVisible();
+  });
+
+  it('shows the same edits to an employee', () => {
+    mocks.profile.mockReturnValue({ ...profile, usuario: { ...profile.usuario, role: 'USER' } });
+    render(<AccountPage />);
+    expect(screen.getByRole('heading', { name: 'Tu nombre' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Cambiar contraseña' })).toBeVisible();
+  });
+
   it('distingue al empleado y su baja personal sin ofrecer acciones administrativas', () => {
     mocks.profile.mockReturnValue({
       ...profile,
@@ -65,7 +83,7 @@ describe('AccountPage', () => {
     expect(screen.getByRole('link', { name: 'Dar de baja mi acceso' })).toHaveAttribute('href', '/cuenta/baja-acceso');
     expect(screen.queryByText('Titular', { exact: true })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /empleados|cerrar|exportar/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /cerrar|exportar|empleados/i })).not.toBeInTheDocument();
   });
 
   it('no inventa un teléfono cuando el perfil no lo informa', () => {

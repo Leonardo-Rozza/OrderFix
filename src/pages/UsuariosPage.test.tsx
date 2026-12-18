@@ -7,6 +7,9 @@ import { renderWithProviders } from '../test/renderWithProviders';
 
 const mocks = vi.hoisted(() => ({
   updateUsuario: vi.fn(),
+  reenviar: vi.fn(),
+  reenviarPending: false,
+  reenviarVariables: undefined as { id: number; email: string } | undefined,
   empleadosMultiples: true,
   pending: false,
   variables: undefined as { id: number; active: boolean } | undefined,
@@ -48,6 +51,11 @@ vi.mock('../api/queries/suscripcion.queries', () => ({
 }));
 
 vi.mock('../api/mutations/usuarios.mutations', () => ({
+  useReenviarInvitacionMutation: () => ({
+    isPending: mocks.reenviarPending,
+    variables: mocks.reenviarVariables,
+    mutate: mocks.reenviar,
+  }),
   useUpdateUsuarioMutation: () => ({
     isPending: mocks.pending,
     variables: mocks.variables,
@@ -66,12 +74,20 @@ vi.mock('../store/auth.store', () => ({
 }));
 
 vi.mock('../components/UsuarioFormModal', () => ({ UsuarioFormModal: () => null }));
+vi.mock('../components/UsuarioEditModal', () => ({
+  UsuarioEditModal: ({ usuario, onClose }: { usuario: { username: string }; onClose: () => void }) => (
+    <div role="dialog" aria-label={`Editando ${usuario.username}`}><button type="button" onClick={onClose}>Cerrar edición</button></div>
+  ),
+}));
 
 import { UsuariosPage } from './UsuariosPage';
 
 describe('UsuariosPage — rol del titular', () => {
   beforeEach(() => {
     mocks.updateUsuario.mockClear();
+    mocks.reenviar.mockClear();
+    mocks.reenviarPending = false;
+    mocks.reenviarVariables = undefined;
     mocks.empleadosMultiples = true;
     mocks.pending = false;
     mocks.variables = undefined;
@@ -88,20 +104,69 @@ describe('UsuariosPage — rol del titular', () => {
     usuarios[1].emailVerificado = verified;
     render(<UsuariosPage />);
     const employeeIdentity = within(screen.getByText('tecnico@taller.com').parentElement!);
-    const expected = verified ? 'Email verificado' : 'Falta confirmar el email';
+    const expected = verified ? 'Email verificado' : 'Invitación pendiente';
     expect(employeeIdentity.getByText(expected, { exact: true })).toBeInTheDocument();
-    expect(employeeIdentity.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /verificar|reenviar/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /verificar/i })).not.toBeInTheDocument();
+    if (verified) expect(screen.queryByRole('button', { name: /reenviar/i })).not.toBeInTheDocument();
     const row = screen.getByText('tecnico@taller.com').closest('[data-usuario-id]') as HTMLElement;
     expect(within(row).getByText(active ? 'Activo' : 'Inactivo', { exact: true }).tagName).not.toBe('BUTTON');
     expect(within(row).getByRole('button', { name: `${active ? 'Desactivar' : 'Activar'} a tecnico` })).toBeEnabled();
   });
 
-  it('explains the pending email with a short hint', () => {
+  it('explains the pending invitation: they must open the link to create their password', () => {
     usuarios[1].emailVerificado = false;
     render(<UsuariosPage />);
-    expect(screen.getByText('Falta confirmar el email')).toBeInTheDocument();
-    expect(screen.getByText('Le mandamos un link a su email.')).toBeInTheDocument();
+    expect(screen.getByText('Invitación pendiente')).toBeInTheDocument();
+    expect(screen.getByText('Todavía no abrió el link del email para crear su contraseña.')).toBeInTheDocument();
+    expect(screen.queryByText('Falta confirmar el email')).not.toBeInTheDocument();
+  });
+
+  it('offers to resend the invitation next to the pending state and sends id and email', async () => {
+    const user = userEvent.setup();
+    usuarios[1].emailVerificado = false;
+    render(<UsuariosPage />);
+    const identity = within(screen.getByText('tecnico@taller.com').parentElement!);
+    await user.click(identity.getByRole('button', { name: 'Reenviar invitación a tecnico' }));
+    expect(mocks.reenviar).toHaveBeenCalledExactlyOnceWith({ id: 2, email: 'tecnico@taller.com' });
+  });
+
+  it('shows which row is resending and keeps the others usable', () => {
+    usuarios[1].emailVerificado = false;
+    mocks.reenviarPending = true;
+    mocks.reenviarVariables = { id: 2, email: 'tecnico@taller.com' };
+    render(<UsuariosPage />);
+    expect(screen.getByRole('button', { name: 'Reenviar invitación a tecnico' })).toBeDisabled();
+    expect(screen.getByText('Enviando…')).toBeInTheDocument();
+  });
+
+  it('for an inactive pending employee the resend explains why it cannot be used', async () => {
+    const user = userEvent.setup();
+    usuarios[1].emailVerificado = false;
+    usuarios[1].active = false;
+    render(<UsuariosPage />);
+    const resend = screen.getByRole('button', { name: 'Reenviar invitación a tecnico' });
+    expect(resend).toHaveAccessibleDescription('Está desactivado: activalo primero para reenviarle la invitación.');
+    await user.click(resend);
+    expect(screen.getByRole('status')).toHaveTextContent('Está desactivado: activalo primero para reenviarle la invitación.');
+    expect(mocks.reenviar).not.toHaveBeenCalled();
+  });
+
+  it('opens the edit dialog for an employee', async () => {
+    const user = userEvent.setup();
+    render(<UsuariosPage />);
+    await user.click(screen.getByRole('button', { name: 'Editar a tecnico' }));
+    expect(screen.getByRole('dialog', { name: 'Editando tecnico' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cerrar edición' }));
+    expect(screen.queryByRole('dialog', { name: 'Editando tecnico' })).not.toBeInTheDocument();
+  });
+
+  it('on your own row editing points to Cuenta instead of opening the dialog', async () => {
+    const user = userEvent.setup();
+    render(<UsuariosPage />);
+    const own = screen.getByRole('button', { name: 'Editar a titular' });
+    expect(own).toHaveAccessibleDescription('Tu nombre lo cambiás desde Cuenta.');
+    await user.click(own);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('asks for confirmation before deactivating and only then calls the mutation', async () => {
@@ -177,7 +242,7 @@ describe('UsuariosPage — rol del titular', () => {
     render(<UsuariosPage />);
     const employeeIdentity = within(screen.getByText('tecnico@taller.com').parentElement!);
     expect(employeeIdentity.queryByText('Verificación de email no disponible')).not.toBeInTheDocument();
-    expect(employeeIdentity.queryByText('Falta confirmar el email')).not.toBeInTheDocument();
+    expect(employeeIdentity.queryByText('Invitación pendiente')).not.toBeInTheDocument();
     expect(employeeIdentity.queryByText('Email verificado')).not.toBeInTheDocument();
   });
 
@@ -185,11 +250,11 @@ describe('UsuariosPage — rol del titular', () => {
     usuarios[1].emailVerificado = false;
     const { rerender } = render(<UsuariosPage />);
     const employeeIdentity = within(screen.getByText('tecnico@taller.com').parentElement!);
-    expect(employeeIdentity.getByText('Falta confirmar el email')).toBeInTheDocument();
+    expect(employeeIdentity.getByText('Invitación pendiente')).toBeInTheDocument();
     usuarios[1].emailVerificado = true;
     rerender(<UsuariosPage />);
     expect(employeeIdentity.getByText('Email verificado')).toBeInTheDocument();
-    expect(employeeIdentity.queryByText('Falta confirmar el email')).not.toBeInTheDocument();
+    expect(employeeIdentity.queryByText('Invitación pendiente')).not.toBeInTheDocument();
     expect(mocks.updateUsuario).not.toHaveBeenCalled();
   });
 
@@ -197,7 +262,7 @@ describe('UsuariosPage — rol del titular', () => {
     const user = userEvent.setup();
     render(<UsuariosPage />);
 
-    expect(screen.getByText(/solo el titular puede sumar o desactivar empleados/i)).toBeInTheDocument();
+    expect(screen.getByText(/solo el titular puede invitar o desactivar empleados/i)).toBeInTheDocument();
     expect(screen.getByText('Titular', { exact: true })).toBeInTheDocument();
     expect(screen.queryByText(/administrador titular/i)).not.toBeInTheDocument();
     expect(screen.getByText('Empleado', { exact: true })).toBeInTheDocument();

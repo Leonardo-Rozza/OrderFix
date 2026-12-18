@@ -73,16 +73,16 @@ export interface Usuario {
   emailVerificado?: boolean;
 }
 
+/** Invitación: el empleado elige su contraseña desde el link del email. */
 export interface UsuarioCreate {
   username: string;
   email: string;
-  password: string;
-  role?: Rol;
 }
 
 export interface UsuarioUpdate {
-  role?: Rol;
   active?: boolean;
+  username?: string;
+  email?: string;
 }
 
 export interface ApiErrorBody {

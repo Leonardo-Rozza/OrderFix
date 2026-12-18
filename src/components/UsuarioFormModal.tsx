@@ -7,15 +7,12 @@ import { FormField } from './FormField';
 import { inputClass, btnGhost, btnPrimary } from './ui';
 import { useCreateUsuarioMutation } from '../api/mutations/usuarios.mutations';
 import type { UsuarioCreate } from '../types';
-import { PasswordInput } from './PasswordInput';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
-import { MENSAJE_PASSWORD_LARGA, passwordFitsBytes } from '../utils/password';
 import { getApiErrorBody, mensajeDeCodigo } from '../api/errors';
 
 const schema = z.object({
   username: z.string().trim().min(1, 'El nombre es requerido').max(50, 'Máximo 50'),
   email: z.string().trim().min(1, 'El email es requerido').email('Email inválido'),
-  password: z.string().min(6, 'Mínimo 6 caracteres').refine(passwordFitsBytes, MENSAJE_PASSWORD_LARGA),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -25,7 +22,7 @@ interface Props {
   onClose: () => void;
 }
 
-const defaults: FormData = { username: '', email: '', password: '' };
+const defaults: FormData = { username: '', email: '' };
 
 export const UsuarioFormModal = ({ isOpen, onClose }: Props) => {
   const createMutation = useCreateUsuarioMutation();
@@ -51,8 +48,6 @@ export const UsuarioFormModal = ({ isOpen, onClose }: Props) => {
     const payload: UsuarioCreate = {
       username: data.username.trim(),
       email: data.email.trim(),
-      password: data.password,
-      role: 'USER',
     };
     try {
       await createMutation.mutateAsync(payload);
@@ -60,7 +55,6 @@ export const UsuarioFormModal = ({ isOpen, onClose }: Props) => {
       // Algunos códigos se muestran junto al campo; el resto, en el aviso de la mutación.
       const code = getApiErrorBody(error)?.code;
       if (code === 'EMAIL_EN_USO') setError('email', { type: 'server', message: mensajeDeCodigo(code) });
-      if (code === 'PASSWORD_DEMASIADO_LARGA') setError('password', { type: 'server', message: mensajeDeCodigo(code) });
       // El formulario y su guard quedan activos.
       return;
     }
@@ -88,13 +82,14 @@ export const UsuarioFormModal = ({ isOpen, onClose }: Props) => {
                 Cancelar
               </button>
               <button type="submit" form="usuario-form" className={btnPrimary} disabled={createMutation.isPending}>
-                {createMutation.isPending ? 'Creando…' : 'Crear empleado'}
+                {createMutation.isPending ? 'Enviando…' : 'Enviar invitación'}
               </button>
             </FormActions>
           )}
         >
           <form
             id="usuario-form"
+            noValidate
             onSubmit={handleSubmit((data) => onSubmit(data, commitAndClose))}
           >
             <fieldset
@@ -108,9 +103,9 @@ export const UsuarioFormModal = ({ isOpen, onClose }: Props) => {
             <FormField label="Email" required error={errors.email?.message} htmlFor="email">
               <input id="email" type="email" {...register('email')} className={inputClass(!!errors.email)} placeholder="juan@taller.com" />
             </FormField>
-            <FormField label="Contraseña" required error={errors.password?.message} htmlFor="password">
-              <PasswordInput id="password" autoComplete="new-password" {...register('password')} className={inputClass(!!errors.password)} placeholder="Mínimo 6 caracteres" />
-            </FormField>
+            <p className="text-[13px] leading-5 text-text-2">
+              Le mandamos un email con un link para que cree su contraseña y entre.
+            </p>
             </fieldset>
           </form>
         </Modal>

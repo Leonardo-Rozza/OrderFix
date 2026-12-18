@@ -4,7 +4,7 @@ import { getErrorMessage, showError, showSuccess } from '../../utils/toast';
 import { getRetryAfterSeconds } from '../../utils/retryAfter';
 import { publicClient } from '../axios';
 import { noteTokenReceipt } from '../../utils/serverClock';
-import { hasApiErrorCode } from '../errors';
+import { getApiErrorBody, hasApiErrorCode } from '../errors';
 import { LEGAL_OUTDATED_CODE } from '../legal';
 
 const authErrorMessage = (error: unknown, fallback: string) =>
@@ -93,5 +93,21 @@ export const useReenviarVerificacionMutation = () => {
     },
     onSuccess: () => showSuccess('Listo: si tu cuenta lo necesita, te reenviamos el email.'),
     onError: (error) => showError(authErrorMessage(error, 'No se pudo reenviar. Probá de nuevo.')),
+  });
+};
+
+export const useAceptarInvitacionMutation = () => {
+  return useMutation({
+    // No devuelve sesión: la persona entra después con su email y la contraseña que eligió.
+    mutationFn: async (payload: { token: string; nuevaPassword: string }) => {
+      await publicClient.post('/auth/invitacion/aceptar', payload);
+    },
+    onSuccess: () => showSuccess('Listo, ya tenés tu contraseña. Ingresá con tu email.'),
+    onError: (error) => {
+      // La pantalla explica estos dos junto al formulario.
+      const code = getApiErrorBody(error)?.code;
+      if (code === 'INVITACION_INVALIDA' || code === 'PASSWORD_DEMASIADO_LARGA') return;
+      showError(authErrorMessage(error, 'No se pudo crear la contraseña. Probá de nuevo.'));
+    },
   });
 };

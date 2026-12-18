@@ -25,6 +25,36 @@ test('reset password: valida que las contraseñas coincidan sin llamar al backen
   await expect(page.getByText(/no coinciden/i)).toBeVisible();
 });
 
+test('invitación: el empleado crea su contraseña desde el link del email y va al login', async ({ page }) => {
+  let body: unknown;
+  await page.route('**/api/auth/invitacion/aceptar', async (route) => {
+    body = route.request().postDataJSON();
+    await route.fulfill({ status: 200, json: { message: 'ok' } });
+  });
+
+  await page.goto('/invitacion?token=inv-123');
+  await expect(page.getByRole('heading', { name: 'Creá tu contraseña' })).toBeVisible();
+  await page.getByLabel('Contraseña', { exact: true }).fill('nueva123');
+  await page.getByLabel('Repetila').fill('nueva123');
+  await page.getByRole('button', { name: 'Crear contraseña' }).click();
+
+  await expect(page).toHaveURL(/\/login/);
+  expect(body).toEqual({ token: 'inv-123', nuevaPassword: 'nueva123' });
+});
+
+test('invitación: un link vencido o usado explica qué hacer', async ({ page }) => {
+  await page.route('**/api/auth/invitacion/aceptar', (route) =>
+    route.fulfill({ status: 400, json: { code: 'INVITACION_INVALIDA', message: 'x' } }));
+
+  await page.goto('/invitacion?token=inv-viejo');
+  await page.getByLabel('Contraseña', { exact: true }).fill('nueva123');
+  await page.getByLabel('Repetila').fill('nueva123');
+  await page.getByRole('button', { name: 'Crear contraseña' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Esta invitación ya no sirve' })).toBeVisible();
+  await expect(page.getByText(/Pedile al titular del taller que te la reenvíe/)).toBeVisible();
+});
+
 test('verificar email: token válido muestra éxito', async ({ page }) => {
   await page.route('**/api/auth/verificar-email', (route) => route.fulfill({ status: 200, json: {} }));
   await page.goto('/verificar-email?token=tok-ok');

@@ -6,8 +6,14 @@ import { server, API } from '../test/server';
 import { UsuarioFormModal } from './UsuarioFormModal';
 import { renderWithProviders } from '../test/renderWithProviders';
 
+const fillAndSubmit = async (user: ReturnType<typeof userEvent.setup>, name = 'juan', email = 'juan@taller.com') => {
+  await user.type(screen.getByLabelText(/nombre/i), name);
+  await user.type(screen.getByLabelText(/email/i), email);
+  await user.click(screen.getByRole('button', { name: /enviar invitación/i }));
+};
+
 describe('UsuarioFormModal', () => {
-  it('crea únicamente empleados USER y no ofrece promoverlos a ADMIN', async () => {
+  it('invita únicamente por nombre y email: no pide ni envía contraseña ni rol', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     let body: Record<string, unknown> | undefined;
@@ -15,42 +21,32 @@ describe('UsuarioFormModal', () => {
     server.use(
       http.post(`${API}/usuarios`, async ({ request }) => {
         body = (await request.json()) as Record<string, unknown>;
-        return HttpResponse.json({ id: 5, ...body }, { status: 201 });
+        return HttpResponse.json({ id: 5, role: 'USER', active: true, emailVerificado: false, ...body }, { status: 201 });
       })
     );
 
     renderWithProviders(<UsuarioFormModal isOpen onClose={onClose} />);
 
+    expect(screen.queryByLabelText(/contraseña/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: /rol/i })).not.toBeInTheDocument();
-    expect(screen.queryByText(/administrador \(admin\)/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Le mandamos un email con un link para que cree su contraseña y entre.')).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText(/nombre/i), 'juan');
-    await user.type(screen.getByLabelText(/email/i), 'juan@taller.com');
-    await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), 'secreto1');
-    await user.click(screen.getByRole('button', { name: /crear empleado/i }));
+    await fillAndSubmit(user);
 
     await waitFor(() => expect(body).toBeDefined());
-    expect(body).toMatchObject({ username: 'juan', email: 'juan@taller.com', password: 'secreto1', role: 'USER' });
+    expect(body).toEqual({ username: 'juan', email: 'juan@taller.com' });
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(screen.getByLabelText(/contraseña/i, { selector: 'input' })).toHaveValue('');
     expect(screen.queryByRole('dialog', { name: '¿Descartar los cambios?' })).not.toBeInTheDocument();
   });
 
-  it('valida contraseña mínima', async () => {
+  it('valida el email antes de enviar', async () => {
     const user = userEvent.setup();
-    const onClose = vi.fn();
-    renderWithProviders(<UsuarioFormModal isOpen onClose={onClose} />);
-    await user.type(screen.getByLabelText(/nombre/i), 'x');
-    await user.type(screen.getByLabelText(/email/i), 'x@x.com');
-    await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), '123');
-    await user.click(screen.getByRole('button', { name: /crear empleado/i }));
-    expect(await screen.findByText(/mínimo 6/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(screen.getByRole('dialog', { name: '¿Descartar los cambios?' })).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
+    renderWithProviders(<UsuarioFormModal isOpen onClose={vi.fn()} />);
+    await fillAndSubmit(user, 'x', 'no-es-un-email');
+    expect(await screen.findByText('Email inválido')).toBeInTheDocument();
   });
 
-  it('congela todos los campos mientras la creación está pendiente', async () => {
+  it('congela todos los campos mientras el envío está pendiente', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     let release!: () => void;
@@ -65,59 +61,45 @@ describe('UsuarioFormModal', () => {
     renderWithProviders(<UsuarioFormModal isOpen onClose={onClose} />);
 
     const username = screen.getByLabelText(/nombre/i);
-    await user.type(username, 'juan');
-    await user.type(screen.getByLabelText(/email/i), 'juan@taller.com');
-    await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), 'secreto1');
-    await user.click(screen.getByRole('button', { name: /crear empleado/i }));
+    await fillAndSubmit(user);
 
     const fieldset = document.querySelector<HTMLFieldSetElement>('#usuario-form fieldset');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Creando…' })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviando…' })).toBeDisabled());
     expect(fieldset).toBeDisabled();
     expect(fieldset).toHaveAttribute('aria-busy', 'true');
     expect(username).toBeDisabled();
-    await user.type(username, '-no-debe-entrar');
-    expect(username).toHaveValue('juan');
 
     release();
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });
 
-  it('protege la contraseña sin exponerla y conserva el valor al continuar', async () => {
+  it('pide confirmar el descarte si hay algo escrito y conserva el valor al continuar', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     renderWithProviders(<UsuarioFormModal isOpen onClose={onClose} />);
 
-    const password = screen.getByLabelText(/contraseña/i, { selector: 'input' });
-    await user.type(password, 'secreto-super-privado');
+    const email = screen.getByLabelText(/email/i);
+    await user.type(email, 'a@b.com');
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-
-    const dialog = screen.getByRole('dialog', { name: '¿Descartar los cambios?' });
-    expect(dialog).not.toHaveTextContent('secreto-super-privado');
+    expect(screen.getByRole('dialog', { name: '¿Descartar los cambios?' })).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Seguir editando' }));
-    expect(password).toHaveValue('secreto-super-privado');
+    expect(email).toHaveValue('a@b.com');
   });
 
-  it('borra los campos sensibles al aceptar el descarte antes del cierre externo', async () => {
+  it('borra los campos al aceptar el descarte antes del cierre externo', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     renderWithProviders(<UsuarioFormModal isOpen onClose={onClose} />);
 
     const username = screen.getByLabelText(/nombre/i);
-    const password = screen.getByLabelText(/contraseña/i, { selector: 'input' });
     await user.type(username, 'juan');
-    await user.type(password, 'secreto-super-privado');
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-
-    const dialog = screen.getByRole('dialog', { name: '¿Descartar los cambios?' });
-    expect(dialog).not.toHaveTextContent('secreto-super-privado');
     await user.click(screen.getByRole('button', { name: 'Descartar cambios' }));
 
     expect(onClose).toHaveBeenCalledOnce();
     expect(username).toHaveValue('');
-    expect(password).toHaveValue('');
-    expect(screen.queryByText('secreto-super-privado')).not.toBeInTheDocument();
   });
 
   it('cierra sin confirmación cuando permanece en el baseline', async () => {
@@ -130,7 +112,7 @@ describe('UsuarioFormModal', () => {
     expect(screen.queryByRole('dialog', { name: '¿Descartar los cambios?' })).not.toBeInTheDocument();
   });
 
-  it('conserva credenciales y protección si falla la creación', async () => {
+  it('conserva los datos y la protección si falla el envío', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     server.use(
@@ -140,14 +122,10 @@ describe('UsuarioFormModal', () => {
     );
     renderWithProviders(<UsuarioFormModal isOpen onClose={onClose} />);
 
-    await user.type(screen.getByLabelText(/nombre/i), 'juan');
-    await user.type(screen.getByLabelText(/email/i), 'juan@taller.com');
-    const password = screen.getByLabelText(/contraseña/i, { selector: 'input' });
-    await user.type(password, 'secreto1');
-    await user.click(screen.getByRole('button', { name: /crear empleado/i }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Crear empleado' })).toBeEnabled());
+    await fillAndSubmit(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Enviar invitación' })).toBeEnabled());
 
-    expect(password).toHaveValue('secreto1');
+    expect(screen.getByLabelText(/email/i)).toHaveValue('juan@taller.com');
     expect(onClose).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('dialog', { name: '¿Descartar los cambios?' })).toBeInTheDocument();
@@ -159,52 +137,13 @@ describe('UsuarioFormModal', () => {
     expect(screen.queryByLabelText(/^usuario/i)).not.toBeInTheDocument();
   });
 
-  it('rejects a password over 72 bytes even if it has fewer than 72 characters', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<UsuarioFormModal isOpen onClose={vi.fn()} />);
-    await user.type(screen.getByLabelText(/nombre/i), 'x');
-    await user.type(screen.getByLabelText(/email/i), 'x@x.com');
-    await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), 'ñ'.repeat(40));
-    await user.click(screen.getByRole('button', { name: /crear empleado/i }));
-    expect(await screen.findByText('Usá hasta 72 caracteres sin acentos ni emojis.')).toBeInTheDocument();
-  });
-
-  it('accepts a password of exactly 72 bytes', async () => {
-    const user = userEvent.setup();
-    let body: Record<string, unknown> | undefined;
-    server.use(http.post(`${API}/usuarios`, async ({ request }) => {
-      body = (await request.json()) as Record<string, unknown>;
-      return HttpResponse.json({ id: 9, ...body }, { status: 201 });
-    }));
-    renderWithProviders(<UsuarioFormModal isOpen onClose={vi.fn()} />);
-    await user.type(screen.getByLabelText(/nombre/i), 'x');
-    await user.type(screen.getByLabelText(/email/i), 'x@x.com');
-    await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), 'a'.repeat(72));
-    await user.click(screen.getByRole('button', { name: /crear empleado/i }));
-    await waitFor(() => expect(body).toBeDefined());
-  });
-
   it('shows EMAIL_EN_USO next to the email field', async () => {
     const user = userEvent.setup();
     server.use(http.post(`${API}/usuarios`, () => HttpResponse.json({ code: 'EMAIL_EN_USO', message: 'x' }, { status: 409 })));
     renderWithProviders(<UsuarioFormModal isOpen onClose={vi.fn()} />);
-    await user.type(screen.getByLabelText(/nombre/i), 'juan');
-    await user.type(screen.getByLabelText(/email/i), 'juan@taller.com');
-    await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), 'secreto1');
-    await user.click(screen.getByRole('button', { name: /crear empleado/i }));
+    await fillAndSubmit(user);
     const message = await screen.findByText('Ya existe una cuenta con ese email. Usá otro.');
     expect(screen.getByLabelText(/email/i)).toHaveAttribute('aria-invalid', 'true');
     expect(message).toBeInTheDocument();
-  });
-
-  it('shows PASSWORD_DEMASIADO_LARGA next to the password field', async () => {
-    const user = userEvent.setup();
-    server.use(http.post(`${API}/usuarios`, () => HttpResponse.json({ code: 'PASSWORD_DEMASIADO_LARGA', message: 'x' }, { status: 400 })));
-    renderWithProviders(<UsuarioFormModal isOpen onClose={vi.fn()} />);
-    await user.type(screen.getByLabelText(/nombre/i), 'juan');
-    await user.type(screen.getByLabelText(/email/i), 'juan@taller.com');
-    await user.type(screen.getByLabelText(/contraseña/i, { selector: 'input' }), 'secreto1');
-    await user.click(screen.getByRole('button', { name: /crear empleado/i }));
-    expect(await screen.findByText('La contraseña es demasiado larga. Usá hasta 72 caracteres sin acentos ni emojis.')).toBeInTheDocument();
   });
 });

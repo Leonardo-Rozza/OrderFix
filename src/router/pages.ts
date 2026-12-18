@@ -8,6 +8,7 @@ export const pages = {
   register: () => import('../pages/RegisterPage'),
   olvidePassword: () => import('../pages/OlvidePasswordPage'),
   resetPassword: () => import('../pages/ResetPasswordPage'),
+  aceptarInvitacion: () => import('../pages/AceptarInvitacionPage'),
   verificarEmail: () => import('../pages/VerificarEmailPage'),
   dashboard: () => import('../pages/DashboardPage'),
   clientes: () => import('../features/clientes/pages/ClientesPage'),

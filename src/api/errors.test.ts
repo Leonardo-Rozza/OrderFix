@@ -35,6 +35,11 @@ describe('mensajeDeCodigo', () => {
     ['REPUESTO_SIN_DEVOLVER_INVALIDO', /repuestos/i],
     ['CAJA_SOLO_ADMIN', /caja.*solo un administrador/i],
     ['CAJA_SOLO_DEL_DIA', /Solo podés ver la caja de hoy/],
+    ['INVITACION_INVALIDA', /link.*venció o ya se usó.*titular.*reenvíe/s],
+    ['PASSWORD_ACTUAL_INCORRECTA', /contraseña actual no es correcta/],
+    ['USUARIO_NO_PENDIENTE', /ya confirmó su email/],
+    ['USUARIO_INACTIVO', /Activalo primero/],
+    ['EMAIL_NO_EDITABLE', /ya confirmó su email.*no se puede cambiar/s],
   ])('%s tiene un mensaje en español sin nombres de enum', (code, pattern) => {
     const mensaje = mensajeDeCodigo(code);
     expect(mensaje).toMatch(pattern);

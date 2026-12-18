@@ -1,6 +1,7 @@
 import { Navigate, Outlet, ScrollRestoration, type RouteObject } from 'react-router';
 import type { ComponentType } from 'react';
-import { ProtectedRoute, PublicRoute, VerifiedEmailRoute } from './guards';
+import { LandingRoute, ProtectedRoute, PublicRoute, VerifiedEmailRoute } from './guards';
+import { LandingPage } from '../features/landing/LandingPage';
 import { RouteError } from '../components/RouteError';
 import { AppLoading } from '../components/AppLoading';
 import { NavigationProgress } from '../components/NavigationProgress';
@@ -78,7 +79,8 @@ const appRoutes: RouteObject[] = [
     },
   },
   { path: '/legales/:id', lazy: page(pages.legal, 'LegalVersionPage') },
-  { path: '/', element: redirectToDashboard },
+  // Landing pública, importada en estático: es el HTML prerenderizado y no puede esperar un chunk.
+  { path: '/', element: <LandingRoute><LandingPage /></LandingRoute> },
   { path: '*', element: redirectToDashboard },
 ];
 

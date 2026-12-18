@@ -23,6 +23,38 @@ beforeEach(() => {
   server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([])));
 });
 
+const b64url = (o: object) => btoa(JSON.stringify(o)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+const tokenVigente = () => `${b64url({ alg: 'HS256' })}.${b64url({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'a@a.com', exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
+
+describe('la raíz /', () => {
+  it('muestra la landing sin sesión, sin loader y sin redirigir', () => {
+    const router = open('/');
+    // Synchronous on purpose: the landing is never behind a spinner or a lazy chunk.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/taller de reparaciones/i);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.getByRole('link', { name: 'Ya tengo cuenta' })).toHaveAttribute('href', '/login');
+  });
+
+  it('con una sesión vigente reemplaza la landing por /dashboard', async () => {
+    server.use(
+      http.get(`${API}/perfil`, () => new HttpResponse(null, { status: 500 })),
+      http.get(`${API}/suscripcion`, () => new HttpResponse(null, { status: 500 })),
+    );
+    authStore.getState().login(tokenVigente(), 'a@a.com', true);
+    const router = open('/');
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/dashboard'));
+    expect(router.state.historyAction).toBe('REPLACE');
+  });
+
+  it('con un token vencido sigue mostrando la landing', () => {
+    authStore.getState().login(`${b64url({ alg: 'HS256' })}.${b64url({ sid: 's', auth_time: 1, iat: 1, sub: 'a@a.com', exp: 1 })}.firma`, 'a@a.com', true);
+    const router = open('/');
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+  });
+});
+
 describe('configuración real de rutas', () => {
   it('una visita sin sesión a /dashboard termina en el login', async () => {
     const router = open('/dashboard');

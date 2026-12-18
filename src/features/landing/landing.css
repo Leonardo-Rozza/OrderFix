@@ -1,0 +1,36 @@
+/*
+ * Landing-only helpers. The dark tokens, grid background and display fonts come
+ * from `.auth-a` (components/auth/auth.css); everything here is scoped under
+ * `.landing-a` so app screens are untouched.
+ */
+.landing-a { overflow-x: clip; }
+
+.landing-a a:focus-visible,
+.landing-a summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+.landing-a summary { list-style: none; }
+.landing-a summary::-webkit-details-marker { display: none; }
+.landing-a details[open] > summary .landing-chevron { transform: rotate(180deg); }
+.landing-chevron { transition: transform 0.2s ease; }
+
+/* Hidden until focused, then pinned top-left. */
+.landing-skip {
+  position: absolute;
+  left: 12px;
+  top: -64px;
+  z-index: 10;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: var(--primary-fg);
+  font-weight: 700;
+}
+.landing-skip:focus { top: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-chevron { transition: none; }
+}

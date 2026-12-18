@@ -116,3 +116,14 @@ export const PublicRoute = ({ children }: GuardProps) => {
   }
   return <>{children}</>;
 };
+
+/**
+ * Raíz `/`: landing para visitas, /dashboard con sesión. La decisión es síncrona (el
+ * store se hidrata de localStorage), así que nunca hay un spinner encima de la landing
+ * prerenderizada; ProtectedRoute valida la sesión contra el backend ya en /dashboard.
+ */
+export const LandingRoute = ({ children }: GuardProps) => {
+  const { token, isAuthenticated } = useAuth();
+  if (sesionValida(token, isAuthenticated)) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+};

@@ -1,3 +1,5 @@
+import { whatsappNumber } from './telefono';
+
 /** Formatea un monto en pesos argentinos: sin decimales si es entero (48000 -> "$48.000"), con centavos si los tiene (1234,5 -> "$1.234,50"). */
 export const formatMoney = (value: number | null | undefined): string => {
   if (value === null || value === undefined) return '—';
@@ -51,9 +53,9 @@ export const iniciales = (nombre?: string | null, apellido?: string | null): str
 
 /**
  * Arma un link de WhatsApp (wa.me) con mensaje pre-armado.
- * Deja solo dígitos del teléfono; el usuario debe cargarlo con código de país.
+ * Completa el número para Argentina (ver `whatsappNumber`); si no se puede, usa los dígitos tal cual.
  */
 export const whatsappLink = (telefono: string | null | undefined, mensaje: string): string => {
-  const num = (telefono ?? '').replace(/\D/g, '');
+  const num = whatsappNumber(telefono) ?? (telefono ?? '').replace(/\D/g, '');
   return `https://wa.me/${num}?text=${encodeURIComponent(mensaje)}`;
 };

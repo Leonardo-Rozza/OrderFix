@@ -27,6 +27,16 @@ describe('AccountTelefonoTallerForm', () => {
     expect(called).toBe(false);
   });
 
+  it('previews the number WhatsApp will use while typing', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AccountTelefonoTallerForm telefono="11 5555-0000" />);
+    expect(screen.getByText('Para WhatsApp se va a usar +54 9 1155550000')).toBeVisible();
+    const input = screen.getByLabelText('Teléfono');
+    await user.clear(input);
+    await user.type(input, '5555-0000');
+    expect(screen.getByText('Agregá la característica (por ejemplo 11) para que funcione WhatsApp.')).toBeVisible();
+  });
+
   it('saves the trimmed phone', async () => {
     const user = userEvent.setup();
     let body: unknown;

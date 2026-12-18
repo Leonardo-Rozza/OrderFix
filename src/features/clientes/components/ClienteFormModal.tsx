@@ -9,6 +9,7 @@ import {
   useCreateClienteMutation,
   useUpdateClienteMutation,
 } from '../api/clientes.mutations';
+import { TelefonoWhatsappAyuda } from '../../../components/TelefonoWhatsappAyuda';
 import { TELEFONO_MAX } from '../../../utils/telefono';
 import { crearSchema, type ClienteFormData as FormData } from '../schemas';
 import type { Cliente, ClienteCreate, ClienteUpdate } from '../types';
@@ -30,6 +31,7 @@ export const ClienteFormModal = ({ isOpen, onClose, editing }: Props) => {
     register,
     handleSubmit,
     reset,
+    watch,
     formState: { errors, isDirty },
   } = useForm<FormData>({ resolver: zodResolver(crearSchema(editing?.telefono)) });
 
@@ -112,6 +114,7 @@ export const ClienteFormModal = ({ isOpen, onClose, editing }: Props) => {
             <FormField label="Teléfono" required error={errors.telefono?.message} htmlFor="telefono">
               <input id="telefono" type="tel" maxLength={TELEFONO_MAX} {...register('telefono')} className={inputClass(!!errors.telefono)} placeholder="+54 9 11 5555-1234" />
             </FormField>
+            <TelefonoWhatsappAyuda value={watch('telefono')} />
 
             <FormField label="Email" error={errors.email?.message} htmlFor="email">
               <input id="email" type="email" maxLength={120} {...register('email')} className={inputClass(!!errors.email)} placeholder="cliente@email.com" />

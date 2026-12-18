@@ -264,7 +264,7 @@ export const ReparacionFormModal = ({
 
               {/* MODO NUEVO: datos mínimos de cliente + equipo */}
               {esRapido && (
-                <ReparacionFormClienteEquipoNuevo register={register} errors={errors} blocking={blocking} />
+                <ReparacionFormClienteEquipoNuevo register={register} errors={errors} blocking={blocking} telefono={watch('clienteTelefono')} />
               )}
 
               {/* MODO EXISTENTE: seleccionar equipo */}

@@ -71,6 +71,12 @@ describe('whatsappLink', () => {
     const link = whatsappLink('+54 9 11 5555-1234', 'Hola Juan');
     expect(link).toBe('https://wa.me/5491155551234?text=Hola%20Juan');
   });
+  it('completa un número local argentino para WhatsApp', () => {
+    expect(whatsappLink('011 15 4555-0199', 'Hola')).toBe('https://wa.me/5491145550199?text=Hola');
+  });
+  it('si no se puede completar usa los dígitos tal cual', () => {
+    expect(whatsappLink('4555-0199', 'Hola')).toBe('https://wa.me/45550199?text=Hola');
+  });
   it('tolera teléfono nulo', () => {
     expect(whatsappLink(null, 'Hola')).toBe('https://wa.me/?text=Hola');
   });

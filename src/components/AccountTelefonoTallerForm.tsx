@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { BotonConMotivo, MotivoVisible } from './BotonConMotivo';
 import { FormField } from './FormField';
+import { TelefonoWhatsappAyuda } from './TelefonoWhatsappAyuda';
 import { inputClass } from './ui';
 import { useUpdateTelefonoTallerMutation } from '../api/mutations/cuenta.mutations';
 import { MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX, esTelefonoValido } from '../utils/telefono';
@@ -42,6 +43,7 @@ export const AccountTelefonoTallerForm = ({ telefono }: { telefono: string | nul
             className={inputClass(!!error)}
           />
         </FormField>
+        <TelefonoWhatsappAyuda value={valor} />
         <BotonConMotivo
           aria-label="Guardar teléfono"
           disabled={update.isPending}

@@ -1,5 +1,6 @@
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import { FormField } from '../../../components/FormField';
+import { TelefonoWhatsappAyuda } from '../../../components/TelefonoWhatsappAyuda';
 import { Select } from '../../../components/Select';
 import { inputClass } from '../../../components/ui';
 import { TELEFONO_MAX } from '../../../utils/telefono';
@@ -10,10 +11,11 @@ interface Props {
   register: UseFormRegister<ReparacionFormData>;
   errors: FieldErrors<ReparacionFormData>;
   blocking: boolean;
+  telefono?: string;
 }
 
 /** Ingreso rápido: datos mínimos del cliente y del equipo nuevos. */
-export const ReparacionFormClienteEquipoNuevo = ({ register, errors, blocking }: Props) => (
+export const ReparacionFormClienteEquipoNuevo = ({ register, errors, blocking, telefono }: Props) => (
   <div className="space-y-4 rounded-xl border border-border bg-surface-2 p-4">
     <div className="text-[12px] font-extrabold uppercase tracking-wide text-text-3">Cliente</div>
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -27,6 +29,7 @@ export const ReparacionFormClienteEquipoNuevo = ({ register, errors, blocking }:
     <FormField label="Teléfono" required error={errors.clienteTelefono?.message} htmlFor="clienteTelefono">
       <input id="clienteTelefono" type="tel" maxLength={TELEFONO_MAX} {...register('clienteTelefono')} className={inputClass(!!errors.clienteTelefono)} placeholder="+54 9 11 5555-1234" />
     </FormField>
+    <TelefonoWhatsappAyuda value={telefono} />
 
     <div className="pt-1 text-[12px] font-extrabold uppercase tracking-wide text-text-3">Equipo</div>
     <FormField label="Tipo de equipo" error={errors.equipoTipo?.message} htmlFor="equipoTipo">

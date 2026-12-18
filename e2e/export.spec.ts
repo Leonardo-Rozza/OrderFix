@@ -49,8 +49,9 @@ for (const width of [1280, 320]) {
         'content-disposition': 'attachment; filename="ordenfix-respaldo.zip"',
         'access-control-expose-headers': 'Content-Disposition' }, body: Buffer.from('PK\x03\x04 ZIP sintético') });
     });
-    await page.route('**/api/export/excel', (route) => {
+    await page.route(/\/api\/export\/excel(\?.*)?$/, (route) => {
       expect(route.request().method()).toBe('POST');
+      expect(new URL(route.request().url()).searchParams.get('periodo')).toBe('MES_ACTUAL');
       expect(route.request().headers()['x-reauth-token']).toBe(proofs.at(-1));
       excelDownloads++;
       return route.fulfill({ headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -133,7 +134,7 @@ test('exportación: ZIP apagado y error binario Excel no causan una descarga ni 
   await page.route('**/api/cuenta/reauthenticaciones', (route) => route.fulfill({ json: {
     reauthToken: 'a'.repeat(43), proposito: 'DESCARGAR_EXPORTACION', expiresAt: status.expiresAt,
   } }));
-  await page.route('**/api/export/excel', (route) => route.fulfill({ status: 409,
+  await page.route(/\/api\/export\/excel(\?.*)?$/, (route) => route.fulfill({ status: 409,
     json: { code: 'EXPORTACION_NO_DISPONIBLE', message: 'Detalle interno no presentado' } }));
   let downloads = 0; page.on('download', () => { downloads++; });
   await page.goto('/cuenta/exportacion');

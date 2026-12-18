@@ -10,6 +10,7 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
 import { sessionKey } from '../utils/jwt';
+import { exportPeriodLabel, exportPeriodOptions, type ExportPeriod } from '../utils/exportPeriod';
 
 type Action = 'request' | 'zip' | 'excel';
 const statusCopy: Record<AccountExportStatus['estado'], { title: string; detail: string }> = {
@@ -29,7 +30,10 @@ const errorMessage = (error: unknown) => {
   const failure = error instanceof AccountExportError ? error : null;
   if (failure?.code === 'PASSWORD_ACTUAL_INVALIDA') return 'La contraseña actual no es correcta. Volvé a ingresarla.';
   if (failure?.code === 'REAUTENTICACION_INVALIDA') return 'La confirmación ya no es válida. Volvé a ingresar tu contraseña.';
-  if (failure?.status === 403) return 'La exportación requiere ser titular del taller, tener el email verificado y una sesión vigente. Revisá tu cuenta e intentá de nuevo.';
+  if (failure?.code === 'SOLICITUD_INVALIDA' && failure.status === 400) return 'El período elegido no es válido. Elegí otra opción e intentá de nuevo.';
+  // El backend usa un único código (EXPORTACION_NO_PERMITIDA) para empleado y email sin verificar.
+  if (failure?.status === 403) return 'Solo el titular del taller con el email verificado puede exportar. Si ya lo sos, volvé a iniciar sesión e intentá de nuevo.';
+  if (failure?.status === 423) return 'El taller está en proceso de cierre: ya no se pueden descargar reportes Excel.';
   if (failure?.status === 401) return 'Tu sesión venció. Volvé a ingresar.';
   if (failure?.status === 429) return 'Por ahora no podemos iniciar otra operación. Esperá el tiempo indicado antes de continuar.';
   if (failure?.status === 404 || failure?.status === 409) return 'El archivo ya no está disponible para descargar. Consultá su estado antes de continuar.';
@@ -49,6 +53,10 @@ const AdminExportPage = () => {
   const [readMessage, setReadMessage] = useState('');
   const [forbidden, setForbidden] = useState(false);
   const [action, setAction] = useState<Action | null>(null);
+  const [periodOptions] = useState(() => exportPeriodOptions());
+  const [excelPeriod, setExcelPeriod] = useState<ExportPeriod>('MES_ACTUAL');
+  // El período queda fijo al abrir la confirmación: lo que se eligió es lo que se descarga.
+  const [lockedPeriod, setLockedPeriod] = useState<ExportPeriod>('MES_ACTUAL');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState('');
@@ -134,6 +142,7 @@ const AdminExportPage = () => {
 
   const openConfirmation = (next: Action) => {
     if (operation.current || retry.isCoolingDown || forbidden || (restricted && next !== 'zip')) return;
+    if (next === 'excel') setLockedPeriod(excelPeriod);
     setMessage(''); setNotice(''); setAction(next);
   };
   const confirm = async (password: string) => {
@@ -166,7 +175,8 @@ const AdminExportPage = () => {
           ? 'La solicitud anterior ya terminó. Podés solicitar un respaldo nuevo.'
           : 'Solicitud recibida. Podés consultar el avance en esta pantalla.');
       } else {
-        const pending = downloadAccountExport(selected === 'zip' ? status!.id : null, proof, controller.signal);
+        const pending = downloadAccountExport(selected === 'zip' ? status!.id : null, proof, controller.signal,
+          selected === 'excel' ? lockedPeriod : undefined);
         proof = '';
         const download = await pending;
         if (!alive(controller)) return;
@@ -257,12 +267,24 @@ const AdminExportPage = () => {
           <h2 id="export-excel-title" className="mt-1 text-[18px] font-extrabold">Un resumen para trabajar</h2>
           <p className="mt-2 text-sm leading-6 text-text-2">Clientes, órdenes, cobros manuales y presupuestos en un archivo con filtros y formato de lectura. Este reporte no reemplaza al respaldo integral.</p>
         </div>
+        <fieldset role="radiogroup" aria-label="Período del reporte" aria-describedby="export-excel-contents" className="space-y-1" disabled={busy}>
+          <legend className="text-sm font-bold">Período del reporte</legend>
+          {periodOptions.map((option) => <label key={option.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-1 text-sm">
+            <input type="radio" name="periodo-excel" value={option.value} checked={excelPeriod === option.value}
+              onChange={() => setExcelPeriod(option.value)} className="size-4 accent-primary" />
+            {option.label}
+          </label>)}
+        </fieldset>
+        <p id="export-excel-contents" className="text-sm leading-6 text-text-2">
+          Incluye la lista completa de clientes y las órdenes, cobros y presupuestos del período elegido. Las órdenes canceladas o abandonadas aparecen, pero no se suman en los totales; los cobros anulados tampoco.
+        </p>
         <button type="button" className={btnGhost} disabled={blocked} onClick={() => openConfirmation('excel')}>Descargar reporte Excel</button>
       </section>}
       <p className="text-[12.5px] leading-6 text-text-3">Los cobros reflejan lo registrado por el taller. OrdenFix no procesa pagos de tus clientes ni emite comprobantes fiscales.</p>
       {notice && <p role="status" className="rounded-xl border border-success/30 bg-success-soft p-4 text-sm font-semibold text-success">{notice}</p>}
     </div>
-    {action && <ExportReauthForm key={action} {...confirmation[action]} pending={busy} message={message}
+    {action && <ExportReauthForm key={action} {...confirmation[action]}
+      title={action === 'excel' ? `${confirmation.excel.title} · ${exportPeriodLabel(lockedPeriod)}` : confirmation[action].title} pending={busy} message={message}
       retrySeconds={retry.secondsRemaining} onClose={() => { if (!operation.current) { setAction(null); setMessage(''); } }}
       onConfirm={(password) => { void confirm(password); }} />}
   </DashboardLayout>;

@@ -30,4 +30,10 @@ describe('getExportFilename', () => {
     expect(getExportFilename('attachment; filename="pagina.html"')).toMatch(/^ordenfix-export-.*\.xlsx$/);
   });
 
+  it('usa el nombre del backend para cada período del Excel cuando falta Content-Disposition', () => {
+    const now = new Date('2026-12-18T15:00:00Z');
+    expect(getExportFilename(undefined, now, 'xlsx', 'MES_ACTUAL')).toBe('ordenfix-export-2026-12.xlsx');
+    expect(getExportFilename(undefined, now, 'xlsx', 'MES_ANTERIOR')).toBe('ordenfix-export-2026-11.xlsx');
+    expect(getExportFilename(undefined, now, 'xlsx', 'TODO')).toBe('ordenfix-export-historial-2026-12-18.xlsx');
+  });
 });

@@ -146,7 +146,7 @@ test('Cuenta: ZIP y Excel reales del propio taller con nueva confirmación en ca
   await page.getByRole('button', { name: 'Descargar reporte Excel', exact: true }).click();
   await expect(dialog.getByLabel('Contraseña actual', { exact: false })).toHaveValue('');
   await dialog.getByLabel('Contraseña actual', { exact: false }).fill(account.password);
-  const excelResponsePromise = page.waitForResponse((response) => matches(response.url(), '/api/export/excel') && response.request().method() === 'POST');
+  const excelResponsePromise = page.waitForResponse((response) => matches(response.url(), '/api/export/excel?periodo=MES_ACTUAL') && response.request().method() === 'POST');
   const excelDownloadPromise = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Confirmar descarga' }).click();
   const excelResponse = await excelResponsePromise;
@@ -154,7 +154,7 @@ test('Cuenta: ZIP y Excel reales del propio taller con nueva confirmación en ca
   expect(excelResponse.headers()['content-type']).toContain('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   expect(excelResponse.headers()['cache-control']).toContain('no-store');
   const excelDownload = await excelDownloadPromise;
-  expect(excelDownload.suggestedFilename()).toMatch(/\.xlsx$/);
+  expect(excelDownload.suggestedFilename()).toMatch(/^ordenfix-export-\d{4}-\d{2}\.xlsx$/);
   await excelDownload.saveAs(excelPath); chmodSync(excelPath, 0o600);
   const excelBytes = readFileSync(excelPath);
   expect(excelBytes.subarray(0, 4).toString('hex')).toBe('504b0304');

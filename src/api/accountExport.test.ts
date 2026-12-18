@@ -62,6 +62,16 @@ describe('accountExport — contrato y datos transitorios', () => {
       responseType: 'blob', headers: { 'X-Reauth-Token': proof }, sessionValidation: 'profile',
     }));
   });
+  it.each(['MES_ACTUAL', 'MES_ANTERIOR', 'TODO'] as const)('envía periodo=%s como query del Excel y no lo agrega al ZIP', async (periodo) => {
+    const xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ status: 200, data: new Blob(['PK'], { type: xlsx }), headers: {} });
+    const result = await downloadAccountExport(null, proof, signal(), periodo);
+    expect(post).toHaveBeenCalledWith('/export/excel', undefined, expect.objectContaining({ params: { periodo } }));
+    expect(result.filename).toMatch(/^ordenfix-export(-historial)?-\d{4}-\d{2}(-\d{2})?\.xlsx$/);
+    post.mockResolvedValue({ status: 200, data: new Blob(['PK'], { type: 'application/zip' }), headers: {} });
+    await downloadAccountExport(id, proof, signal(), periodo);
+    expect(post.mock.calls[1][2]).not.toHaveProperty('params');
+  });
   it('no descarga JSON recibido como éxito', async () => {
     vi.spyOn(apiClient, 'post').mockResolvedValue({ status: 200, data: new Blob(['{}'], { type: 'application/json' }), headers: {} });
     await expect(downloadAccountExport(id, proof, signal())).rejects.toBeInstanceOf(AccountExportError);

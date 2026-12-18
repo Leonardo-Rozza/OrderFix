@@ -142,6 +142,78 @@ describe('AccountExportPage', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
     expect(document.querySelector('a[download]')).toBeNull();
   });
+  describe('reporte Excel por período', () => {
+    const xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    // jsdom's Blob has no text(); browsers do, and safeError relies on it to read the error code.
+    beforeEach(() => {
+      if (typeof Blob.prototype.text !== 'function') Object.defineProperty(Blob.prototype, 'text', { configurable: true, value() {
+        return new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(reader.error);
+          reader.readAsText(this as Blob);
+        });
+      } });
+    });
+    const downloadExcel = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: 'Descargar reporte Excel' }));
+      await userEvent.click(await fillConfirmation());
+    };
+    it('ofrece los tres períodos, con Este mes elegido, y explica qué contiene el reporte', async () => {
+      setup();
+      const group = await screen.findByRole('radiogroup', { name: 'Período del reporte' });
+      const options = within(group).getAllByRole('radio');
+      expect(options.map((option) => option.closest('label')?.textContent)).toEqual([
+        expect.stringMatching(/^Este mes \([a-záéíóú]+ \d{4}\)$/), expect.stringMatching(/^Mes anterior \([a-záéíóú]+ \d{4}\)$/), 'Todo el historial']);
+      expect(options[0]).toBeChecked();
+      expect(screen.getByText(/lista completa de clientes/)).toBeVisible();
+      expect(screen.getByText(/canceladas o abandonadas aparecen, pero no se suman/)).toBeVisible();
+    });
+    it('descarga el período por defecto', async () => {
+      let search = '';
+      server.use(http.post(`${API}/export/excel`, ({ request }) => {
+        search = new URL(request.url).search;
+        return new HttpResponse('PK', { headers: { 'content-type': xlsx, 'content-disposition': 'attachment; filename="ordenfix-export-2026-12.xlsx"' } });
+      }));
+      setup(); await downloadExcel();
+      await waitFor(() => expect(search).toBe('?periodo=MES_ACTUAL'));
+      expect(await screen.findByText('Archivo listo. Revisá las descargas de tu navegador.')).toBeVisible();
+    });
+    it('lo elegido al abrir la confirmación es lo que se descarga y el título lo dice', async () => {
+      let search = '';
+      server.use(http.post(`${API}/export/excel`, ({ request }) => {
+        search = new URL(request.url).search;
+        return new HttpResponse('PK', { headers: { 'content-type': xlsx } });
+      }));
+      setup();
+      await userEvent.click(await screen.findByRole('radio', { name: 'Todo el historial' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Descargar reporte Excel' }));
+      expect(await screen.findByRole('dialog', { name: /Descargar reporte Excel · todo el historial/ })).toBeVisible();
+      await userEvent.click(await fillConfirmation());
+      await waitFor(() => expect(search).toBe('?periodo=TODO'));
+    });
+    it('el ZIP no lleva período', async () => {
+      let search: string | null = null;
+      server.use(
+        http.get(`${API}/exportaciones/actual`, () => HttpResponse.json({ habilitada: true, exportacion: status })),
+        http.post(`${API}/exportaciones/${id}/archivo`, ({ request }) => {
+          search = new URL(request.url).search;
+          return new HttpResponse('PK', { headers: { 'content-type': 'application/zip' } });
+        }));
+      setup();
+      await userEvent.click(await screen.findByRole('button', { name: 'Descargar respaldo ZIP' }));
+      await userEvent.click(await fillConfirmation());
+      await waitFor(() => expect(search).toBe(''));
+    });
+    it.each([
+      [400, 'SOLICITUD_INVALIDA', /El período elegido no es válido/],
+      [403, 'EXPORTACION_NO_PERMITIDA', /Solo el titular del taller con el email verificado puede exportar/],
+      [423, 'CUENTA_EN_CIERRE', /El taller está en proceso de cierre/],
+    ])('muestra un mensaje claro para %s %s', async (status, code, text) => {
+      server.use(http.post(`${API}/export/excel`, () => HttpResponse.json({ code }, { status })));
+      setup(); await downloadExcel();
+      expect(await screen.findByRole('alert')).toHaveTextContent(text);
+    });
+  });
   it('la contraseña incorrecta queda inline, se borra y no cierra la sesión', async () => {
     server.use(http.post(`${API}/cuenta/reauthenticaciones`, () => HttpResponse.json({
       code: 'PASSWORD_ACTUAL_INVALIDA', message: 'Detalle no presentado',
@@ -200,7 +272,7 @@ describe('AccountExportPage', () => {
       http.get(`${API}/perfil`, () => { profiles++; return HttpResponse.json({}); }),
     );
     setup();
-    expect(await screen.findByText(/ser titular del taller, tener el email verificado/)).toBeVisible();
+    expect(await screen.findByText(/Solo el titular del taller con el email verificado puede exportar/)).toBeVisible();
     expect(authStore.getState().isAuthenticated).toBe(true);
     expect(screen.getByRole('button', { name: 'Descargar reporte Excel' })).toBeDisabled();
     expect(profiles).toBe(1);

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { apiClient } from './axios';
 import { getExportFilename } from './mutations/export.mutations';
 import { getRetryAfterSeconds } from '../utils/retryAfter';
+import type { ExportPeriod } from '../utils/exportPeriod';
 
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 const instant = z.iso.datetime().refine((value) => Number.isFinite(Date.parse(value)));
@@ -111,17 +112,18 @@ export const requestAccountExport = (
 
 export interface ExportDownload { blob: Blob; filename: string }
 export const downloadAccountExport = (
-  id: string | null, reauthToken: string, signal: AbortSignal,
+  id: string | null, reauthToken: string, signal: AbortSignal, periodo?: ExportPeriod,
 ): Promise<ExportDownload> => perform(signal, async () => {
   if (id !== null && !uuid.safeParse(id).success) throw new AccountExportError(400, 'SOLICITUD_INVALIDA');
   const format = id === null ? 'xlsx' : 'zip';
   const response = await apiClient.post<Blob>(id === null ? '/export/excel' : `/exportaciones/${id}/archivo`, undefined, {
     ...config(signal), timeout: 60_000, responseType: 'blob', headers: { 'X-Reauth-Token': reauthToken },
+    ...(format === 'xlsx' && periodo ? { params: { periodo } } : {}),
   });
   const expected = format === 'zip' ? 'application/zip' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
   if (response.status !== 200 || !(response.data instanceof Blob) || response.data.size === 0
     || response.data.type.split(';')[0] !== expected) throw new AccountExportError();
-  return { blob: response.data, filename: getExportFilename(response.headers['content-disposition'], new Date(), format) };
+  return { blob: response.data, filename: getExportFilename(response.headers['content-disposition'], new Date(), format, format === 'xlsx' ? periodo : undefined) };
 });
 
 /** Object URL efímera, sólo después de comprobar que la sesión del request sigue vigente. */

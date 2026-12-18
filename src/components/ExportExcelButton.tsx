@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { usePerfilQuery } from '../api/queries/perfil.queries';
 import { useAuth } from '../store/auth.store';
 import { btnGhost } from './ui';
 
@@ -10,10 +11,27 @@ const DownloadIcon = ({ size = 17 }: { size?: number }) => (
 
 /**
  * Acceso al reporte operativo. La descarga exige reautenticación en Cuenta.
+ * Si el perfil ya informa que el taller está en cierre o el email sin verificar,
+ * no se ofrece un enlace que terminaría en un error: se explica el motivo.
  */
 export const ExportExcelButton = () => {
   const { isAdmin } = useAuth();
+  const { data: perfil } = usePerfilQuery();
   if (!isAdmin) return null;
+
+  const reason = perfil?.accesoTaller === 'RESTRICTED' ? 'No disponible mientras la cuenta está en cierre.'
+    : perfil?.usuario.emailVerificado === false ? 'Verificá tu email para exportar.' : null;
+  if (reason) {
+    return (
+      <div className="flex flex-col items-start gap-1">
+        <button type="button" disabled aria-describedby="export-excel-reason" className={btnGhost}>
+          <DownloadIcon />
+          Exportar a Excel
+        </button>
+        <p id="export-excel-reason" className="text-[12.5px] leading-5 text-text-3">{reason}</p>
+      </div>
+    );
+  }
 
   return (
     <Link

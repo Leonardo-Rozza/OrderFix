@@ -34,15 +34,15 @@ describe('AuthLayout', () => {
       expect(document.documentElement).not.toHaveClass('auth-page');
     });
 
-    it('switches the browser theme color to the auth background and restores it on leave', () => {
+    it('switches the browser theme color to the auth background and re-syncs it with the effective theme on leave', () => {
       const meta = document.createElement('meta');
       meta.name = 'theme-color';
       meta.content = '#0D9488';
       document.head.append(meta);
       const { unmount } = render(<AuthLayout variant="split"><p>x</p></AuthLayout>);
-      expect(meta.content).toBe('#16171a');
+      expect(meta.content).toBe('#16171A');
       unmount();
-      expect(meta.content).toBe('#0D9488');
+      expect(meta.content).toBe('#F5F5F3');
     });
   });
 });

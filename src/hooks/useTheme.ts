@@ -1,23 +1,9 @@
-import { useEffect } from 'react';
-import { hasStoredThemePreference, syncThemeClass, useThemeStore } from '../store/theme.store';
+import { useThemeStore } from '../store/theme.store';
 
 export const useTheme = () => {
-  const { theme, setTheme, toggleTheme } = useThemeStore();
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const listener = (event: MediaQueryListEvent) => {
-      if (!hasStoredThemePreference()) {
-        setTheme(event.matches ? 'dark' : 'light', { persist: false });
-      }
-    };
-    mediaQuery.addEventListener('change', listener);
-    return () => mediaQuery.removeEventListener('change', listener);
-  }, [setTheme]);
-
-  useEffect(() => {
-    syncThemeClass(theme);
-  }, [theme]);
-
-  return { theme, setTheme, toggleTheme };
+  const preference = useThemeStore((state) => state.preference);
+  const theme = useThemeStore((state) => state.theme);
+  const setPreference = useThemeStore((state) => state.setPreference);
+  const cyclePreference = useThemeStore((state) => state.cyclePreference);
+  return { preference, theme, setPreference, cyclePreference };
 };

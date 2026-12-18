@@ -1,63 +1,75 @@
 import { create } from 'zustand';
 
+/** What the user chose: an explicit theme, or "follow the device". */
+export type ThemePreference = 'light' | 'dark' | 'system';
+/** What is actually painted. */
 export type Theme = 'light' | 'dark';
 
 const THEME_STORAGE_KEY = 'ordenfix-theme';
 
-const getStoredTheme = (): Theme | null => {
-  if (typeof window === 'undefined') return null;
+/** Browser chrome colors; they mirror `--bg` of each theme in index.css. */
+export const THEME_COLORS: Record<Theme, string> = { dark: '#16171A', light: '#F5F5F3' };
+const AUTH_PAGE_CLASS = 'auth-page';
+
+const PREFERENCE_CYCLE: ThemePreference[] = ['light', 'dark', 'system'];
+
+/**
+ * An old stored 'light' or 'dark' is kept as an explicit choice; anything else
+ * (nothing, 'system', garbage) means follow the device.
+ */
+const getStoredPreference = (): ThemePreference => {
+  if (typeof window === 'undefined') return 'system';
   const stored = localStorage.getItem(THEME_STORAGE_KEY);
-  return stored === 'light' || stored === 'dark' ? stored : null;
+  return stored === 'light' || stored === 'dark' ? stored : 'system';
 };
 
-const getSystemTheme = (): Theme => {
+export const getSystemTheme = (): Theme => {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'light';
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 };
 
-const getInitialTheme = (): Theme => {
-  return getStoredTheme() ?? getSystemTheme();
-};
+export const resolveTheme = (preference: ThemePreference): Theme =>
+  preference === 'system' ? getSystemTheme() : preference;
 
-const persistTheme = (theme: Theme) => {
+const persistPreference = (preference: ThemePreference) => {
   if (typeof window !== 'undefined') {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
-  }
-};
-
-const clearPersistedTheme = () => {
-  if (typeof window !== 'undefined') {
-    localStorage.removeItem(THEME_STORAGE_KEY);
+    localStorage.setItem(THEME_STORAGE_KEY, preference);
   }
 };
 
 interface ThemeState {
+  preference: ThemePreference;
+  /** Effective theme, resolved from the preference and the OS. */
   theme: Theme;
-  setTheme: (theme: Theme, options?: { persist?: boolean }) => void;
-  toggleTheme: () => void;
+  setPreference: (preference: ThemePreference) => void;
+  cyclePreference: () => void;
+  /** Re-reads the OS; only changes the effective theme while preference is 'system'. */
+  syncSystemTheme: () => void;
 }
 
-export const useThemeStore = create<ThemeState>((set) => ({
-  theme: getInitialTheme(),
-  setTheme: (theme, options = { persist: true }) => {
-    if (options.persist === false) {
-      clearPersistedTheme();
-    } else {
-      persistTheme(theme);
-    }
-    set({ theme });
-    syncThemeClass(theme);
-  },
-  toggleTheme: () =>
-    set((state) => {
-      const nextTheme: Theme = state.theme === 'dark' ? 'light' : 'dark';
-      persistTheme(nextTheme);
-      syncThemeClass(nextTheme);
-      return { theme: nextTheme };
-    }),
-}));
+const initialPreference = getStoredPreference();
 
-export const hasStoredThemePreference = () => getStoredTheme() !== null;
+export const useThemeStore = create<ThemeState>((set, get) => ({
+  preference: initialPreference,
+  theme: resolveTheme(initialPreference),
+  setPreference: (preference) => {
+    persistPreference(preference);
+    const theme = resolveTheme(preference);
+    set({ preference, theme });
+    applyTheme(theme);
+  },
+  cyclePreference: () => {
+    const next = PREFERENCE_CYCLE[(PREFERENCE_CYCLE.indexOf(get().preference) + 1) % PREFERENCE_CYCLE.length];
+    get().setPreference(next);
+  },
+  syncSystemTheme: () => {
+    if (get().preference !== 'system') return;
+    const theme = getSystemTheme();
+    if (theme === get().theme) return;
+    set({ theme });
+    applyTheme(theme);
+  },
+}));
 
 export const syncThemeClass = (theme: Theme) => {
   if (typeof document === 'undefined') return;
@@ -72,7 +84,25 @@ export const syncThemeClass = (theme: Theme) => {
   root.setAttribute('data-theme', theme);
 };
 
-// Sincronizar inmediatamente al cargar el módulo para evitar FOUC
+/**
+ * Keeps `<meta name="theme-color">` on the effective theme. Auth screens paint
+ * their own dark background, so while one is mounted (its `auth-page` class on
+ * <html>) the color stays dark whatever the theme is.
+ */
+export const syncThemeColor = (theme: Theme = useThemeStore.getState().theme) => {
+  if (typeof document === 'undefined') return;
+  const meta = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) return;
+  const onAuthPage = document.documentElement.classList.contains(AUTH_PAGE_CLASS);
+  meta.content = THEME_COLORS[onAuthPage ? 'dark' : theme];
+};
+
+const applyTheme = (theme: Theme) => {
+  syncThemeClass(theme);
+  syncThemeColor(theme);
+};
+
+// Apply as soon as the module loads to avoid a flash of the wrong theme.
 if (typeof document !== 'undefined') {
-  syncThemeClass(getInitialTheme());
+  applyTheme(useThemeStore.getState().theme);
 }

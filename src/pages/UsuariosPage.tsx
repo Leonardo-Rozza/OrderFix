@@ -125,13 +125,13 @@ export const UsuariosPage = () => {
                     </div>
                   </div>
 
-                  <div className="min-w-0 flex-1 sm:w-[150px] sm:flex-none">
-                    <span className="inline-flex min-h-11 items-center rounded-full bg-surface-2 px-3 text-[12.5px] font-bold text-text-2 sm:min-h-0 sm:py-1">
+                  <div className="shrink-0 sm:w-[150px]">
+                    <span className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-surface-2 px-3 text-[12.5px] font-bold text-text-2 sm:min-h-0 sm:py-1">
                       {nombreDeRol(u.role)}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-end gap-2 sm:w-[260px]">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 sm:w-[260px] sm:flex-none">
                     <span
                       className={`inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold ${
                         u.active ? 'bg-st-completado-bg text-st-completado' : 'bg-danger-soft text-danger-fg'

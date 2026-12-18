@@ -28,7 +28,7 @@ export const OlvidePasswordPage = () => {
   };
 
   return (
-    <AuthLayout variant="centered">
+    <AuthLayout title="Recuperar contraseña" variant="centered">
         {enviado ? (
           <>
             <h1 className={authHeading}>Revisá tu casilla 📬</h1>

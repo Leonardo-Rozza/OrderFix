@@ -84,7 +84,7 @@ const EmployeeAccessExit = () => {
     }
   };
 
-  return <DashboardLayout accountMode title="Baja de mi acceso">
+  return <DashboardLayout accountMode ownHeading title="Dar de baja mi acceso">
     <div className="mx-auto max-w-2xl space-y-4">
       <div>
         <h1 className="text-[22px] font-extrabold tracking-tight">Dar de baja mi acceso</h1>

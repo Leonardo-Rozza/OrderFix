@@ -10,8 +10,6 @@ import { useEmpleadosVenCaja } from '../hooks/useEmpleadosVenCaja';
 import { useSectionPrefetch } from '../hooks/useSectionPrefetch';
 
 interface TopBarProps {
-  /** Título de la página: queda como h1 visualmente oculto. */
-  title?: string;
   accountMode?: boolean;
   restricted?: boolean;
   previewMode?: boolean;
@@ -20,7 +18,7 @@ interface TopBarProps {
 const focusRing = 'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]';
 
 /** Barra superior de escritorio (lg+): marca, secciones centradas, "+" y cuenta. En mobile se usa Navbar + BottomNav. */
-export const TopBar = ({ title, accountMode = false, restricted = false, previewMode = false }: TopBarProps) => {
+export const TopBar = ({ accountMode = false, restricted = false, previewMode = false }: TopBarProps) => {
   const { isAdmin } = useAuth();
   const identity = useSessionIdentity();
   const navigate = useNavigate();
@@ -37,7 +35,6 @@ export const TopBar = ({ title, accountMode = false, restricted = false, preview
     <header className="sticky top-0 z-30 hidden border-b border-border bg-bg/90 backdrop-blur lg:block">
       <div className="mx-auto grid max-w-[1800px] grid-cols-[1fr_minmax(0,max-content)_1fr] items-center gap-6 px-6 py-2.5 xl:px-10">
         <div className="flex min-w-0 items-center justify-self-start">
-          {title ? <h1 className="sr-only">{title}</h1> : null}
           <Link
             to={restricted ? '/cuenta' : '/dashboard'}
             aria-label={identity.isLoading

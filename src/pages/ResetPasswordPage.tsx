@@ -7,12 +7,14 @@ import { MENSAJE_PASSWORD_LARGA, passwordFitsBytes } from '../utils/password';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 import { authStore } from '../store/auth.store';
+import { useNoIndex } from '../hooks/useNoIndex';
 
 /**
  * Pantalla a la que llega el link del email ({front}/reset-password?token=...).
  * Pide la contraseña nueva y la resetea; el token es de un solo uso y vence en 1 h.
  */
 export const ResetPasswordPage = () => {
+  useNoIndex();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token = searchParams.get('token') ?? '';
@@ -48,7 +50,7 @@ export const ResetPasswordPage = () => {
   };
 
   return (
-    <AuthLayout variant="centered">
+    <AuthLayout title="Restablecer contraseña" variant="centered">
         {!token ? (
           <>
             <h1 className={authHeading}>Link inválido</h1>

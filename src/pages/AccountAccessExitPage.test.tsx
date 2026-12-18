@@ -78,7 +78,7 @@ describe('AccountAccessExitPage — baja personal del empleado', () => {
     expect(screen.getByLabelText('Contraseña actual', { exact: true })).toHaveAttribute('autocomplete', 'current-password');
     expect(screen.getByLabelText('Contraseña actual', { exact: true })).toHaveAttribute('maxlength', '100');
     expect(screen.getByRole('button', { name: action })).toBeDisabled();
-    expect(mocks.layout).toHaveBeenCalledWith(expect.objectContaining({ accountMode: true }));
+    expect(mocks.layout).toHaveBeenCalledWith(expect.objectContaining({ accountMode: true, title: 'Dar de baja mi acceso' }));
     expect(mocks.deactivate).not.toHaveBeenCalled();
   });
 

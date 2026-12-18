@@ -103,3 +103,13 @@ describe('VerificarEmailPage', () => {
     expect(screen.queryByRole('heading', { name: 'El link no es válido o venció' })).not.toBeInTheDocument();
   });
 });
+
+describe('VerificarEmailPage privacy', () => {
+  it('is kept out of search engines and referrers while mounted', () => {
+    const { unmount } = renderPage();
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+    expect(document.title).toBe('Verificar email · OrdenFix');
+    unmount();
+    expect(document.querySelector('meta[name="robots"]')).toBeNull();
+  });
+});

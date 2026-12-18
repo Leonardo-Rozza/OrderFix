@@ -61,7 +61,7 @@ export const DashboardPage = () => {
   const showStock = inventario && stockBajo !== undefined && stockBajo > 0;
 
   return (
-    <DashboardLayout title="Inicio">
+    <DashboardLayout title="Inicio" ownHeading>
       <div className="ofx-in mx-auto max-w-[1360px] space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
           {identity.isLoading ? (

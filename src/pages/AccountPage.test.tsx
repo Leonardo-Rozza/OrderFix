@@ -50,7 +50,7 @@ describe('AccountPage', () => {
     expect(screen.getByText('Taller del Centro')).toBeVisible();
     expect(screen.getByText('+54 11 4567-8900')).toBeVisible();
     expect(screen.getByRole('region', { name: 'Historial legal propio' })).toBeVisible();
-    expect(mocks.layout).toHaveBeenCalledWith({ accountMode: true, title: 'Cuenta' });
+    expect(mocks.layout).toHaveBeenCalledWith({ accountMode: true, ownHeading: true, title: 'Tu cuenta' });
     expect(screen.queryByText(/email verificado|email sin verificar|confirmá tu email/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Exportar datos' })).toHaveAttribute('href', '/cuenta/exportacion');
     expect(screen.queryByRole('button', { name: /cerrar|exportar|enviar/i })).not.toBeInTheDocument();

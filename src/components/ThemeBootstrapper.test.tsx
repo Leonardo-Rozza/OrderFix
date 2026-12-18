@@ -77,7 +77,7 @@ describe('ThemeBootstrapper', () => {
   it('keeps the auth chrome dark while an auth screen is mounted and re-syncs on leave', () => {
     render(<ThemeBootstrapper />);
     act(() => useThemeStore.getState().setPreference('light'));
-    const { unmount } = render(<AuthLayout variant="centered"><p>x</p></AuthLayout>);
+    const { unmount } = render(<AuthLayout title="Prueba" variant="centered"><p>x</p></AuthLayout>);
     expect(themeColor()).toBe('#16171A');
     act(() => useThemeStore.getState().setPreference('dark'));
     act(() => useThemeStore.getState().setPreference('light'));

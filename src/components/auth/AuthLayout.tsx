@@ -3,11 +3,14 @@ import { AuthIllustration } from './AuthIllustration';
 import { AuthMark } from './AuthMark';
 import { useAuthEntrance } from './useAuthEntrance';
 import { useAuthPageChrome } from './useAuthPageChrome';
+import { usePageTitle } from '../../hooks/usePageTitle';
 import './auth.css';
 
 interface AuthLayoutProps {
   /** `split`: illustration column + sheet (login, register). `centered`: mark + sheet. */
   variant: 'split' | 'centered';
+  /** Document title (without the brand), e.g. "Ingresar". */
+  title: string;
   children: ReactNode;
 }
 
@@ -18,7 +21,8 @@ const Sheet = ({ children }: { children: ReactNode }) => (
 );
 
 /** Always-dark blueprint shell shared by every public auth screen. Presentational only. */
-export const AuthLayout = ({ variant, children }: AuthLayoutProps) => {
+export const AuthLayout = ({ variant, title, children }: AuthLayoutProps) => {
+  usePageTitle(title);
   const scope = useAuthEntrance();
   useAuthPageChrome();
   if (variant === 'centered') {

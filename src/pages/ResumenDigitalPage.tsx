@@ -9,6 +9,7 @@ import { useResumenDigitalQuery } from '../api/queries/cobros.queries';
 import { useQrCobroQuery } from '../api/queries/datosCobro.queries';
 import { metodoLabel } from '../config/cobros';
 import { formatDate, formatDateTime, formatMoney } from '../utils/format';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const AmountRow = ({
   label,
@@ -30,6 +31,7 @@ const AmountRow = ({
 );
 
 export const ResumenDigitalPage = () => {
+  usePageTitle('Resumen digital');
   const { id } = useParams();
   const reparacionId = Number(id);
   const validId = Number.isInteger(reparacionId) && reparacionId > 0;

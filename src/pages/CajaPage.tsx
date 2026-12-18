@@ -72,7 +72,7 @@ export const CajaPage = () => {
 
   if (!cobrosHabilitado) {
     return (
-      <DashboardLayout title="Cobros">
+      <DashboardLayout title="Cobros" ownHeading>
         <FeatureLocked
           titulo="Cobros es una función PRO"
           detalle="El registro manual de cobros por período, los datos para cobrar y el resumen digital de cada orden están disponibles en el plan PRO."

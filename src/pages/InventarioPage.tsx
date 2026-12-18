@@ -150,7 +150,7 @@ export const InventarioPage = () => {
 
   if (!verInventario) {
     return (
-      <DashboardLayout title="Inventario">
+      <DashboardLayout title="Inventario" ownHeading>
         <FeatureLocked
           titulo="Inventario es una función PRO"
           detalle="El control de stock (artículos, ajustes y aviso de stock bajo) está disponible en el plan PRO."

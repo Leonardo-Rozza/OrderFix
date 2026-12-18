@@ -59,3 +59,13 @@ describe('ResetPasswordPage with a session already open', () => {
     expect(authStore.getState().isAuthenticated).toBe(false);
   });
 });
+
+describe('ResetPasswordPage privacy', () => {
+  it('is kept out of search engines and referrers while mounted', () => {
+    const { unmount } = renderPage();
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+    expect(document.title).toBe('Restablecer contraseña · OrdenFix');
+    unmount();
+    expect(document.querySelector('meta[name="robots"]')).toBeNull();
+  });
+});

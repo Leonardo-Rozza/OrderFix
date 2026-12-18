@@ -28,19 +28,19 @@ describe('useAuthEntrance', () => {
 
   it('does nothing when matchMedia is unavailable (jsdom, old browsers)', () => {
     vi.stubGlobal('matchMedia', undefined);
-    render(<AuthLayout variant="split"><p>x</p></AuthLayout>);
+    render(<AuthLayout title="Prueba" variant="split"><p>x</p></AuthLayout>);
     expect(gsap.timeline).not.toHaveBeenCalled();
   });
 
   it('does nothing when the user prefers reduced motion', () => {
     stubMotion(true);
-    render(<AuthLayout variant="split"><p>x</p></AuthLayout>);
+    render(<AuthLayout title="Prueba" variant="split"><p>x</p></AuthLayout>);
     expect(gsap.timeline).not.toHaveBeenCalled();
   });
 
   it('assembles the four phone layers, draws the leader lines and reveals the sheet', () => {
     stubMotion(false);
-    const { container } = render(<AuthLayout variant="split"><p>x</p><p>y</p></AuthLayout>);
+    const { container } = render(<AuthLayout title="Prueba" variant="split"><p>x</p><p>y</p></AuthLayout>);
     expect(gsap.timeline).toHaveBeenCalledTimes(1);
     const animated = animatedTargets(timeline);
     const layers = container.querySelectorAll('[data-auth-layer]');
@@ -52,7 +52,7 @@ describe('useAuthEntrance', () => {
 
   it('reveals the sheet right away instead of waiting for the phone to assemble', () => {
     stubMotion(false);
-    const { container } = render(<AuthLayout variant="split"><p>x</p><p>y</p></AuthLayout>);
+    const { container } = render(<AuthLayout title="Prueba" variant="split"><p>x</p><p>y</p></AuthLayout>);
     const firstBlock = container.querySelector('[data-auth-sheet] > *');
     const sheetCall = timeline.from.mock.calls.find(([target]) => Array.from(target as ArrayLike<Element>).includes(firstBlock!));
     expect(sheetCall?.[2]).toBeLessThanOrEqual(0.15);
@@ -60,14 +60,14 @@ describe('useAuthEntrance', () => {
 
   it('staggers the children of a single wrapper inside the sheet', () => {
     stubMotion(false);
-    const { container } = render(<AuthLayout variant="centered"><div><p>x</p><p>y</p></div></AuthLayout>);
+    const { container } = render(<AuthLayout title="Prueba" variant="centered"><div><p>x</p><p>y</p></div></AuthLayout>);
     const animated = animatedTargets(timeline);
     expect(animated).toEqual(expect.arrayContaining(Array.from(container.querySelectorAll('[data-auth-sheet] > div > p'))));
   });
 
   it('skips the illustration tweens in the centered variant but still reveals the sheet', () => {
     stubMotion(false);
-    const { container } = render(<AuthLayout variant="centered"><p>x</p><p>y</p></AuthLayout>);
+    const { container } = render(<AuthLayout title="Prueba" variant="centered"><p>x</p><p>y</p></AuthLayout>);
     const animated = animatedTargets(timeline);
     expect(animated).toEqual(expect.arrayContaining(Array.from(container.querySelectorAll('[data-auth-sheet] > *'))));
     expect(container.querySelector('[data-auth-layer]')).toBeNull();

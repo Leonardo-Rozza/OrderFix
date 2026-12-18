@@ -48,7 +48,7 @@ export const SuscripcionResultadoPage = () => {
   };
 
   return (
-    <DashboardLayout title="Suscripción">
+    <DashboardLayout title="Suscripción" ownHeading>
       <div className="ofx-in mx-auto grid max-w-[480px] place-items-center py-10 text-center">
         <div className="w-full rounded-2xl border border-border bg-surface p-8 shadow-sm">
           {confirmado ? (

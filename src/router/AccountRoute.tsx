@@ -87,7 +87,7 @@ const AccountSession = ({ sessionId, children, purpose }: { sessionId: string; c
     // Con perfil en caché la espera conserva el shell; el contenido sigue esperando al perfil fresco.
     if (purpose === 'account' && cachedProfile?.data) return (
       <AccountProfileContext value={cachedProfile.data}>
-        <DashboardLayout accountMode title="Cuenta">
+        <DashboardLayout accountMode title="Tu cuenta">
           <div role="status" aria-live="polite" className="space-y-4">
             <span className="sr-only">{label}</span>
             <div className="ofx-skel h-8 w-48 max-w-full rounded-lg" />

@@ -1,0 +1,24 @@
+User-agent: *
+Allow: /
+Allow: /register
+Allow: /login
+Allow: /terminos
+Allow: /privacidad
+Allow: /legales/
+Disallow: /dashboard
+Disallow: /clientes
+Disallow: /equipos
+Disallow: /reparaciones
+Disallow: /repuestos
+Disallow: /inventario
+Disallow: /caja
+Disallow: /usuarios
+Disallow: /planes
+Disallow: /cuenta
+Disallow: /suscripcion
+Disallow: /seguimiento/
+Disallow: /reset-password
+Disallow: /invitacion
+Disallow: /verificar-email
+
+Sitemap: https://www.orden-fix.com.ar/sitemap.xml

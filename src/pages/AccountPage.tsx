@@ -16,7 +16,7 @@ export const AccountPage = () => {
   const isAdmin = usuario.role === 'ADMIN';
 
   return (
-    <DashboardLayout accountMode title="Cuenta">
+    <DashboardLayout accountMode ownHeading title="Tu cuenta">
       <div className="ofx-in mx-auto max-w-[900px] space-y-4">
         <div>
           <h1 className="text-[22px] font-extrabold tracking-tight">Tu cuenta</h1>

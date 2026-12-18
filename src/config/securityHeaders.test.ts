@@ -34,6 +34,13 @@ describe('vercel.json security headers', () => {
     expect(config.headers?.[0].source).toBe('/(.*)');
   });
 
+  it.each(['/reset-password', '/invitacion', '/verificar-email'])('keeps %s token pages out of search engines and referrers', (path) => {
+    const rule = config.headers?.find((h) => h.source === `${path}(.*)`);
+    const headers = Object.fromEntries((rule?.headers ?? []).map((h) => [h.key, h.value]));
+    expect(headers['X-Robots-Tag']).toBe('noindex, nofollow');
+    expect(headers['Referrer-Policy']).toBe('no-referrer');
+  });
+
   it('does not duplicate HSTS (Vercel serves it)', () => {
     expect(headerMap()['Strict-Transport-Security']).toBeUndefined();
   });

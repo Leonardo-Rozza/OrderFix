@@ -46,8 +46,12 @@ const reparacion: Reparacion = {
   estadoPago: 'SIN_COBRAR',
 };
 
+const layoutTitles: string[] = [];
 vi.mock('../../../layouts/DashboardLayout', () => ({
-  DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
+  DashboardLayout: ({ children, title }: { children: ReactNode; title?: string }) => {
+    layoutTitles.push(title ?? '');
+    return <>{children}</>;
+  },
 }));
 
 vi.mock('../api/reparaciones.queries', () => ({
@@ -252,6 +256,16 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     if (state !== 'plan') expect(screen.getByRole('button', { name: 'Registrar cobro' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Recuperar cobro pendiente' }));
     expect(screen.getByRole('dialog', { name: 'Cobro simulado' })).toBeVisible();
+  });
+
+  it('usa el mismo título de página en carga y con la orden cargada', () => {
+    layoutTitles.length = 0;
+    mocks.loading = true;
+    const loading = renderPage();
+    loading.unmount();
+    mocks.loading = false;
+    renderPage();
+    expect(new Set(layoutTitles)).toEqual(new Set(['Detalle de reparación']));
   });
 
   it('mientras baja la orden muestra un esqueleto con la forma de la página, sin datos ni acciones', () => {

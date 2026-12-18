@@ -1,0 +1,43 @@
+import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DashboardLayout } from './DashboardLayout';
+
+vi.mock('../components/TopBar', () => ({ TopBar: () => <header>top</header> }));
+vi.mock('../components/Navbar', () => ({ Navbar: () => <nav>nav</nav> }));
+vi.mock('../components/BottomNav', () => ({ BottomNav: () => <nav>bottom</nav> }));
+vi.mock('../components/LimitePlanModal', () => ({ LimitePlanModal: () => null }));
+vi.mock('../components/EmailVerificacionBanner', () => ({ EmailVerificacionBanner: () => null }));
+
+beforeEach(() => {
+  document.title = 'OrdenFix';
+});
+
+describe('DashboardLayout', () => {
+  it('renders the page title as one visually hidden h1 at every breakpoint', () => {
+    render(<DashboardLayout title="Clientes"><p>contenido</p></DashboardLayout>);
+    const h1 = screen.getByRole('heading', { level: 1, name: 'Clientes' });
+    expect(h1).toHaveClass('sr-only');
+    expect(screen.getByRole('main')).toContainElement(h1);
+  });
+
+  it('adds no second h1 when the page draws its own visible one', () => {
+    render(
+      <DashboardLayout title="Inicio" ownHeading>
+        <h1>Buen día, Juan.</h1>
+      </DashboardLayout>,
+    );
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Buen día, Juan.');
+  });
+
+  it('sets the document title from the page title', () => {
+    render(<DashboardLayout title="Equipos"><p>x</p></DashboardLayout>);
+    expect(document.title).toBe('Equipos · OrdenFix');
+  });
+
+  it('keeps the document title and renders no h1 when there is no title', () => {
+    render(<DashboardLayout><p>x</p></DashboardLayout>);
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    expect(document.title).toBe('OrdenFix');
+  });
+});

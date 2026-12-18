@@ -76,7 +76,7 @@ type Props = Partial<React.ComponentProps<typeof TopBar>>;
 const renderTopBar = (path = '/dashboard', props: Props = {}) => render(
   <QueryClientProvider client={createTestQueryClient()}>
     <MemoryRouter initialEntries={[path]}>
-      <TopBar title="Inicio" {...props} />
+      <TopBar {...props} />
       <LocationProbe />
     </MemoryRouter>
   </QueryClientProvider>,
@@ -92,13 +92,12 @@ const openMenu = async () => {
 describe('TopBar', () => {
   beforeEach(resetMocks);
 
-  it('lives in a header with the logo link, the sections nav and one visually hidden h1', () => {
-    renderTopBar('/dashboard', { title: 'Repuestos' });
+  it('lives in a header with the logo link and the sections nav', () => {
+    renderTopBar('/dashboard');
 
     expect(screen.getByRole('banner')).toContainElement(nav());
     expect(screen.getByRole('link', { name: 'OrdenFix — Taller CelExpress — Ir al inicio' })).toHaveAttribute('href', '/dashboard');
-    const h1 = screen.getByRole('heading', { level: 1, name: 'Repuestos' });
-    expect(h1).toHaveClass('sr-only');
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
   });
 
   it('names the logo link for loading and for restricted accounts', () => {

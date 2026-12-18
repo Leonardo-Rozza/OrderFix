@@ -212,7 +212,7 @@ describe('Cuenta conserva el shell mientras valida', () => {
     const { container } = mount(true, client);
     expect(screen.getByRole('status')).toHaveTextContent('Validando acceso a Cuenta…');
     expect(screen.getAllByRole('navigation', { name: 'Principal' }).length).toBeGreaterThan(0);
-    expect(screen.getByRole('heading', { name: 'Cuenta' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tu cuenta' })).toBeInTheDocument();
     expect(container.querySelector('main .ofx-skel')).not.toBeNull();
     expect(screen.queryByText(/Perfil privado:/)).not.toBeInTheDocument();
     release();

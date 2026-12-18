@@ -98,3 +98,29 @@ describe('vercel.json static serving', () => {
     expect(manifest.headers).toContainEqual({ key: 'Content-Type', value: 'application/manifest+json' });
   });
 });
+
+describe('crawler files', () => {
+  it('robots.txt allows the public pages, blocks the app and points at the sitemap', () => {
+    const lines = read('public/robots.txt').split('\n').map((l) => l.trim());
+    expect(lines).toContain('User-agent: *');
+    for (const path of ['/', '/register', '/login', '/terminos', '/privacidad', '/legales/']) {
+      expect(lines).toContain(`Allow: ${path}`);
+    }
+    for (const path of ['/dashboard', '/clientes', '/equipos', '/reparaciones', '/repuestos', '/inventario', '/caja', '/usuarios', '/planes', '/cuenta', '/suscripcion', '/seguimiento/', '/reset-password', '/invitacion', '/verificar-email']) {
+      expect(lines).toContain(`Disallow: ${path}`);
+    }
+    expect(lines).toContain('Sitemap: https://www.orden-fix.com.ar/sitemap.xml');
+  });
+
+  it('sitemap.xml lists only the indexable public pages', () => {
+    const xml = new DOMParser().parseFromString(read('public/sitemap.xml'), 'application/xml');
+    const urls = Array.from(xml.querySelectorAll('url > loc')).map((n) => n.textContent);
+    expect(urls).toEqual([
+      'https://www.orden-fix.com.ar/',
+      'https://www.orden-fix.com.ar/register',
+      'https://www.orden-fix.com.ar/login',
+      'https://www.orden-fix.com.ar/terminos',
+      'https://www.orden-fix.com.ar/privacidad',
+    ]);
+  });
+});

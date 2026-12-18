@@ -7,11 +7,13 @@ import { Loader } from '../components/Loader';
 import { Logo } from '../components/Logo';
 import { Markdown } from '../lib/markdown';
 import { useAuth } from '../store/auth.store';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const dateFormat = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long' });
 
-const Shell = ({ children }: { children: React.ReactNode }) => {
+const Shell = ({ title, children }: { title: string; children: React.ReactNode }) => {
   const { isAuthenticated } = useAuth();
+  usePageTitle(title);
   return (
     <div className="min-h-dvh bg-bg text-text">
       <header className="border-b border-border bg-surface">
@@ -25,6 +27,11 @@ const Shell = ({ children }: { children: React.ReactNode }) => {
       <main id="contenido" className="mx-auto max-w-3xl px-4 py-8">{children}</main>
     </div>
   );
+};
+
+const TYPE_TITLES: Record<LegalDocumentType, string> = {
+  TERMINOS: 'Términos y condiciones',
+  PRIVACIDAD: 'Política de privacidad',
 };
 
 const Notice = ({ children }: { children: React.ReactNode }) => (
@@ -52,7 +59,7 @@ export const LegalTypePage = ({ tipo }: { tipo: LegalDocumentType }) => {
   const query = useLegalDocumentsQuery();
   const document = query.data?.find((candidate) => candidate.tipo === tipo);
   return (
-    <Shell>
+    <Shell title={TYPE_TITLES[tipo]}>
       {query.isPending && <Loading />}
       {query.isError && <ErrorState title="No pudimos cargar el documento" onRetry={() => void query.refetch()} />}
       {query.isSuccess && !document && <Notice>Este documento todavía no está publicado.</Notice>}
@@ -68,7 +75,7 @@ export const LegalVersionPage = () => {
   const query = useLegalDocumentQuery(numeric);
   const notFound = numeric === undefined || (isAxiosError(query.error) && query.error.response?.status === 404);
   return (
-    <Shell>
+    <Shell title={query.data?.titulo ?? 'Documento legal'}>
       {!notFound && query.isPending && <Loading />}
       {notFound && <Notice>No encontramos esa versión del documento.</Notice>}
       {!notFound && query.isError && <ErrorState title="No pudimos cargar el documento" onRetry={() => void query.refetch()} />}

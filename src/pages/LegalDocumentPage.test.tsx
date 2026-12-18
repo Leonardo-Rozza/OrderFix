@@ -12,6 +12,26 @@ const doc = (over: Record<string, unknown> = {}) => ({
 });
 const privacy = doc({ id: 8, tipo: 'PRIVACIDAD', titulo: 'Política de Privacidad', contenido: '# Política de Privacidad\n\nTus datos.' });
 
+describe('public legal pages titles', () => {
+  it('titles the current terms and privacy pages', async () => {
+    server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([doc(), privacy])));
+    const terms = renderWithProviders(<LegalTypePage tipo="TERMINOS" />);
+    await screen.findByRole('heading', { level: 1, name: 'Términos y Condiciones' });
+    expect(document.title).toBe('Términos y condiciones · OrdenFix');
+    terms.unmount();
+    renderWithProviders(<LegalTypePage tipo="PRIVACIDAD" />);
+    await screen.findByRole('heading', { level: 1, name: 'Política de Privacidad' });
+    expect(document.title).toBe('Política de privacidad · OrdenFix');
+  });
+
+  it('titles a specific version with its own document title', async () => {
+    server.use(http.get(`${API}/legales/documentos/3`, () => HttpResponse.json(doc({ id: 3, titulo: 'Términos v0.9' }))));
+    renderWithProviders(<LegalVersionPage />, { routePath: '/legales/:id', initialEntries: ['/legales/3'] });
+    await screen.findByRole('heading', { level: 1 });
+    expect(document.title).toBe('Términos v0.9 · OrdenFix');
+  });
+});
+
 describe('public legal pages', () => {
   it('renders the current document of its type', async () => {
     server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([doc(), privacy])));

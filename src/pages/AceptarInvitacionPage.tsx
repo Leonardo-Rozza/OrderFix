@@ -8,6 +8,7 @@ import { MENSAJE_PASSWORD_LARGA, passwordFitsBytes } from '../utils/password';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 import { authStore } from '../store/auth.store';
+import { useNoIndex } from '../hooks/useNoIndex';
 
 /**
  * Pantalla a la que llega el link de la invitación ({front}/invitacion?token=...).
@@ -15,6 +16,7 @@ import { authStore } from '../store/auth.store';
  * después se lo lleva al login. Funciona con o sin sesión abierta, igual que reset-password.
  */
 export const AceptarInvitacionPage = () => {
+  useNoIndex();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token = searchParams.get('token') ?? '';
@@ -57,7 +59,7 @@ export const AceptarInvitacionPage = () => {
 
   if (!token) {
     return (
-      <AuthLayout variant="centered">
+      <AuthLayout title="Aceptar invitación" variant="centered">
         <h1 className={authHeading}>Link incompleto</h1>
         <p className="mt-2 text-[15px] text-text-2">
           A este link le falta el código. Abrí el enlace completo desde el email de la invitación.
@@ -71,7 +73,7 @@ export const AceptarInvitacionPage = () => {
 
   if (invalida) {
     return (
-      <AuthLayout variant="centered">
+      <AuthLayout title="Aceptar invitación" variant="centered">
         <h1 className={authHeading}>Esta invitación ya no sirve</h1>
         <p role="alert" className="mt-2 text-[15px] text-text-2">{mensajeDeCodigo('INVITACION_INVALIDA')}</p>
         <Link to="/login" className="mt-6 block text-center text-[14px] font-bold hover:underline">
@@ -82,7 +84,7 @@ export const AceptarInvitacionPage = () => {
   }
 
   return (
-    <AuthLayout variant="centered">
+    <AuthLayout title="Aceptar invitación" variant="centered">
       <h1 className={authHeading}>Creá tu contraseña</h1>
       <p className="mt-2 text-[15px] text-text-2">
         Te invitaron a sumarte al taller. Elegí la contraseña con la que vas a entrar.

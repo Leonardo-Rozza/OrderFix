@@ -137,6 +137,16 @@ describe('ResumenDigitalPage', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:qr-resumen');
   });
 
+  it('titula la pestaña "Resumen digital" mientras la página está montada', async () => {
+    server.use(http.get(`${API}/reparaciones/7/resumen-digital`, () => HttpResponse.json(resumenBase)));
+    document.title = 'OrdenFix';
+    const { unmount } = renderPage();
+    await screen.findByRole('heading', { name: 'Resumen digital de la orden' });
+    expect(document.title).toBe('Resumen digital · OrdenFix');
+    unmount();
+    expect(document.title).toBe('OrdenFix');
+  });
+
   it('muestra el cargo de una orden cancelada como cargo por revisión, no como mano de obra', async () => {
     server.use(
       http.get(`${API}/reparaciones/7/resumen-digital`, () => HttpResponse.json({

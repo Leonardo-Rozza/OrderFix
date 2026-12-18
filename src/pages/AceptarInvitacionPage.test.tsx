@@ -111,3 +111,13 @@ describe('AceptarInvitacionPage', () => {
     expect(screen.queryByLabelText('Contraseña')).not.toBeInTheDocument();
   });
 });
+
+describe('AceptarInvitacionPage privacy', () => {
+  it('is kept out of search engines and referrers while mounted', () => {
+    const { unmount } = renderPage();
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+    expect(document.title).toBe('Aceptar invitación · OrdenFix');
+    unmount();
+    expect(document.querySelector('meta[name="robots"]')).toBeNull();
+  });
+});

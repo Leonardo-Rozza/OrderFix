@@ -10,7 +10,8 @@ import { NOTA_SEGUIMIENTO, PASOS_SEGUIMIENTO, PASO_LABEL_POR_ESTADO, PASO_SEGUIM
 import { calidadLabel } from '../config/presupuestos';
 import { formatMoney, formatDate, formatDayAndTime } from '../utils/format';
 import { ContactoTaller } from '../components/seguimiento/ContactoTaller';
-import { usePublicPageMeta } from '../hooks/usePublicPageMeta';
+import { useNoIndex } from '../hooks/useNoIndex';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { useSeguimientoQuery } from '../api/queries/seguimiento.queries';
 import { useResponderPresupuestoMutation } from '../api/mutations/presupuestos.mutations';
 import { btnPrimary, btnGhost } from '../components/ui';
@@ -48,7 +49,8 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
   const [budgetRefresh, setBudgetRefresh] = useState<'idle' | 'refreshing' | 'failed' | 'ready'>('idle');
   const decisionsBlocked = budgetRefresh === 'refreshing' || budgetRefresh === 'failed';
   const { data, error, isLoading, isError, isFetching, refetch } = useSeguimientoQuery(codigo);
-  usePublicPageMeta(data ? `Seguimiento · ${data.taller}` : 'Seguimiento · OrdenFix');
+  useNoIndex();
+  usePageTitle(data ? `Seguimiento · ${data.taller}` : 'Seguimiento', { brand: !data });
   const presupuesto = data && !data.finalizada ? data.presupuesto : null;
   const [respuestaError, setRespuestaError] = useState<string | null>(null);
   const responder = useResponderPresupuestoMutation(codigo ?? '');

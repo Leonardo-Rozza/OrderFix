@@ -10,6 +10,7 @@ import {
 import { refreshCurrentSessionProfile } from '../api/queries/perfil.queries';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 import { getHttpStatus } from '../utils/retryAfter';
+import { useNoIndex } from '../hooks/useNoIndex';
 
 /**
  * Pantalla del link del email de bienvenida ({front}/verificar-email?token=...).
@@ -17,6 +18,7 @@ import { getHttpStatus } from '../utils/retryAfter';
  * solo uso y los escáneres de los clientes de email pre-abren los links.
  */
 export const VerificarEmailPage = () => {
+  useNoIndex();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
   const verificar = useVerificarEmailMutation();
@@ -47,7 +49,7 @@ export const VerificarEmailPage = () => {
   const estado = !token ? 'sin-token' : verificar.isSuccess ? 'ok' : invalidToken ? 'error' : 'confirmar';
 
   return (
-    <AuthLayout variant="centered">
+    <AuthLayout title="Verificar email" variant="centered">
       <div className="text-center">
 
         {estado === 'confirmar' && (

@@ -28,7 +28,7 @@ export const EmailVerificationPreview = () => {
   const section = sections[pathname.split('/')[1]];
   const title = section?.title ?? 'Inicio';
   return (
-    <DashboardLayout title={title}>
+    <DashboardLayout title={title} ownHeading>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <span className="mb-2 inline-flex rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-soft-fg">Vista previa</span>
@@ -71,7 +71,7 @@ export const UnverifiedSubscriptionPage = () => {
   const active = subscription.data?.plan === 'PRO' && subscription.data.estado === 'ACTIVA';
   const canCancel = active && subscription.data?.renovacionCancelada !== true;
   const expiry = subscription.data ? paidAccessLabel(subscription.data) : null;
-  return <DashboardLayout title="Plan" accountMode>
+  return <DashboardLayout title="Plan" accountMode ownHeading>
     <h1 className="text-2xl font-extrabold">Tu suscripción</h1>
     <p className="mt-2 text-sm text-text-2">Podés cancelar una suscripción existente. Para contratar un plan o usar las funciones del taller, primero confirmá tu email.</p>
     <section className="mt-6 max-w-xl rounded-2xl border border-border bg-surface p-6">

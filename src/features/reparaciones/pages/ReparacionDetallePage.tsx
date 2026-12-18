@@ -116,7 +116,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
 
   if (isError) {
     return (
-      <DashboardLayout title="Reparación">
+      <DashboardLayout title="Detalle de reparación">
         <DetalleError onRetry={() => refetch()} onBack={volverAlTablero} />
       </DashboardLayout>
     );
@@ -124,7 +124,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
 
   if (!rep) {
     return (
-      <DashboardLayout title="Reparación">
+      <DashboardLayout title="Detalle de reparación">
         <DetalleNoEncontrado onBack={volverAlTablero} />
       </DashboardLayout>
     );

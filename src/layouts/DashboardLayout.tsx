@@ -5,18 +5,22 @@ import { Navbar } from '../components/Navbar';
 import { BottomNav } from '../components/BottomNav';
 import { LimitePlanModal } from '../components/LimitePlanModal';
 import { EmailVerificacionBanner } from '../components/EmailVerificacionBanner';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 interface DashboardLayoutProps {
   children: ReactNode;
-  /** Título de la página (h1 visualmente oculto en la barra de escritorio) */
+  /** Título de la página: título del documento y h1 visualmente oculto en todos los anchos. */
   title?: string;
+  /** La página dibuja su propio h1 visible: no se agrega el oculto. */
+  ownHeading?: boolean;
   /** Cuenta se valida por perfil y no consulta ni exige el estado comercial. */
   accountMode?: boolean;
   /** Las vistas operativas pueden aprovechar todo el ancho disponible. */
   wide?: boolean;
 }
 
-export const DashboardLayout = ({ children, title, accountMode = false, wide = false }: DashboardLayoutProps) => {
+export const DashboardLayout = ({ children, title, ownHeading = false, accountMode = false, wide = false }: DashboardLayoutProps) => {
+  usePageTitle(title);
   const profile = useContext(AccountProfileContext);
   const restricted = profile?.accesoTaller === 'RESTRICTED';
   const previewMode = profile?.usuario.emailVerificado === false;
@@ -31,9 +35,10 @@ export const DashboardLayout = ({ children, title, accountMode = false, wide = f
     </a>
     <div className="flex min-h-dvh flex-col">
       <EmailVerificacionBanner />
-      <TopBar title={title} accountMode={accountOnly} restricted={restricted} previewMode={previewMode} />
+      <TopBar accountMode={accountOnly} restricted={restricted} previewMode={previewMode} />
       <Navbar restricted={restricted} accountMode={accountOnly} previewMode={previewMode} />
       <main id="contenido" tabIndex={-1} className="flex-1 px-4 py-5 outline-none lg:px-6 lg:py-6">
+        {title && !ownHeading ? <h1 className="sr-only">{title}</h1> : null}
         <div className={`mx-auto min-w-0 ${wide ? 'max-w-[1800px]' : 'max-w-6xl'}`}>{children}</div>
       </main>
       <BottomNav accountMode={accountOnly} restricted={restricted} previewMode={previewMode} />

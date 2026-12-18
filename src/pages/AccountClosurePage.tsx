@@ -34,7 +34,7 @@ const failureMessage = (error: unknown) => {
 const ClosureUnavailable = () => {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
-  return <DashboardLayout accountMode title="Cierre del taller">
+  return <DashboardLayout accountMode ownHeading title="Cierre del taller">
   <div className="mx-auto max-w-2xl space-y-4">
     <h1 ref={heading} tabIndex={-1} className="text-[22px] font-extrabold tracking-tight outline-none">Cierre del taller</h1>
     <p className="text-sm leading-6 text-text-2">El cierre y la restauración no están disponibles en este entorno.</p>
@@ -181,7 +181,7 @@ const AdminWorkshopClosure = () => {
     }
   };
 
-  return <DashboardLayout accountMode title="Cierre del taller">
+  return <DashboardLayout accountMode ownHeading title="Cierre del taller">
     <div className="mx-auto max-w-2xl space-y-4 [overflow-wrap:anywhere]">
       <div>
         <h1 ref={heading} tabIndex={-1} className="text-[22px] font-extrabold tracking-tight outline-none">Cierre del taller</h1>

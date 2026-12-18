@@ -312,7 +312,7 @@ describe('SeguimientoPage — página privada', () => {
     const { unmount } = renderPage();
     await screen.findByRole('heading', { name: 'Samsung S21' });
 
-    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     expect(document.querySelector('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
     expect(document.title).toBe('Seguimiento · Taller');
 

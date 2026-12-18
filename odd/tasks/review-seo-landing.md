@@ -74,15 +74,15 @@ Out of scope, kept as follow-ups:
 
 TDD ON (prior explicit choice, `odd/tasks/charge-session-expiry.md:15`). The runner is Vitest (`npx vitest run`), with e2e through `scripts/e2e-docker.sh`.
 
-- [ ] T1 Icons and share metadata (delegated)
+- [x] T1 Icons and share metadata (delegated, c2e9a3d)
   - Add `favicon.ico` (16/32/48), `apple-touch-icon.png` (180, opaque), `icon-192.png`, `icon-512.png` and a maskable 512, plus `site.webmanifest`.
   - Add `og-image.png` (1200×630) and static OG/Twitter/canonical tags in the HTML served at `/`.
   - Make sure `/favicon.ico`, `/robots.txt`, `/sitemap.xml` and `/site.webmanifest` are served as real files, not the SPA.
-- [ ] T2 Theme follows the OS (delegated)
+- [x] T2 Theme follows the OS (delegated, 8b9bfe7)
   - The listener lives in `ThemeBootstrapper`.
   - Three modes, Claro, Oscuro and Sistema, with a visible label.
   - The `theme-color` meta follows the effective theme.
-- [ ] T3 Titles, indexing and headings (delegated)
+- [x] T3 Titles, indexing and headings (delegated, 182db5e)
   - Add `usePageTitle` ("Clientes · OrdenFix") in DashboardLayout, AuthLayout and LegalDocumentPage, and align the titles with the h1.
   - Split `useNoIndex` out of `usePublicPageMeta` and apply it to the token pages.
   - Set `Referrer-Policy: no-referrer` for the token pages in `vercel.json`.
@@ -115,6 +115,12 @@ TDD ON (prior explicit choice, `odd/tasks/charge-session-expiry.md:15`). The run
 
 - 2026-12-18: audit done and the landing decision taken.
 
+- 2026-12-18: T1 (c2e9a3d), T2 (8b9bfe7) and T3 (182db5e) done, route delegated for each. A first T3 writer was interrupted; a second one reviewed its worktree, kept it, and finished.
+  - Evidence at T3: `npx vitest run` 188 files / 2061 tests pass; `npx tsc -b --noEmit` clean; `npx eslint src e2e vite.config.ts` clean; `npm run build` ok with robots.txt, sitemap.xml, favicon.ico, site.webmanifest and og-image.png in dist/.
+  - RED observed by stubbing usePageTitle, useNoIndex and the DashboardLayout h1: 10 real assertion failures across hooks, DashboardLayout, AuthLayout, LegalDocumentPage and ResetPasswordPage; GREEN after restoring. The ResumenDigital title test was RED before its one-line implementation.
+  - Deviations: `useNoIndex` now sends `noindex, nofollow` (Seguimiento sent `noindex`; its unit and e2e assertions updated). Pages that draw their own h1 pass `ownHeading` to DashboardLayout (Inicio, Planes, Cuenta, Export, Cierre, Baja, Suscripcion, previews, locked Inventario and Cobros). ResumenDigital got a title too. Auth titles: Iniciá sesión, Creá tu taller, Recuperar contraseña, Restablecer contraseña, Aceptar invitación, Verificar email.
+  - E2E not run (Docker e2e is T6); only the Seguimiento robots assertion needed a change.
+
 ## Next step
 
-T1 delegated writer.
+T4 delegated writer: public landing at `/`.

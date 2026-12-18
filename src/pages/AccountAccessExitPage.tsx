@@ -39,6 +39,13 @@ const EmployeeAccessExit = () => {
 
   useEffect(() => () => { request.current?.abort(); }, []);
 
+  const passwordOk = !!password.trim() && password.length <= 100;
+  // What is still missing to enable the confirm button, in plain words.
+  const missingReason = passwordOk && confirmed ? ''
+    : !passwordOk && !confirmed ? 'Para continuar, escribí tu contraseña actual y marcá la confirmación.'
+      : !passwordOk ? (password.length > 100 ? 'La contraseña no puede tener más de 100 caracteres.' : 'Para continuar, escribí tu contraseña actual.')
+        : 'Para continuar, marcá la confirmación.';
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (request.current || retry.isCoolingDown || guard.isSuspended) return;
@@ -109,8 +116,10 @@ const EmployeeAccessExit = () => {
         </label>
         {message && <p id="access-exit-error" role="alert" className="text-sm leading-6 text-danger-fg">{message}</p>}
         {pending && <p role="status" className="text-sm text-text-2">Confirmando la baja. Esperá la respuesta para conocer el resultado.</p>}
+        {!pending && missingReason && <p id="access-exit-missing" className="text-sm leading-6 text-text-2">{missingReason}</p>}
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <button type="submit" className={`${btnDanger} min-h-11`} disabled={!confirmed || !password.trim() || password.length > 100 || pending || retry.isCoolingDown || guard.isSuspended}>
+          <button type="submit" className={`${btnDanger} min-h-11`} aria-describedby={missingReason ? 'access-exit-missing' : undefined}
+            disabled={!!missingReason || pending || retry.isCoolingDown || guard.isSuspended}>
             {pending ? 'Confirmando baja…' : retry.isCoolingDown ? `Reintentá en ${retry.secondsRemaining} s` : 'Confirmar baja de mi acceso'}
           </button>
           <button type="button" className={`${btnGhost} min-h-11`} disabled={pending} onClick={(event) => guard.requestClose(event)}>Volver a Cuenta</button>

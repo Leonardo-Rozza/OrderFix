@@ -313,6 +313,13 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
                 </button>
               </div>
             )}
+            {data.presupuesto.estado === 'PENDIENTE' && decisionsBlocked && (
+              <p className="mt-3 text-center text-[12.5px] font-semibold text-text-2">
+                {budgetRefresh === 'refreshing'
+                  ? 'Todavía no podés responder: estamos actualizando el presupuesto.'
+                  : 'Para responder, primero actualizá el presupuesto.'}
+              </p>
+            )}
             {respondido && data.presupuesto && <RespuestaRegistrada presupuesto={data.presupuesto} />}
             {respuestaError && (
               <p role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-[13px] font-semibold text-danger-fg">

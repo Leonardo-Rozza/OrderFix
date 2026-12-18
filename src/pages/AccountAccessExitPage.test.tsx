@@ -231,3 +231,23 @@ describe('AccountAccessExitPage — baja personal del empleado', () => {
     expect(router.state.location.pathname).toBe('/cuenta/baja-acceso');
   });
 });
+
+describe('AccountAccessExitPage — motivo del botón bloqueado', () => {
+  it('dice qué falta y se actualiza hasta habilitar el botón', async () => {
+    renderPage();
+    const user = userEvent.setup();
+    const button = screen.getByRole('button', { name: action });
+    expect(button).toBeDisabled();
+    expect(screen.getByText('Para continuar, escribí tu contraseña actual y marcá la confirmación.')).toBeVisible();
+    await user.type(screen.getByLabelText('Contraseña actual', { exact: true }), password);
+    expect(screen.getByText('Para continuar, marcá la confirmación.')).toBeVisible();
+    await user.click(screen.getByRole('checkbox', { name: confirmation }));
+    expect(button).toBeEnabled();
+    expect(screen.queryByText(/Para continuar, /)).not.toBeInTheDocument();
+  });
+  it('pide sólo la contraseña si ya se marcó la confirmación', async () => {
+    renderPage();
+    await userEvent.setup().click(screen.getByRole('checkbox', { name: confirmation }));
+    expect(screen.getByText('Para continuar, escribí tu contraseña actual.')).toBeVisible();
+  });
+});

@@ -115,6 +115,13 @@ const AdminWorkshopClosure = () => {
   const restricted = status?.estado === 'RESTRINGIDO';
   const allowed = status && (restricted ? status.puedeRestaurar : status.puedeSolicitar);
   const expectedPhrase = restricted ? 'RESTAURAR MI TALLER' : 'CERRAR MI TALLER';
+  const passwordOk = !!password.trim() && password.length <= 100;
+  const phraseOk = phrase === expectedPhrase;
+  // What is still missing to enable the confirm button, in plain words.
+  const missingReason = passwordOk && phraseOk ? ''
+    : !passwordOk && !phraseOk ? `Para continuar, escribí tu contraseña actual y la frase ${expectedPhrase}.`
+      : !passwordOk ? (password.length > 100 ? 'La contraseña no puede tener más de 100 caracteres.' : 'Para continuar, escribí tu contraseña actual.')
+        : `Para continuar, escribí la frase ${expectedPhrase} tal como aparece.`;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -234,8 +241,10 @@ const AdminWorkshopClosure = () => {
             <p id="closure-phrase-help" className="mt-2 text-xs text-text-2">Escribí la frase tal como aparece, en mayúsculas.</p>
           </div>
           {pending && <p role="status" className="text-sm leading-6 text-text-2">Confirmando la operación. Esperá la respuesta para conocer el resultado.</p>}
+          {!pending && missingReason && <p id="closure-missing" className="text-sm leading-6 text-text-2">{missingReason}</p>}
           <button type="submit" className={`${restricted ? btnPrimary : btnDanger} min-h-11 w-full sm:min-h-11 sm:w-auto`}
-            disabled={pending || reading || guard.isSuspended || retry.isCoolingDown || !password.trim() || password.length > 100 || phrase !== expectedPhrase}>
+            aria-describedby={missingReason ? 'closure-missing' : undefined}
+            disabled={pending || reading || guard.isSuspended || retry.isCoolingDown || !!missingReason}>
             {pending ? 'Confirmando…' : retry.isCoolingDown ? `Reintentá en ${retry.secondsRemaining} s` : restricted ? 'Confirmar restauración' : 'Confirmar cierre del taller'}
           </button>
         </form> : <section className={`${card} space-y-3 p-4 text-sm leading-6 sm:p-5`} aria-label="Acciones disponibles">

@@ -197,6 +197,11 @@ const AdminExportPage = () => {
   };
 
   const blocked = busy || retry.isCoolingDown || forbidden;
+  // Why the buttons are off, in words. Shown once: under the Excel button, or under the ZIP one when Excel is hidden.
+  const blockReason = busy ? 'Procesando tu pedido. Esperá a que termine.'
+    : retry.isCoolingDown ? `Esperá ${retry.secondsRemaining} s para volver a intentar.`
+      : forbidden ? 'El reporte Excel no está disponible: solo el titular del taller con el email verificado puede exportar.'
+        : '';
   const canRequest = !restricted && current?.habilitada && !uncertain && !readMessage && !reading
     && (!state || ['FAILED', 'EXPIRED', 'REVOKED'].includes(state));
   const canDownload = current?.habilitada && state === 'READY' && !readMessage;
@@ -256,6 +261,7 @@ const AdminExportPage = () => {
               {reading ? 'Consultando…' : retry.isCoolingDown ? `Reintentá en ${retry.secondsRemaining} s` : 'Consultar estado'}
             </button>
           </div>
+          {blockReason && restricted && canDownload && <p role="status" className="mt-2 text-[12.5px] text-text-2">{blockReason}</p>}
         </div>
       </section>
 
@@ -276,7 +282,9 @@ const AdminExportPage = () => {
         <p id="export-excel-contents" className="text-sm leading-6 text-text-2">
           Incluye la lista completa de clientes y las órdenes, cobros y presupuestos del período elegido. Las órdenes canceladas o abandonadas aparecen, pero no se suman en los totales; los cobros anulados tampoco.
         </p>
-        <button type="button" className={btnGhost} disabled={blocked} onClick={() => openConfirmation('excel')}>Descargar reporte Excel</button>
+        <button type="button" className={btnGhost} disabled={blocked} aria-describedby={blockReason ? 'export-excel-reason' : undefined}
+          onClick={() => openConfirmation('excel')}>Descargar reporte Excel</button>
+        {blockReason && <p id="export-excel-reason" role="status" className="text-[12.5px] text-text-2">{blockReason}</p>}
       </section>}
       <p className="text-[12.5px] leading-6 text-text-3">Los cobros reflejan lo registrado por el taller. OrdenFix no procesa pagos de tus clientes ni emite comprobantes fiscales.</p>
       {notice && <p role="status" className="rounded-xl border border-success/30 bg-success-soft p-4 text-sm font-semibold text-success">{notice}</p>}

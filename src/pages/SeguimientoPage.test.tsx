@@ -207,6 +207,7 @@ describe('SeguimientoPage — respuesta al presupuesto visualizado', () => {
     await waitFor(() => expect(reads).toBe(2));
     expect(screen.getByRole('button', { name: 'Aprobar presupuesto' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Rechazar' })).toBeDisabled();
+    expect(screen.getByText('Todavía no podés responder: estamos actualizando el presupuesto.')).toBeVisible();
     expect(bodies).toEqual([{ presupuestoId: 1 }]);
     releaseRefresh();
     if (failsRefresh) {
@@ -214,11 +215,13 @@ describe('SeguimientoPage — respuesta al presupuesto visualizado', () => {
       expect(screen.getByRole('button', { name: 'Aprobar presupuesto' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Rechazar' })).toBeDisabled();
       expect(screen.getByText(/No se pudo actualizar el presupuesto/)).toBeVisible();
+      expect(screen.getByText('Para responder, primero actualizá el presupuesto.')).toBeVisible();
       await userEvent.click(retry);
     }
     expect(await screen.findByText('1× Reparación 2')).toBeVisible();
     expect(screen.getByText(/El taller cambió el presupuesto/)).toBeVisible();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Rechazar' })).toBeEnabled());
+    expect(screen.queryByText(/Todavía no podés responder|Para responder, primero/)).not.toBeInTheDocument();
     expect(bodies).toEqual([{ presupuestoId: 1 }]);
     await confirmAnswer('Rechazar');
     await waitFor(() => expect(bodies).toEqual([{ presupuestoId: 1 }, { presupuestoId: 2 }]));

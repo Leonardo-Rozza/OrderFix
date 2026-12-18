@@ -290,6 +290,40 @@ describe('AccountExportPage', () => {
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Reintentá en \d+ s/ })).toBeDisabled();
     expect(calls).toBe(1);
   });
+  describe('motivo visible de las descargas bloqueadas', () => {
+    it('un 403 dice por qué el reporte Excel no se puede descargar', async () => {
+      server.use(http.get(`${API}/exportaciones/actual`, () => HttpResponse.json({ code: 'EXPORTACION_NO_PERMITIDA' }, { status: 403 })));
+      setup();
+      const reason = await screen.findByText(/El reporte Excel no está disponible: solo el titular del taller con el email verificado/);
+      expect(reason).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Descargar reporte Excel' })).toHaveAccessibleDescription(reason.textContent!);
+    });
+    it('tras un límite de intentos muestra cuántos segundos esperar', async () => {
+      server.use(http.post(`${API}/cuenta/reauthenticaciones`, () =>
+        HttpResponse.json({ code: 'EXPORTACION_LIMITE' }, { status: 429, headers: { 'retry-after': '45' } })));
+      setup(); await screen.findByRole('button', { name: 'Solicitar respaldo ZIP' });
+      await userEvent.click(screen.getByRole('button', { name: 'Descargar reporte Excel' }));
+      await userEvent.click(await fillConfirmation());
+      await screen.findByText(/Por ahora no podemos iniciar otra operación/);
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Volver' }));
+      expect(screen.getByRole('button', { name: 'Descargar reporte Excel' })).toBeDisabled();
+      expect(screen.getByText(/Esperá \d+ s para volver a intentar/)).toBeVisible();
+    });
+    it('mientras se procesa un pedido avisa que hay que esperar', async () => {
+      let release!: () => void;
+      server.use(http.post(`${API}/cuenta/reauthenticaciones`, async () => {
+        await new Promise<void>((resolve) => { release = resolve; });
+        return HttpResponse.json({ code: 'PASSWORD_ACTUAL_INVALIDA' }, { status: 400 });
+      }));
+      setup(); await screen.findByRole('button', { name: 'Solicitar respaldo ZIP' });
+      expect(screen.queryByText(/Procesando tu pedido/)).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Descargar reporte Excel' }));
+      await userEvent.click(await fillConfirmation());
+      expect(await screen.findByText(/Procesando tu pedido. Esperá a que termine/)).toBeVisible();
+      release();
+      await waitFor(() => expect(screen.queryByText(/Procesando tu pedido/)).not.toBeInTheDocument());
+    });
+  });
   it.each(['EXPIRED', 'FAILED', 'REVOKED'])('estado $s permite solicitar otro y no descargar', async (estado) => {
     server.use(http.get(`${API}/exportaciones/actual`, () => HttpResponse.json({ habilitada: true, exportacion: { ...status, estado } })));
     setup();

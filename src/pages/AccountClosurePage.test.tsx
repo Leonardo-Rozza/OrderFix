@@ -251,3 +251,22 @@ describe('AccountClosurePage — confirmación por titular y recuperación', () 
     expect(mocks.reauth).not.toHaveBeenCalled(); expect(mocks.submit).not.toHaveBeenCalled();
   });
 });
+
+describe('AccountClosurePage — motivo del botón bloqueado', () => {
+  it('dice qué falta y se actualiza hasta habilitar el botón', async () => {
+    renderPage();
+    const button = await screen.findByRole('button', { name: 'Confirmar cierre del taller' });
+    expect(button).toBeDisabled();
+    expect(screen.getByText('Para continuar, escribí tu contraseña actual y la frase CERRAR MI TALLER.')).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Contraseña actual', { exact: true }), { target: { value: password } });
+    expect(screen.getByText('Para continuar, escribí la frase CERRAR MI TALLER tal como aparece.')).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Escribí CERRAR MI TALLER'), { target: { value: 'CERRAR MI TALLER' } });
+    expect(button).toBeEnabled();
+    expect(screen.queryByText(/Para continuar, escribí/)).not.toBeInTheDocument();
+  });
+  it('pide sólo la contraseña si la frase ya está bien', async () => {
+    renderPage();
+    fireEvent.change(await screen.findByLabelText('Escribí CERRAR MI TALLER'), { target: { value: 'CERRAR MI TALLER' } });
+    expect(screen.getByText('Para continuar, escribí tu contraseña actual.')).toBeVisible();
+  });
+});

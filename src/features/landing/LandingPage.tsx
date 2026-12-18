@@ -79,8 +79,8 @@ export const LandingPage = () => {
       <header className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-3 px-5 py-5 sm:px-8">
         <AuthMark />
         <nav aria-label="Acceso" className="flex items-center gap-2 sm:gap-3">
-          <Link to="/login" className="inline-flex min-h-11 items-center rounded-xl px-3 text-[15px] font-semibold text-text hover:text-primary sm:px-4">Entrar</Link>
-          <Link to="/register" className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-[15px] font-bold text-primary-fg hover:bg-primary-hover hover:text-primary-fg">Probar gratis</Link>
+          <Link to="/login" className="inline-flex min-h-11 items-center rounded-xl px-3 whitespace-nowrap text-[15px] font-semibold text-text hover:text-primary sm:px-4">Entrar</Link>
+          <Link to="/register" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-primary px-3 text-[15px] sm:px-4 font-bold text-primary-fg hover:bg-primary-hover hover:text-primary-fg">Probar gratis</Link>
         </nav>
       </header>
 
@@ -88,7 +88,7 @@ export const LandingPage = () => {
         <div className="mx-auto grid w-full max-w-[1120px] items-center gap-10 px-5 pb-14 pt-8 sm:px-8 sm:pb-20 sm:pt-14 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
           <div className="flex flex-col gap-6">
             <span data-landing-enter className={`${eyebrow} mb-0`}>Para talleres de reparación</span>
-            <h1 data-landing-enter className="auth-display auth-display-tight m-0 text-[clamp(40px,9vw,76px)] uppercase leading-[0.95] tracking-[-0.01em]">{HEADLINE}</h1>
+            <h1 data-landing-enter className="auth-display auth-display-tight m-0 text-[clamp(36px,6vw,60px)] uppercase leading-[0.95] tracking-[-0.01em]">{HEADLINE}</h1>
             <p data-landing-enter className="m-0 max-w-[48ch] text-[17px] leading-normal text-text-2 sm:text-[19px]">{SUBHEAD}</p>
             <div data-landing-enter className="flex flex-col gap-3 sm:flex-row">
               <Link to="/register" className={ctaPrimary}>Probar gratis</Link>

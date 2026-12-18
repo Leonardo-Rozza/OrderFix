@@ -231,8 +231,13 @@ export interface Presupuesto {
   vencido: boolean;
   observaciones: string | null;
   fechaRespuesta: string | null;
+  /** Quién respondió: el cliente desde el link o un usuario del taller. null en respuestas anteriores. */
+  respondidoPor?: 'CLIENTE' | 'TALLER' | null;
   createdAt: string;
 }
+
+/** Presupuesto tal como lo ve el cliente en el link público: sin ids internos ni auditoría. */
+export type PresupuestoPublico = Omit<Presupuesto, 'reparacionId' | 'createdAt' | 'respondidoPor'>;
 
 export interface PresupuestoItemCreate {
   descripcion: string;
@@ -254,16 +259,29 @@ export interface PresupuestoCreate {
 }
 
 // Seguimiento público del equipo (GET /api/seguimiento/{codigo}, sin token)
-export interface Seguimiento {
+export interface SeguimientoActivo {
   codigo: string;
+  finalizada: false;
   estado: EstadoReparacion;
   marca: string;
   modelo: string;
   taller: string;
+  /** null cuando el taller no cargó un teléfono. */
+  tallerTelefono: string | null;
   fechaIngreso: string | null;
   fechaEstimadaEntrega: string | null;
-  presupuesto: Presupuesto | null;
+  presupuesto: PresupuestoPublico | null;
 }
+
+/** La reparación se cerró hace más de 30 días: el backend ya no expone el detalle. */
+export interface SeguimientoFinalizado {
+  codigo: string;
+  finalizada: true;
+  taller: string;
+  tallerTelefono: string | null;
+}
+
+export type Seguimiento = SeguimientoActivo | SeguimientoFinalizado;
 
 // ========== REPUESTO ==========
 export interface Repuesto {

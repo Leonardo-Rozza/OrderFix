@@ -249,3 +249,25 @@ export const PASO_SEGUIMIENTO: Record<EstadoReparacion, number> = {
   ABANDONADO: 4,
   CANCELADO: 4,
 };
+
+/**
+ * Qué le dice el seguimiento público al cliente en cada estado cuando el hito
+ * solo no alcanza: qué espera el taller o por qué no hay reparación.
+ */
+export const NOTA_SEGUIMIENTO: Partial<Record<EstadoReparacion, string>> = {
+  EN_DIAGNOSTICO: 'El taller está revisando tu equipo para saber qué le pasa.',
+  PRESUPUESTADO: 'El taller espera tu respuesta al presupuesto para seguir.',
+  ESPERANDO_ADICIONAL: 'El taller espera tu respuesta al presupuesto adicional para seguir con la reparación.',
+  ESPERANDO_REPUESTO: 'El taller espera que llegue un repuesto para seguir con la reparación.',
+  NO_REPARABLE: 'Tu equipo no se pudo reparar. El taller te va a avisar cuando lo puedas retirar.',
+  COMPLETADO: 'Tu equipo está reparado y listo para retirar.',
+  LISTO_SIN_REPARAR: 'Tu equipo quedó sin reparar y lo podés retirar en el taller.',
+  CANCELADO: 'Esta reparación se canceló.',
+  ABANDONADO: 'Esta reparación se cerró porque el equipo no se retiró.',
+};
+
+/** El hito "Listo para retirar" no puede decir que está reparado si no se reparó. */
+export const PASO_LABEL_POR_ESTADO: Partial<Record<EstadoReparacion, string>> = {
+  NO_REPARABLE: 'No se pudo reparar',
+  LISTO_SIN_REPARAR: 'Para retirar, sin reparar',
+};

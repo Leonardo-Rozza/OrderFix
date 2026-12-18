@@ -25,6 +25,15 @@ describe('vercel.json security headers', () => {
     expect(headers['Permissions-Policy']).toBe('camera=(), microphone=(), geolocation=(), payment=()');
   });
 
+  it('keeps tracking links out of search engines and referrers', () => {
+    const rule = config.headers?.find((h) => h.source === '/seguimiento/(.*)');
+    const headers = Object.fromEntries((rule?.headers ?? []).map((h) => [h.key, h.value]));
+    expect(headers['X-Robots-Tag']).toBe('noindex, nofollow');
+    expect(headers['Referrer-Policy']).toBe('no-referrer');
+    // Everything else still comes from the baseline rule, which must stay first.
+    expect(config.headers?.[0].source).toBe('/(.*)');
+  });
+
   it('does not duplicate HSTS (Vercel serves it)', () => {
     expect(headerMap()['Strict-Transport-Security']).toBeUndefined();
   });

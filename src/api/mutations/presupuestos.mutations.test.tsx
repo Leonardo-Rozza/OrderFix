@@ -53,8 +53,11 @@ describe('respuesta pública de presupuesto', () => {
   it.each([
     [204, undefined],
     [409, 'PRESUPUESTO_DESACTUALIZADO'],
+    [409, 'PRESUPUESTO_YA_RESPONDIDO'],
+    [409, 'PRESUPUESTO_NO_RESPONDIBLE'],
+    [409, 'REPARACION_CERRADA'],
     [500, 'INTERNAL_ERROR'],
-  ])('conserva la notificación correspondiente al estado %s', async (status, code) => {
+  ])('conserva la notificación correspondiente al estado %s %s', async (status, code) => {
     vi.mocked(showError).mockClear();
     vi.mocked(showSuccess).mockClear();
     let body: unknown;

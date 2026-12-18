@@ -97,6 +97,13 @@ const responderPresupuesto = async (
   await publicClient.post(`/seguimiento/${codigo}/presupuesto/${accion}`, { presupuestoId });
 };
 
+const CODIGOS_EXPLICADOS_EN_PAGINA = [
+  'PRESUPUESTO_DESACTUALIZADO',
+  'PRESUPUESTO_YA_RESPONDIDO',
+  'PRESUPUESTO_NO_RESPONDIBLE',
+  'REPARACION_CERRADA',
+];
+
 export const useResponderPresupuestoMutation = (codigo: string) => {
   const qc = useQueryClient();
   return useMutation({
@@ -107,7 +114,8 @@ export const useResponderPresupuestoMutation = (codigo: string) => {
       showSuccess(vars.accion === 'aprobar' ? '¡Presupuesto aprobado!' : 'Presupuesto rechazado');
     },
     onError: (e) => {
-      if (!hasApiErrorCode(e, 'PRESUPUESTO_DESACTUALIZADO')) {
+      // These 409s are explained on the page itself, next to the contact buttons.
+      if (!CODIGOS_EXPLICADOS_EN_PAGINA.some((code) => hasApiErrorCode(e, code))) {
         showError(getErrorMessage(e, 'No se pudo registrar la respuesta'));
       }
     },

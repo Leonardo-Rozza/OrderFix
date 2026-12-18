@@ -1,19 +1,21 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router';
-import { hasApiErrorCode } from '../api/errors';
+import { getApiErrorBody, hasApiErrorCode } from '../api/errors';
 import { Logo } from '../components/Logo';
 import { Loader } from '../components/Loader';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PresupuestoBadge } from '../components/PresupuestoBadge';
-import { PASOS_SEGUIMIENTO, PASO_SEGUIMIENTO } from '../config/estados';
+import { NOTA_SEGUIMIENTO, PASOS_SEGUIMIENTO, PASO_LABEL_POR_ESTADO, PASO_SEGUIMIENTO } from '../config/estados';
 import { calidadLabel } from '../config/presupuestos';
-import { formatMoney, formatDate } from '../utils/format';
+import { formatMoney, formatDate, formatDayAndTime } from '../utils/format';
+import { ContactoTaller } from '../components/seguimiento/ContactoTaller';
+import { usePublicPageMeta } from '../hooks/usePublicPageMeta';
 import { useSeguimientoQuery } from '../api/queries/seguimiento.queries';
 import { useResponderPresupuestoMutation } from '../api/mutations/presupuestos.mutations';
 import { btnPrimary, btnGhost } from '../components/ui';
 import { useRetryAfter } from '../hooks/useRetryAfter';
-import type { Presupuesto } from '../types';
+import type { PresupuestoPublico } from '../types';
 import { getHttpStatus } from '../utils/retryAfter';
 
 const Shell = ({ children }: { children: ReactNode }) => (
@@ -33,10 +35,22 @@ export const SeguimientoPage = () => {
   return <SeguimientoContent key={codigo} codigo={codigo} />;
 };
 
+const MENSAJES_CONFLICTO: Record<string, string> = {
+  PRESUPUESTO_YA_RESPONDIDO:
+    'Este presupuesto ya tenía otra respuesta, así que no la cambiamos. Si querés modificarla, escribile al taller con los botones de contacto de abajo.',
+  PRESUPUESTO_NO_RESPONDIBLE:
+    'El taller ya no puede tomar esta respuesta porque la reparación avanzó. Consultale con los botones de contacto de abajo.',
+  REPARACION_CERRADA:
+    'Esta reparación ya está cerrada y no admite respuestas. Consultale al taller con los botones de contacto de abajo.',
+};
+
 const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
   const [budgetRefresh, setBudgetRefresh] = useState<'idle' | 'refreshing' | 'failed' | 'ready'>('idle');
   const decisionsBlocked = budgetRefresh === 'refreshing' || budgetRefresh === 'failed';
   const { data, error, isLoading, isError, isFetching, refetch } = useSeguimientoQuery(codigo);
+  usePublicPageMeta(data ? `Seguimiento · ${data.taller}` : 'Seguimiento · OrdenFix');
+  const presupuesto = data && !data.finalizada ? data.presupuesto : null;
+  const [respuestaError, setRespuestaError] = useState<string | null>(null);
   const responder = useResponderPresupuestoMutation(codigo ?? '');
   const [confirmando, setConfirmando] = useState<'aprobar' | 'rechazar' | null>(null);
   const { isCoolingDown, secondsRemaining, startRetryAfter } = useRetryAfter();
@@ -52,11 +66,17 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
   };
 
   const responderPresupuesto = async (accion: 'aprobar' | 'rechazar') => {
-    if (!data?.presupuesto || decisionsBlocked || responder.isPending || isCoolingDown) return;
+    if (!presupuesto || decisionsBlocked || responder.isPending || isCoolingDown) return;
+    setRespuestaError(null);
     try {
-      await responder.mutateAsync({ accion, presupuestoId: data.presupuesto.id });
+      await responder.mutateAsync({ accion, presupuestoId: presupuesto.id });
     } catch (mutationError) {
       startRetryAfter(mutationError);
+      const conflicto = MENSAJES_CONFLICTO[getApiErrorBody(mutationError)?.code ?? ''];
+      if (conflicto) {
+        setRespuestaError(conflicto);
+        void refetch();
+      }
       if (hasApiErrorCode(mutationError, 'PRESUPUESTO_DESACTUALIZADO')) {
         await refreshBudget();
       }
@@ -109,7 +129,7 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
           </div>
           <p className="mt-2 text-[14px] text-text-2">
             {status === 404
-              ? 'Revisá el enlace que te pasó el taller. Si el problema sigue, contactalos directamente.'
+              ? 'Revisá el enlace que te pasó el taller. Si el problema sigue, pedile que te lo pase de nuevo.'
               : 'Intentá de nuevo en unos minutos. Si el problema sigue, contactá al taller directamente.'}
           </p>
           {status !== 404 && (
@@ -122,10 +142,30 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
     );
   }
 
+  if (data.finalizada) {
+    return (
+      <Shell>
+        <div className="ofx-in space-y-4">
+          <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+            <div className="text-[12.5px] font-semibold text-text-3 [overflow-wrap:anywhere]">{data.taller}</div>
+            <h1 className="mt-1 text-[22px] font-extrabold tracking-tight">Esta reparación ya terminó</h1>
+            <p className="mt-2 text-[14px] text-text-2">
+              Ya no mostramos el detalle de esta reparación. Si necesitás algo, contactá al taller.
+            </p>
+          </div>
+          <ContactoTaller codigo={data.codigo} telefono={data.tallerTelefono} />
+        </div>
+      </Shell>
+    );
+  }
+
   // Los 12 estados internos colapsan en 5 hitos para el cliente; el badge de
   // arriba ya muestra el estado exacto. Si el flujo se cortó (cancelada /
   // abandonada), la línea de progreso no aplica y se oculta.
   const currentIndex = PASO_SEGUIMIENTO[data.estado] ?? 0;
+  const respondido = data.presupuesto?.estado === 'APROBADO' || data.presupuesto?.estado === 'RECHAZADO';
+  // Con el presupuesto ya respondido, el bloque de respuesta dice qué sigue.
+  const notaEstado = data.estado === 'PRESUPUESTADO' && respondido ? null : (NOTA_SEGUIMIENTO[data.estado] ?? null);
   const flujoCortado = data.estado === 'CANCELADO' || data.estado === 'ABANDONADO';
 
   return (
@@ -139,6 +179,11 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
           <div className="mt-3">
             <EstadoBadge estado={data.estado} size="md" />
           </div>
+          {notaEstado && (
+            <p data-testid="estado-nota" className="mt-3 text-[14px] text-text-2">
+              {notaEstado}
+            </p>
+          )}
         </div>
 
         {/* Progreso */}
@@ -150,7 +195,7 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
                 const done = i < currentIndex;
                 const active = i === currentIndex;
                 return (
-                  <li key={label} className="flex items-center gap-3">
+                  <li key={label} aria-current={active ? 'step' : undefined} className="flex items-center gap-3">
                     <span
                       className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[12px] font-extrabold"
                       style={{
@@ -161,7 +206,7 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
                       {done ? '✓' : i + 1}
                     </span>
                     <span className={`text-[14px] ${active ? 'font-extrabold' : done ? 'font-semibold text-text-2' : 'text-text-3'}`}>
-                      {label}
+                      {active ? (PASO_LABEL_POR_ESTADO[data.estado] ?? label) : label}
                     </span>
                   </li>
                 );
@@ -179,7 +224,7 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
             </div>
             <div className="flex justify-between">
               <dt className="text-text-2">Entrega estimada</dt>
-              <dd className="font-semibold">{formatDate(data.fechaEstimadaEntrega)}</dd>
+              <dd className="font-semibold">{data.fechaEstimadaEntrega ? formatDate(data.fechaEstimadaEntrega) : 'A confirmar'}</dd>
             </div>
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-[12px] text-text-2">
               <dt>Código de seguimiento</dt>
@@ -190,7 +235,7 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
 
         {budgetRefresh !== 'idle' && (
           <div role="status" className="rounded-2xl border border-border bg-surface p-6 text-[14px] text-text-2">
-            <p>El taller cambió el presupuesto. Revisa la propuesta actualizada antes de aprobarla o rechazarla.</p>
+            <p>El taller cambió el presupuesto. Revisá la propuesta actualizada antes de aprobarla o rechazarla.</p>
             {budgetRefresh === 'refreshing' && <p className="mt-2">Actualizando presupuesto…</p>}
             {budgetRefresh === 'failed' && (
               <>
@@ -242,7 +287,7 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
             )}
             {data.presupuesto.estado === 'VENCIDO' && (
               <p className="mt-2 text-[12.5px] text-text-3">
-                Este presupuesto venció. Contactá al taller para pedir uno actualizado.
+                Este presupuesto venció. Pedile uno actualizado al taller con los botones de contacto de abajo.
               </p>
             )}
 
@@ -266,6 +311,12 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
                 </button>
               </div>
             )}
+            {respondido && data.presupuesto && <RespuestaRegistrada presupuesto={data.presupuesto} />}
+            {respuestaError && (
+              <p role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-[13px] font-semibold text-danger-fg">
+                {respuestaError}
+              </p>
+            )}
             {data.presupuesto.estado === 'PENDIENTE' && isCoolingDown && (
               <p role="status" aria-live="polite" className="mt-3 text-center text-[12.5px] font-semibold text-warning">
                 Demasiadas solicitudes. Reintentá en {secondsRemaining} s.
@@ -273,6 +324,8 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
             )}
           </div>
         )}
+
+        <ContactoTaller codigo={data.codigo} telefono={data.tallerTelefono} />
       </div>
       {data.presupuesto && confirmando && (
         <ConfirmDialog
@@ -293,11 +346,30 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
   );
 };
 
-const confirmMessage = (accion: 'aprobar' | 'rechazar', presupuesto: Presupuesto): string => {
+const confirmMessage = (accion: 'aprobar' | 'rechazar', presupuesto: PresupuestoPublico): string => {
   if (accion === 'aprobar') {
     return `Vas a aprobar el presupuesto por ${formatMoney(presupuesto.total)}. El taller sigue con la reparación.`;
   }
   return presupuesto.tipo === 'ADICIONAL'
     ? 'Si lo rechazás, el taller sigue solo con lo que ya aprobaste.'
     : 'Si lo rechazás, el taller no repara el equipo y te avisa cuando lo puedas retirar.';
+};
+
+const RespuestaRegistrada = ({ presupuesto }: { presupuesto: PresupuestoPublico }) => {
+  const aprobado = presupuesto.estado === 'APROBADO';
+  const cuando = formatDayAndTime(presupuesto.fechaRespuesta);
+  const siguiente = aprobado
+    ? 'El taller sigue con la reparación y te avisa cuando esté lista.'
+    : presupuesto.tipo === 'ADICIONAL'
+      ? 'El taller sigue solo con lo que ya aprobaste.'
+      : 'El taller no repara el equipo y te avisa cuando lo puedas retirar.';
+  return (
+    <div data-testid="respuesta-registrada" className="mt-4 rounded-lg bg-surface-2 px-4 py-3 text-[14px]">
+      <p className="font-bold">
+        Presupuesto {aprobado ? 'aprobado' : 'rechazado'}
+        {cuando ? ` el ${cuando}` : ''}.
+      </p>
+      <p className="mt-1 text-text-2">{siguiente}</p>
+    </div>
+  );
 };

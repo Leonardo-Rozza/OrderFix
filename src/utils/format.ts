@@ -33,6 +33,15 @@ export const formatDateTime = (value: string | null | undefined): string => {
   });
 };
 
+/** Día y hora cortos para mensajes: "18/12 a las 14:30". Devuelve null si falta o no se puede leer. */
+export const formatDayAndTime = (value: string | null | undefined): string | null => {
+  if (!value) return null;
+  const date = new Date(value.length <= 10 ? `${value}T00:00:00` : value);
+  if (Number.isNaN(date.getTime())) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)} a las ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
 /** Iniciales para avatares: ("Pedro","Gomez") -> "PG". */
 export const iniciales = (nombre?: string | null, apellido?: string | null): string => {
   const a = nombre?.trim()?.[0] ?? '';

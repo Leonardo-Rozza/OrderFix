@@ -8,18 +8,18 @@ import { formatMoney } from '../utils/format';
 import { queryKeys } from '../api/queryKeys';
 import { authStore } from '../store/auth.store';
 import { API, server } from '../test/server';
-import type { Perfil, Seguimiento } from '../types';
+import type { Perfil, SeguimientoActivo } from '../types';
 import { SeguimientoPage } from './SeguimientoPage';
 
-const tracking = (id = 1): Seguimiento => ({
-  codigo: 'ABC123', estado: 'PRESUPUESTADO', marca: 'Samsung', modelo: 'S21', taller: 'Taller',
+const tracking = (id = 1): SeguimientoActivo => ({
+  codigo: 'ABC123', finalizada: false, estado: 'PRESUPUESTADO', marca: 'Samsung', modelo: 'S21', taller: 'Taller',
+  tallerTelefono: '+54 9 11 4567-8900',
   fechaIngreso: '2026-09-01', fechaEstimadaEntrega: null,
   presupuesto: {
-    id, reparacionId: 1, estado: 'PENDIENTE', tipo: 'ORIGINAL',
+    id, estado: 'PENDIENTE', tipo: 'ORIGINAL',
     items: [{ descripcion: `Reparación ${id}`, cantidad: 1, precioUnitario: 12000, tipoItem: 'MANO_DE_OBRA', calidad: null }],
     total: 12000, manoDeObraTotal: 12000, repuestosTotal: 0, validezDias: 7,
     validoHasta: null, vencido: false, observaciones: null, fechaRespuesta: null,
-    createdAt: '2026-09-01T12:00:00',
   },
 });
 
@@ -267,4 +267,159 @@ it.each([
   await act(async () => { await client.invalidateQueries({ queryKey: queryKeys.seguimiento.byCodigo('ABC123') }); });
   expect(await screen.findByText(message)).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Aprobar presupuesto' })).not.toBeInTheDocument();
+});
+
+
+const serveTracking = (data: object, status = 200) =>
+  server.use(http.get(`${API}/seguimiento/ABC123`, () => HttpResponse.json(data, { status })));
+
+describe('SeguimientoPage — contacto con el taller', () => {
+  it('ofrece WhatsApp con el código de la reparación y llamar', async () => {
+    serveTracking(tracking());
+    renderPage();
+
+    const whatsapp = await screen.findByRole('link', { name: 'Escribile al taller por WhatsApp' });
+    const href = new URL(whatsapp.getAttribute('href')!);
+    expect(href.origin + href.pathname).toBe('https://wa.me/5491145678900');
+    expect(href.searchParams.get('text')).toContain('ABC123');
+    expect(screen.getByRole('link', { name: 'Llamar' })).toHaveAttribute('href', 'tel:+5491145678900');
+  });
+
+  it('explica que el taller no cargó teléfono, sin botones muertos', async () => {
+    serveTracking({ ...tracking(), tallerTelefono: null });
+    renderPage();
+
+    expect(await screen.findByText(/no cargó un teléfono/)).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'Escribile al taller por WhatsApp' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Llamar' })).not.toBeInTheDocument();
+  });
+
+  it('muestra solo el cierre y el contacto cuando la reparación ya terminó', async () => {
+    serveTracking({ codigo: 'ABC123', finalizada: true, taller: 'Taller', tallerTelefono: '1145678900' });
+    renderPage();
+
+    expect(await screen.findByText('Esta reparación ya terminó')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Escribile al taller por WhatsApp' })).toBeVisible();
+    expect(screen.queryByText('Estado de la reparación')).not.toBeInTheDocument();
+    expect(screen.queryByText('Presupuesto')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Samsung/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('SeguimientoPage — página privada', () => {
+  it('pide no indexar ni enviar referrer mientras está montada y lo limpia al salir', async () => {
+    serveTracking(tracking());
+    const { unmount } = renderPage();
+    await screen.findByRole('heading', { name: 'Samsung S21' });
+
+    expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    expect(document.querySelector('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
+    expect(document.title).toBe('Seguimiento · Taller');
+
+    unmount();
+    expect(document.querySelector('meta[name="robots"]')).toBeNull();
+    expect(document.querySelector('meta[name="referrer"]')).toBeNull();
+    expect(document.title).not.toContain('Seguimiento ·');
+  });
+});
+
+describe('SeguimientoPage — claridad del estado', () => {
+  it('marca el paso actual, indica fecha a confirmar y usa voseo', async () => {
+    serveTracking(tracking());
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Samsung S21' });
+    const items = screen.getAllByRole('listitem');
+    const current = items.filter((li) => li.getAttribute('aria-current') === 'step');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent('En revisión');
+    expect(screen.getByText('A confirmar')).toBeVisible();
+  });
+
+  it.each([
+    ['NO_REPARABLE', /no se pudo reparar/i],
+    ['LISTO_SIN_REPARAR', /sin reparar/i],
+    ['ESPERANDO_REPUESTO', /espera que llegue un repuesto/i],
+    ['ESPERANDO_ADICIONAL', /espera tu respuesta/i],
+  ] as const)('%s explica qué pasa con el equipo', async (estado, texto) => {
+    serveTracking({ ...tracking(), estado, presupuesto: null });
+    renderPage();
+
+    expect(await screen.findByTestId('estado-nota')).toHaveTextContent(texto);
+  });
+
+  it.each(['NO_REPARABLE', 'LISTO_SIN_REPARAR'] as const)('%s no ilumina "Listo para retirar" como si estuviera reparado', async (estado) => {
+    serveTracking({ ...tracking(), estado, presupuesto: null });
+    renderPage();
+
+    await screen.findByTestId('estado-nota');
+    const current = screen.getAllByRole('listitem').find((li) => li.getAttribute('aria-current') === 'step');
+    expect(current).toHaveTextContent(/sin reparar|No se pudo reparar/);
+    expect(current).not.toHaveTextContent('Listo para retirar');
+  });
+
+  it('un equipo reparado sigue mostrando "Listo para retirar"', async () => {
+    serveTracking({ ...tracking(), estado: 'COMPLETADO', presupuesto: null });
+    renderPage();
+
+    expect(await screen.findByText('Listo para retirar')).toBeVisible();
+  });
+});
+
+describe('SeguimientoPage — respuesta registrada', () => {
+  it.each([
+    ['APROBADO', 'ORIGINAL', /Presupuesto aprobado el 18\/12 a las 14:30/, /sigue con la reparación/],
+    ['RECHAZADO', 'ORIGINAL', /Presupuesto rechazado el 18\/12 a las 14:30/, /no repara el equipo/],
+    ['RECHAZADO', 'ADICIONAL', /Presupuesto rechazado el 18\/12 a las 14:30/, /solo con lo que ya aprobaste/],
+  ] as const)('%s %s deja el registro y el paso siguiente en la página', async (estado, tipo, decidido, siguiente) => {
+    const data = tracking();
+    Object.assign(data.presupuesto!, { estado, tipo, fechaRespuesta: '2026-12-18T14:30:00' });
+    serveTracking(data);
+    renderPage();
+
+    const bloque = await screen.findByTestId('respuesta-registrada');
+    expect(bloque).toHaveTextContent(decidido);
+    expect(bloque).toHaveTextContent(siguiente);
+  });
+
+  it('aparece tras responder y no depende del aviso', async () => {
+    let answered = false;
+    server.use(
+      http.get(`${API}/seguimiento/ABC123`, () => {
+        const data = tracking();
+        if (answered) Object.assign(data.presupuesto!, { estado: 'APROBADO', fechaRespuesta: '2026-12-18T14:30:00' });
+        return HttpResponse.json(data);
+      }),
+      http.post(`${API}/seguimiento/ABC123/presupuesto/aprobar`, () => {
+        answered = true;
+        return HttpResponse.json({});
+      }),
+    );
+    renderPage();
+    await confirmAnswer('Aprobar presupuesto');
+
+    expect(await screen.findByTestId('respuesta-registrada')).toHaveTextContent(/aprobado el 18\/12 a las 14:30/);
+  });
+});
+
+describe('SeguimientoPage — conflictos de respuesta', () => {
+  it.each([
+    ['PRESUPUESTO_YA_RESPONDIDO', /ya tenía otra respuesta/],
+    ['PRESUPUESTO_NO_RESPONDIBLE', /ya no puede tomar esta respuesta/],
+    ['REPARACION_CERRADA', /reparación ya está cerrada/],
+  ])('%s se explica en la página y apunta al contacto', async (code, mensaje) => {
+    server.use(
+      http.get(`${API}/seguimiento/ABC123`, () => HttpResponse.json(tracking())),
+      http.post(`${API}/seguimiento/ABC123/presupuesto/aprobar`, () =>
+        HttpResponse.json({ code }, { status: 409 }),
+      ),
+    );
+    renderPage();
+    await confirmAnswer('Aprobar presupuesto');
+
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent(mensaje);
+    expect(alerta).toHaveTextContent(/botones de contacto/);
+    expect(screen.getByRole('link', { name: 'Escribile al taller por WhatsApp' })).toBeVisible();
+  });
 });

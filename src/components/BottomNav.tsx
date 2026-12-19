@@ -6,10 +6,12 @@ import { useAuth } from '../store/auth.store';
 import { useSectionPrefetch } from '../hooks/useSectionPrefetch';
 import { useEmpleadosVenCaja } from '../hooks/useEmpleadosVenCaja';
 import { MobileMoreMenu } from './MobileMoreMenu';
+import { PreciosConfigModal } from './PreciosConfigModal';
 
 /** Barra de navegación inferior (solo mobile). */
 export const BottomNav = ({ accountMode = false, restricted = false, previewMode = false }: { accountMode?: boolean; restricted?: boolean; previewMode?: boolean }) => {
   const [moreOpen, setMoreOpen] = useState(false);
+  const [preciosOpen, setPreciosOpen] = useState(false);
   const { pathname } = useLocation();
   const { isAdmin } = useAuth();
   const prefetchHandlers = useSectionPrefetch();
@@ -19,6 +21,8 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
   const visibleMoreItems = mobileMoreItems.filter((item) =>
     previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones, empleadosVenCaja, soloLectura: funciones.soloLectura })
   );
+  // Mismas reglas que en el menú de cuenta de escritorio.
+  const puedeConfigurarPrecios = isAdmin && !accountMode && !restricted && !previewMode;
   const moreActive = mobileMoreItems.some((item) => isNavItemActive(item, pathname));
 
   return (
@@ -71,7 +75,9 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
         isOpen={moreOpen}
         onClose={() => setMoreOpen(false)}
         items={visibleMoreItems}
+        onOpenPrecios={puedeConfigurarPrecios ? () => setPreciosOpen(true) : undefined}
       />}
+      {puedeConfigurarPrecios && <PreciosConfigModal isOpen={preciosOpen} onClose={() => setPreciosOpen(false)} />}
     </>
   );
 };

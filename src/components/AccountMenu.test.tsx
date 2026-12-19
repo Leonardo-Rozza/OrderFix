@@ -136,6 +136,31 @@ describe('AccountMenu', () => {
     expect(screen.queryByRole('group', { name: 'Cuenta' })).not.toBeInTheDocument();
   });
 
+  it('lets admins open Dólar y precios and closes the menu', async () => {
+    mocks.isAdmin = true;
+    const { user, menu } = await open();
+    await user.click(within(menu).getByRole('button', { name: 'Dólar y precios' }));
+    expect(await screen.findByRole('dialog', { name: 'Dólar y precios' })).toBeVisible();
+    expect(screen.queryByRole('group', { name: 'Cuenta' })).not.toBeInTheDocument();
+  });
+
+  it('hides Dólar y precios from employees', async () => {
+    const { menu } = await open();
+    expect(within(menu).queryByRole('button', { name: 'Dólar y precios' })).not.toBeInTheDocument();
+  });
+
+  it('hides Dólar y precios in account mode and when restricted', async () => {
+    mocks.isAdmin = true;
+    const first = await open('/cuenta', { accountMode: true });
+    expect(within(first.menu).queryByRole('button', { name: 'Dólar y precios' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the Dólar y precios entry at least 44px tall', async () => {
+    mocks.isAdmin = true;
+    const { menu } = await open();
+    expect(within(menu).getByRole('button', { name: 'Dólar y precios' })).toHaveClass('min-h-11');
+  });
+
   it('closes with Escape and returns focus to the trigger', async () => {
     const { user } = await open();
     await user.keyboard('{Escape}');

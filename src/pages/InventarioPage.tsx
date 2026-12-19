@@ -12,10 +12,12 @@ import { Pagination } from '../components/Pagination';
 import { SortSelect } from '../components/SortSelect';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
-import { btnPrimary } from '../components/ui';
+import { PreciosConfigModal } from '../components/PreciosConfigModal';
+import { btnGhost, btnPrimary } from '../components/ui';
 import { useListParams, type UseListParamsOptions } from '../hooks/useListParams';
 import { usePageBounds } from '../hooks/usePageBounds';
-import { useInventarioQuery, useStockBajoQuery } from '../api/queries/inventario.queries';
+import { useArticulosPreciosAtrasadosQuery, useInventarioQuery, useStockBajoQuery } from '../api/queries/inventario.queries';
+import { usePreciosConfigQuery } from '../api/queries/precios.queries';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import {
   useArchivarArticuloMutation,
@@ -24,7 +26,7 @@ import {
 } from '../api/mutations/inventario.mutations';
 import { useAuth } from '../store/auth.store';
 import { INVENTARIO_DEFAULT_SORT, LIST_PAGE_SIZE } from '../config/lists';
-import { AVISO_ARCHIVADOS, AVISO_STOCK_BAJO } from '../config/inventarioReglas';
+import { AVISO_ARCHIVADOS, AVISO_PRECIOS_ATRASADOS, AVISO_STOCK_BAJO } from '../config/inventarioReglas';
 import { motivoSoloLectura } from '../config/planReglas';
 import { composeSearchParamsNormalizers, normalizeEnumParam, setCanonicalSearchParam } from '../lib/urlSearchParams';
 import type { Articulo } from '../types';
@@ -37,28 +39,33 @@ const INVENTARIO_SORT_OPTIONS = [
   { value: 'precio,desc', label: 'Mayor precio' },
 ];
 
-type Vista = 'activos' | 'stock-bajo' | 'archivados';
+type Vista = 'activos' | 'stock-bajo' | 'precios-atrasados' | 'archivados';
 
 const VISTAS: { value: Vista; label: string }[] = [
   { value: 'activos', label: 'Activos' },
   { value: 'stock-bajo', label: 'Stock bajo' },
+  { value: 'precios-atrasados', label: 'Precios atrasados' },
   { value: 'archivados', label: 'Archivados' },
 ];
 
-const normalizeInventarioParams = composeSearchParamsNormalizers(
-  (params) => { normalizeEnumParam(params, 'vista', VISTAS.map(({ value }) => value), 'activos'); },
-);
+/** Los precios (costo, sugerido, atraso) son dato del dueño: la vista solo existe para un administrador. */
+const vistasPara = (isAdmin: boolean) => VISTAS.filter(({ value }) => isAdmin || value !== 'precios-atrasados');
 
-const INVENTARIO_LIST_PARAMS = {
+const INVENTARIO_SORTS = INVENTARIO_SORT_OPTIONS.map(({ value }) => value);
+
+const listParamsPara = (isAdmin: boolean) => ({
   size: LIST_PAGE_SIZE,
   defaultSort: INVENTARIO_DEFAULT_SORT,
-  allowedSorts: INVENTARIO_SORT_OPTIONS.map(({ value }) => value),
-  normalizeParams: normalizeInventarioParams,
-} satisfies UseListParamsOptions;
+  allowedSorts: INVENTARIO_SORTS,
+  // Una vista que el rol no tiene vuelve a Activos, también en la URL.
+  normalizeParams: composeSearchParamsNormalizers(
+    (params) => { normalizeEnumParam(params, 'vista', vistasPara(isAdmin).map(({ value }) => value), 'activos'); },
+  ),
+}) satisfies UseListParamsOptions;
 
 const sinAcentos = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-/** Stock bajo llega entero (el backend no lo pagina): se busca y se ordena acá. */
+/** Stock bajo y precios atrasados llegan enteros (el backend no los pagina): se busca y se ordena acá. */
 const filtrarYOrdenar = (articulos: Articulo[], q: string, sort: string | undefined): Articulo[] => {
   const buscado = sinAcentos(q);
   const filtrados = buscado
@@ -75,10 +82,45 @@ const filtrarYOrdenar = (articulos: Articulo[], q: string, sort: string | undefi
 const VACIO: Record<Vista, { title: string; hint: string }> = {
   activos: { title: 'No hay artículos', hint: 'Cargá tu primer artículo de inventario.' },
   'stock-bajo': { title: 'No hay artículos con stock bajo', hint: 'Ningún artículo llegó a su stock mínimo.' },
+  'precios-atrasados': { title: 'Ningún precio está atrasado', hint: 'Tus precios de venta están al día.' },
   archivados: { title: 'No hay artículos archivados', hint: 'Los artículos que archives aparecen acá.' },
 };
 
 const noop = () => undefined;
+
+const porcentaje = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+
+interface PreciosAtrasadosVacioProps {
+  cargando: boolean;
+  error: boolean;
+  /** null = sin definir; undefined = no se pudo saber. */
+  recargo: number | null | undefined;
+  onReintentar: () => void;
+  onDefinir: () => void;
+}
+
+/** Lista de atrasados vacía: sin recargo definido no hay con qué comparar, y se dice distinto de "todo al día". */
+const PreciosAtrasadosVacio = ({ cargando, error, recargo, onReintentar, onDefinir }: PreciosAtrasadosVacioProps) => {
+  if (cargando) return <div role="status" aria-label="Revisando tus precios" className="ofx-skel m-4 h-4 rounded" />;
+  if (error || recargo === undefined) {
+    return <ErrorState onRetry={onReintentar} message="No pudimos revisar tu configuración de precios." />;
+  }
+  if (recargo === null) {
+    return (
+      <EmptyState
+        title="Todavía no definiste cuánto le sumás al costo"
+        hint="Sin eso no podemos decirte qué precios quedaron atrasados."
+        action={<button type="button" onClick={onDefinir} className={btnGhost}>Definirlo</button>}
+      />
+    );
+  }
+  return (
+    <EmptyState
+      title={VACIO['precios-atrasados'].title}
+      hint={`Tus precios de venta están al día con el costo y el ${porcentaje.format(recargo)} % que le sumás.`}
+    />
+  );
+};
 
 export const InventarioPage = () => {
   const { inventario, soloLectura } = useFunciones();
@@ -87,14 +129,22 @@ export const InventarioPage = () => {
   const lecturaPlan = !inventario && soloLectura === true;
   const verInventario = inventario || lecturaPlan;
   const motivoPlan = lecturaPlan ? motivoSoloLectura(isAdmin) : undefined;
-  const { q, onSearch, page, setPage, replacePage, debouncedQ, size, sort, setSort, searchParams, updateSearchParams } = useListParams(INVENTARIO_LIST_PARAMS);
-  const vista = searchParams.get('vista') as Vista | null ?? 'activos';
-  const paginada = vista !== 'stock-bajo';
+  const listParams = useMemo(() => listParamsPara(isAdmin), [isAdmin]);
+  const { q, onSearch, page, setPage, replacePage, debouncedQ, size, sort, setSort, searchParams, updateSearchParams } = useListParams(listParams);
+  const vistas = vistasPara(isAdmin);
+  // La URL se corrige sola, pero esta lectura ya no confía en ella: un empleado nunca llega a pedir precios.
+  const vistaUrl = searchParams.get('vista');
+  const vista: Vista = vistas.find(({ value }) => value === vistaUrl)?.value ?? 'activos';
+  const paginada = vista === 'activos' || vista === 'archivados';
+  const enPrecios = vista === 'precios-atrasados' && isAdmin;
   const listado = useInventarioQuery(
     { q: debouncedQ, page, size, sort, ...(vista === 'archivados' ? { archivados: true } : {}) },
     verInventario && paginada,
   );
-  const stockBajo = useStockBajoQuery(verInventario && !paginada);
+  const stockBajo = useStockBajoQuery(verInventario && vista === 'stock-bajo');
+  const preciosAtrasados = useArticulosPreciosAtrasadosQuery(verInventario && enPrecios);
+  // Solo hace falta para decir por qué la lista de atrasados está vacía.
+  const configPrecios = usePreciosConfigQuery(verInventario && enPrecios);
   const deleteMutation = useDeleteArticuloMutation();
   const archivarMutation = useArchivarArticuloMutation();
   const reactivarMutation = useReactivarArticuloMutation();
@@ -105,13 +155,16 @@ export const InventarioPage = () => {
   const [movimientos, setMovimientos] = useState<Articulo | null>(null);
   const [toDelete, setToDelete] = useState<Articulo | null>(null);
   const [toArchive, setToArchive] = useState<Articulo | null>(null);
+  const [configAbierta, setConfigAbierta] = useState(false);
 
-  const origen = paginada ? listado : stockBajo;
+  const origen = paginada ? listado : enPrecios ? preciosAtrasados : stockBajo;
   const { isLoading, isError, refetch } = origen;
   const refreshing = paginada && listado.isFetching && listado.isPlaceholderData;
   const articulos = useMemo(
-    () => (paginada ? listado.data?.content ?? [] : filtrarYOrdenar(stockBajo.data ?? [], debouncedQ, sort)),
-    [paginada, listado.data, stockBajo.data, debouncedQ, sort],
+    () => (paginada
+      ? listado.data?.content ?? []
+      : filtrarYOrdenar((enPrecios ? preciosAtrasados.data : stockBajo.data) ?? [], debouncedQ, sort)),
+    [paginada, enPrecios, listado.data, stockBajo.data, preciosAtrasados.data, debouncedQ, sort],
   );
   const meta = paginada
     ? listado.data?.page
@@ -177,18 +230,26 @@ export const InventarioPage = () => {
             />
           </div>
           <SortSelect value={sort} onChange={setSort} options={INVENTARIO_SORT_OPTIONS} />
-          <BotonConMotivo className={`${btnPrimary} w-full sm:ml-auto sm:w-auto ${motivoPlan ? 'opacity-60' : ''}`} onClick={openNew} motivo={motivoPlan} onMotivo={noop}>
-            <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Nuevo artículo
-          </BotonConMotivo>
+          <div className="flex flex-col items-stretch gap-3 sm:ml-auto sm:flex-row sm:items-center">
+            {/* La configuración de precios no es una escritura de inventario: sirve también sin PRO. */}
+            {isAdmin && (
+              <button type="button" className={`${btnGhost} w-full sm:w-auto`} onClick={() => setConfigAbierta(true)}>
+                Dólar y precios
+              </button>
+            )}
+            <BotonConMotivo className={`${btnPrimary} w-full sm:w-auto ${motivoPlan ? 'opacity-60' : ''}`} onClick={openNew} motivo={motivoPlan} onMotivo={noop}>
+              <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Nuevo artículo
+            </BotonConMotivo>
+          </div>
         </div>
         {lecturaPlan && <SoloLecturaBanner seccion="Inventario" />}
         {/* Con el aviso de solo lectura a la vista, el motivo del plan no se repite debajo. */}
 
-        <div className="flex rounded-lg bg-surface-3 p-1 sm:w-fit" role="group" aria-label="Ver artículos">
-          {VISTAS.map((v) => (
+        <div className={`rounded-lg bg-surface-3 p-1 sm:flex sm:w-fit ${vistas.length > 3 ? 'grid grid-cols-2 gap-1' : 'flex'}`} role="group" aria-label="Ver artículos">
+          {vistas.map((v) => (
             <button
               key={v.value}
               type="button"
@@ -203,7 +264,9 @@ export const InventarioPage = () => {
           ))}
         </div>
         {vista !== 'activos' && (
-          <p className="px-1 text-[12.5px] text-text-3">{vista === 'archivados' ? AVISO_ARCHIVADOS : AVISO_STOCK_BAJO}</p>
+          <p className="px-1 text-[12.5px] text-text-3">
+            {vista === 'archivados' ? AVISO_ARCHIVADOS : vista === 'precios-atrasados' ? AVISO_PRECIOS_ATRASADOS : AVISO_STOCK_BAJO}
+          </p>
         )}
 
         {refreshing && (
@@ -230,6 +293,14 @@ export const InventarioPage = () => {
             </div>
           ) : isError ? (
             <ErrorState onRetry={() => refetch()} message="No pudimos cargar el inventario." />
+          ) : articulos.length === 0 && enPrecios && !debouncedQ ? (
+            <PreciosAtrasadosVacio
+              cargando={configPrecios.isLoading}
+              error={configPrecios.isError}
+              recargo={configPrecios.data?.recargo}
+              onReintentar={() => void configPrecios.refetch()}
+              onDefinir={() => setConfigAbierta(true)}
+            />
           ) : articulos.length === 0 ? (
             <EmptyState
               title={debouncedQ ? 'Sin resultados para tu búsqueda' : VACIO[vista].title}
@@ -260,6 +331,7 @@ export const InventarioPage = () => {
         <Pagination meta={meta} onChange={setPage} disabled={refreshing} />
       </div>
 
+      <PreciosConfigModal isOpen={configAbierta} onClose={() => setConfigAbierta(false)} />
       <ArticuloFormModal isOpen={formOpen} onClose={() => setFormOpen(false)} editing={editing} />
       {ajuste && <AjusteStockModal onClose={() => setAjuste(null)} articulo={ajuste} />}
       {movimientos && <MovimientosArticuloModal onClose={() => setMovimientos(null)} articulo={movimientos} />}

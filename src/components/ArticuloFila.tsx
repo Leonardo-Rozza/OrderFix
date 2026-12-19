@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { formatMoney } from '../utils/format';
+import { formatPesos } from '../utils/precios';
 import {
   MOTIVO_ARCHIVAR_SOLO_ADMIN,
   MOTIVO_ARTICULO_EN_USO,
@@ -103,6 +104,8 @@ export const ArticuloFila = ({
   const id = useId();
   const [motivoVisible, setMotivoVisible] = useState<string | null>(null);
   const archivado = !a.activo;
+  // El atraso es dato del dueño: solo un administrador lo ve, y dice con texto cuánto convendría cobrar.
+  const precioAtrasado = isAdmin && a.precioAtrasado === true;
 
   const motivoEliminar = motivoPlan ?? (!isAdmin
     ? MOTIVO_ELIMINAR_SOLO_ADMIN
@@ -125,7 +128,7 @@ export const ArticuloFila = ({
         <div className="min-w-0 basis-full sm:basis-auto sm:flex-[1.6]">
           <div className="break-words text-[14px] font-bold sm:truncate">{a.nombre}</div>
           {a.sku && <div className="truncate font-mono text-[12px] text-text-3">{a.sku}</div>}
-          {(archivado || a.stock === 0 || a.stockBajo) && (
+          {(archivado || a.stock === 0 || a.stockBajo || precioAtrasado) && (
             <div className="mt-1 flex flex-wrap gap-1.5">
               {archivado && <Etiqueta tone="neutral">Archivado</Etiqueta>}
               {a.stock === 0 ? (
@@ -133,6 +136,11 @@ export const ArticuloFila = ({
               ) : a.stockBajo ? (
                 <Etiqueta tone="warning">Stock bajo · mín. {a.stockMinimo}</Etiqueta>
               ) : null}
+              {precioAtrasado && (
+                <Etiqueta tone="warning">
+                  Precio atrasado{a.precioSugerido != null ? ` · sugerido ${formatPesos(a.precioSugerido)}` : ''}
+                </Etiqueta>
+              )}
             </div>
           )}
           <div className="mt-1 font-mono text-[12.5px] text-text-2 sm:hidden">{resumenMovil}</div>

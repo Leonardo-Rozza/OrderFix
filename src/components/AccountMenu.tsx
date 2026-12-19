@@ -10,6 +10,7 @@ import { useFunciones, useSuscripcionQuery } from '../api/queries/suscripcion.qu
 import { useSessionIdentity } from '../hooks/useSessionIdentity';
 import { useEmpleadosVenCaja } from '../hooks/useEmpleadosVenCaja';
 import { useSectionPrefetch } from '../hooks/useSectionPrefetch';
+import { PreciosConfigModal } from './PreciosConfigModal';
 import { getOfertaPro } from '../utils/ofertaPro';
 import { trialLine } from '../utils/planStatus';
 
@@ -24,6 +25,7 @@ const focusRing = 'focus-visible:outline-none focus-visible:ring-[3px] focus-vis
 /** Menú de cuenta de escritorio: identidad, consumo del plan gratis o días de prueba, Plan/Empleados/Cuenta y cierre de sesión. */
 export const AccountMenu = ({ accountMode = false, restricted = false, previewMode = false }: AccountMenuProps) => {
   const [open, setOpen] = useState(false);
+  const [preciosOpen, setPreciosOpen] = useState(false);
   const { isAdmin, logout } = useAuth();
   const identity = useSessionIdentity();
   const navigate = useNavigate();
@@ -51,6 +53,9 @@ export const AccountMenu = ({ accountMode = false, restricted = false, previewMo
   const usados = sus?.reparacionesEsteMes ?? 0;
   const pct = limite ? Math.min(100, Math.round((usados / limite) * 100)) : 0;
   const ofrecePro = isAdmin && !isError && getOfertaPro(sus)?.contratacionDisponible === true;
+
+  // El dólar y el recargo son del dueño y del taller, no de una vista previa ni de una cuenta restringida.
+  const puedeConfigurarPrecios = isAdmin && !accountMode && !restricted && !previewMode;
 
   const handleLogout = () => {
     setOpen(false);
@@ -173,6 +178,23 @@ export const AccountMenu = ({ accountMode = false, restricted = false, previewMo
                 </Link>
               );
             })}
+            {puedeConfigurarPrecios && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setPreciosOpen(true);
+                }}
+                className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-[14px] font-semibold text-text transition-colors hover:bg-surface-2 ${focusRing}`}
+              >
+                <span className="grid h-5 w-5 place-items-center text-text-2">
+                  <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 2v20M17 6.5C16 5 14.2 4 12 4c-2.8 0-5 1.4-5 3.5S9.2 11 12 11.5s5 1.4 5 3.5-2.2 3.5-5 3.5c-2.2 0-4-1-5-2.5" />
+                  </svg>
+                </span>
+                Dólar y precios
+              </button>
+            )}
             <button
               type="button"
               onClick={handleLogout}
@@ -188,6 +210,7 @@ export const AccountMenu = ({ accountMode = false, restricted = false, previewMo
           </div>
         </FloatingFocusManager>
       )}
+      {puedeConfigurarPrecios && <PreciosConfigModal isOpen={preciosOpen} onClose={() => setPreciosOpen(false)} />}
     </>
   );
 };

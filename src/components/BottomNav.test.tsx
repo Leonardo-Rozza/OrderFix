@@ -264,4 +264,18 @@ describe('BottomNav', () => {
     expect(pill).toHaveClass('bg-primary-soft');
     expect(screen.getByRole('link', { name: 'Equipos' }).querySelector('span')).not.toHaveClass('bg-primary-soft');
   });
+  it('un administrador abre Dólar y precios desde Más y la bandeja se cierra', async () => {
+    useAuthMock.mockReturnValue({ isAdmin: true });
+    const { user, dialog } = await openMore();
+    const tile = within(dialog).getByRole('button', { name: 'Dólar y precios' });
+    expect(tile).toHaveClass('min-h-[76px]');
+    await user.click(tile);
+    expect(await screen.findByRole('dialog', { name: 'Dólar y precios' })).toBeVisible();
+    expect(screen.queryByRole('dialog', { name: 'Más herramientas' })).not.toBeInTheDocument();
+  });
+
+  it('un empleado no ve Dólar y precios en Más', async () => {
+    const { dialog } = await openMore();
+    expect(within(dialog).queryByRole('button', { name: 'Dólar y precios' })).not.toBeInTheDocument();
+  });
 });

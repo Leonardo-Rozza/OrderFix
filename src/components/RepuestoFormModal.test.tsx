@@ -264,7 +264,7 @@ describe('RepuestoFormModal', () => {
     expect(listRequests).toBe(0);
 
     await user.click(selector);
-    expect(await screen.findByText(/no hay órdenes abiertas entre las cargadas/i)).toBeVisible();
+    expect(await screen.findByText(/no hay reparaciones abiertas entre las cargadas/i)).toBeVisible();
     expect(listRequests).toBe(1);
     expect(detailRequests).toBe(0);
     await user.keyboard('{Escape}');

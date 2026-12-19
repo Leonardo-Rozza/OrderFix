@@ -47,7 +47,7 @@ export const ReparacionFormClienteEquipoNuevo = ({ register, errors, blocking, t
     </div>
 
     <p className="text-[12px] text-text-3">
-      Con esto alcanza para abrir la orden. Si el teléfono ya existe, la orden se suma a ese cliente. El resto
+      Con esto alcanza para abrir la reparación. Si el teléfono ya existe, la reparación se suma a ese cliente. El resto
       (email, dirección, serie / IMEI, color…) lo completás después desde Clientes y Equipos.
     </p>
   </div>

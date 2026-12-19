@@ -367,7 +367,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     expect(screen.getByRole('button', { name: 'Registrar cobro' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Registrar cobro' })).toHaveAttribute(
       'title',
-      'La orden no tiene pendiente de cobro',
+      'La reparación no tiene pendiente de cobro',
     );
     expect(screen.getByRole('link', { name: 'Resumen digital' }))
       .toHaveAttribute('href', '/reparaciones/7/resumen');
@@ -574,8 +574,8 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     const cerrada: Reparacion = {
       ...reparacion, estado: 'ENTREGADO', precioFinal: 40000, editable: false, eliminable: false, transicionesPermitidas: [],
     };
-    const motivoCerrada = 'Las órdenes entregadas, canceladas o abandonadas no se editan, para que el historial y lo cobrado queden como estaban.';
-    const motivoNoEliminable = 'Solo se eliminan órdenes recién ingresadas, sin cobros, presupuestos ni repuestos. Para sacarla del tablero, cancelala.';
+    const motivoCerrada = 'Las reparaciones entregadas, canceladas o abandonadas no se editan, para que el historial y lo cobrado queden como estaban.';
+    const motivoNoEliminable = 'Solo se eliminan reparaciones recién ingresadas, sin cobros, presupuestos ni repuestos. Para sacarla del tablero, cancelala.';
 
     it('una orden cerrada no se edita: el botón explica por qué, con un texto que se lee también en el celular', async () => {
       const user = userEvent.setup();
@@ -597,7 +597,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       renderPage();
 
       const eliminar = screen.getByRole('button', { name: 'Eliminar' });
-      expect(eliminar).toHaveAccessibleDescription('Solo se eliminan órdenes recién ingresadas, sin cobros, presupuestos ni repuestos.');
+      expect(eliminar).toHaveAccessibleDescription('Solo se eliminan reparaciones recién ingresadas, sin cobros, presupuestos ni repuestos.');
     });
 
     it('en una orden cerrada no se agregan ni cambian repuestos ni presupuestos, y se explica por qué', async () => {
@@ -607,7 +607,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
         { id: 5, nombre: 'Pantalla', descripcion: null, precio: 1000, reparacionId: 7 },
       ], mocks.refetchRepuestos));
       renderPage();
-      const motivo = 'La orden está cerrada: no se agregan ni cambian repuestos ni presupuestos, para que lo cobrado quede como estaba.';
+      const motivo = 'La reparación está cerrada: no se agregan ni cambian repuestos ni presupuestos, para que lo cobrado quede como estaba.';
 
       const repuestos = screen.getByRole('region', { name: 'Repuestos' });
       const presupuestos = screen.getByRole('region', { name: 'Presupuestos' });
@@ -663,7 +663,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       expect(screen.getByText('Reparación cerrada: no cambia más de estado.')).toBeVisible();
       expect(screen.queryByRole('button', { name: 'Cambiar estado' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Marcar como/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Cancelar orden' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Cancelar reparación' })).not.toBeInTheDocument();
     });
 
     it('lo cobrado y la garantía siguen disponibles en una orden cerrada', () => {
@@ -713,12 +713,12 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       expect(screen.queryByRole('dialog', { name: 'Eliminar reparación' })).not.toBeInTheDocument();
 
       // Cancelar pasa por el diálogo de estado: ahí se pide el cargo por revisión.
-      await user.click(screen.getByRole('button', { name: 'Cancelar orden' }));
+      await user.click(screen.getByRole('button', { name: 'Cancelar reparación' }));
       expect(mocks.cambiarEstado).not.toHaveBeenCalled();
       const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });
       expect(within(dialog).getByRole('radio', { name: 'Cancelado' })).toBeChecked();
       expect(within(dialog).getByLabelText(/Cargo por revisión/)).toBeVisible();
-      await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Cancelar reparación' }));
       expect(mocks.cambiarEstado).toHaveBeenCalledWith(
         { id: 7, estado: 'CANCELADO', precioFinal: 0 },
         expect.objectContaining({ onSuccess: expect.any(Function) }),
@@ -734,13 +734,13 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       mocks.useRepuestosQuery.mockReturnValue(successResult([], mocks.refetchRepuestos));
       renderPage();
 
-      await user.click(screen.getByRole('button', { name: 'Cancelar orden' }));
+      await user.click(screen.getByRole('button', { name: 'Cancelar reparación' }));
       const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });
       const cargo = within(dialog).getByLabelText(/Cargo por revisión/);
       expect(cargo).toHaveValue('25.000');
       await user.clear(cargo);
       await user.type(cargo, '20000');
-      await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Cancelar reparación' }));
       expect(mocks.cambiarEstado).toHaveBeenCalledWith(
         { id: 7, estado: 'CANCELADO', precioFinal: 20000 },
         expect.anything(),
@@ -751,7 +751,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       mocks.override = { ...reparacion, estado: 'CANCELADO', editable: false, totalRepuestos: 10000 };
       renderPage();
 
-      expect(screen.getByText('No se cobran: la orden se canceló.')).toBeVisible();
+      expect(screen.getByText('No se cobran: la reparación se canceló.')).toBeVisible();
     });
 
     it('confirmar la eliminación dice qué se borra y que no se puede deshacer', async () => {
@@ -762,7 +762,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       await user.click(screen.getByRole('button', { name: 'Eliminar' }));
 
       expect(screen.getByRole('dialog', { name: 'Eliminar reparación' })).toHaveTextContent(
-        /Se elimina la orden ORD-2026-0007 \(Apple iPhone 13\) para siempre.*no se puede deshacer/,
+        /Se elimina la reparación ORD-2026-0007 \(Apple iPhone 13\) para siempre.*no se puede deshacer/,
       );
     });
 

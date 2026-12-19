@@ -58,7 +58,7 @@ export const AccionesOrden = ({
       </div>
       {puedeCancelar && (
         <button type="button" className={btnGhost} onClick={() => onCancelar()}>
-          Cancelar orden
+          Cancelar reparación
         </button>
       )}
       {!editable && <p id="editar-ayuda" className="text-[12.5px] text-text-3">{MOTIVO_ORDEN_CERRADA}</p>}

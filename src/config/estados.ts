@@ -111,7 +111,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   ENTREGADO: {
     key: 'ENTREGADO',
     label: 'Entregado',
-    descripcion: 'El cliente retiró el equipo. La orden se cierra y ya no se edita.',
+    descripcion: 'El cliente retiró el equipo. La reparación se cierra y ya no se edita.',
     textClass: 'text-st-entregado',
     bgClass: 'bg-st-entregado-bg',
     cssVar: 'var(--st-entregado)',
@@ -121,7 +121,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   ABANDONADO: {
     key: 'ABANDONADO',
     label: 'Abandonado',
-    descripcion: 'El cliente no retiró el equipo. La orden se cierra y ya no se edita.',
+    descripcion: 'El cliente no retiró el equipo. La reparación se cierra y ya no se edita.',
     textClass: 'text-st-entregado',
     bgClass: 'bg-st-entregado-bg',
     cssVar: 'var(--st-entregado)',
@@ -131,7 +131,7 @@ export const ESTADOS: Record<EstadoReparacion, EstadoMeta> = {
   CANCELADO: {
     key: 'CANCELADO',
     label: 'Cancelado',
-    descripcion: 'Se anula la orden. Queda en el historial y ya no se edita.',
+    descripcion: 'Se anula la reparación. Queda en el historial y ya no se edita.',
     textClass: 'text-st-noreparable',
     bgClass: 'bg-st-noreparable-bg',
     cssVar: 'var(--st-noreparable)',

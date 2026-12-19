@@ -125,7 +125,7 @@ describe('InventarioPage — orden y vista en la URL', () => {
     expect(await screen.findByText('Display viejo')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Archivados' })).toHaveAttribute('aria-pressed', 'true');
     expect(new URLSearchParams(router.state.location.search).get('vista')).toBe('archivados');
-    expect(screen.getByText(/siguen en sus órdenes y en el historial/i)).toBeVisible();
+    expect(screen.getByText(/siguen en sus reparaciones y en el historial/i)).toBeVisible();
   });
 
   it('hidrata la vista Archivados desde un deep link', async () => {
@@ -235,10 +235,10 @@ describe('InventarioPage — acciones con motivo', () => {
 
     const eliminar = fila('Flex de carga').getByRole('button', { name: 'Eliminar' });
     expect(eliminar).toHaveAttribute('aria-disabled', 'true');
-    expect(eliminar).toHaveAccessibleDescription('Está usado en órdenes. Archivalo para sacarlo de la lista.');
+    expect(eliminar).toHaveAccessibleDescription('Está usado en reparaciones. Archivalo para sacarlo de la lista.');
 
     await user.click(eliminar);
-    expect(fila('Flex de carga').getByRole('status')).toHaveTextContent('Está usado en órdenes. Archivalo para sacarlo de la lista.');
+    expect(fila('Flex de carga').getByRole('status')).toHaveTextContent('Está usado en reparaciones. Archivalo para sacarlo de la lista.');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(borrados).toBe(0);
   });
@@ -249,7 +249,7 @@ describe('InventarioPage — acciones con motivo', () => {
     await screen.findByText('Display viejo');
 
     expect(fila('Display viejo').getByRole('button', { name: 'Eliminar' })).toHaveAccessibleDescription(
-      'Está usado en órdenes, por eso no se puede eliminar.',
+      'Está usado en reparaciones, por eso no se puede eliminar.',
     );
   });
 
@@ -325,7 +325,7 @@ describe('InventarioPage — acciones con motivo', () => {
     await user.click(fila('Pantalla OLED').getByRole('button', { name: 'Archivar' }));
     const dialogo = await screen.findByRole('dialog', { name: 'Archivar artículo' });
     expect(dialogo).toHaveTextContent('"Pantalla OLED" deja de aparecer en la lista y al elegir repuestos.');
-    expect(dialogo).toHaveTextContent('Sigue en sus órdenes y en el historial, y lo podés reactivar cuando quieras.');
+    expect(dialogo).toHaveTextContent('Sigue en sus reparaciones y en el historial, y lo podés reactivar cuando quieras.');
     expect(archivado1).toBe(false);
 
     await user.click(within(dialogo).getByRole('button', { name: 'Archivar' }));

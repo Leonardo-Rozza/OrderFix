@@ -173,7 +173,7 @@ export const ReparacionFormModal = ({
 
   const partialCloseCopy = photoTarget
     ? {
-      message: 'La orden ya está guardada. Cerrar descarta solo la selección local pendiente; las fotos guardadas permanecen en la orden.',
+      message: 'La reparación ya está guardada. Cerrar descarta solo la selección local pendiente; las fotos guardadas permanecen en la reparación.',
       discardLabel: 'Cerrar y completar después',
     }
     : undefined;
@@ -191,7 +191,7 @@ export const ReparacionFormModal = ({
         <Modal
           isOpen
           onClose={guard.requestClose}
-          title={photoTarget ? 'Fotos de la orden guardada' : editing ? 'Editar reparación' : 'Nueva reparación'}
+          title={photoTarget ? 'Fotos de la reparación guardada' : editing ? 'Editar reparación' : 'Nueva reparación'}
           size="lg"
           preventClose={blocking}
           suspended={guard.isSuspended}

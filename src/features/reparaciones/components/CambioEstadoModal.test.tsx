@@ -50,7 +50,7 @@ const renderModal = (reparacion: Reparacion, props: Partial<Parameters<typeof Ca
 
 /** Cancelar espera a conocer los repuestos: el botón se habilita cuando ya se sabe qué devolver. */
 const cancelarOrden = async (user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) => {
-  const boton = within(dialog).getByRole('button', { name: 'Cancelar orden' });
+  const boton = within(dialog).getByRole('button', { name: 'Cancelar reparación' });
   await waitFor(() => expect(boton).toBeEnabled());
   await user.click(boton);
 };
@@ -222,7 +222,7 @@ describe('CambioEstadoModal — cancelar', () => {
   it('al cancelar, el botón de cerrar dice Volver para no confundirse con Cancelar orden', () => {
     const { dialog } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
 
-    expect(within(dialog).getByRole('button', { name: 'Cancelar orden' })).toBeVisible();
+    expect(within(dialog).getByRole('button', { name: 'Cancelar reparación' })).toBeVisible();
     expect(within(dialog).getByRole('button', { name: 'Volver' })).toBeVisible();
     expect(within(dialog).queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();
   });
@@ -399,11 +399,11 @@ describe('CambioEstadoModal — repuestos del inventario al cancelar', () => {
     }));
     const { dialog } = renderModal(ingresada, { estadoInicial: 'CANCELADO' });
 
-    expect(within(dialog).getByRole('button', { name: 'Cancelar orden' })).toBeDisabled();
-    expect(dialog).toHaveTextContent('Cargando los repuestos de la orden…');
+    expect(within(dialog).getByRole('button', { name: 'Cancelar reparación' })).toBeDisabled();
+    expect(dialog).toHaveTextContent('Cargando los repuestos de la reparación…');
     liberar();
     expect(await within(dialog).findByRole('checkbox', { name: /Pantalla/ })).toBeVisible();
-    expect(within(dialog).getByRole('button', { name: 'Cancelar orden' })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: 'Cancelar reparación' })).toBeEnabled();
   });
 
   it('si no se pueden cargar avisa que todo lo del inventario vuelve y deja cancelar', async () => {
@@ -412,7 +412,7 @@ describe('CambioEstadoModal — repuestos del inventario al cancelar', () => {
 
     expect(await within(dialog).findByText(/No pudimos cargar los repuestos/)).toBeVisible();
     expect(dialog).toHaveTextContent('vuelven al stock');
-    expect(within(dialog).getByRole('button', { name: 'Cancelar orden' })).toBeEnabled();
+    expect(within(dialog).getByRole('button', { name: 'Cancelar reparación' })).toBeEnabled();
   });
 });
 

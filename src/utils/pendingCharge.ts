@@ -50,7 +50,7 @@ export const readPendingCharge = (account: string, reparacionId: number): Pendin
   if (raw === null) return null;
   const snapshot = snapshotSchema.parse(JSON.parse(raw));
   if (snapshot.account !== account || snapshot.reparacionId !== reparacionId) {
-    throw new Error('El intento de cobro no corresponde a esta cuenta u orden.');
+    throw new Error('El intento de cobro no corresponde a esta cuenta o reparación.');
   }
   return snapshot;
 };

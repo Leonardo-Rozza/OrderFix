@@ -27,7 +27,7 @@ export const EstadoOrdenCard = ({
   onAvisar,
 }: Props) => (
   <div className={`${card} p-5`}>
-    <div className="mb-2 text-[12px] font-extrabold uppercase tracking-wide text-text-3">Estado de la orden</div>
+    <div className="mb-2 text-[12px] font-extrabold uppercase tracking-wide text-text-3">Estado de la reparación</div>
     {conTransiciones ? (
       <>
         <p className="mb-3 text-[13px] text-text-2">{descripcion}</p>

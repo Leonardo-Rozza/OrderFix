@@ -42,7 +42,7 @@ describe('PagoChip', () => {
   });
 
   it.each(['INGRESADO', 'EN_DIAGNOSTICO', 'PRESUPUESTADO', 'EN_PROCESO', 'ESPERANDO_REPUESTO'] as const)(
-    'no muestra el pendiente de cobro mientras la orden está %s',
+    'no muestra el pendiente de cobro mientras la reparación está %s',
     (estado) => {
       const { container } = render(<PagoChip estado={estado} estadoPago="SIN_COBRAR" saldo={45000} excedente={0} />);
 
@@ -51,7 +51,7 @@ describe('PagoChip', () => {
   );
 
   it.each(['COMPLETADO', 'LISTO_SIN_REPARAR', 'ENTREGADO'] as const)(
-    'muestra el pendiente de cobro cuando la orden está %s',
+    'muestra el pendiente de cobro cuando la reparación está %s',
     (estado) => {
       render(<PagoChip estado={estado} estadoPago="SIN_COBRAR" saldo={45000} excedente={0} />);
 

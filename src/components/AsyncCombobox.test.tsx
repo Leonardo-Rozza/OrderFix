@@ -190,7 +190,7 @@ describe('AsyncCombobox', () => {
         searchAriaLabel="Buscar reparación"
         entityName="reparación"
         entityNamePlural="reparaciones"
-        partialEmptyMessage="No hay órdenes abiertas entre las cargadas."
+        partialEmptyMessage="No hay reparaciones abiertas entre las cargadas."
         debounceMs={0}
       />,
     );
@@ -199,7 +199,7 @@ describe('AsyncCombobox', () => {
     await waitFor(() => expect(source.loadPage).toHaveBeenCalledTimes(2));
     await new Promise((resolve) => window.setTimeout(resolve, 20));
     expect(source.loadPage).toHaveBeenCalledTimes(2);
-    expect(screen.getByText(/no hay órdenes abiertas entre las cargadas/i)).toBeVisible();
+    expect(screen.getByText(/no hay reparaciones abiertas entre las cargadas/i)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Cargar más' })).toBeVisible();
   });
 });

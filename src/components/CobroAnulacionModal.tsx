@@ -113,7 +113,7 @@ export const CobroAnulacionModal = ({ isOpen, onClose, reparacionId, cobro }: Pr
               <div className="font-semibold text-text">
                 {cobro ? `${metodoLabel(cobro.metodo)} · ${formatMoney(cobro.monto)}` : '—'}
               </div>
-              El movimiento se conservará en el historial de la orden.
+              El movimiento se conservará en el historial de la reparación.
             </div>
 
             {yaAnulado && (

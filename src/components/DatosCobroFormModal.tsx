@@ -273,7 +273,7 @@ export const DatosCobroFormModal = ({ isOpen, onClose, datos }: Props) => {
                     setMetadataSaved(false);
                   }}
                 />
-                <span>Mostrar estos datos cuando una orden tenga pendiente de cobro en el resumen digital.</span>
+                <span>Mostrar estos datos cuando una reparación tenga pendiente de cobro en el resumen digital.</span>
               </label>
 
               <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2.5 text-[13px] font-semibold text-text-2">

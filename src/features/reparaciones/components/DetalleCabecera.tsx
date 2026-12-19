@@ -47,7 +47,7 @@ export const DetalleCabecera = ({ reparacion: rep, onVerOrigen }: Props) => {
                     onClick={() => onVerOrigen(origenId)}
                     className="font-bold text-primary hover:underline"
                   >
-                    Ver orden original →
+                    Ver reparación original →
                   </button>
                 </>
               )}

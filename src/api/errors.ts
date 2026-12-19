@@ -27,9 +27,9 @@ export const MENSAJE_SOLO_TITULAR = 'Tu taller volvió al plan gratis. Pedile al
  */
 const MENSAJES_POR_CODIGO: Record<string, string> = {
   REPARACION_CERRADA: MOTIVO_ORDEN_CERRADA,
-  PRECIO_FINAL_REQUERIDO: 'Para entregar, cancelar o abandonar la orden confirmá el precio final o el cargo por revisión (puede ser $0).',
+  PRECIO_FINAL_REQUERIDO: 'Para entregar, cancelar o abandonar la reparación confirmá el precio final o el cargo por revisión (puede ser $0).',
   REPARACION_NO_ELIMINABLE: MOTIVO_NO_ELIMINABLE,
-  ESTADO_INICIAL_INVALIDO: 'Una orden nueva solo puede empezar como Ingresado, En diagnóstico o En proceso.',
+  ESTADO_INICIAL_INVALIDO: 'Una reparación nueva solo puede empezar como Ingresado, En diagnóstico o En proceso.',
   TRANSICION_INVALIDA: 'Ese cambio de estado no está permitido desde el estado actual. Actualizá la pantalla y probá de nuevo.',
   VALOR_DEMASIADO_LARGO: 'Alguno de los textos es demasiado largo. Acortalo e intentá de nuevo.',
   DATO_DUPLICADO: 'Ya existe un registro con esos datos. Revisá el teléfono o el email.',
@@ -54,11 +54,11 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   CLIENTE_CON_EQUIPOS: MOTIVO_CLIENTE_CON_EQUIPOS,
   EQUIPO_CON_REPARACIONES: MOTIVO_EQUIPO_CON_REPARACIONES,
   ARTICULO_EN_USO: MOTIVO_ARTICULO_EN_USO,
-  ARTICULO_ARCHIVADO: 'El artículo está archivado. Reactivalo para usarlo en una orden.',
+  ARTICULO_ARCHIVADO: 'El artículo está archivado. Reactivalo para usarlo en una reparación.',
   STOCK_INSUFICIENTE: 'No hay stock suficiente de ese artículo.',
   CAJA_SOLO_ADMIN: 'La caja la ve solo un administrador.',
   CAJA_SOLO_DEL_DIA: 'Solo podés ver la caja de hoy.',
-  REPUESTO_SIN_DEVOLVER_INVALIDO: 'Alguno de los repuestos elegidos ya no está en la orden. Actualizá la pantalla y probá de nuevo.',
+  REPUESTO_SIN_DEVOLVER_INVALIDO: 'Alguno de los repuestos elegidos ya no está en la reparación. Actualizá la pantalla y probá de nuevo.',
 };
 
 /** Un 402 sin código ni mensaje: el único caso es un taller FREE que movería stock del inventario. */

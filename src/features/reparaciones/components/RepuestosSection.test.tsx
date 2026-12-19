@@ -26,7 +26,7 @@ const renderSection = (noSeCobran?: boolean, repuestos: Repuesto[] = [repuesto],
 describe('RepuestosSection — orden cancelada', () => {
   it('avisa que los repuestos no se cobran', () => {
     renderSection(true);
-    expect(screen.getByText('No se cobran: la orden se canceló.')).toBeVisible();
+    expect(screen.getByText('No se cobran: la reparación se canceló.')).toBeVisible();
   });
 
   it('el total de repuestos aclara que no se cobra', () => {
@@ -78,7 +78,7 @@ describe('RepuestosSection — cantidad e inventario', () => {
 
     expect(screen.getAllByText('Devuelto al stock')).toHaveLength(1);
     expect(screen.getAllByText('No volvió al stock')).toHaveLength(1);
-    expect(screen.getByText('No se cobran: la orden se canceló.')).toBeVisible();
+    expect(screen.getByText('No se cobran: la reparación se canceló.')).toBeVisible();
   });
 
   it('en una orden abierta no habla de devoluciones', () => {

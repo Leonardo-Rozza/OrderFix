@@ -154,7 +154,7 @@ const CambioEstadoForm = ({
           Se entrega con {formatMoney(confirmandoSaldo)} pendiente de cobro. ¿Confirmás la entrega?
         </p>
         <p className="text-[13px] text-text-2">
-          Lo pendiente queda registrado y se puede cobrar después, aunque la orden ya esté entregada.
+          Lo pendiente queda registrado y se puede cobrar después, aunque la reparación ya esté entregada.
         </p>
         <FormActions>
           <button type="button" className={btnGhost} onClick={() => setConfirmandoSaldo(null)} disabled={pending}>Volver</button>
@@ -244,7 +244,7 @@ const CambioEstadoForm = ({
       )}
       {cancela && (
         <section aria-label="Repuestos del inventario" className="space-y-2">
-          {cargandoRepuestos && <p role="status" className="text-[12.5px] text-text-3">Cargando los repuestos de la orden…</p>}
+          {cargandoRepuestos && <p role="status" className="text-[12.5px] text-text-3">Cargando los repuestos de la reparación…</p>}
           {repuestosQuery.isError && (
             <p role="alert" className="text-[12.5px] text-text-2">
               No pudimos cargar los repuestos. Si cancelás ahora, los que salieron del inventario vuelven al stock.
@@ -280,7 +280,7 @@ const CambioEstadoForm = ({
         {/* Al cancelar la orden, "Cancelar" para cerrar se confundiría con "Cancelar orden". */}
         <button type="button" className={btnGhost} onClick={onClose} disabled={pending}>{cancela || abandona ? 'Volver' : 'Cancelar'}</button>
         <button type="submit" className={cancela || abandona ? btnDanger : btnPrimary} disabled={pending || !estado || cargandoRepuestos}>
-          {pending ? 'Guardando…' : entrega ? 'Entregar' : cancela ? 'Cancelar orden' : abandona ? 'Marcar como abandonada' : 'Guardar estado'}
+          {pending ? 'Guardando…' : entrega ? 'Entregar' : cancela ? 'Cancelar reparación' : abandona ? 'Marcar como abandonada' : 'Guardar estado'}
         </button>
       </FormActions>
     </form>

@@ -21,7 +21,7 @@ describe('index.html share metadata', () => {
   it('is Argentine Spanish with a descriptive title and description', () => {
     expect(doc.documentElement.lang).toBe('es-AR');
     expect(doc.title).toBe('OrdenFix — Gestión de taller de reparaciones');
-    expect(meta(doc, 'name', 'description')).toMatch(/órdenes.*clientes.*cobros/i);
+    expect(meta(doc, 'name', 'description')).toMatch(/reparaciones.*clientes.*cobros/i);
   });
 
   it('declares icons, manifest and canonical link', () => {

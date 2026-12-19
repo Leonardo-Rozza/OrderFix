@@ -242,7 +242,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
       <ConfirmDialog
         isOpen={confirmOpen}
         title="Eliminar reparación"
-        message={`Se elimina la orden ${ordenLabel(rep)} (${equipoLabel(rep)}) para siempre: no queda en el historial y no se puede deshacer. Si solo querés sacarla del tablero, cancelala.`}
+        message={`Se elimina la reparación ${ordenLabel(rep)} (${equipoLabel(rep)}) para siempre: no queda en el historial y no se puede deshacer. Si solo querés sacarla del tablero, cancelala.`}
         loading={deleteMutation.isPending}
         onClose={() => setConfirmOpen(false)}
         onConfirm={async () => {

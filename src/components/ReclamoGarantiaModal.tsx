@@ -95,7 +95,7 @@ export const ReclamoGarantiaModal = ({ isOpen, onClose, reparacion }: Props) => 
               />
             </FormField>
             <p className="text-[12.5px] text-text-3">
-              Se crea una orden nueva vinculada a esta, sin precio y sin consumir el cupo mensual del plan.
+              Se crea una reparación nueva vinculada a esta, sin precio y sin consumir el cupo mensual del plan.
               Se cobra solo si el diagnóstico revela una falla ajena (golpe o mojadura nueva).
             </p>
             </fieldset>

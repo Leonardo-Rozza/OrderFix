@@ -83,7 +83,7 @@ const renderPage = () => renderWithProviders(<ResumenDigitalPage />, {
   routePath: '/reparaciones/:id/resumen',
   additionalRoutes: [{
     path: '/reparaciones/:id',
-    element: <div>Detalle de la orden</div>,
+    element: <div>Detalle de la reparación</div>,
   }],
 });
 

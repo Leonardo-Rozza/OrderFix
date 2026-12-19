@@ -865,7 +865,7 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
     expect(getPhotoRequirements).not.toHaveBeenCalled();
     expect(preparePhotoAttempt).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
-    await screen.findByRole('heading', { name: 'Fotos de la orden guardada' });
+    await screen.findByRole('heading', { name: 'Fotos de la reparación guardada' });
     expect(creations).toBe(1);
     expect(updates).toBe(0);
     expect(bodies[0]).not.toHaveProperty('fotos');

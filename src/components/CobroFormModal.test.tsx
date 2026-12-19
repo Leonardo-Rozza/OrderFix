@@ -199,7 +199,7 @@ describe('CobroFormModal', () => {
   it('bloquea el registro cuando no hay pendiente', () => {
     renderWithProviders(<CobroFormModal isOpen onClose={vi.fn()} reparacionId={12} saldo={0} />);
 
-    expect(screen.getByText('No hay pendiente de cobro para esta orden.')).toBeVisible();
+    expect(screen.getByText('No hay pendiente de cobro para esta reparación.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Registrar cobro' })).toBeDisabled();
     expect(screen.getByLabelText(/^monto/i)).toBeDisabled();
   });

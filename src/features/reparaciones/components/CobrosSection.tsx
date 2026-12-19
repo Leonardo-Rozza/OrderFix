@@ -93,7 +93,7 @@ export const CobrosSection = ({
             cobros?.requiereRevision
               ? 'Revisá el excedente antes de registrar otro cobro'
               : cobrosSuccess && cobros && cobros.saldo <= 0
-                ? 'La orden no tiene pendiente de cobro'
+                ? 'La reparación no tiene pendiente de cobro'
                 : undefined
           }
           className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-2.5 sm:py-1"

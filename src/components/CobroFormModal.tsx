@@ -237,12 +237,12 @@ const CobroFormContent = ({
             <fieldset disabled={crear.isPending || cobroBloqueado || exactRetry} className="m-0 min-w-0 space-y-4 border-0 p-0">
             {requiereRevision ? (
               <div role="alert" className="rounded-lg border border-danger bg-danger-soft px-3 py-2 text-[13px] font-semibold text-danger-fg">
-                Esta orden tiene un excedente a revisar
+                Esta reparación tiene un excedente a revisar
                 {excedente > 0 ? ` de ${formatMoney(excedente)}` : ''}. Corregilo antes de registrar otro cobro.
               </div>
             ) : sinPendiente ? (
               <div role="status" className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] font-semibold text-text-2">
-                No hay pendiente de cobro para esta orden.
+                No hay pendiente de cobro para esta reparación.
               </div>
             ) : pendienteCobro != null && pendienteCobro > 0 ? (
               <div className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-text-2">

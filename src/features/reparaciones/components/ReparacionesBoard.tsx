@@ -49,7 +49,7 @@ export const ReparacionesBoard = ({
       </div>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 id={`fase-${fase.key}`} className="text-lg font-extrabold">{fase.label}</h2>
-        <span className="text-[13px] text-text-3">{q.trim() ? `Resultados para “${q.trim()}”` : 'Órdenes agrupadas por estado'}</span>
+        <span className="text-[13px] text-text-3">{q.trim() ? `Resultados para “${q.trim()}”` : 'Reparaciones agrupadas por estado'}</span>
         {countsFetching && !countsLoading && <span role="status" className="text-[12px] text-text-3">Actualizando contadores…</span>}
       </div>
       <div id="ordenes-etapa" aria-labelledby={`fase-${fase.key}`} className={`grid min-w-0 items-start gap-4 ${fase.estados.length === 3 ? 'xl:grid-cols-3' : fase.estados.length === 2 ? 'xl:grid-cols-2' : ''}`}>

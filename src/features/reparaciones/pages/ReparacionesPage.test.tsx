@@ -869,7 +869,7 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     expect(within(dialog).queryByLabelText(/Cargo por revisión/)).not.toBeInTheDocument();
     await user.click(within(dialog).getByRole('radio', { name: 'Cancelado' }));
     expect(within(dialog).getByLabelText(/Cargo por revisión/)).toHaveValue('5.000');
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar orden' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar reparación' }));
 
     expect(mocks.mutate).toHaveBeenCalledWith(
       { id: 7, estado: 'CANCELADO', precioFinal: 5000 },

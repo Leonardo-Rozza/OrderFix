@@ -100,6 +100,16 @@ export const useStockBajoQuery = (enabled = true) => useQuery({
   enabled,
 });
 
+/** Artículos activos cuyo precio quedó atrasado respecto del sugerido (solo administradores). Lista corta, sin paginar. */
+export const useArticulosPreciosAtrasadosQuery = (enabled = true) => useQuery({
+  queryKey: queryKeys.inventario.preciosAtrasados,
+  queryFn: async () => {
+    const { data } = await apiClient.get<Articulo[]>('/inventario/precios-atrasados');
+    return data;
+  },
+  enabled,
+});
+
 export const MOVIMIENTOS_PAGE_SIZE = 10;
 
 /** Historial de stock de un artículo, del más nuevo al más viejo. */

@@ -128,9 +128,14 @@ export const queryKeys = {
     list: (params: ListParams & { archivados?: boolean }) => ['inventario', params] as const,
     detail: (id: number | undefined) => ['inventario', 'detail', id] as const,
     stockBajo: ['inventario', 'stock-bajo'] as const,
+    preciosAtrasados: ['inventario', 'precios-atrasados'] as const,
     movimientos: (id: number | undefined, params: { page: number; size: number }) => ['inventario', 'movimientos', id, params] as const,
     options: ['inventario', 'options'] as const,
     optionSearch: (params: OptionSearchParams) => ['inventario', 'options', params] as const,
+  },
+  precios: {
+    all: ['precios'] as const,
+    config: ['precios', 'config'] as const,
   },
   usuarios: {
     all: ['usuarios'] as const,

@@ -481,6 +481,12 @@ export interface Articulo {
   precio: number;
   /** null si falta, y siempre null para un empleado. */
   costo: number | null;
+  /** Costo en dólares si el artículo se cargó así (entonces `costo` es su conversión en pesos). Solo administradores. */
+  costoUsd?: number | null;
+  /** Precio que conviene cobrar según el costo y lo que el taller le suma. Solo administradores; null si no hay costo o recargo. */
+  precioSugerido?: number | null;
+  /** El precio de venta quedó por debajo del 95 % del sugerido. Siempre false para un empleado. */
+  precioAtrasado?: boolean;
   stock: number;
   stockMinimo: number;
   /** Archivado = `false`: no aparece en el selector de repuestos. */
@@ -495,7 +501,10 @@ export interface ArticuloCreate {
   descripcion?: string;
   sku?: string;
   precio: number;
+  /** En pesos. Con `costoUsd` no se manda: el servidor lo rechaza si vienen los dos. */
   costo?: number;
+  /** En dólares (hasta 9999,99). `null` en una edición pasa el artículo a pesos con el `costo` enviado. */
+  costoUsd?: number | null;
   stock?: number;
   stockMinimo?: number;
 }
@@ -507,7 +516,32 @@ export interface ArticuloUpdate {
   sku?: string;
   precio: number;
   costo?: number;
+  costoUsd?: number | null;
   stockMinimo?: number;
+}
+
+// ========== PRECIOS (dólar y recargo) ==========
+export interface DolarEnUso {
+  valor: number;
+  origen: 'OFICIAL' | 'PROPIO';
+  /** Día publicado (oficial) o día en que se cargó el propio, YYYY-MM-DD. */
+  fecha: string;
+  /** Oficial publicado hace más de 7 días. Nunca para el propio. */
+  desactualizado: boolean;
+}
+
+export interface PreciosConfig {
+  /** El dólar que se usa hoy; null si no hay ninguno. */
+  dolar: DolarEnUso | null;
+  dolarOficial: { valor: number; fecha: string } | null;
+  dolarPropio: number | null;
+  /** Porcentaje que se le suma al costo; null = todavía sin definir (no hay precio sugerido). */
+  recargo: number | null;
+}
+
+export interface PreciosConfigUpdate {
+  dolarPropio: number | null;
+  recargo: number | null;
 }
 
 export type TipoMovimientoStock =

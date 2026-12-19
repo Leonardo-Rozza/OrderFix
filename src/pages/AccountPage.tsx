@@ -4,6 +4,7 @@ import { AccountNameForm } from '../components/AccountNameForm';
 import { AccountPasswordForm } from '../components/AccountPasswordForm';
 import { AccountTelefonoTallerForm } from '../components/AccountTelefonoTallerForm';
 import { DashboardLayout } from '../layouts/DashboardLayout';
+import { PageHeader } from '../components/PageHeader';
 import { useAccountProfile } from '../router/accountProfile';
 import { Link } from 'react-router';
 import { btnGhost } from '../components/ui';
@@ -18,12 +19,7 @@ export const AccountPage = () => {
   return (
     <DashboardLayout accountMode ownHeading title="Tu cuenta">
       <div className="ofx-in mx-auto max-w-[900px] space-y-4">
-        <div>
-          <h1 className="text-[22px] font-extrabold tracking-tight">Tu cuenta</h1>
-          <p className="mt-1 text-[13.5px] leading-relaxed text-text-2">
-            Consultá tu identidad, tus aceptaciones y las opciones disponibles para tus datos.
-          </p>
-        </div>
+        <PageHeader title="Tu cuenta" description="Consultá tu identidad, tus aceptaciones y las opciones disponibles para tus datos." />
 
         {restricted && <section aria-labelledby="account-restricted-title" className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
           <h2 id="account-restricted-title" className="text-[16px] font-extrabold">El acceso al taller está restringido</h2>

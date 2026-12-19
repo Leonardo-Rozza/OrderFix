@@ -8,6 +8,7 @@ import { btnDanger, btnGhost, card } from '../components/ui';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { DashboardLayout } from '../layouts/DashboardLayout';
+import { PageHeader } from '../components/PageHeader';
 import { releaseUnsavedChangesGuards } from '../lib/unsavedChangesLifecycle';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
@@ -93,10 +94,7 @@ const EmployeeAccessExit = () => {
 
   return <DashboardLayout accountMode ownHeading title="Dar de baja mi acceso">
     <div className="mx-auto max-w-2xl space-y-4">
-      <div>
-        <h1 className="text-[22px] font-extrabold tracking-tight">Dar de baja mi acceso</h1>
-        <p className="mt-2 text-sm leading-6 text-text-2 [overflow-wrap:anywhere]">Cuenta de {usuario.email} en {taller.nombre}.</p>
-      </div>
+      <PageHeader title="Dar de baja mi acceso" description={`Cuenta de ${usuario.email} en ${taller.nombre}.`} />
       <section className={`${card} space-y-3 p-4 text-sm leading-6 text-text-2 sm:p-5`} aria-label="Alcance de la baja">
         <p>Se desactivará tu usuario y tus sesiones dejarán de permitir el acceso a OrdenFix.</p>
         <p>El taller y los demás empleados podrán seguir trabajando. Las reparaciones y la evidencia asociada se conservarán.</p>

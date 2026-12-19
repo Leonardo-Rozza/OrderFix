@@ -2,6 +2,7 @@ import { cancellationMessage } from '../utils/subscriptionPresentation';
 import { buildFeatures, getStatus } from '../utils/planStatus';
 import { useState } from 'react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
+import { PageHeader } from '../components/PageHeader';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
 import { Loader } from '../components/Loader';
@@ -98,14 +99,13 @@ export const PlanesPage = () => {
   return (
     <DashboardLayout title="Planes" ownHeading>
       <div className="ofx-in mx-auto max-w-[920px] space-y-5">
-        <div className="text-center">
-          <h1 className="text-[24px] font-extrabold tracking-tight">{isAdmin ? 'Elegí el plan para tu taller' : 'El plan de tu taller'}</h1>
-          <p className="mx-auto mt-2 max-w-[46ch] text-[14.5px] text-text-2">
-            {isAdmin
-              ? 'Empezá gratis. PRO incluye inventario, cobros manuales y varios empleados.'
-              : 'El titular administra la suscripción. Acá podés consultar las funciones y el uso del taller.'}
-          </p>
-        </div>
+        <PageHeader
+          centered
+          title={isAdmin ? 'Elegí el plan para tu taller' : 'El plan de tu taller'}
+          description={isAdmin
+            ? 'Empezá gratis. PRO incluye inventario, cobros manuales y varios empleados.'
+            : 'El titular administra la suscripción. Acá podés consultar las funciones y el uso del taller.'}
+        />
 
         <div className={`rounded-xl border px-4 py-3.5 ${status.className}`}>
           <div className="text-[14px] font-extrabold">{status.title}</div>

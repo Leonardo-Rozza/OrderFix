@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Navigate } from 'react-router';
+import { Navigate } from 'react-router';
 import { AccountExportError, downloadAccountExport, getAccountExportStatus, getCurrentAccountExport,
   reauthenticateExport, requestAccountExport, saveExportDownload,
   type AccountExportStatus, type CurrentAccountExport } from '../api/accountExport';
@@ -7,6 +7,7 @@ import { ExportReauthForm } from '../components/ExportReauthForm';
 import { btnGhost, btnPrimary, card } from '../components/ui';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 import { DashboardLayout } from '../layouts/DashboardLayout';
+import { PageHeader } from '../components/PageHeader';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
 import { formatDateTime } from '../utils/format';
@@ -210,13 +211,13 @@ const AdminExportPage = () => {
     : statusCopy[state] : null;
   return <DashboardLayout accountMode ownHeading title="Exportar datos">
     <div className="ofx-in mx-auto max-w-[900px] space-y-4">
-      <div>
-        <Link to="/cuenta" className="inline-flex min-h-11 items-center rounded-md text-sm font-bold text-primary underline focus-visible:outline focus-visible:outline-primary">← Volver a Cuenta</Link>
-        <h1 className="text-[22px] font-extrabold tracking-tight">Exportar datos</h1>
-        <p className="mt-2 text-sm leading-6 text-text-2 [overflow-wrap:anywhere]">{restricted
+      <PageHeader
+        title="Exportar datos"
+        back={{ to: '/cuenta', label: 'Volver a Cuenta' }}
+        description={restricted
           ? `Consultá el respaldo previo de ${taller.nombre}. Cada descarga requiere tu contraseña actual.`
-          : `Guardá una copia de los datos de ${taller.nombre}. Cada solicitud y descarga requiere tu contraseña actual.`}</p>
-      </div>
+          : `Guardá una copia de los datos de ${taller.nombre}. Cada solicitud y descarga requiere tu contraseña actual.`}
+      />
 
       {restricted && <p role="status" className="rounded-xl border border-border bg-surface-2 p-4 text-sm leading-6 text-text-2">
         El taller tiene acceso restringido. Podés descargar un respaldo previo que siga disponible; el cierre no amplía su vencimiento. No se pueden solicitar nuevos respaldos ni reportes Excel.

@@ -9,6 +9,7 @@ import { workshopClosureEnabled } from '../config/workshopClosure';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import { DashboardLayout } from '../layouts/DashboardLayout';
+import { PageHeader } from '../components/PageHeader';
 import { releaseUnsavedChangesGuards } from '../lib/unsavedChangesLifecycle';
 import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
@@ -34,8 +35,7 @@ const ClosureUnavailable = () => {
   useEffect(() => { heading.current?.focus(); }, []);
   return <DashboardLayout accountMode ownHeading title="Cierre del taller">
   <div className="mx-auto max-w-2xl space-y-4">
-    <h1 ref={heading} tabIndex={-1} className="text-[22px] font-extrabold tracking-tight outline-none">Cierre del taller</h1>
-    <p className="text-sm leading-6 text-text-2">El cierre y la restauración no están disponibles en este entorno.</p>
+    <PageHeader title="Cierre del taller" headingRef={heading} description="El cierre y la restauración no están disponibles en este entorno." />
     <Link to="/cuenta" className={`${btnGhost} min-h-11 sm:min-h-11`}>Volver a Cuenta</Link>
   </div>
 </DashboardLayout>;
@@ -188,10 +188,11 @@ const AdminWorkshopClosure = () => {
 
   return <DashboardLayout accountMode ownHeading title="Cierre del taller">
     <div className="mx-auto max-w-2xl space-y-4 [overflow-wrap:anywhere]">
-      <div>
-        <h1 ref={heading} tabIndex={-1} className="text-[22px] font-extrabold tracking-tight outline-none">Cierre del taller</h1>
-        <p className="mt-2 text-sm leading-6 text-text-2">Gestioná el acceso a {status?.tallerNombre ?? taller.nombre} y consultá las confirmaciones de cierre y restauración.</p>
-      </div>
+      <PageHeader
+        title="Cierre del taller"
+        headingRef={heading}
+        description={`Gestioná el acceso a ${status?.tallerNombre ?? taller.nombre} y consultá las confirmaciones de cierre y restauración.`}
+      />
       {reading && <div role="status" className={`${card} p-4 text-sm text-text-2 sm:p-5`}>Consultando el estado del taller…</div>}
       {(readMessage || message) && <div id="closure-error" ref={errorRegion} tabIndex={-1} role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm leading-6 text-danger-fg outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]">
         {readMessage || message}

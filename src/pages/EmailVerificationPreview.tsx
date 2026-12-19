@@ -2,6 +2,7 @@ import { cancellationMessage, paidAccessLabel } from '../utils/subscriptionPrese
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { DashboardLayout } from '../layouts/DashboardLayout';
+import { PageHeader } from '../components/PageHeader';
 import { useAccountProfile } from '../router/accountProfile';
 import { useSuscripcionQuery } from '../api/queries/suscripcion.queries';
 import { useCancelarSuscripcionMutation } from '../api/mutations/pagos.mutations';
@@ -32,8 +33,10 @@ export const EmailVerificationPreview = () => {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <span className="mb-2 inline-flex rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-soft-fg">Vista previa</span>
-          <h1 className="text-2xl font-extrabold [overflow-wrap:anywhere]">{section?.title ?? `Hola, ${profile.usuario.username}`}</h1>
-          <p className="mt-2 text-sm text-text-2">{section?.description ?? 'Conocé las secciones de tu taller antes de empezar.'}</p>
+          <PageHeader
+            title={section?.title ?? `Hola, ${profile.usuario.username}`}
+            description={section?.description ?? 'Conocé las secciones de tu taller antes de empezar.'}
+          />
         </div>
         <button type="button" disabled className="min-h-11 rounded-xl bg-surface-3 px-5 text-sm font-bold text-text-3" aria-describedby="verification-preview-message">
           {section?.action ?? 'Nueva reparación'}
@@ -72,8 +75,7 @@ export const UnverifiedSubscriptionPage = () => {
   const canCancel = active && subscription.data?.renovacionCancelada !== true;
   const expiry = subscription.data ? paidAccessLabel(subscription.data) : null;
   return <DashboardLayout title="Plan" accountMode ownHeading>
-    <h1 className="text-2xl font-extrabold">Tu suscripción</h1>
-    <p className="mt-2 text-sm text-text-2">Podés cancelar una suscripción existente. Para contratar un plan o usar las funciones del taller, primero confirmá tu email.</p>
+    <PageHeader title="Tu suscripción" description="Podés cancelar una suscripción existente. Para contratar un plan o usar las funciones del taller, primero confirmá tu email." />
     <section className="mt-6 max-w-xl rounded-2xl border border-border bg-surface p-6">
       {subscription.isPending ? <Loader /> : subscription.isError ? <ErrorState title="No pudimos consultar tu plan" onRetry={() => void subscription.refetch()} /> : <>
         <h2 className="text-lg font-bold">Plan {subscription.data.plan === 'FREE' ? 'gratis' : 'PRO'}</h2>

@@ -174,3 +174,8 @@ TDD ON (prior explicit choice, `odd/tasks/charge-session-expiry.md:15`). The run
 ## Next step
 
 Owner approval of the landing copy, then deploy (frontend only) and the production checks above.
+
+## Follow-up batch (2026-12-19)
+- Branch `review/copy-headers`, on top of `fix/repair-email-card`.
+- Copy: "orden" became "reparación" wherever it names the job. It stays for the order number and document ("Orden" column, "Orden de trabajo"), the approved landing copy, and the Excel export page, whose sheet is called "Órdenes". Backend messages and the WhatsApp text for cancelled repairs still say "la orden".
+- Headers: `PageHeader` is shared by Cuenta, Exportar, Cierre, Baja de acceso, Planes and the email-verification preview. List pages keep the hidden h1 and their toolbar, which were already uniform.

@@ -17,16 +17,10 @@ describe('formatPorcentaje', () => {
 });
 
 describe('mensajeVariacion', () => {
-  it('dice en palabras si se trabajó más, menos o igual que la inflación', () => {
-    expect(mensajeVariacion(10.8, 'total')).toBe('Trabajaste un 10,8 % más que la inflación');
-    expect(mensajeVariacion(-4, 'total')).toBe('Trabajaste un 4 % menos que la inflación');
-    expect(mensajeVariacion(0, 'total')).toBe('Igual que la inflación');
-  });
-
-  it('usa el verbo de la ganancia', () => {
-    expect(mensajeVariacion(16.3, 'ganancia')).toBe('Ganaste un 16,3 % más que la inflación');
-    expect(mensajeVariacion(-2.5, 'ganancia')).toBe('Ganaste un 2,5 % menos que la inflación');
-    expect(mensajeVariacion(0, 'ganancia')).toBe('Igual que la inflación');
+  it('dice si le ganó a la inflación y aclara contra qué mes es el porcentaje', () => {
+    expect(mensajeVariacion(10.8, 'octubre')).toBe('Le ganaste a la inflación: 10,8 % más que octubre');
+    expect(mensajeVariacion(-4, 'octubre')).toBe('Quedaste por debajo de la inflación: 4 % menos que octubre');
+    expect(mensajeVariacion(0, 'octubre')).toBe('Igualaste a la inflación');
   });
 });
 

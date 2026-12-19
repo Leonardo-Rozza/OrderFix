@@ -14,11 +14,13 @@ export const direccionVariacion = (variacion: number): DireccionVariacion => {
 };
 
 /** El cambio contra la inflación dicho con palabras: nunca solo con color o con un signo. */
-export const mensajeVariacion = (variacion: number, sujeto: 'total' | 'ganancia'): string => {
-  const direccion = direccionVariacion(variacion);
-  if (direccion === 'igual') return 'Igual que la inflación';
-  const verbo = sujeto === 'total' ? 'Trabajaste' : 'Ganaste';
-  return `${verbo} un ${formatPorcentaje(Math.abs(variacion))} ${direccion === 'sube' ? 'más' : 'menos'} que la inflación`;
+export const mensajeVariacion = (variacion: number, mesComparado: string): string => {
+  const porcentaje = formatPorcentaje(Math.abs(variacion));
+  switch (direccionVariacion(variacion)) {
+    case 'igual': return 'Igualaste a la inflación';
+    case 'sube': return `Le ganaste a la inflación: ${porcentaje} más que ${mesComparado}`;
+    case 'baja': return `Quedaste por debajo de la inflación: ${porcentaje} menos que ${mesComparado}`;
+  }
 };
 
 export const mensajeSinComparacion = (motivo: MotivoSinComparacion, mes: string): string => {

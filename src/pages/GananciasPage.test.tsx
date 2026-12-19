@@ -76,7 +76,7 @@ describe('GananciasPage', () => {
     expect(within(resumen).getByText('Costo de repuestos').parentElement).toHaveTextContent(plata(310000));
     expect(within(resumen).getByText('Ganancia').parentElement).toHaveTextContent(plata(590000));
     const nota = screen.getByRole('note', { name: 'Qué cuenta Ganancias' });
-    expect(nota).toHaveTextContent(/trabajos entregados, no la plata cobrada/i);
+    expect(nota).toHaveTextContent(/trabajos entregados, no el dinero cobrado/i);
     expect(nota).toHaveTextContent(/Cobros/);
     expect(nota).toHaveTextContent(/alquiler y sueldos/i);
   });
@@ -117,6 +117,9 @@ describe('GananciasPage', () => {
     }));
     renderUI();
     expect(await screen.findByText('Falta el costo en 3 de 12 reparaciones: no están en esta ganancia.')).toBeVisible();
+    // La cuenta no cierra contra el total de las 12: la etiqueta dice cuántas entran.
+    expect(screen.getByText('Ganancia de 9 reparaciones')).toBeVisible();
+    expect(screen.getByText('Costo de repuestos de 9 reparaciones')).toBeVisible();
     const lista = screen.getByRole('list', { name: 'Reparaciones sin costo' });
     const primera = within(lista).getByRole('link', { name: /ORD-2026-0007/ });
     expect(primera).toHaveAttribute('href', '/reparaciones/7');
@@ -147,10 +150,10 @@ describe('GananciasPage', () => {
       renderUI();
       const comparacion = await screen.findByRole('region', { name: 'Contra la inflación' });
       expect(comparacion).toHaveTextContent('Comparamos noviembre con octubre, después de sumarle a octubre la inflación de noviembre.');
-      expect(comparacion).toHaveTextContent(`Octubre, en plata de noviembre: ${plata(812000)}`);
-      expect(comparacion).toHaveTextContent('Trabajaste un 10,8 % más que la inflación');
-      expect(comparacion).toHaveTextContent(`Ganancia de octubre, en plata de noviembre: ${plata(507500)}`);
-      expect(comparacion).toHaveTextContent('Ganaste un 16,3 % más que la inflación');
+      expect(comparacion).toHaveTextContent(`Octubre, a precios de noviembre: ${plata(812000)}`);
+      expect(comparacion).toHaveTextContent('Le ganaste a la inflación: 10,8 % más que octubre');
+      expect(comparacion).toHaveTextContent(`Ganancia de octubre, a precios de noviembre: ${plata(507500)}`);
+      expect(comparacion).toHaveTextContent('Le ganaste a la inflación: 16,3 % más que octubre');
       expect(comparacion).toHaveTextContent('Inflación de noviembre: 1,5 %. Fuente: Banco Central.');
     });
 
@@ -166,8 +169,8 @@ describe('GananciasPage', () => {
       }));
       renderUI();
       const comparacion = await screen.findByRole('region', { name: 'Contra la inflación' });
-      expect(comparacion).toHaveTextContent('Trabajaste un 4 % menos que la inflación');
-      expect(comparacion).toHaveTextContent('Igual que la inflación');
+      expect(comparacion).toHaveTextContent('Quedaste por debajo de la inflación: 4 % menos que octubre');
+      expect(comparacion).toHaveTextContent('Igualaste a la inflación');
       expect(within(comparacion).getAllByText(/^(↑|↓|=)$/, { selector: '[aria-hidden="true"]' }).length).toBe(2);
     });
 
@@ -193,7 +196,7 @@ describe('GananciasPage', () => {
       renderUI();
       const comparacion = await screen.findByRole('region', { name: 'Contra la inflación' });
       expect(comparacion).toHaveTextContent('Para comparar la ganancia, cargá los costos que faltan en noviembre.');
-      expect(comparacion).toHaveTextContent('Trabajaste un 10,8 % más que la inflación');
+      expect(comparacion).toHaveTextContent('Le ganaste a la inflación: 10,8 % más que octubre');
     });
 
     it('si falta en el mes anterior, lo dice y ofrece ir a ese mes', async () => {
@@ -224,7 +227,7 @@ describe('GananciasPage', () => {
       }));
       renderUI();
       const comparacion = await screen.findByRole('region', { name: 'Contra la inflación' });
-      expect(comparacion).not.toHaveTextContent('más que la inflación');
+      expect(comparacion).not.toHaveTextContent('Le ganaste');
       expect(comparacion).toHaveTextContent('No hay con qué comparar el total de octubre.');
     });
   });

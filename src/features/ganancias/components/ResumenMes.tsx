@@ -9,6 +9,11 @@ const etiqueta = 'text-[12px] font-extrabold uppercase tracking-wide text-text-3
 export const ResumenMes = ({ datos }: { datos: GananciasMes }) => {
   const { ganancia } = datos;
   const perdida = ganancia !== null && ganancia < 0;
+  // Con costos sin cargar la cuenta no cierra contra el total: la etiqueta dice cuántas reparaciones entran.
+  const completas = datos.reparaciones - datos.sinCosto.length;
+  const alcance = ganancia !== null && datos.sinCosto.length > 0
+    ? ` de ${completas} ${completas === 1 ? 'reparación' : 'reparaciones'}`
+    : '';
 
   return (
     <section aria-label="Resumen del mes" className={`${card} p-5`}>
@@ -23,13 +28,13 @@ export const ResumenMes = ({ datos }: { datos: GananciasMes }) => {
         </div>
         {ganancia !== null && (
           <div>
-            <dt className={etiqueta}>Costo de repuestos</dt>
+            <dt className={etiqueta}>{`Costo de repuestos${alcance}`}</dt>
             <dd className="mt-1 font-mono text-[22px] font-extrabold">{formatMoney(datos.costoRepuestos)}</dd>
           </div>
         )}
         <div className={perdida ? 'text-danger-fg' : ''}>
           <dt className={perdida ? 'text-[12px] font-extrabold uppercase tracking-wide' : etiqueta}>
-            {perdida ? 'Pérdida' : 'Ganancia'}
+            {`${perdida ? 'Pérdida' : 'Ganancia'}${alcance}`}
           </dt>
           {ganancia === null ? (
             <dd className="mt-1 text-[13.5px] font-semibold text-text-2">

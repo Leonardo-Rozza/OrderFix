@@ -1054,7 +1054,7 @@ test('ganancias: cambia de mes sin overflow, con objetivos táctiles y el motivo
   const resumen = page.getByRole('region', { name: 'Resumen del mes' });
   await expect(resumen).toContainText('Falta el costo en 2 de 12 reparaciones: no están en esta ganancia.');
   const comparacion = page.getByRole('region', { name: 'Contra la inflación' });
-  await expect(comparacion).toContainText('Trabajaste un 10,8 % más que la inflación');
+  await expect(comparacion).toContainText('Le ganaste a la inflación: 10,8 % más que octubre');
   await expect(comparacion).toContainText('faltan costos en octubre (3 reparaciones)');
   await expectNoHorizontalOverflow(page);
 

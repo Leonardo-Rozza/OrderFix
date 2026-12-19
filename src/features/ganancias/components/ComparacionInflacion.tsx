@@ -21,11 +21,11 @@ const estilo: Record<DireccionVariacion, { color: string; simbolo: string }> = {
   igual: { color: 'text-text-2', simbolo: '=' },
 };
 
-const Fila = ({ titulo, linea, variacion, sujeto, sinResultado }: {
+const Fila = ({ titulo, linea, variacion, mesComparado, sinResultado }: {
   titulo: string;
   linea: string;
   variacion: VariacionReal;
-  sujeto: 'total' | 'ganancia';
+  mesComparado: string;
   sinResultado: string;
 }) => {
   const valor = variacion.variacionReal;
@@ -36,7 +36,7 @@ const Fila = ({ titulo, linea, variacion, sujeto, sinResultado }: {
       <dd className="mt-1 text-[13.5px] text-text-2">{linea}</dd>
       <dd className={`mt-0.5 flex items-start gap-2 text-[15px] font-extrabold ${direccion?.color ?? 'text-text-2'}`}>
         {direccion && <span aria-hidden="true" className="font-mono">{direccion.simbolo}</span>}
-        <span>{valor === null ? sinResultado : mensajeVariacion(valor, sujeto)}</span>
+        <span>{valor === null ? sinResultado : mensajeVariacion(valor, mesComparado)}</span>
       </dd>
     </div>
   );
@@ -76,7 +76,7 @@ const FaltaParaGanancia = ({ datos, onIrAlMes }: Props) => {
   );
 };
 
-/** Compara el mes con el anterior llevado a plata de este mes (sumándole la inflación). */
+/** Compara el mes con el anterior llevado a precios de este mes (sumándole la inflación). */
 export const ComparacionInflacion = ({ datos, onIrAlMes }: Props) => {
   const { comparacion, sinComparacion, mes } = datos;
   const anterior = mesAnterior(mes);
@@ -99,9 +99,9 @@ export const ComparacionInflacion = ({ datos, onIrAlMes }: Props) => {
           <dl className="mt-4 flex flex-col gap-4">
             <Fila
               titulo="Total trabajado"
-              linea={`${nombreMesCapitalizado(anterior)}, en plata de ${mesTexto}: ${formatMoney(comparacion.total.anteriorAjustado)}`}
+              linea={`${nombreMesCapitalizado(anterior)}, a precios de ${mesTexto}: ${formatMoney(comparacion.total.anteriorAjustado)}`}
               variacion={comparacion.total}
-              sujeto="total"
+              mesComparado={anteriorTexto}
               sinResultado={`No hay con qué comparar el total de ${anteriorTexto}.`}
             />
           </dl>
@@ -110,9 +110,9 @@ export const ComparacionInflacion = ({ datos, onIrAlMes }: Props) => {
               <dl>
                 <Fila
                   titulo="Ganancia"
-                  linea={`Ganancia de ${anteriorTexto}, en plata de ${mesTexto}: ${formatMoney(comparacion.ganancia.anteriorAjustado)}`}
+                  linea={`Ganancia de ${anteriorTexto}, a precios de ${mesTexto}: ${formatMoney(comparacion.ganancia.anteriorAjustado)}`}
                   variacion={comparacion.ganancia}
-                  sujeto="ganancia"
+                  mesComparado={anteriorTexto}
                   sinResultado={`No hay con qué comparar la ganancia de ${anteriorTexto}.`}
                 />
               </dl>

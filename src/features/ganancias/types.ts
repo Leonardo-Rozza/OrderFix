@@ -17,7 +17,7 @@ export interface MesAnterior {
   sinCosto: number;
 }
 
-/** Cambio de una cifra contra el mes anterior ya llevado a plata de este mes. */
+/** Cambio de una cifra contra el mes anterior ya llevado a precios de este mes. */
 export interface VariacionReal {
   anteriorAjustado: number;
   /** Porcentaje con un decimal; null si la cifra anterior ajustada no es positiva. */

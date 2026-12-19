@@ -98,7 +98,7 @@ export const GananciasPage = () => {
         >
           <h2 id="alcance-ganancias-title" className="font-extrabold text-text">Qué cuenta Ganancias</h2>
           <p className="mt-1">
-            Acá se cuentan los trabajos entregados, no la plata cobrada: eso está en Cobros.
+            Acá se cuentan los trabajos entregados, no el dinero cobrado: eso está en Cobros.
             Tampoco se restan gastos fijos como alquiler y sueldos.
           </p>
         </aside>

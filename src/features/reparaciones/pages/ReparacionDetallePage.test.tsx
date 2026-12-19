@@ -125,6 +125,12 @@ vi.mock('../../../components/RepuestoFormModal', () => ({
     </div>
   ) : null),
 }));
+// El diálogo del costo tiene su propio test; acá sólo importa que el detalle lo abra con el repuesto correcto.
+vi.mock('../components/CostoRepuestoModal', () => ({
+  CostoRepuestoModal: ({ repuesto }: { repuesto: { id: number; nombre: string } | null }) => (
+    repuesto ? <div role="dialog" aria-label="Costo simulado">Repuesto {repuesto.id}: {repuesto.nombre}</div> : null
+  ),
+}));
 vi.mock('../../../components/PresupuestoFormModal', () => ({ PresupuestoFormModal: () => null }));
 vi.mock('../../../components/CobroFormModal', () => ({
   CobroFormModal: ({ isOpen }: { isOpen: boolean }) => isOpen ? <div role="dialog" aria-label="Cobro simulado" /> : null,
@@ -787,5 +793,62 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
         expect.anything(),
       );
     });
+  });
+});
+
+describe('ReparacionDetallePage — ganancia', () => {
+  const conGanancia = (cambios: Partial<Reparacion> = {}): Reparacion => ({
+    ...reparacion,
+    ganancia: {
+      total: 50000, costoRepuestos: 3000, ganancia: null,
+      repuestosSinCosto: [{ id: 21, nombre: 'Módulo OLED', cantidad: 1, costoSugerido: 7000 }],
+    },
+    ...cambios,
+  });
+
+  beforeEach(() => {
+    mocks.useRepuestosQuery.mockReturnValue(successResult([], mocks.refetchRepuestos));
+    mocks.usePresupuestosQuery.mockReturnValue(successResult([], mocks.refetchPresupuestos));
+    mocks.useCobrosQuery.mockReturnValue(pendingResult(mocks.refetchCobros));
+    mocks.isAdmin = true;
+    mocks.override = null;
+  });
+
+  it('un administrador la ve justo después de los datos del cliente y los precios', () => {
+    mocks.override = conGanancia();
+    renderPage();
+    const ganancia = screen.getByRole('region', { name: 'Ganancia' });
+    const precios = screen.getByText('Total (con repuestos)');
+    expect(precios.compareDocumentPosition(ganancia) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const estado = screen.getByRole('region', { name: 'Notificación por email' });
+    expect(ganancia.compareDocumentPosition(estado) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(ganancia).toHaveTextContent('Falta el costo de 1 repuesto para calcular la ganancia.');
+  });
+
+  it('un empleado no la ve aunque el servidor la mandara', () => {
+    mocks.isAdmin = false;
+    mocks.override = conGanancia();
+    renderPage();
+    expect(screen.queryByRole('region', { name: 'Ganancia' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cargar costo/)).not.toBeInTheDocument();
+  });
+
+  it('con un backend sin el módulo (sin el campo) el detalle sigue andando sin la tarjeta', () => {
+    renderPage();
+    expect(screen.getByText('Total (con repuestos)')).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'Ganancia' })).not.toBeInTheDocument();
+  });
+
+  it('con ganancia null no hay tarjeta', () => {
+    mocks.override = conGanancia({ ganancia: null });
+    renderPage();
+    expect(screen.queryByRole('region', { name: 'Ganancia' })).not.toBeInTheDocument();
+  });
+
+  it('en una reparación cerrada igual deja cargar el costo de un repuesto', async () => {
+    mocks.override = conGanancia({ estado: 'ENTREGADO', editable: false });
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar costo de Módulo OLED' }));
+    expect(screen.getByRole('dialog', { name: 'Costo simulado' })).toHaveTextContent('Repuesto 21: Módulo OLED');
   });
 });

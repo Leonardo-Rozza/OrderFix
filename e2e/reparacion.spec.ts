@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockApi, seedAuth } from './helpers';
+import { defaultPerfil, futureToken, mockApi, seedAuth } from './helpers';
 
 for (const cobrosHabilitados of [false, true]) {
   test(`entrega con precio final cargado, con módulo de cobros ${cobrosHabilitados ? 'habilitado' : 'deshabilitado'}`, async ({ page, context }) => {
@@ -207,4 +207,59 @@ test('aviso por email: se ofrece al cargar el email y se cierra con la entrega',
   await expect(tarjeta).toContainText('El equipo ya se entregó, este aviso ya no hace falta.');
   await expect(tarjeta.getByRole('button')).toHaveCount(0);
   await tarjeta.screenshot({ path: testInfo.outputPath('aviso-entregado.png') });
+});
+
+const GANANCIA_SIN_COSTO = {
+  total: 50_000,
+  costoRepuestos: 0,
+  ganancia: null,
+  repuestosSinCosto: [{ id: 11, nombre: 'Módulo OLED', cantidad: 1, costoSugerido: 7000 }],
+};
+
+test('ganancia: un administrador carga el costo que falta en una reparación entregada y ve la ganancia', async ({ page, context }, testInfo) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await seedAuth(context);
+  await mockApi(page, {
+    repuestosReparacion: [{ id: 11, nombre: 'Módulo OLED', descripcion: null, precio: 20_000, cantidad: 1, reparacionId: 1 }],
+    reparacionDetalle: { totalRepuestos: 20_000, ganancia: GANANCIA_SIN_COSTO },
+  });
+  const costos: unknown[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && new URL(request.url()).pathname === '/api/repuestos/11/costo') costos.push(request.postDataJSON());
+  });
+
+  await page.goto('/reparaciones/1');
+  const tarjeta = page.getByRole('region', { name: 'Ganancia', exact: true });
+  await expect(tarjeta).toContainText('Falta el costo de 1 repuesto para calcular la ganancia.');
+  await expect(tarjeta.getByTestId('ganancia-resultado')).toHaveCount(0);
+  await tarjeta.screenshot({ path: testInfo.outputPath('ganancia-falta-costo.png') });
+
+  await tarjeta.getByRole('button', { name: 'Cargar costo de Módulo OLED', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cargar costo', exact: true });
+  await expect(dialog).toContainText('Módulo OLED');
+  await expect(dialog.getByLabel('Costo por unidad')).toHaveValue('7.000');
+  await expect(dialog.getByText('Es el costo actual del artículo en el inventario. Cambialo si en su momento pagaste otro precio.')).toBeVisible();
+  await dialog.getByLabel('Costo por unidad').fill('8000');
+  await dialog.getByRole('button', { name: 'Guardar costo', exact: true }).click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect(tarjeta.getByTestId('ganancia-resultado')).toContainText('$ 42.000');
+  await expect(tarjeta).toContainText('Costo de repuestos');
+  await expect(tarjeta).not.toContainText('Falta el costo');
+  await expect(tarjeta).toContainText('Todavía falta cobrar $ 40.000.');
+  expect(costos).toEqual([{ costo: 8000 }]);
+  await tarjeta.screenshot({ path: testInfo.outputPath('ganancia-calculada.png') });
+});
+
+test('ganancia: un empleado no ve la tarjeta ni ningún costo', async ({ page, context }) => {
+  await seedAuth(context, futureToken('ROLE_USER'));
+  await mockApi(page, {
+    perfil: { ...defaultPerfil, usuario: { ...defaultPerfil.usuario, role: 'USER' } },
+    repuestosReparacion: [{ id: 11, nombre: 'Módulo OLED', descripcion: null, precio: 20_000, cantidad: 1, reparacionId: 1 }],
+  });
+
+  await page.goto('/reparaciones/1');
+  await expect(page.getByText('Total (con repuestos)')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Ganancia', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Cargar costo/ })).toHaveCount(0);
 });

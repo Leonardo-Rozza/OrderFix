@@ -494,6 +494,30 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
     if (/\/api\/repuestos\/reparacion\/\d+$/.test(pathname) && method === 'GET') {
       return route.fulfill({ json: repuestosReparacion });
     }
+    // Costo de un repuesto (solo ADMIN): el detalle recalcula la ganancia como lo hace el backend.
+    if (/\/api\/repuestos\/\d+\/costo$/.test(pathname) && method === 'PATCH') {
+      const id = Number(pathname.match(/repuestos\/(\d+)\/costo/)![1]);
+      const { costo } = req.postDataJSON() as { costo: number };
+      const partes = repuestosReparacion as { id: number; costo?: number | null; cantidad?: number }[];
+      const repuesto = partes.find((parte) => parte.id === id);
+      if (!repuesto) return route.fulfill({ status: 404, json: { code: 'RECURSO_NO_ENCONTRADO' } });
+      repuesto.costo = costo;
+      const previa = reparacionDetalle.ganancia as
+        | { total: number; repuestosSinCosto: { id: number }[] }
+        | null
+        | undefined;
+      if (previa) {
+        const restantes = previa.repuestosSinCosto.filter((sinCosto) => sinCosto.id !== id);
+        const costoRepuestos = partes.reduce((suma, parte) => suma + (parte.costo ?? 0) * (parte.cantidad ?? 1), 0);
+        reparacionDetalle.ganancia = {
+          ...previa,
+          costoRepuestos,
+          repuestosSinCosto: restantes,
+          ganancia: restantes.length > 0 ? null : previa.total - costoRepuestos,
+        };
+      }
+      return route.fulfill({ json: repuesto });
+    }
     if (/\/api\/reparaciones\/equipo\/\d+$/.test(pathname) && method === 'GET') {
       return route.fulfill({ json: (reparacionesEquipo as { estado?: unknown }[]).map(conReglas) });
     }

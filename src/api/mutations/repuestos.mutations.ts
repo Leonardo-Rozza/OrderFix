@@ -18,6 +18,12 @@ const updateRepuesto = async (repuesto: RepuestoUpdate): Promise<Repuesto> => {
   return data;
 };
 
+// Cargar el costo de un repuesto (solo administradores, también en reparaciones cerradas)
+const updateCostoRepuesto = async ({ id, costo }: { id: number; costo: number }): Promise<Repuesto> => {
+  const { data } = await apiClient.patch<Repuesto>(`/repuestos/${id}/costo`, { costo });
+  return data;
+};
+
 // Eliminar repuesto
 const deleteRepuesto = async (id: number): Promise<void> => {
   await apiClient.delete(`/repuestos/${id}`);
@@ -76,6 +82,22 @@ export const useUpdateRepuestoMutation = () => {
     onError: (error) => {
       refreshInventoryOnStockError(queryClient, error);
       showError(getErrorMessage(error, 'No se pudo actualizar el repuesto'));
+    },
+  });
+};
+
+// Hook para cargar el costo de un repuesto. No toca total, cobros ni stock, pero se invalidan las mismas claves.
+export const useCostoRepuestoMutation = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: updateCostoRepuesto,
+    onSuccess: () => {
+      invalidate(queryClient);
+      showSuccess('Costo guardado');
+    },
+    onError: (error) => {
+      showError(getErrorMessage(error, 'No se pudo guardar el costo'));
     },
   });
 };

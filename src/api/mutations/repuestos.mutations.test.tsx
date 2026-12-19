@@ -10,7 +10,9 @@ vi.mock('../../utils/toast', async (orig) => {
   return { ...actual, showError: vi.fn(), showSuccess: vi.fn() };
 });
 
+import { showError, showSuccess } from '../../utils/toast';
 import {
+  useCostoRepuestoMutation,
   useCreateRepuestoMutation,
   useDeleteRepuestoMutation,
   useUpdateRepuestoMutation,
@@ -86,6 +88,49 @@ describe('mutaciones de repuestos — invalidación de datos derivados', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expectDependenciesInvalidated();
+  });
+});
+
+describe('mutación del costo de un repuesto', () => {
+  it('manda el costo al endpoint propio, avisa y actualiza el detalle y las ganancias', async () => {
+    let body: unknown;
+    server.use(http.patch(`${API}/repuestos/3/costo`, async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json({ id: 3, nombre: 'Pantalla', precio: 8000, costo: 1234.5 });
+    }));
+    const { result, expectDependenciesInvalidated } = setup(useCostoRepuestoMutation);
+
+    await act(async () => {
+      await result.current.mutateAsync({ id: 3, costo: 1234.5 });
+    });
+
+    expect(body).toEqual({ costo: 1234.5 });
+    expectDependenciesInvalidated();
+    expect(showSuccess).toHaveBeenCalledWith('Costo guardado');
+  });
+
+  it('acepta 0 como costo', async () => {
+    let body: unknown;
+    server.use(http.patch(`${API}/repuestos/3/costo`, async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json({ id: 3, costo: 0 });
+    }));
+    const { result } = setup(useCostoRepuestoMutation);
+    await act(async () => { await result.current.mutateAsync({ id: 3, costo: 0 }); });
+    expect(body).toEqual({ costo: 0 });
+  });
+
+  it('si falla avisa, no invalida nada y devuelve el error', async () => {
+    server.use(http.patch(`${API}/repuestos/3/costo`, () => new HttpResponse(null, { status: 500 })));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useCostoRepuestoMutation(), { wrapper });
+
+    await act(async () => { await result.current.mutateAsync({ id: 3, costo: 5 }).catch(() => undefined); });
+
+    expect(showError).toHaveBeenCalledWith(expect.stringContaining('No se pudo guardar el costo'));
+    expect(invalidate).not.toHaveBeenCalled();
   });
 });
 

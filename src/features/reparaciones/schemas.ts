@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ESTADOS } from '../../config/estados';
 import { esTelefonoValido, MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX } from '../../utils/telefono';
 import { dateInputError } from '../../utils/dateInput';
+import { errorDeMonto } from '../../components/repuestoSchema';
 import { TIPOS_EQUIPO } from '../equipos';
 import type { EstadoReparacion } from './types';
 
@@ -69,3 +70,19 @@ export const reparacionFormSchema = z
     }
   });
 export type ReparacionFormData = z.infer<typeof reparacionFormSchema>;
+
+/** Costo por unidad de un repuesto ya cargado: obligatorio, y 0 es un costo válido. */
+export const MENSAJE_COSTO_REQUERIDO = 'Ingresá el costo. Si no te costó nada, poné 0.';
+
+export const costoRepuestoSchema = z.object({
+  costo: z.union([z.number(), z.nan(), z.literal('')]),
+}).superRefine(({ costo }, ctx) => {
+  if (typeof costo !== 'number' || Number.isNaN(costo)) {
+    ctx.addIssue({ code: 'custom', path: ['costo'], message: MENSAJE_COSTO_REQUERIDO });
+    return;
+  }
+  const message = errorDeMonto(costo);
+  if (message) ctx.addIssue({ code: 'custom', path: ['costo'], message });
+});
+
+export type CostoRepuestoFormData = z.infer<typeof costoRepuestoSchema>;

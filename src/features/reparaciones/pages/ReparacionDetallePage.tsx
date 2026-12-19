@@ -27,9 +27,11 @@ import { AccionesOrden } from '../components/AccionesOrden';
 import { CambioEstadoModal } from '../components/CambioEstadoModal';
 import { ClientePreciosCard } from '../components/ClientePreciosCard';
 import { CobroRecuperacionCard, CobrosSection } from '../components/CobrosSection';
+import { CostoRepuestoModal } from '../components/CostoRepuestoModal';
 import { DetalleCabecera } from '../components/DetalleCabecera';
 import { BackToBoard, DetalleError, DetalleNoEncontrado, DetalleSkeleton } from '../components/DetalleEstados';
 import { EstadoOrdenCard } from '../components/EstadoOrdenCard';
+import { GananciaCard } from '../components/GananciaCard';
 import { GarantiaCard } from '../components/GarantiaCard';
 import { OrdenTrabajoCard } from '../components/OrdenTrabajoCard';
 import { PresupuestosSection } from '../components/PresupuestosSection';
@@ -41,7 +43,7 @@ import { useCobroPendiente } from '../hooks/useCobroPendiente';
 import { useRepuestoDialogs } from '../hooks/useRepuestoDialogs';
 import { useSeccionesDeOrden } from '../hooks/useSeccionesDeOrden';
 import { equipoLabel, ordenLabel, esEditable, esEliminable, transicionesDe } from '../reparacion';
-import type { EstadoReparacion } from '../types';
+import type { EstadoReparacion, RepuestoSinCosto } from '../types';
 
 const EMPTY_REPUESTOS: Repuesto[] = [];
 
@@ -87,6 +89,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
   const [cobroOpen, setCobroOpen] = useState(false);
   const [cobroToCancel, setCobroToCancel] = useState<Cobro | null>(null);
   const [reclamoOpen, setReclamoOpen] = useState(false);
+  const [costoDe, setCostoDe] = useState<RepuestoSinCosto | null>(null);
 
   const repuestos = repuestosQuery.data ?? EMPTY_REPUESTOS;
   const presupuestos = presupuestosQuery.data ?? [];
@@ -204,6 +207,8 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
           {/* Columna lateral */}
           <div className="flex flex-col gap-4">
             <ClientePreciosCard reparacion={rep} />
+            {/* Solo un administrador la ve; un backend anterior al módulo no manda `ganancia`. */}
+            {isAdmin && rep.ganancia && <GananciaCard reparacion={rep} onCargarCosto={setCostoDe} />}
             <EstadoOrdenCard
               descripcion={meta.descripcion}
               conTransiciones={transiciones.length > 0}
@@ -277,6 +282,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
         reparacionId={rep.id}
         hasPendingBudget={presupuestos.some((p) => p.estado === 'PENDIENTE' && !p.vencido)}
       />
+      <CostoRepuestoModal repuesto={isAdmin ? costoDe : null} onClose={() => setCostoDe(null)} />
       <ReclamoGarantiaModal isOpen={reclamoOpen} onClose={() => setReclamoOpen(false)} reparacion={rep} />
       <CobroFormModal
         isOpen={cobroOpen}

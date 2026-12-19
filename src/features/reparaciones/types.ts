@@ -89,6 +89,8 @@ export interface Reparacion {
   eliminable?: boolean;
   /** Estados a los que puede pasar hoy (sin contar el actual). */
   transicionesPermitidas?: EstadoReparacion[];
+  /** Solo viene en el detalle y solo para un administrador: ausente/null para un empleado o con un backend anterior. */
+  ganancia?: GananciaReparacion | null;
 }
 
 /**
@@ -98,6 +100,26 @@ export interface Reparacion {
 export interface ReparacionCredenciales {
   patronDesbloqueo: string | null;
   pinDesbloqueo: string | null;
+}
+
+/** Repuesto contado en la reparación al que todavía le falta el costo. */
+export interface RepuestoSinCosto {
+  id: number;
+  nombre: string;
+  cantidad: number;
+  /** Costo actual del artículo del inventario, si el repuesto viene de uno. Solo es una sugerencia. */
+  costoSugerido: number | null;
+}
+
+/** Ganancia de la reparación; solo la recibe un administrador. */
+export interface GananciaReparacion {
+  /** Lo mismo que `total` de la reparación. */
+  total: number;
+  /** Suma de los costos conocidos. */
+  costoRepuestos: number;
+  /** null mientras falte el costo de algún repuesto: faltante no es cero. Negativa si se pierde plata. */
+  ganancia: number | null;
+  repuestosSinCosto: RepuestoSinCosto[];
 }
 
 /** Respuesta exclusiva de GET /reparaciones/{id}. */

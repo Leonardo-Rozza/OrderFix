@@ -98,7 +98,7 @@ TDD ON (prior explicit choice, `odd/tasks/charge-session-expiry.md:15`). The run
   - Change "Orden #…" to the "reparación" wording, keeping "N.º de orden" only for the OF code.
   - Reuse the `utils/format.ts` date helpers.
   - Align empty-state copy.
-- [ ] T6 Checks and hands-on
+- [x] T6 Checks and hands-on
   - Full Vitest, tsc, eslint and build, then the Docker e2e.
   - Local hands-on: landing, share tags, icons in light and dark tabs, theme modes, titles.
 
@@ -158,6 +158,19 @@ TDD ON (prior explicit choice, `odd/tasks/charge-session-expiry.md:15`). The run
   - Dates: added `formatDateLong` and `formatDateTimeLong` to utils/format.ts (same local-time convention as the existing helpers, graceful on invalid input). LegalDocumentPage, AccountClosurePage and AccountLegalHistory use them; AccountExportPage uses `formatDateTime` ("18 dic 2026, 14:30" instead of the Intl medium style).
   - Skipped: DataTable's default empty text (no usages); RepuestosSection `disabled` plus `aria-disabled` (different conditions, deliberate: it keeps the closed-repair button focusable with its reason, so not a bug); the Dashboard "Orden" column header, the many remaining "la orden" strings in the repair detail, estados, reparacionReglas and form/error copy, and ReparacionesLista's "No encontramos reparaciones" (it cannot tell filtered from empty). Left for a follow-up pass.
 
+- T6 (inline, 2026-12-18):
+  - First Docker e2e: 172 passed, 7 failed. Every failure came from specs still clicking the old "Activar modo oscuro" toggle.
+  - Added the `setThemePreference` and `themeToggle` helpers in `e2e/helpers.ts`, and updated export, kanban and mobile specs (`test(e2e): pick the theme…`). The three specs then passed 59 out of 59.
+  - Full Docker e2e rerun: 178 passed, 1 flaky. The flaky one is the known `navigation-mobile.spec.ts:84` on mobile-webkit, unrelated. Exit 0.
+  - Hands-on (Vite dev):
+    - The landing renders on desktop and mobile. Hero CTAs moved into the first screen and the header links stay on one line (`c041611`).
+    - Titles are per route ("Iniciá sesión · OrdenFix", "Términos y condiciones · OrdenFix").
+    - Head carries `favicon.ico`, the SVG, the opaque `apple-touch-icon` and the manifest, and `og:image` is absolute.
+    - On reload, a light OS gives `data-theme=light` and `theme-color #F5F5F3`.
+    - Live OS switching could not be exercised in the built-in browser: its color-scheme emulation fires no `change` events (a probe listener got 0). It is covered by `ThemeBootstrapper.test.tsx` "follows OS changes live".
+  - `npm run build`: `dist/index.html` h1 is the hero headline, `dist/app.html` has an empty root, and the vercel rewrite points to `/app.html`.
+  - Pending for production: the Vercel `/` vs `/app.html` serving, `/favicon.ico` and `/robots.txt` served as files, and a share preview check.
+
 ## Next step
 
-T6: checks and hands-on (Docker e2e, local hands-on).
+Owner approval of the landing copy, then deploy (frontend only) and the production checks above.

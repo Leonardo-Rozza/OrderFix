@@ -4,7 +4,8 @@ import { PRIMER_MES, etiquetaMes, mesAnterior, mesSiguiente, nombreMes, nombreMe
 interface Props {
   mes: string;
   actual: string;
-  onChange: (mes: string) => void;
+  onAnterior: () => void;
+  onSiguiente: () => void;
 }
 
 const boton = 'grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-lg border border-border-strong bg-surface text-text transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-surface';
@@ -16,7 +17,7 @@ const Chevron = ({ direccion }: { direccion: 'izquierda' | 'derecha' }) => (
 );
 
 /** Mes visible con botones a los lados. El motivo de un botón apagado se lee en pantalla. */
-export const SelectorMes = ({ mes, actual, onChange }: Props) => {
+export const SelectorMes = ({ mes, actual, onAnterior, onSiguiente }: Props) => {
   const sinAnterior = mes <= PRIMER_MES;
   const sinSiguiente = mes >= actual;
   const motivo = sinSiguiente
@@ -34,7 +35,7 @@ export const SelectorMes = ({ mes, actual, onChange }: Props) => {
           disabled={sinAnterior}
           aria-describedby={sinAnterior ? 'motivo-mes' : undefined}
           aria-label={sinAnterior ? 'Mes anterior' : `Mes anterior: ${nombreMes(mesAnterior(mes))}`}
-          onClick={() => onChange(mesAnterior(mes))}
+          onClick={onAnterior}
         >
           <Chevron direccion="izquierda" />
         </button>
@@ -47,7 +48,7 @@ export const SelectorMes = ({ mes, actual, onChange }: Props) => {
           disabled={sinSiguiente}
           aria-describedby={sinSiguiente ? 'motivo-mes' : undefined}
           aria-label={sinSiguiente ? 'Mes siguiente' : `Mes siguiente: ${nombreMes(mesSiguiente(mes))}`}
-          onClick={() => onChange(mesSiguiente(mes))}
+          onClick={onSiguiente}
         >
           <Chevron direccion="derecha" />
         </button>

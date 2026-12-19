@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
@@ -7,7 +7,7 @@ import { useGananciasQuery } from '../api/queries/ganancias.queries';
 import { useAuth } from '../store/auth.store';
 import { useUrlSearchParams } from '../hooks/useUrlSearchParams';
 import { setCanonicalSearchParam } from '../lib/urlSearchParams';
-import { mesActual, nombreMes, normalizarMes } from '../features/ganancias/mes';
+import { mesActual, mesAnterior, mesSiguiente, nombreMes, normalizarMes } from '../features/ganancias/mes';
 import { SelectorMes } from '../features/ganancias/components/SelectorMes';
 import { ResumenMes } from '../features/ganancias/components/ResumenMes';
 import { SinCostoLista } from '../features/ganancias/components/SinCostoLista';
@@ -46,9 +46,16 @@ export const GananciasPage = () => {
   const { searchParams, updateSearchParams } = useUrlSearchParams(normalize);
   const mes = searchParams.get('mes') ?? actual;
 
+  // Último mes pedido: un segundo toque rápido llega antes de que se pinte el primero y debe partir de ahí.
+  const ultimoPedido = useRef(mes);
+  useLayoutEffect(() => { ultimoPedido.current = mes; }, [mes]);
+
   const irAlMes = useCallback((destino: string) => {
+    ultimoPedido.current = normalizarMes(destino, actual);
     updateSearchParams((next) => setCanonicalSearchParam(next, 'mes', destino, actual));
   }, [actual, updateSearchParams]);
+  const irAlAnterior = useCallback(() => irAlMes(mesAnterior(ultimoPedido.current)), [irAlMes]);
+  const irAlSiguiente = useCallback(() => irAlMes(mesSiguiente(ultimoPedido.current)), [irAlMes]);
 
   const { data, isLoading, isError, refetch } = useGananciasQuery(mes, isAdmin);
 
@@ -68,7 +75,7 @@ export const GananciasPage = () => {
   return (
     <DashboardLayout title="Ganancias">
       <div className="ofx-in mx-auto max-w-[900px] space-y-4">
-        <SelectorMes mes={mes} actual={actual} onChange={irAlMes} />
+        <SelectorMes mes={mes} actual={actual} onAnterior={irAlAnterior} onSiguiente={irAlSiguiente} />
 
         {isLoading ? (
           <Esqueleto />

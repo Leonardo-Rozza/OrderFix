@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { http, HttpResponse } from 'msw';
@@ -93,6 +93,16 @@ describe('GananciasPage', () => {
     renderUI(`/ganancias?mes=${mes}`);
     await screen.findByRole('heading', { name: 'Diciembre 2026' });
     expect(pedidos).toEqual(['2026-12']);
+  });
+
+  it('dos toques seguidos retroceden dos meses, aunque el primero no haya terminado de pintarse', async () => {
+    serve();
+    renderUI('/ganancias');
+    await screen.findByRole('heading', { name: 'Diciembre 2026' });
+    const anterior = screen.getByRole('button', { name: /Mes anterior/ });
+    // Un solo act con clics nativos: entre uno y otro React no vacía las transiciones pendientes.
+    await act(async () => { anterior.click(); anterior.click(); });
+    expect(await screen.findByRole('heading', { name: 'Octubre 2026' })).toBeVisible();
   });
 
   it('muestra pérdida en valor absoluto y con la etiqueta Pérdida', async () => {

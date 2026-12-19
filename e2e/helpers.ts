@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 
 // --- JWT de mentira con exp futura (para pasar el guard de sesión) ---
 const b64url = (o: object) =>
@@ -621,3 +621,22 @@ export const greetingHeading = (firstName?: string) =>
     `^(?:Buen día|Buenas tardes|Buenas noches),${firstName ? ` ${firstName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.$` : ' '}`,
     'i',
   );
+
+const THEME_TITLES = { light: 'Tema: Claro', dark: 'Tema: Oscuro' } as const;
+
+/** Visible theme toggle. Its accessible name always starts with the current mode ("Tema: …"). */
+export const themeToggle = (page: Page) => page.locator('button[title^="Tema:"]:visible').first();
+
+/**
+ * Cycles the theme toggle (Claro → Oscuro → Sistema) until the explicit preference is reached,
+ * then waits for the document to apply it. Idempotent.
+ */
+export const setThemePreference = async (page: Page, theme: keyof typeof THEME_TITLES) => {
+  const toggle = themeToggle(page);
+  for (let clicks = 0; clicks < 3; clicks += 1) {
+    if ((await toggle.getAttribute('title')) === THEME_TITLES[theme]) break;
+    await toggle.click();
+  }
+  await expect(toggle).toHaveAttribute('title', THEME_TITLES[theme]);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+};

@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { mockApi, seedAuth } from './helpers';
+import { mockApi, seedAuth, setThemePreference } from './helpers';
 
 const reparacion = {
   id: 1,
@@ -283,8 +283,7 @@ test('etapas: tres estados y nombres extensos caben sin scroll horizontal de 320
     [1280, 800, 'light'], [1440, 900, 'dark'], [1920, 1080, 'dark'],
   ] as const) {
     await page.setViewportSize({ width, height });
-    const toggle = page.getByRole('button', { name: `Activar modo ${theme === 'light' ? 'claro' : 'oscuro'}`, exact: true });
-    if (await toggle.isVisible()) await toggle.click();
+    await setThemePreference(page, theme);
     await expect(board).toBeVisible();
     const documentWidth = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewport: window.innerWidth }));
     expect(documentWidth.width, `documento a ${width}px`).toBeLessThanOrEqual(documentWidth.viewport + 1);
@@ -309,13 +308,13 @@ test('etapas: tres estados y nombres extensos caben sin scroll horizontal de 320
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.reload();
   await expect(page.getByTestId('card-6')).toBeVisible();
-  await page.getByRole('button', { name: 'Activar modo oscuro', exact: true }).click();
+  await setThemePreference(page, 'dark');
   await page.screenshot({ path: 'docs/evidence/2026-09-19-stage5/etapas-realista-1440-dark.png', fullPage: true, animations: 'disabled' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/reparaciones');
   await expect(page.getByRole('button', { name: 'Lista', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: /Abrir reparación ORD-2026-0006/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Activar modo oscuro', exact: true }).click();
+  await setThemePreference(page, 'dark');
   await page.screenshot({ path: 'docs/evidence/2026-09-19-stage5/lista-realista-390-dark.png', fullPage: true, animations: 'disabled' });
 });
 

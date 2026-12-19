@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { defaultPerfil, futureToken, mockApi, seedAuth } from './helpers';
+import { defaultPerfil, futureToken, mockApi, seedAuth, setThemePreference } from './helpers';
 
 const id = '10000000-0000-4000-8000-000000000001';
 const status = { id, estado: 'READY', expiresAt: '2042-01-01T00:00:00Z', reused: false };
@@ -105,8 +105,7 @@ for (const width of [1280, 320]) {
     const storage = await page.evaluate(() => JSON.stringify({ local: { ...localStorage }, session: { ...sessionStorage } }));
     for (const secret of [password, ...proofs, id]) { expect(storage).not.toContain(secret); expect(page.url()).not.toContain(secret); }
     await expect(page.locator('a[download]')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Activar modo oscuro' }).click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await setThemePreference(page, 'dark');
     await page.evaluate(() => window.scrollTo(0, 0));
     // Captura el tema final, fuera de la transición de color.
     await page.screenshot({ path: testInfo.outputPath(`exportacion-oscuro-${width}.png`), fullPage: true, animations: 'disabled' });

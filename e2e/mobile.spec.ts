@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { futureToken, greetingHeading, mockApi, seedAuth } from './helpers';
+import { futureToken, greetingHeading, mockApi, seedAuth, themeToggle } from './helpers';
 
 const PRO_SUSCRIPCION = {
   plan: 'PRO',
@@ -318,8 +318,11 @@ test('identidad móvil: conserva el taller accesible, no desborda y usa objetivo
   expect(truncation.scrollWidth).toBeGreaterThan(truncation.clientWidth);
   await expectNoHorizontalOverflow(page);
 
-  for (const buttonName of ['Activar modo oscuro', 'Cerrar sesión']) {
-    const box = await page.getByRole('button', { name: buttonName }).boundingBox();
+  for (const [buttonName, button] of [
+    ['Tema', themeToggle(page)],
+    ['Cerrar sesión', page.getByRole('button', { name: 'Cerrar sesión' })],
+  ] as const) {
+    const box = await button.boundingBox();
     expect(box, `${buttonName} debe tener una caja visible`).not.toBeNull();
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

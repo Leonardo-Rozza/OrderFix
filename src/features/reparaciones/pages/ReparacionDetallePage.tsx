@@ -214,7 +214,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
               onCambiar={() => setCambioEstado({})}
               onAvisar={() => void avisarPorWhatsapp(rep.id)}
             />
-            <RepairEmailStatusCard repairId={rep.id} />
+            <RepairEmailStatusCard repairId={rep.id} repairState={rep.estado} />
             <GarantiaCard reparacion={rep} onReclamo={() => setReclamoOpen(true)} />
             {rep.codigoSeguimiento && <SeguimientoCard codigoSeguimiento={rep.codigoSeguimiento} tallerTelefono={perfil?.taller.telefono} esTitular={perfil?.usuario?.role === 'ADMIN'} />}
             <AccionesOrden

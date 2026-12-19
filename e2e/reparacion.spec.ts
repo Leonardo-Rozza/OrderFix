@@ -171,3 +171,40 @@ test('alta con cliente/equipo nuevos + detalles de ingreso: todo en un solo requ
   await expect(page).toHaveURL(/\/reparaciones\/999$/);
   expect(escrituras).toEqual(['POST /api/reparaciones/ingreso-rapido']);
 });
+
+test('aviso por email: se ofrece al cargar el email y se cierra con la entrega', async ({ page, context }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedAuth(context);
+  await mockApi(page, {
+    reparacionDetalle: { estado: 'COMPLETADO', precioFinal: 50000, total: 50000, cobrado: 50000, saldo: 0, estadoPago: 'PAGADO', fechaEntrega: null },
+  });
+  let aviso = { estado: 'SIN_EMAIL', reintentable: false };
+  let pedidos = 0;
+  await page.route('**/api/reparaciones/1/notificacion-email', (route) => route.fulfill({ json: aviso }));
+  await page.route('**/api/reparaciones/1/notificacion-email/reintentos', (route) => {
+    pedidos += 1;
+    aviso = { estado: 'PENDIENTE', reintentable: false };
+    return route.fulfill({ json: aviso });
+  });
+  const tarjeta = page.getByRole('region', { name: 'Notificación por email', exact: true });
+  const enviar = tarjeta.getByRole('button', { name: 'Enviar aviso por email', exact: true });
+
+  await page.goto('/reparaciones/1');
+  await expect(tarjeta).toContainText('Este cliente no tiene un email válido cargado.');
+  await expect(enviar).toHaveCount(0);
+
+  // The customer gets an email elsewhere: coming back to the repair is enough to offer the send.
+  aviso = { estado: 'SIN_EMAIL', reintentable: true };
+  await page.reload();
+  await expect(enviar).toBeEnabled();
+  await tarjeta.screenshot({ path: testInfo.outputPath('aviso-listo.png') });
+  await enviar.click();
+  await expect(tarjeta.getByRole('status')).toContainText('Pendiente');
+  expect(pedidos).toBe(1);
+
+  await page.getByRole('button', { name: /Marcar como entregado/i }).click();
+  await page.getByRole('dialog', { name: 'Cambiar estado', exact: true }).getByRole('button', { name: 'Entregar', exact: true }).click();
+  await expect(tarjeta).toContainText('El equipo ya se entregó, este aviso ya no hace falta.');
+  await expect(tarjeta.getByRole('button')).toHaveCount(0);
+  await tarjeta.screenshot({ path: testInfo.outputPath('aviso-entregado.png') });
+});

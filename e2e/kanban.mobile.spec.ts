@@ -27,7 +27,9 @@ const reparacionesIngresadas = Array.from({ length: 42 }, (_, index) => {
 test('etapas en móvil: vista explícita, sin scroll horizontal, carga incremental y acciones de estado', async ({
   page,
   context,
+  browserName,
 }) => {
+  test.slow(browserName === 'webkit', 'walks every stage; 21 to 36 s in full runs against the shared 30 s limit');
   await seedAuth(context);
   await mockApi(page, { reparaciones: reparacionesIngresadas });
 

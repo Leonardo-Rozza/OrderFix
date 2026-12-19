@@ -1090,3 +1090,86 @@ test('ganancias: un empleado ve el aviso y la pantalla no pide datos', async ({ 
   await expectNoHorizontalOverflow(page);
   expect(pedidos).toEqual([]);
 });
+
+test('dólar y precios: el diálogo no desborda, se toca bien y el ejemplo sigue al recargo', async ({ page, context }) => {
+  await seedAuth(context);
+  await mockApi(page, SMOKE_DATA);
+
+  await page.goto('/inventario');
+  await page.getByRole('button', { name: 'Dólar y precios', exact: true }).click();
+  await expect(page.getByRole('radio', { name: /dólar oficial/i })).toBeChecked();
+
+  const dialog = await expectMobileDialog(page, { title: 'Dólar y precios', cta: 'Guardar' });
+  await expect(dialog.getByText('Un repuesto que te cuesta $ 10.000 se sugiere a $ 14.000')).toBeVisible();
+  await expect(dialog.getByText('US$ 1 = $ 1.649,18. Dólar del 18/12.')).toBeVisible();
+
+  // Las opciones del dólar son filas enteras tocables, no solo el círculo.
+  for (const opcion of await dialog.locator('label:has(input[type="radio"])').all()) {
+    const box = await opcion.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+
+  await dialog.getByRole('radio', { name: /mi propio dólar/i }).check();
+  await expect(dialog.getByLabel('Valor de mi dólar')).toBeVisible();
+  await expectEditableControls(dialog);
+  await expectNoHorizontalOverflow(page);
+
+  const recargo = dialog.getByLabel(/cuánto le sumás al costo/i);
+  await recargo.fill('12,5');
+  await expect(dialog.getByText('Un repuesto que te cuesta $ 10.000 se sugiere a $ 11.300')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  await closeDialog(dialog);
+});
+
+test('artículo en US$: muestra la conversión y el precio sugerido sin desbordar, con objetivos táctiles', async ({ page, context }) => {
+  await seedAuth(context);
+  await mockApi(page, SMOKE_DATA);
+
+  await page.goto('/inventario');
+  await page.getByRole('button', { name: 'Nuevo artículo', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nuevo artículo', exact: true });
+  await expect(dialog.getByRole('group', { name: 'Moneda del costo' })).toBeVisible();
+
+  const dolares = dialog.getByRole('button', { name: /dólares/i });
+  await expect(dolares).toBeEnabled();
+  await dolares.click();
+  await expect(dolares).toHaveAttribute('aria-pressed', 'true');
+
+  await dialog.getByLabel('Costo', { exact: true }).fill('20');
+  await expect(dialog.getByText('US$ 20 × $ 1.649,18 = $ 32.983,60. Dólar del 18/12.')).toBeVisible();
+  await expect(dialog.getByText('Precio sugerido: $ 46.200 (costo + 40 %)')).toBeVisible();
+
+  // Ni el interruptor ni "Usar" quedan chicos: lo miden expectDialogButtons y expectEditableControls.
+  await expectMobileDialog(page, { title: 'Nuevo artículo', cta: 'Crear artículo' });
+
+  await dialog.getByRole('button', { name: 'Usar', exact: true }).click();
+  await expect(dialog.getByLabel(/precio venta/i)).toHaveValue('46.200');
+  await expectNoHorizontalOverflow(page);
+
+  await closeDialog(dialog, true);
+});
+
+test('dólar y precios: un empleado no ve la configuración ni el costo en dólares y no pide nada de precios', async ({ page, context }) => {
+  await seedAuth(context, futureToken('ROLE_USER'));
+  const pedidos: string[] = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith('/api/precios/config') || path.endsWith('/api/inventario/precios-atrasados')) pedidos.push(path);
+  });
+  await mockApi(page, SMOKE_DATA);
+
+  await page.goto('/inventario?vista=precios-atrasados');
+
+  await expect(page.getByRole('button', { name: 'Activos', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Dólar y precios', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Precios atrasados', exact: true })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Nuevo artículo', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nuevo artículo', exact: true });
+  await expect(dialog.getByLabel(/precio venta/i)).toBeVisible();
+  await expect(dialog.getByRole('group', { name: 'Moneda del costo' })).toHaveCount(0);
+  await expect(dialog.getByText(/precio sugerido/i)).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+  expect(pedidos).toEqual([]);
+});

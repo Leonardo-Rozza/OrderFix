@@ -289,6 +289,10 @@ export interface MockData {
   datosCobro?: Record<string, unknown>;
   /** Respuesta de /ganancias según el mes pedido (YYYY-MM). */
   ganancias?: (mes: string) => Record<string, unknown>;
+  /** Configuración de dólar y recargo (GET /precios/config); el PUT la reemplaza. Por defecto: dólar oficial y recargo 40 %. */
+  preciosConfig?: Record<string, unknown>;
+  /** Respuesta de GET /inventario/precios-atrasados. */
+  preciosAtrasados?: unknown[];
 }
 
 /** Mockea toda la API (/api/**) a nivel de red, así los E2E no dependen del backend. */
@@ -323,6 +327,15 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
     'base64',
   );
+  // Dólar oficial del 18/12 y recargo 40 %: el mismo ejemplo del contrato (US$ 20 × $ 1.649,18 = $ 32.983,60).
+  const preciosConfig: Record<string, unknown> = {
+    dolar: { valor: 1649.18, origen: 'OFICIAL', fecha: '2026-12-18', desactualizado: false },
+    dolarOficial: { valor: 1649.18, fecha: '2026-12-18' },
+    dolarPropio: null,
+    recargo: 40,
+    ...(data.preciosConfig ?? {}),
+  };
+  const preciosAtrasados = data.preciosAtrasados ?? [];
   // Estado mutable del seguimiento (para que aprobar/rechazar cambie el badge al refetch).
   const seguimiento = JSON.parse(JSON.stringify(data.seguimiento ?? defaultSeguimiento));
 
@@ -570,7 +583,23 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
     if (pathname.endsWith('/api/repuestos') && method === 'GET') return route.fulfill({ json: pageOf(repuestos, url) });
     if (pathname.endsWith('/api/usuarios') && method === 'GET') return route.fulfill({ json: usuarios });
 
+    // Dólar y recargo del taller (solo ADMIN). El PUT reemplaza ambos y devuelve la misma forma.
+    if (pathname.endsWith('/api/precios/config') && method === 'GET') return route.fulfill({ json: preciosConfig });
+    if (pathname.endsWith('/api/precios/config') && method === 'PUT') {
+      const { dolarPropio, recargo } = req.postDataJSON() as { dolarPropio: number | null; recargo: number | null };
+      const oficial = preciosConfig.dolarOficial as { valor: number; fecha: string } | null;
+      Object.assign(preciosConfig, {
+        dolarPropio,
+        recargo,
+        dolar: dolarPropio != null
+          ? { valor: dolarPropio, origen: 'PROPIO', fecha: '2026-12-19', desactualizado: false }
+          : oficial ? { ...oficial, origen: 'OFICIAL', desactualizado: false } : null,
+      });
+      return route.fulfill({ json: preciosConfig });
+    }
+
     // Inventario
+    if (pathname.endsWith('/api/inventario/precios-atrasados') && method === 'GET') return route.fulfill({ json: preciosAtrasados });
     if (pathname.endsWith('/api/inventario') && method === 'GET') return route.fulfill({ json: pageOf(articulos, url) });
     if (pathname.endsWith('/api/inventario') && method === 'POST') {
       return route.fulfill({ status: 201, json: { id: 1, stock: 0, ...(req.postDataJSON() as object) } });

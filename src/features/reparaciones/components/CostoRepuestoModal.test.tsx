@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { API, server } from '../../../test/server';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { CostoRepuestoModal } from './CostoRepuestoModal';
 import type { RepuestoParaCosto } from '../types';
+import { entrarComo } from '../../../test/entrarComo';
+import { authStore } from '../../../store/auth.store';
+import { SIN_DOLAR, mockPreciosConfig } from '../../../test/preciosFixtures';
 
 const repuesto: RepuestoParaCosto = { id: 5, nombre: 'Módulo OLED', cantidad: 2, costoSugerido: null };
 
@@ -24,7 +27,10 @@ const capturarPatch = (status = 200) => {
 const abrir = (props: Partial<{ repuesto: RepuestoParaCosto | null; onClose: () => void }> = {}) =>
   renderWithProviders(<CostoRepuestoModal repuesto={'repuesto' in props ? props.repuesto! : repuesto} onClose={props.onClose ?? vi.fn()} />);
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  act(() => { authStore.getState().logout(); });
+});
 
 describe('CostoRepuestoModal', () => {
   it('no se muestra sin repuesto', () => {
@@ -145,5 +151,78 @@ describe('CostoRepuestoModal', () => {
     abrir({ onClose });
     await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
     expect(onClose).toHaveBeenCalled();
+  });
+  describe('costo en dólares', () => {
+    const dolares = async (user: ReturnType<typeof userEvent.setup>) => {
+      const boton = await screen.findByRole('button', { name: /dólares/i });
+      await waitFor(() => expect(boton).toBeEnabled());
+      await user.click(boton);
+    };
+
+    it('un administrador ve el interruptor con pesos elegido', async () => {
+      entrarComo('ROLE_ADMIN');
+      mockPreciosConfig();
+      abrir();
+      expect(await screen.findByRole('group', { name: 'Moneda del costo' })).toBeVisible();
+      expect(screen.getByRole('button', { name: /pesos/i })).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('en US$ convierte con el dólar en uso y manda pesos', async () => {
+      const user = userEvent.setup();
+      entrarComo('ROLE_ADMIN');
+      mockPreciosConfig();
+      const patch = capturarPatch();
+      abrir();
+      await dolares(user);
+      await user.type(screen.getByLabelText('Costo por unidad'), '20');
+      expect((await screen.findByText(/Dólar del 18\/12/)).textContent?.replace(/\u00a0/g, ' ')).toBe(
+        'US$ 20 × $ 1.649,18 = $ 32.983,60. Dólar del 18/12.',
+      );
+      await user.click(screen.getByRole('button', { name: 'Guardar costo' }));
+      await waitFor(() => expect(patch.body).toEqual({ costo: 32983.6 }));
+    });
+
+    it('al pasar a US$ no reinterpreta el costo sugerido que estaba en pesos', async () => {
+      const user = userEvent.setup();
+      entrarComo('ROLE_ADMIN');
+      mockPreciosConfig();
+      const patch = capturarPatch();
+      abrir({ repuesto: { ...repuesto, costoSugerido: 1234.5 } });
+      await dolares(user);
+      expect(screen.getByLabelText('Costo por unidad')).toHaveValue('');
+      await user.click(screen.getByRole('button', { name: 'Guardar costo' }));
+      expect(await screen.findByText('Ingresá el costo. Si no te costó nada, poné 0.')).toBeVisible();
+      expect(patch.llamadas).toBe(0);
+    });
+
+    it('sin cotización apaga US$ y dice por qué', async () => {
+      entrarComo('ROLE_ADMIN');
+      mockPreciosConfig(SIN_DOLAR);
+      abrir();
+      expect(await screen.findByText(/Todavía no hay cotización del dólar/)).toBeVisible();
+      expect(screen.getByRole('button', { name: /dólares/i })).toBeDisabled();
+    });
+
+    it('sin cotización ofrece cargar el propio dólar sin perder lo escrito', async () => {
+      const user = userEvent.setup();
+      entrarComo('ROLE_ADMIN');
+      mockPreciosConfig(SIN_DOLAR);
+      abrir();
+      await user.type(await screen.findByLabelText('Costo por unidad'), '300');
+      await user.click(await screen.findByRole('button', { name: 'Cargar mi dólar' }));
+      expect(await screen.findByRole('dialog', { name: 'Dólar y precios' })).toBeVisible();
+      await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Dólar y precios' })).not.toBeInTheDocument());
+      expect(screen.getByLabelText('Costo por unidad')).toHaveValue('300');
+    });
+
+    it('sin sesión de administrador no hay interruptor ni se pide la cotización', async () => {
+      entrarComo('ROLE_USER');
+      const pedidos = mockPreciosConfig();
+      abrir();
+      await screen.findByLabelText('Costo por unidad');
+      expect(screen.queryByRole('group', { name: 'Moneda del costo' })).not.toBeInTheDocument();
+      expect(pedidos.count).toBe(0);
+    });
   });
 });

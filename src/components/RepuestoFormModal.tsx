@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormActions, Modal } from './Modal';
 import { FormField } from './FormField';
 import { AsyncCombobox, type AsyncComboboxOption } from './AsyncCombobox';
 import { MoneyInput } from './MoneyInput';
+import { CostoConMoneda, type MonedaCosto } from './CostoConMoneda';
+import { SugerenciaPrecio } from './SugerenciaPrecio';
+import { PreciosConfigModal } from './PreciosConfigModal';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { inputClass, btnGhost, btnPrimary } from './ui';
 import {
@@ -22,6 +25,8 @@ import { reparacionesOptionsSource } from '../features/reparaciones';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import { PlanCta } from './PlanCta';
 import { useAuth } from '../store/auth.store';
+import { useConfigPrecios } from '../hooks/useConfigPrecios';
+import { dolaresAPesos } from '../utils/precios';
 import type { Repuesto, RepuestoCreate, RepuestoUpdate } from '../types';
 
 type FormData = RepuestoFormData;
@@ -51,8 +56,19 @@ export const RepuestoFormModal = ({
   // El inventario solo se ofrece al crear y si el plan lo habilita (PRO).
   const { inventario, isLoading: planCargando, isError: planConError } = useFunciones();
   const [articuloElegido, setArticuloElegido] = useState<ArticuloOptionMeta>();
+  // El dólar y el recargo son del dueño: solo un administrador con el formulario abierto los pide.
+  const { dolar, recargo, estadoDolar } = useConfigPrecios(isAdmin && isOpen);
+  // Lo que eligió en el interruptor $ / US$; el costo guardado de un repuesto siempre está en pesos.
+  const [monedaElegida, setMonedaElegida] = useState<MonedaCosto | null>(null);
+  const [configAbierta, setConfigAbierta] = useState(false);
+  const moneda: MonedaCosto = monedaElegida ?? 'ARS';
   // Se limpia al cerrar (no en un efecto): el próximo alta arranca sin artículo elegido.
-  const cerrar = () => { setArticuloElegido(undefined); onClose(); };
+  const cerrar = () => {
+    setArticuloElegido(undefined);
+    setMonedaElegida(null);
+    setConfigAbierta(false);
+    onClose();
+  };
   const saving = createMutation.isPending || updateMutation.isPending;
   const selectedReparacion: AsyncComboboxOption | undefined = editing?.reparacionId
     ? {
@@ -107,6 +123,11 @@ export const RepuestoFormModal = ({
     });
   }, [isOpen, editing, lockedReparacionId, isAdmin, reset]);
 
+  const costoEscrito = numOpt(useWatch({ control, name: 'costo' }));
+  const costoEnPesos = costoEscrito === undefined
+    ? null
+    : moneda === 'USD' ? (dolar ? dolaresAPesos(costoEscrito, dolar.valor) : null) : costoEscrito;
+
   const onSubmit = async (data: FormData, commitAndClose: () => void) => {
     const artId = editing ? undefined : numOpt(data.articuloId);
     const reparacionId = editing && lockedReparacionId !== undefined
@@ -129,7 +150,15 @@ export const RepuestoFormModal = ({
     }
 
     if (isAdmin) {
-      const costo = numOpt(data.costo);
+      let costo = numOpt(data.costo);
+      // En dólares se convierte acá: el servidor guarda el costo de un repuesto en pesos (una foto del día).
+      if (moneda === 'USD' && costo !== undefined) {
+        if (!dolar) {
+          setError('costo', { message: 'No hay cotización del dólar para convertir. Cargá el costo en pesos.' });
+          return;
+        }
+        costo = dolaresAPesos(costo, dolar.valor);
+      }
       if (!editing) {
         if (costo !== undefined) base.costo = costo;
       } else if (costo !== (editing.costo ?? undefined)) {
@@ -157,6 +186,7 @@ export const RepuestoFormModal = ({
   };
 
   return (
+    <>
     <UnsavedChangesGuard
       isOpen={isOpen}
       isDirty={isDirty}
@@ -221,7 +251,11 @@ export const RepuestoFormModal = ({
                         setValue('precio', option.meta.precio, { shouldDirty: true, shouldValidate: true });
                         setValue('cantidad', 1, { shouldDirty: true });
                         // Sin costo en el artículo el campo queda vacío: no se arrastra uno de otro artículo.
-                        if (isAdmin) setValue('costo', option.meta.costo ?? '', { shouldDirty: true, shouldValidate: true });
+                        // El costo del artículo viene en pesos: se vuelve a pesos para no leerlo como dólares.
+                        if (isAdmin) {
+                          setMonedaElegida('ARS');
+                          setValue('costo', option.meta.costo ?? '', { shouldDirty: true, shouldValidate: true });
+                        }
                       }
                     }}
                   />
@@ -254,24 +288,34 @@ export const RepuestoFormModal = ({
         <div className={`grid grid-cols-1 gap-4 ${usaInventario || vinculado || isAdmin ? 'sm:grid-cols-2' : ''}`}>
           <FormField label="Precio" required error={errors.precio?.message} htmlFor="precio">
             {(accessibility) => (
-              <Controller
-                control={control}
-                name="precio"
-                render={({ field }) => (
-                  <MoneyInput
-                    ref={field.ref}
-                    id="precio"
-                    name={field.name}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    hasError={!!errors.precio}
-                    aria-invalid={accessibility['aria-invalid']}
-                    aria-describedby={accessibility['aria-describedby']}
-                    aria-required={accessibility['aria-required']}
+              <>
+                <Controller
+                  control={control}
+                  name="precio"
+                  render={({ field }) => (
+                    <MoneyInput
+                      ref={field.ref}
+                      id="precio"
+                      name={field.name}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      hasError={!!errors.precio}
+                      aria-invalid={accessibility['aria-invalid']}
+                      aria-describedby={accessibility['aria-describedby']}
+                      aria-required={accessibility['aria-required']}
+                    />
+                  )}
+                />
+                {isAdmin && (
+                  <SugerenciaPrecio
+                    costo={costoEnPesos}
+                    recargo={recargo}
+                    onUsar={(precio) => setValue('precio', precio, { shouldDirty: true, shouldValidate: true })}
+                    onDefinir={() => setConfigAbierta(true)}
                   />
                 )}
-              />
+              </>
             )}
           </FormField>
           {isAdmin && (
@@ -282,15 +326,19 @@ export const RepuestoFormModal = ({
                     control={control}
                     name="costo"
                     render={({ field }) => (
-                      <MoneyInput
-                        ref={field.ref}
+                      <CostoConMoneda
+                        inputRef={field.ref}
                         id="costo"
                         name={field.name}
-                        cents
+                        moneda={moneda}
+                        onMonedaChange={setMonedaElegida}
                         value={field.value}
                         onChange={field.onChange}
                         onBlur={field.onBlur}
                         hasError={!!errors.costo}
+                        dolar={dolar}
+                        estadoDolar={estadoDolar}
+                        onConfigurarDolar={() => setConfigAbierta(true)}
                         aria-invalid={accessibility['aria-invalid']}
                         aria-describedby={['costo-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}
                       />
@@ -372,5 +420,7 @@ export const RepuestoFormModal = ({
         </Modal>
       )}
     </UnsavedChangesGuard>
+    <PreciosConfigModal isOpen={isOpen && configAbierta} onClose={() => setConfigAbierta(false)} />
+    </>
   );
 };

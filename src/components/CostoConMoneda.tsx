@@ -79,7 +79,6 @@ export const CostoConMoneda = ({
   const equivalencia = moneda === 'USD' && dolar && !vacio(value) && typeof value === 'number'
     ? textoConversion(value, dolar)
     : null;
-  const describedBy = [razon ? razonId : '', aria['aria-describedby']].filter(Boolean).join(' ') || undefined;
 
   return (
     <div className="min-w-0 space-y-2">
@@ -129,7 +128,7 @@ export const CostoConMoneda = ({
         hasError={hasError}
         aria-invalid={aria['aria-invalid']}
         aria-required={aria['aria-required']}
-        aria-describedby={describedBy}
+        aria-describedby={aria['aria-describedby']}
       />
 
       {aviso && <p role="status" className="text-[12.5px] text-text-3">{aviso}</p>}

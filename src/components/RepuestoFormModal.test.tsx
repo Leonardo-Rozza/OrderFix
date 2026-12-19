@@ -7,11 +7,15 @@ import { server, API } from '../test/server';
 import { renderWithProviders } from '../test/renderWithProviders';
 import { RepuestoFormModal } from './RepuestoFormModal';
 import type { Repuesto } from '../types';
+import { CONFIG_OFICIAL, SIN_DOLAR, SIN_RECARGO, mockPreciosConfig } from '../test/preciosFixtures';
+
+const sinNbsp = (texto: string | null) => (texto ?? '').replace(/\u00a0/g, ' ');
 
 // Al crear, el modal consulta el plan; el inventario se pide recién al abrir su selector.
 beforeEach(() => {
   const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'owner@synthetic.invalid', tallerId: 1, role: 'ROLE_ADMIN', exp: Math.floor(Date.now() / 1000) + 3600 }))}.signature`;
   authStore.getState().login(token, 'owner@synthetic.invalid');
+  mockPreciosConfig();
   server.use(
     http.get(`${API}/suscripcion`, () =>
       HttpResponse.json({
@@ -733,6 +737,141 @@ describe('RepuestoFormModal: costo del repuesto', () => {
     await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
     expect(await screen.findByText('Máximo 2 decimales')).toBeVisible();
     expect(edicion.body).toBeUndefined();
+  });
+});
+
+describe('RepuestoFormModal: costo en dólares y precio sugerido', () => {
+  const capturarCreacion = () => {
+    const state: { body?: Record<string, unknown> } = {};
+    server.use(http.post(`${API}/repuestos`, async ({ request }) => {
+      state.body = (await request.json()) as Record<string, unknown>;
+      return HttpResponse.json({ id: 9, ...state.body }, { status: 201 });
+    }));
+    return state;
+  };
+  const inventario = http.get(`${API}/inventario`, () => HttpResponse.json({
+    content: [{ id: 17, nombre: 'Módulo OLED', descripcion: null, sku: null, precio: 12500, costo: 7000, stock: 3, stockMinimo: 1, activo: true, stockBajo: false }],
+    page: { size: 20, number: 0, totalElements: 1, totalPages: 1 },
+  }));
+  const pasarADolares = async (user: ReturnType<typeof userEvent.setup>) => {
+    const boton = await screen.findByRole('button', { name: /dólares/i });
+    await waitFor(() => expect(boton).toBeEnabled());
+    await user.click(boton);
+  };
+  const llenarBasico = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(await screen.findByLabelText(/^nombre/i), 'Módulo');
+    await user.type(screen.getByLabelText(/^precio/i), '50000');
+  };
+
+  it('en US$ convierte y manda el costo en pesos, nunca dólares', async () => {
+    const user = userEvent.setup();
+    const creacion = capturarCreacion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await llenarBasico(user);
+    await pasarADolares(user);
+    await user.type(screen.getByLabelText('Costo (opcional)'), '20');
+    expect(sinNbsp(screen.getByText(/Dólar del 18\/12/).textContent)).toBe('US$ 20 × $ 1.649,18 = $ 32.983,60. Dólar del 18/12.');
+    await user.click(screen.getByRole('button', { name: /crear repuesto/i }));
+    await waitFor(() => expect(creacion.body).toBeDefined());
+    expect(creacion.body).toMatchObject({ costo: 32983.6 });
+    expect(creacion.body).not.toHaveProperty('costoUsd');
+  });
+
+  it('en US$ sin importe no manda costo', async () => {
+    const user = userEvent.setup();
+    const creacion = capturarCreacion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await llenarBasico(user);
+    await pasarADolares(user);
+    await user.click(screen.getByRole('button', { name: /crear repuesto/i }));
+    await waitFor(() => expect(creacion.body).toBeDefined());
+    expect(creacion.body).not.toHaveProperty('costo');
+  });
+
+  it('al editar, pasar el costo a dólares manda el equivalente en pesos', async () => {
+    const user = userEvent.setup();
+    const state: { body?: Record<string, unknown> } = {};
+    server.use(http.put(`${API}/repuestos/8`, async ({ request }) => {
+      state.body = (await request.json()) as Record<string, unknown>;
+      return HttpResponse.json({ id: 8 });
+    }));
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={{ id: 8, nombre: 'Pantalla', descripcion: null, precio: 9000, reparacionId: 42, costo: 4000 }} lockedReparacionId={42} />);
+    await pasarADolares(user);
+    expect(screen.getByLabelText('Costo (opcional)')).toHaveValue('');
+    await user.type(screen.getByLabelText('Costo (opcional)'), '10');
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+    await waitFor(() => expect(state.body).toBeDefined());
+    expect(state.body).toMatchObject({ costo: 16491.8 });
+  });
+
+  it('al elegir un artículo vuelve a pesos: el costo del artículo no se lee como dólares', async () => {
+    const user = userEvent.setup();
+    server.use(inventario);
+    const creacion = capturarCreacion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await pasarADolares(user);
+    await user.type(screen.getByLabelText('Costo (opcional)'), '5');
+    await user.click(await screen.findByRole('button', { name: /artículo del inventario/i }));
+    await user.click(await screen.findByRole('option', { name: /módulo oled/i }));
+
+    expect(screen.getByRole('button', { name: /pesos/i })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Costo (opcional)')).toHaveValue('7.000');
+    await user.click(screen.getByRole('button', { name: /crear repuesto/i }));
+    await waitFor(() => expect(creacion.body).toBeDefined());
+    expect(creacion.body).toMatchObject({ articuloId: 17, costo: 7000 });
+  });
+
+  it('sin cotización apaga US$ y dice por qué', async () => {
+    mockPreciosConfig(SIN_DOLAR);
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    expect(await screen.findByText(/Todavía no hay cotización del dólar/)).toBeVisible();
+    expect(screen.getByRole('button', { name: /dólares/i })).toBeDisabled();
+  });
+
+  it('sugiere un precio sobre el costo y Usar lo completa, no antes', async () => {
+    const user = userEvent.setup();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await screen.findByText('Cargá el costo y te sugerimos un precio.');
+    await user.type(screen.getByLabelText('Costo (opcional)'), '33000');
+    expect(sinNbsp(screen.getByText(/Precio sugerido/).textContent)).toBe('Precio sugerido: $ 46.200 (costo + 40 %)');
+    expect(screen.getByLabelText(/^precio/i)).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: 'Usar' }));
+    expect(screen.getByLabelText(/^precio/i)).toHaveValue('46.200');
+  });
+
+  it('sugiere sobre el costo convertido cuando se escribe en US$', async () => {
+    const user = userEvent.setup();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await pasarADolares(user);
+    await user.type(screen.getByLabelText('Costo (opcional)'), '20');
+    expect(sinNbsp(screen.getByText(/Precio sugerido/).textContent)).toBe('Precio sugerido: $ 46.200 (costo + 40 %)');
+  });
+
+  it('sin recargo ofrece definirlo y no pierde lo escrito al volver', async () => {
+    const user = userEvent.setup();
+    mockPreciosConfig(SIN_RECARGO);
+    server.use(http.put(`${API}/precios/config`, () => HttpResponse.json(CONFIG_OFICIAL)));
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await user.type(await screen.findByLabelText(/^nombre/i), 'Módulo');
+    await user.type(screen.getByLabelText('Costo (opcional)'), '33000');
+    await user.click(await screen.findByRole('button', { name: 'Definirlo' }));
+    await user.type(await screen.findByLabelText(/cuánto le sumás al costo/i), '40');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Dólar y precios' })).not.toBeInTheDocument());
+    expect(screen.getByLabelText(/^nombre/i)).toHaveValue('Módulo');
+    expect(screen.getByLabelText('Costo (opcional)')).toHaveValue('33.000');
+    expect(sinNbsp((await screen.findByText(/Precio sugerido/)).textContent)).toBe('Precio sugerido: $ 46.200 (costo + 40 %)');
+  });
+
+  it('un empleado no ve la sugerencia ni el interruptor y no pide la cotización', async () => {
+    const claims = { sid: 'test-session', auth_time: 1, iat: 1, sub: 'u@synthetic.invalid', tallerId: 1, role: 'ROLE_USER', exp: Math.floor(Date.now() / 1000) + 3600 };
+    act(() => { authStore.getState().logout(); authStore.getState().login(`header.${btoa(JSON.stringify(claims))}.signature`, claims.sub); });
+    const pedidos = mockPreciosConfig();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await screen.findByLabelText(/^nombre/i);
+    expect(screen.queryByText(/sugerid/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Moneda del costo' })).not.toBeInTheDocument();
+    expect(pedidos.count).toBe(0);
   });
 });
 

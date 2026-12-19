@@ -1,8 +1,11 @@
-import { useEffect } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useEffect, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormActions, Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
+import { CostoConMoneda, type MonedaCosto } from './CostoConMoneda';
+import { SugerenciaPrecio } from './SugerenciaPrecio';
+import { PreciosConfigModal } from './PreciosConfigModal';
 import { FormField } from './FormField';
 import { inputClass, btnGhost, btnPrimary } from './ui';
 import { useCreateArticuloMutation, useUpdateArticuloMutation } from '../api/mutations/inventario.mutations';
@@ -12,6 +15,8 @@ import { articuloSchema, type ArticuloFormData } from './articuloSchema';
 import { getCamposInvalidos } from '../api/errors';
 import { useAuth } from '../store/auth.store';
 import { AYUDA_STOCK_MINIMO } from '../config/inventarioReglas';
+import { useConfigPrecios } from '../hooks/useConfigPrecios';
+import { dolaresAPesos } from '../utils/precios';
 
 type FormData = ArticuloFormData;
 
@@ -31,12 +36,24 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
   const createMutation = useCreateArticuloMutation();
   const updateMutation = useUpdateArticuloMutation();
   const saving = createMutation.isPending || updateMutation.isPending;
+  // El dólar y el recargo son del dueño: solo un administrador con el formulario abierto los pide.
+  const { dolar, recargo, estadoDolar } = useConfigPrecios(isAdmin && isOpen);
+  // Lo que eligió el usuario; mientras no toque el interruptor manda cómo está guardado el artículo.
+  const [monedaElegida, setMonedaElegida] = useState<MonedaCosto | null>(null);
+  const [configAbierta, setConfigAbierta] = useState(false);
+  const moneda: MonedaCosto = monedaElegida ?? (editing?.costoUsd != null ? 'USD' : 'ARS');
+  const cerrar = () => {
+    setMonedaElegida(null);
+    setConfigAbierta(false);
+    onClose();
+  };
 
   const {
     register,
     handleSubmit,
     reset,
     setError,
+    setValue,
     control,
     formState: { errors, isDirty },
   } = useForm<FormData>({ resolver: zodResolver(articuloSchema) });
@@ -48,7 +65,8 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
       sku: editing?.sku ?? '',
       descripcion: editing?.descripcion ?? '',
       precio: editing?.precio ?? ('' as unknown as number),
-      costo: editing?.costo ?? '',
+      // Un artículo cargado en dólares muestra su importe en dólares, no la conversión.
+      costo: editing?.costoUsd ?? editing?.costo ?? '',
       // Los inputs nativos con `valueAsNumber` representan el vacío como NaN;
       // usar el mismo valor como baseline evita un dirty espurio.
       stock: Number.NaN,
@@ -56,13 +74,23 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
     });
   }, [isOpen, editing, reset]);
 
+  const costoEscrito = num(useWatch({ control, name: 'costo' }));
+  const costoEnPesos = costoEscrito === undefined
+    ? null
+    : moneda === 'USD' ? (dolar ? dolaresAPesos(costoEscrito, dolar.valor) : null) : costoEscrito;
+
   const onSubmit = async (data: FormData, commitAndClose: () => void) => {
+    const importe = num(data.costo);
+    // En dólares va solo costoUsd (el servidor rechaza los dos juntos); en pesos, costo y costoUsd en null.
+    const costos: Pick<ArticuloCreate, 'costo' | 'costoUsd'> = moneda === 'USD'
+      ? { costoUsd: importe ?? null }
+      : { costo: importe, costoUsd: null };
     const base: ArticuloCreate = {
       nombre: data.nombre.trim(),
       sku: str(data.sku),
       descripcion: str(data.descripcion),
       precio: data.precio,
-      ...(isAdmin ? { costo: num(data.costo) } : {}),
+      ...(isAdmin ? costos : {}),
       // Vaciar el campo significa "sin mínimo": se guarda 0, no se conserva el valor anterior.
       stockMinimo: num(data.stockMinimo) ?? 0,
     };
@@ -81,17 +109,20 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
       for (const campo of ['nombre', 'sku', 'descripcion', 'precio', 'costo', 'stock', 'stockMinimo'] as const) {
         if (campos[campo]) setError(campo, { message: campos[campo] });
       }
+      // El costo en dólares se muestra en el mismo campo de costo.
+      if (campos.costoUsd) setError('costo', { message: campos.costoUsd });
       return;
     }
     commitAndClose();
   };
 
   return (
+    <>
     <UnsavedChangesGuard
       isOpen={isOpen}
       isDirty={isDirty}
       isBusy={saving}
-      onClose={onClose}
+      onClose={cerrar}
     >
       {({ requestClose, commitAndClose, isSuspended }) => (
         <Modal
@@ -135,24 +166,34 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
         <div className={`grid grid-cols-1 gap-4 ${isAdmin ? 'sm:grid-cols-2' : ''}`}>
           <FormField label="Precio venta" required error={errors.precio?.message} htmlFor="precio">
             {(accessibility) => (
-              <Controller
-                control={control}
-                name="precio"
-                render={({ field }) => (
-                  <MoneyInput
-                    ref={field.ref}
-                    id="precio"
-                    name={field.name}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    hasError={!!errors.precio}
-                    aria-invalid={accessibility['aria-invalid']}
-                    aria-describedby={accessibility['aria-describedby']}
-                    aria-required={accessibility['aria-required']}
+              <>
+                <Controller
+                  control={control}
+                  name="precio"
+                  render={({ field }) => (
+                    <MoneyInput
+                      ref={field.ref}
+                      id="precio"
+                      name={field.name}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      hasError={!!errors.precio}
+                      aria-invalid={accessibility['aria-invalid']}
+                      aria-describedby={accessibility['aria-describedby']}
+                      aria-required={accessibility['aria-required']}
+                    />
+                  )}
+                />
+                {isAdmin && (
+                  <SugerenciaPrecio
+                    costo={costoEnPesos}
+                    recargo={recargo}
+                    onUsar={(precio) => setValue('precio', precio, { shouldDirty: true, shouldValidate: true })}
+                    onDefinir={() => setConfigAbierta(true)}
                   />
                 )}
-              />
+              </>
             )}
           </FormField>
           {isAdmin && (
@@ -163,15 +204,19 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
                     control={control}
                     name="costo"
                     render={({ field }) => (
-                      <MoneyInput
-                        ref={field.ref}
+                      <CostoConMoneda
+                        inputRef={field.ref}
                         id="costo"
                         name={field.name}
-                        cents
+                        moneda={moneda}
+                        onMonedaChange={setMonedaElegida}
                         value={field.value}
                         onChange={field.onChange}
                         onBlur={field.onBlur}
                         hasError={!!errors.costo}
+                        dolar={dolar}
+                        estadoDolar={estadoDolar}
+                        onConfigurarDolar={() => setConfigAbierta(true)}
                         aria-invalid={accessibility['aria-invalid']}
                         aria-describedby={['costo-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}
                       />
@@ -217,5 +262,7 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
         </Modal>
       )}
     </UnsavedChangesGuard>
+    <PreciosConfigModal isOpen={isOpen && configAbierta} onClose={() => setConfigAbierta(false)} />
+    </>
   );
 };

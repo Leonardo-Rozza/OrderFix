@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getCamposInvalidos } from '../../../api/errors';
@@ -5,8 +6,13 @@ import { useCostoRepuestoMutation } from '../../../api/mutations/repuestos.mutat
 import { FormField } from '../../../components/FormField';
 import { FormActions, Modal } from '../../../components/Modal';
 import { MoneyInput } from '../../../components/MoneyInput';
+import { CostoConMoneda, type MonedaCosto } from '../../../components/CostoConMoneda';
+import { PreciosConfigModal } from '../../../components/PreciosConfigModal';
 import { UnsavedChangesGuard } from '../../../components/UnsavedChangesGuard';
 import { btnGhost, btnPrimary } from '../../../components/ui';
+import { useAuth } from '../../../store/auth.store';
+import { useConfigPrecios } from '../../../hooks/useConfigPrecios';
+import { dolaresAPesos } from '../../../utils/precios';
 import { costoRepuestoSchema, type CostoRepuestoFormData } from '../schemas';
 import type { RepuestoParaCosto } from '../types';
 
@@ -23,6 +29,11 @@ export const CostoRepuestoModal = ({ repuesto, onClose }: Props) => (
 
 const Contenido = ({ repuesto, onClose }: { repuesto: RepuestoParaCosto; onClose: () => void }) => {
   const mutation = useCostoRepuestoMutation();
+  // Solo un administrador carga costos: él puede escribirlo en dólares y se guarda convertido a pesos.
+  const { isAdmin } = useAuth();
+  const { dolar, estadoDolar } = useConfigPrecios(isAdmin);
+  const [moneda, setMoneda] = useState<MonedaCosto>('ARS');
+  const [configAbierta, setConfigAbierta] = useState(false);
   const saving = mutation.isPending;
   const corrige = repuesto.costoActual !== undefined;
   const sugerido = corrige ? null : repuesto.costoSugerido;
@@ -38,8 +49,14 @@ const Contenido = ({ repuesto, onClose }: { repuesto: RepuestoParaCosto; onClose
 
   const onSubmit = async ({ costo }: CostoRepuestoFormData, commitAndClose: () => void) => {
     if (typeof costo !== 'number') return;
+    // El servidor guarda el costo del repuesto en pesos, como una foto del día: acá se convierte.
+    if (moneda === 'USD' && !dolar) {
+      setError('costo', { message: 'No hay cotización del dólar para convertir. Cargá el costo en pesos.' });
+      return;
+    }
+    const pesos = moneda === 'USD' && dolar ? dolaresAPesos(costo, dolar.valor) : costo;
     try {
-      await mutation.mutateAsync({ id: repuesto.id, costo });
+      await mutation.mutateAsync({ id: repuesto.id, costo: pesos });
     } catch (error) {
       // La mutación ya avisó; si el servidor marcó el campo, se ve ahí y el diálogo queda abierto con lo escrito.
       const campos = getCamposInvalidos(error);
@@ -50,6 +67,7 @@ const Contenido = ({ repuesto, onClose }: { repuesto: RepuestoParaCosto; onClose
   };
 
   return (
+    <>
     <UnsavedChangesGuard isOpen isDirty={isDirty} isBusy={saving} onClose={onClose}>
       {({ requestClose, commitAndClose, isSuspended }) => (
         <Modal
@@ -87,7 +105,24 @@ const Contenido = ({ repuesto, onClose }: { repuesto: RepuestoParaCosto; onClose
                     <Controller
                       control={control}
                       name="costo"
-                      render={({ field }) => (
+                      render={({ field }) => isAdmin ? (
+                        <CostoConMoneda
+                          inputRef={field.ref}
+                          id="costo-repuesto"
+                          name={field.name}
+                          moneda={moneda}
+                          onMonedaChange={setMoneda}
+                          value={field.value}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          hasError={!!errors.costo}
+                          dolar={dolar}
+                          estadoDolar={estadoDolar}
+                          onConfigurarDolar={() => setConfigAbierta(true)}
+                          aria-invalid={accessibility['aria-invalid']}
+                          aria-describedby={[sugerido !== null ? 'costo-repuesto-ayuda' : '', accessibility['aria-describedby']].filter(Boolean).join(' ') || undefined}
+                        />
+                      ) : (
                         <MoneyInput
                           ref={field.ref}
                           id="costo-repuesto"
@@ -115,5 +150,7 @@ const Contenido = ({ repuesto, onClose }: { repuesto: RepuestoParaCosto; onClose
         </Modal>
       )}
     </UnsavedChangesGuard>
+    <PreciosConfigModal isOpen={configAbierta} onClose={() => setConfigAbierta(false)} />
+    </>
   );
 };

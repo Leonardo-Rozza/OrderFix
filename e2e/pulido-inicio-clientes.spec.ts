@@ -84,10 +84,10 @@ for (const variant of [
     await expect(row.getByText('Completado', { exact: true })).toBeVisible();
     if (variant.role === 'USER') {
       // Employees never see money on Inicio.
-      await expect(page.getByRole('region', { name: 'Plata' })).toHaveCount(0);
+      await expect(page.getByRole('region', { name: 'Caja' })).toHaveCount(0);
       await expect(row).not.toContainText(/\$|Pendiente de cobro/);
     } else {
-      await expect(page.getByRole('region', { name: 'Plata' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Caja' })).toBeVisible();
       await expect(row.getByText(/Pendiente de cobro.*1\.234\.567/)).toBeVisible();
       await expect(row.getByText(/^\$\s*1\.234\.567$/)).toBeVisible();
     }

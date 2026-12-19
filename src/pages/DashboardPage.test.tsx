@@ -183,7 +183,7 @@ describe('DashboardPage — consistencia de indicadores', () => {
     renderPage();
 
     expect(screen.getByRole('status', { name: 'Cargando identidad del taller' })).toBeVisible();
-    expect(screen.getByText('Reparaciones activas')).toBeVisible();
+    expect(within(screen.getByRole('region', { name: 'Taller' })).getByText('Activas')).toBeVisible();
     expect(screen.getByText('Total histórico')).toBeVisible();
   });
 
@@ -235,7 +235,7 @@ describe('DashboardPage — consistencia de indicadores', () => {
 
     const indicadores = screen.getByRole('region', { name: 'Indicadores del taller' });
     expect(indicadores).toHaveAttribute('aria-busy', 'true');
-    expect(within(indicadores).queryByText('Reparaciones activas')).not.toBeInTheDocument();
+    expect(within(indicadores).queryByText('Activas')).not.toBeInTheDocument();
     expect(screen.queryByText('Total histórico')).not.toBeInTheDocument();
     expect(screen.queryByText('Todavía no hay reparaciones')).not.toBeInTheDocument();
   });
@@ -250,7 +250,7 @@ describe('DashboardPage — consistencia de indicadores', () => {
 
     const indicadores = screen.getByRole('region', { name: 'Indicadores del taller' });
     expect(within(indicadores).getByText('No pudimos cargar los indicadores del taller.')).toBeInTheDocument();
-    expect(within(indicadores).queryByText('Reparaciones activas')).not.toBeInTheDocument();
+    expect(within(indicadores).queryByText('Activas')).not.toBeInTheDocument();
     expect(screen.getByText('No pudimos cargar los ingresos recientes.')).toBeInTheDocument();
     expect(screen.getByText('No pudimos cargar la distribución por estado.')).toBeInTheDocument();
 
@@ -450,39 +450,40 @@ describe('DashboardPage — plata, taller y técnicos', () => {
     dashboardData.tecnicos = tecnicosData;
   });
 
-  it('Plata (admin) muestra cada número con su período', () => {
+  it('Caja (admin) muestra cada número con su período', () => {
     renderPage();
 
-    const plata = screen.getByRole('region', { name: 'Plata' });
+    const plata = screen.getByRole('region', { name: 'Caja' });
     const card = (label: string) => within(plata).getByText(label).closest('[data-kpi]')!;
     expect(card('Cobrado hoy')).toHaveTextContent(/15\.000/);
-    expect(card('Cobrado este mes')).toHaveTextContent(/480\.000/);
+    expect(card('Cobrado hoy')).not.toHaveTextContent('Cobros de hoy');
+    expect(card('Cobrado del mes')).toHaveTextContent(/480\.000/);
     expect(card('Pendiente de cobro')).toHaveTextContent(/92\.000/);
-    expect(card('Pendiente de cobro')).toHaveTextContent('4 órdenes terminadas');
-    expect(card('Ticket promedio este mes')).toHaveTextContent(/38\.500/);
-    expect(card('Ticket promedio este mes')).toHaveTextContent('12 entregadas este mes');
+    expect(card('Pendiente de cobro')).toHaveTextContent('4 terminadas');
+    expect(card('Ticket promedio')).toHaveTextContent(/38\.500/);
+    expect(card('Ticket promedio')).toHaveTextContent('12 entregas este mes');
     expect(within(plata).getByRole('link', { name: /Ver terminadas/ })).toHaveAttribute(
       'href',
       '/reparaciones?vista=board&etapa=LISTO',
     );
   });
 
-  it('Plata usa singular y explica un ticket promedio sin entregas', () => {
+  it('Caja usa singular y explica un ticket promedio sin entregas', () => {
     dashboardData.dinero = { ...dineroData, ordenesConSaldo: 1, ticketPromedioMes: null, entregadasMes: 0 };
     renderPage();
 
-    const plata = screen.getByRole('region', { name: 'Plata' });
-    expect(within(plata).getByText('1 orden terminada')).toBeVisible();
-    const ticket = within(plata).getByText('Ticket promedio este mes').closest('[data-kpi]')!;
+    const plata = screen.getByRole('region', { name: 'Caja' });
+    expect(within(plata).getByText('1 terminada')).toBeVisible();
+    const ticket = within(plata).getByText('Ticket promedio').closest('[data-kpi]')!;
     expect(ticket).toHaveTextContent('—');
     expect(ticket).toHaveTextContent('Sin entregas este mes');
   });
 
-  it('un empleado no ve la sección Plata ni ninguna cifra de dinero en Inicio', () => {
+  it('un empleado no ve la sección Caja ni ninguna cifra de dinero en Inicio', () => {
     dashboardData.dinero = null;
     renderPage();
 
-    expect(screen.queryByRole('region', { name: 'Plata' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Caja' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Cobrado|Pendiente de cobro|Ticket promedio/)).not.toBeInTheDocument();
   });
 
@@ -503,15 +504,17 @@ describe('DashboardPage — plata, taller y técnicos', () => {
 
     const taller = screen.getByRole('region', { name: 'Taller' });
     const card = (label: string) => within(taller).getByText(label).closest('[data-kpi]')!;
-    expect(card('Reparaciones activas')).toHaveTextContent('9');
+    expect(card('Activas')).toHaveTextContent('9');
     expect(card('Atrasadas')).toHaveTextContent('2');
-    expect(card('Atrasadas')).toHaveTextContent('Pasó la fecha prometida');
-    expect(card('Listos para retirar')).toHaveTextContent('5');
-    expect(card('Listos para retirar')).toHaveTextContent('3 hace más de 7 días');
-    expect(card('Presupuestos esperando respuesta')).toHaveTextContent('4');
-    expect(card('Tiempo promedio de reparación')).toHaveTextContent('6,5 días');
-    expect(card('Tiempo promedio de reparación')).toHaveTextContent('Últimos 90 días');
-    expect(card('Reparaciones este mes')).toHaveTextContent('1');
+    expect(card('Atrasadas')).toHaveTextContent('Pasó la fecha');
+    expect(card('Para retirar')).toHaveTextContent('5');
+    expect(card('Para retirar')).toHaveTextContent('3 hace más de 7 días');
+    expect(card('Presupuestos')).toHaveTextContent('4');
+    expect(card('Presupuestos')).toHaveTextContent('Sin respuesta');
+    expect(card('Tiempo promedio')).toHaveTextContent('6,5 días');
+    expect(card('Tiempo promedio')).toHaveTextContent('Últimos 90 días');
+    expect(card('Ingresadas')).toHaveTextContent('1');
+    expect(card('Ingresadas')).toHaveTextContent('Este mes');
     expect(within(taller).getByRole('link', { name: /Ver listos/ })).toHaveAttribute(
       'href',
       '/reparaciones?vista=board&etapa=LISTO',
@@ -525,9 +528,9 @@ describe('DashboardPage — plata, taller y técnicos', () => {
 
     const taller = screen.getByRole('region', { name: 'Taller' });
     expect(within(taller).queryByText(/hace más de/)).not.toBeInTheDocument();
-    const tiempo = within(taller).getByText('Tiempo promedio de reparación').closest('[data-kpi]')!;
+    const tiempo = within(taller).getByText('Tiempo promedio').closest('[data-kpi]')!;
     expect(tiempo).toHaveTextContent('—');
-    expect(tiempo).toHaveTextContent('Sin entregas en los últimos 90 días');
+    expect(tiempo).toHaveTextContent('Sin entregas en 90 días');
     expect(within(taller).queryByRole('link', { name: /Ver atrasadas/ })).not.toBeInTheDocument();
   });
 
@@ -536,7 +539,7 @@ describe('DashboardPage — plata, taller y técnicos', () => {
     renderPage();
 
     const taller = screen.getByRole('region', { name: 'Taller' });
-    const tiempo = within(taller).getByText('Tiempo promedio de reparación').closest('[data-kpi]')!;
+    const tiempo = within(taller).getByText('Tiempo promedio').closest('[data-kpi]')!;
     expect(tiempo).toHaveTextContent('Menos de 1 día');
     expect(tiempo).not.toHaveTextContent('0,4');
   });
@@ -565,7 +568,7 @@ describe('DashboardPage — plata, taller y técnicos', () => {
     renderPage();
 
     const taller = screen.getByRole('region', { name: 'Taller' });
-    expect(within(taller).getByText('18 de 25 del plan este mes')).toBeVisible();
+    expect(within(taller).getByText('18 de 25 del plan')).toBeVisible();
     expect(within(taller).getByRole('link', { name: /Ver planes/ })).toHaveAttribute('href', '/planes');
   });
 
@@ -576,12 +579,12 @@ describe('DashboardPage — plata, taller y técnicos', () => {
     expect(screen.queryByRole('link', { name: /Ver planes/ })).not.toBeInTheDocument();
   });
 
-  it('mientras carga no inventa Plata, Taller ni Técnicos', () => {
+  it('mientras carga no inventa Caja, Taller ni Técnicos', () => {
     mocks.dashboard.data = undefined;
     mocks.dashboard.isLoading = true;
     renderPage();
 
-    expect(screen.queryByRole('region', { name: 'Plata' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Caja' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Taller' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Técnicos' })).not.toBeInTheDocument();
   });

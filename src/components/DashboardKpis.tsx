@@ -14,8 +14,11 @@ const formatDays = (days: number) => days.toLocaleString('es-AR', { maximumFract
 interface KpiProps {
   label: string;
   value: ReactNode;
-  /** Siempre dice el período: "hoy", "este mes", "últimos 90 días", "ahora". */
-  hint: string;
+  /**
+   * Short context line (two or three words). Omit it when the label already says everything,
+   * so mobile cards stay easy to scan.
+   */
+  hint?: string;
   /** Línea extra bajo el hint; `tone` la resalta. */
   extra?: { text: string; tone?: 'warning' | 'danger' };
   link?: { to: string; text: string };
@@ -24,11 +27,11 @@ interface KpiProps {
 
 export const Kpi = ({ label, value, hint, extra, link, valueTone }: KpiProps) => (
   <div data-kpi className="min-w-0 rounded-2xl border border-border bg-surface p-3 shadow-sm sm:p-4 lg:p-5">
-    <div className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-text-2">{label}</div>
+    <div className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-text-2 sm:tracking-[0.12em]">{label}</div>
     <div className={`mt-1.5 font-display text-[30px] leading-none [overflow-wrap:anywhere] sm:text-[40px] lg:text-[46px] ${valueTone === 'danger' ? 'text-danger-fg' : ''}`}>
       {value}
     </div>
-    <div className="mt-1.5 text-[13px] text-text-2">{hint}</div>
+    {hint && <div className="mt-1.5 text-[12.5px] leading-snug text-text-2 sm:text-[13px]">{hint}</div>}
     {extra && (
       <div className={`mt-1 text-[13px] font-semibold ${extra.tone === 'danger' ? 'text-danger-fg' : extra.tone === 'warning' ? 'text-warning' : 'text-text-2'}`}>
         {extra.text}
@@ -56,23 +59,23 @@ export const KpiSection = ({ id, title, children }: { id: string; title: string;
 const grid = 'grid grid-cols-2 gap-2.5 sm:gap-3.5 xl:grid-cols-4';
 
 /** Solo se monta para quien el backend le envía `dinero` (administradores). */
-export const PlataSection = ({ dinero }: { dinero: DashboardDinero }) => (
-  <KpiSection id="inicio-plata" title="Plata">
+export const CajaSection = ({ dinero }: { dinero: DashboardDinero }) => (
+  <KpiSection id="inicio-caja" title="Caja">
     <div className={grid}>
-      <Kpi label="Cobrado hoy" value={formatMoney(dinero.cobradoHoy)} hint="Cobros de hoy" />
-      <Kpi label="Cobrado este mes" value={formatMoney(dinero.cobradoMes)} hint="Cobros de este mes" />
+      <Kpi label="Cobrado hoy" value={formatMoney(dinero.cobradoHoy)} />
+      <Kpi label="Cobrado del mes" value={formatMoney(dinero.cobradoMes)} />
       <Kpi
         label="Pendiente de cobro"
         value={formatMoney(dinero.pendienteDeCobro)}
-        hint={plural(dinero.ordenesConSaldo, 'orden terminada', 'órdenes terminadas')}
+        hint={plural(dinero.ordenesConSaldo, 'terminada', 'terminadas')}
         link={dinero.ordenesConSaldo > 0 ? { to: LISTOS_HREF, text: 'Ver terminadas →' } : undefined}
       />
       <Kpi
-        label="Ticket promedio este mes"
+        label="Ticket promedio"
         value={dinero.ticketPromedioMes === null ? '—' : formatMoney(dinero.ticketPromedioMes)}
         hint={dinero.ticketPromedioMes === null
           ? 'Sin entregas este mes'
-          : `${dinero.entregadasMes} ${dinero.entregadasMes === 1 ? 'entregada' : 'entregadas'} este mes`}
+          : `${plural(dinero.entregadasMes, 'entrega', 'entregas')} este mes`}
       />
     </div>
   </KpiSection>
@@ -89,49 +92,49 @@ interface TallerSectionProps {
 export const TallerSection = ({ taller, reparacionesEsteMes, cupo, clientes }: TallerSectionProps) => (
   <KpiSection id="inicio-taller" title="Taller">
     <div className={grid}>
-      <Kpi label="Reparaciones activas" value={String(taller.activas)} hint="En el taller ahora" />
+      <Kpi label="Activas" value={String(taller.activas)} hint="En el taller" />
       <Kpi
         label="Atrasadas"
         value={String(taller.atrasadas)}
-        hint="Pasó la fecha prometida"
+        hint="Pasó la fecha"
         valueTone={taller.atrasadas > 0 ? 'danger' : undefined}
         link={taller.atrasadas > 0 ? { to: ATRASADAS_HREF, text: 'Ver atrasadas →' } : undefined}
       />
       <Kpi
-        label="Listos para retirar"
+        label="Para retirar"
         value={String(taller.listosParaRetirar)}
-        hint="Esperan al cliente ahora"
+        hint="Esperan al cliente"
         extra={taller.listosDemorados > 0
           ? { text: `${taller.listosDemorados} hace más de ${taller.diasDemora} días`, tone: 'warning' }
           : undefined}
         link={taller.listosParaRetirar > 0 ? { to: LISTOS_HREF, text: 'Ver listos →' } : undefined}
       />
       <Kpi
-        label="Presupuestos esperando respuesta"
+        label="Presupuestos"
         value={String(taller.presupuestosEsperando)}
-        hint="Sin respuesta del cliente ahora"
+        hint="Sin respuesta"
         link={taller.presupuestosEsperando > 0 ? { to: PRESUPUESTOS_HREF, text: 'Ver presupuestos →' } : undefined}
       />
       <Kpi
-        label="Tiempo promedio de reparación"
+        label="Tiempo promedio"
         value={taller.tiempoPromedioDias === null
           ? '—'
           : taller.tiempoPromedioDias < 1
             ? <span className="text-[20px] sm:text-[24px]">Menos de 1 día</span>
             : <>{formatDays(taller.tiempoPromedioDias)}<span className="text-[20px]">{taller.tiempoPromedioDias === 1 ? ' día' : ' días'}</span></>}
-        hint={taller.tiempoPromedioDias === null ? 'Sin entregas en los últimos 90 días' : 'Últimos 90 días'}
+        hint={taller.tiempoPromedioDias === null ? 'Sin entregas en 90 días' : 'Últimos 90 días'}
       />
       <Kpi
-        label="Reparaciones este mes"
+        label="Ingresadas"
         value={String(reparacionesEsteMes)}
-        hint="Ingresadas este mes"
-        extra={cupo ? { text: `${cupo.usado} de ${cupo.limite} del plan este mes` } : undefined}
+        hint="Este mes"
+        extra={cupo ? { text: `${cupo.usado} de ${cupo.limite} del plan` } : undefined}
         link={cupo ? { to: '/planes', text: 'Ver planes →' } : undefined}
       />
       <Kpi
         label="Clientes"
         value={clientes.state === 'ok' ? String(clientes.total) : clientes.state === 'loading' ? '…' : '—'}
-        hint={clientes.state === 'error' ? 'No pudimos cargarlos' : 'Cartera total'}
+        hint={clientes.state === 'error' ? 'No pudimos cargarlos' : 'Registrados'}
       />
     </div>
   </KpiSection>

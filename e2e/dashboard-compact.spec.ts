@@ -73,8 +73,8 @@ async function prepare(page: Page, context: BrowserContext, scenario: Scenario, 
   const indicators = page.getByRole('region', { name: 'Indicadores del taller' });
   await expect(indicators).toHaveAttribute('aria-busy', 'false');
   for (const [label, value] of [
-    ['Reparaciones activas', data.active], ['Listos para retirar', data.ready],
-    ['Reparaciones este mes', data.month], ['Clientes', scenario === 'empty' ? 0 : 1],
+    ['Activas', data.active], ['Para retirar', data.ready],
+    ['Ingresadas', data.month], ['Clientes', scenario === 'empty' ? 0 : 1],
   ] as const) {
     const card = indicators.locator('[data-kpi]').filter({ has: page.getByText(label, { exact: true }) });
     await expect(card.getByText(String(value), { exact: true })).toBeVisible();

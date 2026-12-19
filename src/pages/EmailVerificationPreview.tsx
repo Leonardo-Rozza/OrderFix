@@ -40,7 +40,7 @@ export const EmailVerificationPreview = () => {
         </button>
       </div>
       {!section && <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {['Reparaciones activas', 'Equipos sin retirar', 'Reparaciones del mes', 'Clientes'].map(label => (
+        {['Activas', 'Para retirar', 'Ingresadas', 'Clientes'].map(label => (
           <div key={label} className="rounded-2xl border border-border bg-surface p-5">
             <p className="text-sm font-semibold text-text-2">{label}</p>
             <p className="mt-4 text-3xl font-bold text-text-3" aria-label="Disponible al verificar">—</p>

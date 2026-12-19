@@ -2,7 +2,7 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { DashboardRepairSummary } from '../components/DashboardRepairSummary';
 import { ErrorState } from '../components/ErrorState';
-import { KpiSkeleton, PlataSection, TallerSection, TecnicosSection } from '../components/DashboardKpis';
+import { KpiSkeleton, CajaSection, TallerSection, TecnicosSection } from '../components/DashboardKpis';
 import { equipoLabel, clienteLabel, ordenLabel, PrecioReparacion } from '../features/reparaciones';
 import { PagoChip } from '../components/PagoChip';
 import { ExportExcelButton } from '../components/ExportExcelButton';
@@ -103,7 +103,7 @@ export const DashboardPage = () => {
             </div>
           ) : (
             <>
-              {dinero && <PlataSection dinero={dinero} />}
+              {dinero && <CajaSection dinero={dinero} />}
               <TallerSection
                 taller={taller}
                 reparacionesEsteMes={reparacionesEsteMes}

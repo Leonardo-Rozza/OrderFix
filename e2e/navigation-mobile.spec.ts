@@ -84,7 +84,9 @@ const expectTouchTargets = async (container: Locator, selector: string, label: s
 test('navegación móvil: cinco destinos, bandeja accesible y herramientas secundarias', async ({
   page,
   context,
+  browserName,
 }) => {
+  test.slow(browserName === 'webkit', 'three lazy screens and about forty checks on the dev server');
   await seedAuth(context);
   await mockApi(page, { suscripcion: PRO_SUSCRIPCION });
 

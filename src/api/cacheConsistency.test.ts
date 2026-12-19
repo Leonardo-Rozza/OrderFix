@@ -136,6 +136,8 @@ describe('queryKeys', () => {
       { q: 'oled', size: 20 },
     ]);
     expect(queryKeys.usuarios.all).toEqual(['usuarios']);
+    expect(queryKeys.ganancias.all).toEqual(['ganancias']);
+    expect(queryKeys.ganancias.mes('2026-11')).toEqual(['ganancias', '2026-11']);
   });
 });
 
@@ -209,6 +211,7 @@ describe('consistencia de caché', () => {
       queryKeys.recibos.byReparacion(reparacion.id),
     ];
     removed.forEach((key) => seed(client, key));
+    seed(client, queryKeys.ganancias.mes('2026-11'));
     seed(client, queryKeys.reparaciones.list(params));
     seed(client, queryKeys.reparaciones.optionSearch({ q: 'iphone', size: 20, sort: 'id,desc' }));
     seed(client, queryKeys.dashboard.all);
@@ -220,7 +223,19 @@ describe('consistencia de caché', () => {
     expect(isInvalidated(client, queryKeys.reparaciones.list(params))).toBe(true);
     expect(isInvalidated(client, queryKeys.reparaciones.optionSearch({ q: 'iphone', size: 20, sort: 'id,desc' }))).toBe(true);
     expect(isInvalidated(client, queryKeys.dashboard.all)).toBe(true);
+    expect(isInvalidated(client, queryKeys.ganancias.mes('2026-11'))).toBe(true);
     expect(isInvalidated(client, queryKeys.inventario.list(params))).toBe(false);
+  });
+
+  it('un cambio de reparación (estado, precio, repuestos) refresca la ganancia del mes', async () => {
+    const client = createClient();
+    seed(client, queryKeys.ganancias.mes('2026-11'));
+    seed(client, queryKeys.ganancias.mes('2026-10'));
+
+    await reconcileReparacionChanged(client, { reparacionId: reparacion.id, reparacion });
+
+    expect(isInvalidated(client, queryKeys.ganancias.mes('2026-11'))).toBe(true);
+    expect(isInvalidated(client, queryKeys.ganancias.mes('2026-10'))).toBe(true);
   });
 
   it('presupuesto y cobro invalidan sólo las dependencias operativas previstas', async () => {
@@ -232,6 +247,7 @@ describe('consistencia de caché', () => {
       queryKeys.reparaciones.detail(reparacion.id),
       queryKeys.reparaciones.all,
       queryKeys.dashboard.all,
+      queryKeys.ganancias.mes('2026-11'),
       queryKeys.recibos.byReparacion(reparacion.id),
       queryKeys.seguimiento.byCodigo('ABC'),
     ];

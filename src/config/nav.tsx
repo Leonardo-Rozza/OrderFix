@@ -101,10 +101,10 @@ export const navItems: NavItem[] = [
     adminOnly: true,
     icon: <Svg><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></Svg>,
   },
-  // Secciones futuras (roadmap) — deshabilitadas
+  // Secciones sujetas al plan o al rol
   { key: 'caja', label: 'Cobros', path: '/caja', feature: 'cobros', empleadosConInterruptor: true, icon: <Svg><rect x="2" y="6" width="20" height="13" rx="2" /><path d="M2 10h20M16 14h2" /></Svg> },
+  { key: 'ganancias', label: 'Ganancias', path: '/ganancias', adminOnly: true, icon: <Svg><path d="M3 3v18h18M8 14v4M13 9v9M18 6v12" /></Svg> },
   { key: 'inventario', label: 'Inventario', path: '/inventario', feature: 'inventario', icon: <Svg><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10" /></Svg> },
-  { key: 'reportes', label: 'Reportes', path: '#', soon: true, icon: <Svg><path d="M3 3v18h18M8 14v4M13 9v9M18 6v12" /></Svg> },
 ];
 
 export const mobileNavItems = navItems.filter((n) => n.mobile && !n.soon);

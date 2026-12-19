@@ -195,6 +195,22 @@ describe('TopBar', () => {
     ]);
   });
 
+  it('shows Ganancias right after Cobros to administrators only', () => {
+    mocks.isAdmin = true;
+    mocks.funciones = { inventario: true, cobros: true, empleadosMultiples: true };
+    renderTopBar('/ganancias');
+    const links = within(nav()).getAllByRole('link').map((l) => l.textContent?.trim());
+    expect(links.indexOf('Ganancias')).toBe(links.indexOf('Cobros') + 1);
+    expect(within(nav()).getByRole('link', { name: 'Ganancias' })).toHaveAttribute('href', '/ganancias');
+    expect(within(nav()).getByRole('link', { name: 'Ganancias' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('hides Ganancias from employees', () => {
+    mocks.isAdmin = false;
+    renderTopBar('/dashboard');
+    expect(within(nav()).queryByRole('link', { name: 'Ganancias' })).not.toBeInTheDocument();
+  });
+
   it('has the theme toggle next to the account menu', () => {
     renderTopBar();
     expect(screen.getByRole('button', { name: 'Activar modo oscuro' })).toBeVisible();

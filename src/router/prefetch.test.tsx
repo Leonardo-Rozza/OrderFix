@@ -17,6 +17,7 @@ import { ReparacionesPage } from '../features/reparaciones/pages/ReparacionesPag
 import { RepuestosPage } from '../pages/RepuestosPage';
 import { InventarioPage } from '../pages/InventarioPage';
 import { CajaPage } from '../pages/CajaPage';
+import { GananciasPage } from '../pages/GananciasPage';
 import { UsuariosPage } from '../pages/UsuariosPage';
 import { DashboardPage } from '../pages/DashboardPage';
 
@@ -82,6 +83,7 @@ const serveApi = () => {
     handler('inventario', () => paged()),
     handler('caja', () => ({ totalCobrado: 0, cobros: [], porMetodo: [] })),
     handler('usuarios', () => []),
+    handler('ganancias', () => ({ reparaciones: 0, sinCosto: [] })),
     handler('dashboard', () => stats),
   );
 };
@@ -133,6 +135,7 @@ describe('prefetchSection — clave idéntica a la primera carga de la página',
     { name: 'reparaciones (lista)', path: '/reparaciones', mobile: true, page: () => <ReparacionesPage />, expected: { reparaciones: 1, dashboard: 1 } },
     { name: 'inventario', path: '/inventario', page: () => <InventarioPage />, expected: { inventario: 1 } },
     { name: 'caja', path: '/caja', page: () => <CajaPage />, expected: { caja: 1 } },
+    { name: 'ganancias', path: '/ganancias', page: () => <GananciasPage />, expected: { ganancias: 1 } },
     { name: 'usuarios', path: '/usuarios', page: () => <UsuariosPage />, expected: { usuarios: 1 } },
   ];
 
@@ -233,6 +236,15 @@ describe('prefetchSection — compuerta de datos', () => {
     seed(client, { ...suscripcion(), funciones: undefined } as unknown as Suscripcion);
     prefetchSection(client, '/inventario');
     prefetchSection(client, '/caja');
+    await settled(client);
+    noRequests();
+  });
+
+  it('ganancias sólo para ADMIN', async () => {
+    login('ROLE_USER');
+    const client = createClient();
+    seed(client);
+    prefetchSection(client, '/ganancias');
     await settled(client);
     noRequests();
   });

@@ -143,7 +143,7 @@ describe('crawler files', () => {
     for (const path of ['/', '/register', '/login', '/terminos', '/privacidad', '/legales/']) {
       expect(lines).toContain(`Allow: ${path}`);
     }
-    for (const path of ['/dashboard', '/clientes', '/equipos', '/reparaciones', '/repuestos', '/inventario', '/caja', '/usuarios', '/planes', '/cuenta', '/suscripcion', '/seguimiento/', '/reset-password', '/invitacion', '/verificar-email']) {
+    for (const path of ['/dashboard', '/clientes', '/equipos', '/reparaciones', '/repuestos', '/inventario', '/caja', '/ganancias', '/usuarios', '/planes', '/cuenta', '/suscripcion', '/seguimiento/', '/reset-password', '/invitacion', '/verificar-email']) {
       expect(lines).toContain(`Disallow: ${path}`);
     }
     expect(lines).toContain('Sitemap: https://www.orden-fix.com.ar/sitemap.xml');

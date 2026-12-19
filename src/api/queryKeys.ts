@@ -135,6 +135,10 @@ export const queryKeys = {
   usuarios: {
     all: ['usuarios'] as const,
   },
+  ganancias: {
+    all: ['ganancias'] as const,
+    mes: (mes: string) => ['ganancias', mes] as const,
+  },
   legal: {
     all: ['legal'] as const,
     documents: ['legal', 'documents'] as const,

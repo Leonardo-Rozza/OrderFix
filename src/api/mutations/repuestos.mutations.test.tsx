@@ -27,6 +27,7 @@ const expectedKeys = [
   ['recibo'],
   ['inventario'],
   ['dashboard'],
+  ['ganancias'],
 ];
 
 const setup = <T,>(hook: () => T) => {

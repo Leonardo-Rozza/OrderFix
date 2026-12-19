@@ -125,7 +125,7 @@ test('navegación móvil: cinco destinos, bandeja accesible y herramientas secun
   await expect(dialog).toHaveAttribute('aria-modal', 'true');
   await expect(moreButton).toHaveAttribute('aria-expanded', 'true');
 
-  for (const destination of ['Repuestos', 'Plan', 'Empleados', 'Cobros', 'Inventario']) {
+  for (const destination of ['Repuestos', 'Plan', 'Empleados', 'Cobros', 'Ganancias', 'Inventario']) {
     await expect(dialog.getByRole('link', { name: destination, exact: true })).toBeVisible();
   }
   await expect(dialog.getByRole('link', { name: 'Reportes', exact: true })).toHaveCount(0);

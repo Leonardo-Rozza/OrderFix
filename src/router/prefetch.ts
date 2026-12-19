@@ -6,6 +6,8 @@ import { reparacionesBoardQueryOptions, reparacionesListQueryOptions } from '../
 import { repuestosListQueryOptions } from '../api/queries/repuestos.queries';
 import { inventarioListQueryOptions } from '../api/queries/inventario.queries';
 import { cajaQueryOptions } from '../api/queries/cobros.queries';
+import { gananciasQueryOptions } from '../api/queries/ganancias.queries';
+import { mesActual } from '../features/ganancias/mes';
 import { usuariosQueryOptions } from '../api/queries/usuarios.queries';
 import { queryKeys } from '../api/queryKeys';
 import { FASES } from '../config/estados';
@@ -32,6 +34,7 @@ const sectionPages: Record<string, PageName> = {
   '/repuestos': 'repuestos',
   '/inventario': 'inventario',
   '/caja': 'caja',
+  '/ganancias': 'ganancias',
   '/usuarios': 'usuarios',
   '/planes': 'planes',
   '/cuenta': 'cuenta',
@@ -113,6 +116,9 @@ const prefetchData = (client: QueryClient, path: string, access: DataAccess) => 
     case '/caja':
       // Un empleado sin permiso recibiría un 403: solo se precarga si puede verla.
       if (access.cobros && (access.isAdmin || access.empleadosVenCaja)) void client.prefetchQuery({ ...cajaQueryOptions({}, 'inline'), retry });
+      break;
+    case '/ganancias':
+      if (access.isAdmin) void client.prefetchQuery({ ...gananciasQueryOptions(mesActual(), 'inline'), retry });
       break;
     case '/usuarios':
       if (access.isAdmin) void client.prefetchQuery({ ...usuariosQueryOptions('inline'), retry });

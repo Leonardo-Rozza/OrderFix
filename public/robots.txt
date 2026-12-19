@@ -12,6 +12,7 @@ Disallow: /reparaciones
 Disallow: /repuestos
 Disallow: /inventario
 Disallow: /caja
+Disallow: /ganancias
 Disallow: /usuarios
 Disallow: /planes
 Disallow: /cuenta

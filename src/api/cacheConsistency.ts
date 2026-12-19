@@ -113,6 +113,8 @@ export const reconcileReparacionChanged = async (
     queryKeys.repairEmail.byReparacion(event.reparacionId),
     queryKeys.resumenes.byReparacion(event.reparacionId),
     queryKeys.seguimiento.all,
+    // Estado, precio y repuestos mueven el mes de entrega y la ganancia.
+    queryKeys.ganancias.all,
   ];
 
   if (event.reparacion) {
@@ -160,6 +162,7 @@ export const reconcileReparacionDeleted = async (
     queryKeys.repuestos.all,
     queryKeys.repuestos.details,
     queryKeys.seguimiento.all,
+    queryKeys.ganancias.all,
   ]);
 };
 
@@ -174,6 +177,7 @@ export const reconcilePresupuestoChanged = async (
     queryKeys.reparaciones.detail(event.reparacionId),
     queryKeys.reparaciones.all,
     queryKeys.dashboard.all,
+    queryKeys.ganancias.all,
     queryKeys.resumenes.byReparacion(event.reparacionId),
     event.codigoSeguimiento
       ? queryKeys.seguimiento.byCodigo(event.codigoSeguimiento)

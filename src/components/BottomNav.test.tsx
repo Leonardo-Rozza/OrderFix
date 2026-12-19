@@ -96,6 +96,7 @@ describe('BottomNav', () => {
     expect(within(dialog).queryByRole('link', { name: 'Inventario' })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('link', { name: 'Cobros' })).not.toBeInTheDocument();
     expect(within(dialog).queryByText('Reportes')).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('link', { name: 'Ganancias' })).not.toBeInTheDocument();
   });
 
   it('para USER sin el interruptor de caja del día no muestra Cobros', async () => {
@@ -161,6 +162,7 @@ describe('BottomNav', () => {
       'Cuenta',
       'Empleados',
       'Cobros',
+      'Ganancias',
       'Inventario',
     ]);
   });

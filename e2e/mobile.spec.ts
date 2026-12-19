@@ -1016,3 +1016,77 @@ test('acciones de inventario y repuestos quedan visibles y son táctiles', async
     expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual(44);
   }
 });
+
+const GANANCIAS_NOVIEMBRE = {
+  mes: '2026-11',
+  enCurso: false,
+  reparaciones: 12,
+  total: 900_000,
+  costoRepuestos: 310_000,
+  ganancia: 590_000,
+  sinCosto: [
+    { id: 7, codigo: 'ORD-2026-0007', equipo: `Samsung Galaxy ${'A32'.repeat(12)}`, repuestosSinCosto: 2 },
+    { id: 9, codigo: 'ORD-2026-0009', equipo: 'iPhone 11', repuestosSinCosto: 1 },
+  ],
+  anterior: { mes: '2026-10', reparaciones: 10, total: 800_000, ganancia: null, sinCosto: 3 },
+  comparacion: {
+    inflacion: 1.5,
+    total: { anteriorAjustado: 812_000, variacionReal: 10.8 },
+    ganancia: null,
+  },
+  sinComparacion: null,
+};
+
+test('ganancias: cambia de mes sin overflow, con objetivos táctiles y el motivo a la vista', async ({ page, context }) => {
+  await seedAuth(context);
+  // Fecha fija: el mes en curso (y qué botón está apagado) no depende del día en que corra el test.
+  await page.clock.setFixedTime(new Date('2026-12-19T15:00:00Z'));
+  await mockApi(page, {
+    ...SMOKE_DATA,
+    ganancias: (mes) => (mes === '2026-11'
+      ? GANANCIAS_NOVIEMBRE
+      : { ...GANANCIAS_NOVIEMBRE, mes, sinCosto: [], comparacion: null, sinComparacion: mes === '2026-12' ? 'MES_EN_CURSO' : 'INFLACION_PENDIENTE' }),
+  });
+
+  await page.goto('/ganancias?mes=2026-11');
+
+  await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
+  const resumen = page.getByRole('region', { name: 'Resumen del mes' });
+  await expect(resumen).toContainText('Falta el costo en 2 de 12 reparaciones: no están en esta ganancia.');
+  const comparacion = page.getByRole('region', { name: 'Contra la inflación' });
+  await expect(comparacion).toContainText('Trabajaste un 10,8 % más que la inflación');
+  await expect(comparacion).toContainText('faltan costos en octubre (3 reparaciones)');
+  await expectNoHorizontalOverflow(page);
+
+  for (const control of await editableMetrics(page, 'main button, main a[href]')) expectTouchSized(control);
+
+  // Pasar al mes en curso apaga "siguiente" y dice por qué en pantalla.
+  await page.getByRole('button', { name: /Mes siguiente/ }).click();
+  await expect(page.getByRole('heading', { name: 'Diciembre 2026' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mes siguiente' })).toBeDisabled();
+  await expect(page.getByText('Diciembre es el mes en curso: todavía no hay un mes siguiente.')).toBeVisible();
+  await expect(page.getByText('Diciembre todavía no terminó.')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  await page.getByRole('button', { name: /Mes anterior/ }).click();
+  await page.getByRole('button', { name: /Mes anterior/ }).click();
+  await expect(page.getByRole('heading', { name: 'Octubre 2026' })).toBeVisible();
+  await expect(page).toHaveURL(/\/ganancias\?mes=2026-10$/);
+  await expect(page.getByText('Todavía no se publicó la inflación de octubre.')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test('ganancias: un empleado ve el aviso y la pantalla no pide datos', async ({ page, context }) => {
+  await seedAuth(context, futureToken('ROLE_USER'));
+  const pedidos: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.endsWith('/api/ganancias')) pedidos.push(request.url());
+  });
+  await mockApi(page, { ...SMOKE_DATA });
+
+  await page.goto('/ganancias');
+
+  await expect(page.getByText('Las ganancias las ve solo un administrador.')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  expect(pedidos).toEqual([]);
+});

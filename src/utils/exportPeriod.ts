@@ -4,10 +4,10 @@ const TIME_ZONE = 'America/Argentina/Buenos_Aires';
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
   'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
-interface Ymd { year: number; month: number; day: number }
+export interface Ymd { year: number; month: number; day: number }
 
 /** Calendar date in Argentine time, independent of the browser's time zone. */
-const argentineDate = (now: Date): Ymd => {
+export const argentineDate = (now: Date): Ymd => {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
   }).formatToParts(now);

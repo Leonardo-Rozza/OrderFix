@@ -287,6 +287,8 @@ export interface MockData {
   caja?: Record<string, unknown>;
   /** Configuración mutable de referencias públicas del taller. */
   datosCobro?: Record<string, unknown>;
+  /** Respuesta de /ganancias según el mes pedido (YYYY-MM). */
+  ganancias?: (mes: string) => Record<string, unknown>;
 }
 
 /** Mockea toda la API (/api/**) a nivel de red, así los E2E no dependen del backend. */
@@ -525,6 +527,12 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
     // Detalle denormalizado (equipo + cliente), después de sus subrecursos.
     if (/\/api\/reparaciones\/\d+$/.test(pathname) && method === 'GET') {
       return route.fulfill({ json: reparacionDetalle });
+    }
+
+    // Ganancias del mes (solo administradores)
+    if (pathname.endsWith('/api/ganancias') && method === 'GET') {
+      const mes = url.searchParams.get('mes') ?? '2026-12';
+      return route.fulfill({ json: data.ganancias ? data.ganancias(mes) : { mes, enCurso: false, reparaciones: 0, total: 0, costoRepuestos: 0, ganancia: null, sinCosto: [], anterior: null, comparacion: null, sinComparacion: 'SIN_MES_ANTERIOR' } });
     }
 
     // Caja por período

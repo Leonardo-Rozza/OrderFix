@@ -50,7 +50,7 @@ describe('IdleChunkPreload', () => {
     authStore.getState().login(tokenWithRole('ROLE_ADMIN'), 'a@a.com', true);
     render(<IdleChunkPreload funciones={{ inventario: true, cobros: true, empleadosMultiples: true }} />);
     runIdle();
-    expect(loaded()).toEqual(expect.arrayContaining(['inventario', 'caja', 'usuarios']));
+    expect(loaded()).toEqual(expect.arrayContaining(['inventario', 'caja', 'ganancias', 'usuarios']));
   });
 
   it('un plan sin mapa de funciones no suma secciones de pago', () => {

@@ -49,6 +49,7 @@ const protectedRoutes: RouteObject[] = [
   { path: '/usuarios', lazy: page(pages.usuarios, 'UsuariosPage') },
   { path: '/inventario', lazy: page(pages.inventario, 'InventarioPage') },
   { path: '/caja', lazy: page(pages.caja, 'CajaPage') },
+  { path: '/ganancias', lazy: page(pages.ganancias, 'GananciasPage') },
 ];
 
 const appRoutes: RouteObject[] = [

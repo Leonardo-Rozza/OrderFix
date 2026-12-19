@@ -21,6 +21,8 @@ interface Props {
   onAgregar: () => void;
   onEditar: (repuesto: Repuesto) => void;
   onEliminar: (repuesto: Repuesto) => void;
+  /** Corrige el costo de una reparación cerrada, donde el repuesto ya no se edita. */
+  onCambiarCosto?: (repuesto: Repuesto) => void;
 }
 
 const cantidadDe = (r: Repuesto) => r.cantidad ?? 1;
@@ -38,6 +40,7 @@ export const RepuestosSection = ({
   onAgregar,
   onEditar,
   onEliminar,
+  onCambiarCosto,
 }: Props) => {
   const totalRepuestos = useMemo(() => repuestos.reduce((sum, r) => sum + (r.precio ?? 0) * cantidadDe(r), 0), [repuestos]);
 
@@ -92,6 +95,21 @@ export const RepuestosSection = ({
                       <span className={rp.stockDevuelto ? 'font-semibold text-success' : 'font-semibold text-text-2'}>
                         {rp.stockDevuelto ? 'Devuelto al stock' : 'No volvió al stock'}
                       </span>
+                    )}
+                  </div>
+                )}
+                {isAdmin && rp.costo != null && (
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12px] text-text-3">
+                    <span>Costo por unidad: {formatMoney(rp.costo)}</span>
+                    {!editable && !rp.stockDevuelto && onCambiarCosto && (
+                      <button
+                        type="button"
+                        aria-label={`Cambiar costo de ${rp.nombre}`}
+                        onClick={() => onCambiarCosto(rp)}
+                        className="inline-flex min-h-11 touch-manipulation items-center rounded-md px-1 font-bold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0"
+                      >
+                        Cambiar
+                      </button>
                     )}
                   </div>
                 )}

@@ -8,11 +8,11 @@ import { MoneyInput } from '../../../components/MoneyInput';
 import { UnsavedChangesGuard } from '../../../components/UnsavedChangesGuard';
 import { btnGhost, btnPrimary } from '../../../components/ui';
 import { costoRepuestoSchema, type CostoRepuestoFormData } from '../schemas';
-import type { RepuestoSinCosto } from '../types';
+import type { RepuestoParaCosto } from '../types';
 
 interface Props {
   /** El repuesto al que se le carga el costo; null = cerrado. */
-  repuesto: RepuestoSinCosto | null;
+  repuesto: RepuestoParaCosto | null;
   onClose: () => void;
 }
 
@@ -21,10 +21,11 @@ export const CostoRepuestoModal = ({ repuesto, onClose }: Props) => (
   repuesto ? <Contenido key={repuesto.id} repuesto={repuesto} onClose={onClose} /> : null
 );
 
-const Contenido = ({ repuesto, onClose }: { repuesto: RepuestoSinCosto; onClose: () => void }) => {
+const Contenido = ({ repuesto, onClose }: { repuesto: RepuestoParaCosto; onClose: () => void }) => {
   const mutation = useCostoRepuestoMutation();
   const saving = mutation.isPending;
-  const sugerido = repuesto.costoSugerido;
+  const corrige = repuesto.costoActual !== undefined;
+  const sugerido = corrige ? null : repuesto.costoSugerido;
   const {
     handleSubmit,
     setError,
@@ -32,7 +33,7 @@ const Contenido = ({ repuesto, onClose }: { repuesto: RepuestoSinCosto; onClose:
     formState: { errors, isDirty },
   } = useForm<CostoRepuestoFormData>({
     resolver: zodResolver(costoRepuestoSchema),
-    defaultValues: { costo: sugerido ?? '' },
+    defaultValues: { costo: repuesto.costoActual ?? sugerido ?? '' },
   });
 
   const onSubmit = async ({ costo }: CostoRepuestoFormData, commitAndClose: () => void) => {
@@ -54,7 +55,7 @@ const Contenido = ({ repuesto, onClose }: { repuesto: RepuestoSinCosto; onClose:
         <Modal
           isOpen
           onClose={requestClose}
-          title="Cargar costo"
+          title={corrige ? 'Cambiar costo' : 'Cargar costo'}
           size="sm"
           preventClose={saving}
           suspended={isSuspended}

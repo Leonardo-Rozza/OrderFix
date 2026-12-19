@@ -111,6 +111,9 @@ export interface RepuestoSinCosto {
   costoSugerido: number | null;
 }
 
+/** Lo que abre el diálogo de costo: un faltante, o un costo ya guardado que se corrige. */
+export type RepuestoParaCosto = RepuestoSinCosto & { costoActual?: number };
+
 /** Ganancia de la reparación; solo la recibe un administrador. */
 export interface GananciaReparacion {
   /** Lo mismo que `total` de la reparación. */

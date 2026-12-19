@@ -5,9 +5,9 @@ import { http, HttpResponse } from 'msw';
 import { API, server } from '../../../test/server';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import { CostoRepuestoModal } from './CostoRepuestoModal';
-import type { RepuestoSinCosto } from '../types';
+import type { RepuestoParaCosto } from '../types';
 
-const repuesto: RepuestoSinCosto = { id: 5, nombre: 'Módulo OLED', cantidad: 2, costoSugerido: null };
+const repuesto: RepuestoParaCosto = { id: 5, nombre: 'Módulo OLED', cantidad: 2, costoSugerido: null };
 
 const capturarPatch = (status = 200) => {
   const state: { body?: Record<string, unknown>; llamadas: number } = { llamadas: 0 };
@@ -21,7 +21,7 @@ const capturarPatch = (status = 200) => {
   return state;
 };
 
-const abrir = (props: Partial<{ repuesto: RepuestoSinCosto | null; onClose: () => void }> = {}) =>
+const abrir = (props: Partial<{ repuesto: RepuestoParaCosto | null; onClose: () => void }> = {}) =>
   renderWithProviders(<CostoRepuestoModal repuesto={'repuesto' in props ? props.repuesto! : repuesto} onClose={props.onClose ?? vi.fn()} />);
 
 afterEach(cleanup);
@@ -39,6 +39,19 @@ describe('CostoRepuestoModal', () => {
     expect(dialog).toHaveTextContent('Cantidad: 2');
     expect(screen.getByLabelText('Costo por unidad')).toHaveValue('');
     expect(screen.queryByText(/costo actual del artículo/)).not.toBeInTheDocument();
+  });
+
+  it('para corregir un costo ya cargado muestra el valor guardado y lo reemplaza', async () => {
+    const state = capturarPatch();
+    abrir({ repuesto: { ...repuesto, costoActual: 800 } });
+    expect(await screen.findByRole('dialog', { name: 'Cambiar costo' })).toBeVisible();
+    const campo = screen.getByLabelText('Costo por unidad');
+    expect(campo).toHaveValue('800');
+    expect(screen.queryByText(/costo actual del artículo/)).not.toBeInTheDocument();
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '8000');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar costo' }));
+    await waitFor(() => expect(state.body).toEqual({ costo: 8000 }));
   });
 
   it('con una sugerencia la precarga y explica de dónde sale', async () => {

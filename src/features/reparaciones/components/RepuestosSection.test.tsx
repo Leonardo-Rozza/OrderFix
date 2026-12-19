@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Repuesto } from '../../../types';
 import { RepuestosSection } from './RepuestosSection';
@@ -85,5 +86,44 @@ describe('RepuestosSection — cantidad e inventario', () => {
     renderSection(false, [delInventario]);
 
     expect(screen.queryByText(/Devuelto al stock|No volvió al stock/)).not.toBeInTheDocument();
+  });
+});
+
+describe('RepuestosSection — costo', () => {
+  const conCosto = { id: 4, nombre: 'Módulo', precio: 20000, cantidad: 2, costo: 7000.5, articuloId: 9, stockDevuelto: false } as Repuesto;
+  const renderCosto = (props: { editable: boolean; isAdmin?: boolean; repuesto?: Repuesto }) => {
+    const onCambiarCosto = vi.fn();
+    render(
+      <RepuestosSection
+        repuestos={[props.repuesto ?? conCosto]} totalServidor={40000} pending={false} error={false} success
+        editable={props.editable} isAdmin={props.isAdmin ?? true} onRetry={vi.fn()} onAgregar={vi.fn()}
+        onEditar={vi.fn()} onEliminar={vi.fn()} onCambiarCosto={onCambiarCosto}
+      />,
+    );
+    return onCambiarCosto;
+  };
+
+  it('en una reparación cerrada el administrador ve el costo y lo puede corregir', async () => {
+    const onCambiarCosto = renderCosto({ editable: false });
+    expect(screen.getByText(/^Costo por unidad: \$/)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Cambiar costo de Módulo' }));
+    expect(onCambiarCosto).toHaveBeenCalledWith(conCosto);
+  });
+
+  it('si la reparación se puede editar, el costo se cambia desde Editar', () => {
+    renderCosto({ editable: true });
+    expect(screen.getByText(/^Costo por unidad: \$/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Cambiar costo/ })).not.toBeInTheDocument();
+  });
+
+  it('un empleado no ve ningún costo', () => {
+    renderCosto({ editable: false, isAdmin: false });
+    expect(screen.queryByText(/Costo/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /costo/i })).not.toBeInTheDocument();
+  });
+
+  it('sin costo cargado no repite el pedido que ya hace la tarjeta Ganancia', () => {
+    renderCosto({ editable: false, repuesto: { ...conCosto, costo: null } });
+    expect(screen.queryByText(/Costo/)).not.toBeInTheDocument();
   });
 });

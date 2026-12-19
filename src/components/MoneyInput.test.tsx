@@ -133,6 +133,35 @@ describe('MoneyInput', () => {
       expect(onValue).toHaveBeenLastCalledWith(1234.5);
     });
 
+    it('takes a typed or pasted decimal point as the comma, never as thousands', async () => {
+      const user = userEvent.setup();
+      const onValue = vi.fn();
+      render(<CentsHarness initial="" onValue={onValue} />);
+      const input = screen.getByRole('textbox');
+      await user.type(input, '1234.50');
+      expect(input).toHaveValue('1.234,50');
+      expect(onValue).toHaveBeenLastCalledWith(1234.5);
+
+      await user.clear(input);
+      await user.paste('987.65');
+      expect(onValue).toHaveBeenLastCalledWith(987.65);
+
+      await user.clear(input);
+      await user.paste('12.345');
+      expect(onValue).toHaveBeenLastCalledWith(12345);
+    });
+
+    it('a leftover thousands separator is not a decimal point when a digit is deleted', async () => {
+      const user = userEvent.setup();
+      const onValue = vi.fn();
+      render(<CentsHarness initial={1234} onValue={onValue} />);
+      const input = screen.getByRole<HTMLInputElement>('textbox');
+      await user.click(input);
+      input.setSelectionRange(3, 3);
+      await user.keyboard('{Backspace}');
+      expect(onValue).toHaveBeenLastCalledWith(134);
+    });
+
     it('removes the cents by backspacing over them', async () => {
       const user = userEvent.setup();
       const onValue = vi.fn();

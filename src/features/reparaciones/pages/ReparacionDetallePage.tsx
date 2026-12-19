@@ -43,7 +43,7 @@ import { useCobroPendiente } from '../hooks/useCobroPendiente';
 import { useRepuestoDialogs } from '../hooks/useRepuestoDialogs';
 import { useSeccionesDeOrden } from '../hooks/useSeccionesDeOrden';
 import { equipoLabel, ordenLabel, esEditable, esEliminable, transicionesDe } from '../reparacion';
-import type { EstadoReparacion, RepuestoSinCosto } from '../types';
+import type { EstadoReparacion, RepuestoParaCosto } from '../types';
 
 const EMPTY_REPUESTOS: Repuesto[] = [];
 
@@ -89,7 +89,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
   const [cobroOpen, setCobroOpen] = useState(false);
   const [cobroToCancel, setCobroToCancel] = useState<Cobro | null>(null);
   const [reclamoOpen, setReclamoOpen] = useState(false);
-  const [costoDe, setCostoDe] = useState<RepuestoSinCosto | null>(null);
+  const [costoDe, setCostoDe] = useState<RepuestoParaCosto | null>(null);
 
   const repuestos = repuestosQuery.data ?? EMPTY_REPUESTOS;
   const presupuestos = presupuestosQuery.data ?? [];
@@ -170,6 +170,9 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
               onAgregar={repuestoDialogs.openNew}
               onEditar={repuestoDialogs.openEdit}
               onEliminar={repuestoDialogs.askDelete}
+              onCambiarCosto={(r) => setCostoDe({
+                id: r.id, nombre: r.nombre, cantidad: r.cantidad ?? 1, costoSugerido: null, costoActual: r.costo ?? undefined,
+              })}
             />
             <OrdenTrabajoCard reparacion={rep} credenciales={credenciales} />
             <RepairPhotos key={`photos-${rep.id}-${editOpen}`} repairId={rep.id} editable={editable} />

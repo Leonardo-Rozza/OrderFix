@@ -30,6 +30,17 @@ const parseCents = (raw: string): { value: number | ''; draft: string } => {
   return { value, draft };
 };
 
+/**
+ * El punto del teclado numérico, o un "1234.50" pegado, es la coma decimal. Los demás puntos son
+ * separadores de miles que dejó el formato (al borrar un dígito de "1.234" queda "1.34").
+ */
+const puntoDecimalComoComa = (raw: string, caret: number, event: InputEvent): string => {
+  if (event.data === '.' && raw[caret - 1] === '.' && !raw.includes(',')) {
+    return `${raw.slice(0, caret - 1)},${raw.slice(caret)}`;
+  }
+  return event.inputType === 'insertFromPaste' && /^\d+\.\d{1,2}$/.test(raw.trim()) ? raw.replace('.', ',') : raw;
+};
+
 const displayValue = (value: number | '' | undefined, cents: boolean) =>
   value === '' || value === undefined || value === null || Number.isNaN(value)
     ? ''
@@ -121,8 +132,9 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
         autoComplete="off"
         value={display}
         onChange={(event) => {
-          const raw = event.currentTarget.value;
-          const selectionStart = event.currentTarget.selectionStart ?? raw.length;
+          const typed = event.currentTarget.value;
+          const selectionStart = event.currentTarget.selectionStart ?? typed.length;
+          const raw = cents ? puntoDecimalComoComa(typed, selectionStart, event.nativeEvent as InputEvent) : typed;
           requestedCaretRef.current = Math.min(
             raw.slice(0, selectionStart).replace(cents ? /[^\d,]/g : /\D/g, '').length,
             MAX_DIGITOS + (cents ? 3 : 0),

@@ -249,6 +249,16 @@ test('ganancia: un administrador carga el costo que falta en una reparación ent
   await expect(tarjeta).toContainText('Todavía falta cobrar $ 40.000.');
   expect(costos).toEqual([{ costo: 8000 }]);
   await tarjeta.screenshot({ path: testInfo.outputPath('ganancia-calculada.png') });
+
+  // Un costo mal cargado se corrige aunque la reparación ya esté entregada.
+  await page.getByRole('button', { name: 'Cambiar costo de Módulo OLED', exact: true }).click();
+  const correccion = page.getByRole('dialog', { name: 'Cambiar costo', exact: true });
+  await expect(correccion.getByLabel('Costo por unidad')).toHaveValue('8.000');
+  await correccion.getByLabel('Costo por unidad').fill('60000');
+  await correccion.getByRole('button', { name: 'Guardar costo', exact: true }).click();
+  await expect(tarjeta.getByTestId('ganancia-resultado')).toContainText('Pérdida');
+  await expect(tarjeta.getByTestId('ganancia-resultado')).toContainText('$ 10.000');
+  await page.screenshot({ path: testInfo.outputPath('ganancia-perdida.png'), fullPage: true });
 });
 
 test('ganancia: un empleado no ve la tarjeta ni ningún costo', async ({ page, context }) => {

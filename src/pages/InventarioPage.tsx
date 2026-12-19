@@ -229,21 +229,22 @@ export const InventarioPage = () => {
               className="min-h-11 w-full min-w-0 rounded-lg border border-border-strong bg-surface py-2 pl-9 pr-3 text-base text-text outline-none transition placeholder:text-text-3 focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0 sm:text-[13.5px]"
             />
           </div>
-          <SortSelect value={sort} onChange={setSort} options={INVENTARIO_SORT_OPTIONS} />
-          <div className="flex flex-col items-stretch gap-3 sm:ml-auto sm:flex-row sm:items-center">
+          {/* En el celular el orden y la configuración comparten fila; en escritorio son parte de la barra. */}
+          <div className="flex items-center justify-between gap-3 sm:contents">
+            <SortSelect value={sort} onChange={setSort} options={INVENTARIO_SORT_OPTIONS} />
             {/* La configuración de precios no es una escritura de inventario: sirve también sin PRO. */}
             {isAdmin && (
-              <button type="button" className={`${btnGhost} w-full sm:w-auto`} onClick={() => setConfigAbierta(true)}>
+              <button type="button" className={`${btnGhost} sm:ml-auto`} onClick={() => setConfigAbierta(true)}>
                 Dólar y precios
               </button>
             )}
-            <BotonConMotivo className={`${btnPrimary} w-full sm:w-auto ${motivoPlan ? 'opacity-60' : ''}`} onClick={openNew} motivo={motivoPlan} onMotivo={noop}>
-              <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              Nuevo artículo
-            </BotonConMotivo>
           </div>
+          <BotonConMotivo className={`${btnPrimary} w-full sm:w-auto ${isAdmin ? '' : 'sm:ml-auto'} ${motivoPlan ? 'opacity-60' : ''}`} onClick={openNew} motivo={motivoPlan} onMotivo={noop}>
+            <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Nuevo artículo
+          </BotonConMotivo>
         </div>
         {lecturaPlan && <SoloLecturaBanner seccion="Inventario" />}
         {/* Con el aviso de solo lectura a la vista, el motivo del plan no se repite debajo. */}

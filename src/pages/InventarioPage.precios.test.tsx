@@ -96,7 +96,7 @@ describe('InventarioPage: precios atrasados', () => {
     expect(await screen.findByText('Antena')).toBeVisible();
     expect(screen.getByText('Batería A52')).toBeVisible();
     expect(new URLSearchParams(router.state.location.search).get('vista')).toBe('precios-atrasados');
-    expect(screen.getByText(/precio de venta está por debajo del 95 % del sugerido/i)).toBeVisible();
+    expect(screen.getByText(/más de un 5 % por debajo del precio sugerido/i)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Siguiente' })).not.toBeInTheDocument();
     expect(pagedRequests).toBe(antes);
 

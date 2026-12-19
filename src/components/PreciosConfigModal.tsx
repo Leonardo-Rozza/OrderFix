@@ -123,7 +123,8 @@ const Contenido = ({ config, saving, onGuardar }: ContenidoProps) => {
   return (
     <form id={FORM_ID} onSubmit={handleSubmit((datos) => onGuardar(datos, setError))} noValidate aria-busy={saving}>
       <fieldset disabled={saving} className="m-0 min-w-0 space-y-5 border-0 p-0">
-        <fieldset className="m-0 min-w-0 space-y-2 border-0 p-0">
+        {/* Sin m-0: pisaría la separación con el campo de abajo que pone space-y. */}
+        <fieldset className="min-w-0 space-y-2 border-0 p-0">
           <legend className="mb-2 block text-[13px] font-bold text-text">Qué dólar usar</legend>
           <label className={opcionClase}>
             <input type="radio" value="OFICIAL" disabled={!oficial} {...register('fuente')} className="mt-1 h-4 w-4 shrink-0 accent-[var(--primary)]" />
@@ -198,7 +199,7 @@ const Contenido = ({ config, saving, onGuardar }: ContenidoProps) => {
                 ) : (
                   <p>Si lo dejás vacío no te sugerimos precios.</p>
                 )}
-                <p>Se le suma al costo, no al precio de venta, y el resultado se redondea hacia arriba a los próximos $ 100.</p>
+                <p>Redondeamos el precio a los $ 100 de arriba.</p>
               </div>
             </>
           )}

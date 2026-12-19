@@ -23,7 +23,7 @@ export const AVISO_STOCK_BAJO =
   'Artículos con stock igual o menor a su mínimo. Un mínimo de 0 no genera avisos. Se muestran todos juntos, sin páginas.';
 
 export const AVISO_PRECIOS_ATRASADOS =
-  'Artículos cuyo precio de venta está por debajo del 95 % del sugerido (costo más lo que le sumás). Se muestran todos juntos, sin páginas.';
+  'Artículos que vendés más de un 5 % por debajo del precio sugerido.';
 
 /** Nombre de cada movimiento del historial, tal como lo ve el taller. */
 export const ETIQUETA_MOVIMIENTO: Record<TipoMovimientoStock, string> = {

@@ -41,9 +41,9 @@ export const precioSugerido = (
   return escalones * 100;
 };
 
-export const formatPesos = (valor: number): string => `$ ${numero(valor)}`;
+export const formatPesos = (valor: number): string => `$\u00a0${numero(valor)}`;
 
-export const formatUsd = (valor: number): string => `US$ ${numero(valor)}`;
+export const formatUsd = (valor: number): string => `US$\u00a0${numero(valor)}`;
 
 /** "2026-12-18" → "18/12". */
 export const fechaCorta = (fecha: string): string => {
@@ -53,4 +53,4 @@ export const fechaCorta = (fecha: string): string => {
 
 /** "US$ 20 × $ 1.649,18 = $ 32.983,60. Dólar del 18/12." */
 export const textoConversion = (usd: number, dolar: { valor: number; fecha: string }): string =>
-  `${formatUsd(usd)} × $ ${numerosConCentavos.format(dolar.valor)} = ${formatPesos(dolaresAPesos(usd, dolar.valor))}. Dólar del ${fechaCorta(dolar.fecha)}.`;
+  `${formatUsd(usd)} × $\u00a0${numerosConCentavos.format(dolar.valor)} = ${formatPesos(dolaresAPesos(usd, dolar.valor))}. Dólar del ${fechaCorta(dolar.fecha)}.`;

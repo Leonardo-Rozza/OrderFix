@@ -67,14 +67,14 @@ describe('precioSugerido', () => {
 
 describe('formatos', () => {
   it('muestra los dólares con centavos solo si los tienen', () => {
-    expect(formatUsd(20)).toBe('US$ 20');
-    expect(formatUsd(20.5)).toBe('US$ 20,50');
-    expect(formatUsd(1234.56)).toBe('US$ 1.234,56');
+    expect(formatUsd(20)).toBe('US$\u00a020');
+    expect(formatUsd(20.5)).toBe('US$\u00a020,50');
+    expect(formatUsd(1234.56)).toBe('US$\u00a01.234,56');
   });
 
-  it('muestra los pesos con el signo separado', () => {
-    expect(formatPesos(46200)).toBe('$ 46.200');
-    expect(formatPesos(32983.6)).toBe('$ 32.983,60');
+  it('muestra los pesos con el signo pegado al número: el renglón nunca los corta', () => {
+    expect(formatPesos(46200)).toBe('$\u00a046.200');
+    expect(formatPesos(32983.6)).toBe('$\u00a032.983,60');
   });
 
   it('abrevia la fecha a día/mes', () => {

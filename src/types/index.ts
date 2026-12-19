@@ -479,6 +479,7 @@ export interface Articulo {
   descripcion: string | null;
   sku: string | null;
   precio: number;
+  /** null si falta, y siempre null para un empleado. */
   costo: number | null;
   stock: number;
   stockMinimo: number;

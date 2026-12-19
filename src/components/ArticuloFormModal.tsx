@@ -10,6 +10,7 @@ import type { Articulo, ArticuloCreate, ArticuloUpdate } from '../types';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { articuloSchema, type ArticuloFormData } from './articuloSchema';
 import { getCamposInvalidos } from '../api/errors';
+import { useAuth } from '../store/auth.store';
 import { AYUDA_STOCK_MINIMO } from '../config/inventarioReglas';
 
 type FormData = ArticuloFormData;
@@ -25,6 +26,8 @@ const num = (v: number | '' | undefined): number | undefined =>
 const str = (v: string | undefined): string | undefined => (v && v.trim() !== '' ? v : undefined);
 
 export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
+  // El costo es dato del dueño: un empleado no lo recibe, no lo ve y no lo manda.
+  const { isAdmin } = useAuth();
   const createMutation = useCreateArticuloMutation();
   const updateMutation = useUpdateArticuloMutation();
   const saving = createMutation.isPending || updateMutation.isPending;
@@ -59,7 +62,7 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
       sku: str(data.sku),
       descripcion: str(data.descripcion),
       precio: data.precio,
-      costo: num(data.costo),
+      ...(isAdmin ? { costo: num(data.costo) } : {}),
       // Vaciar el campo significa "sin mínimo": se guarda 0, no se conserva el valor anterior.
       stockMinimo: num(data.stockMinimo) ?? 0,
     };
@@ -129,7 +132,7 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
           <input id="descripcion" type="text" {...register('descripcion')} className={inputClass(!!errors.descripcion)} placeholder="Opcional" />
         </FormField>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className={`grid grid-cols-1 gap-4 ${isAdmin ? 'sm:grid-cols-2' : ''}`}>
           <FormField label="Precio venta" required error={errors.precio?.message} htmlFor="precio">
             {(accessibility) => (
               <Controller
@@ -152,27 +155,33 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
               />
             )}
           </FormField>
-          <FormField label="Costo" error={errors.costo?.message} htmlFor="costo">
-            {(accessibility) => (
-              <Controller
-                control={control}
-                name="costo"
-                render={({ field }) => (
-                  <MoneyInput
-                    ref={field.ref}
-                    id="costo"
-                    name={field.name}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    hasError={!!errors.costo}
-                    aria-invalid={accessibility['aria-invalid']}
-                    aria-describedby={accessibility['aria-describedby']}
+          {isAdmin && (
+            <FormField label="Costo" error={errors.costo?.message} htmlFor="costo">
+              {(accessibility) => (
+                <>
+                  <Controller
+                    control={control}
+                    name="costo"
+                    render={({ field }) => (
+                      <MoneyInput
+                        ref={field.ref}
+                        id="costo"
+                        name={field.name}
+                        cents
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        hasError={!!errors.costo}
+                        aria-invalid={accessibility['aria-invalid']}
+                        aria-describedby={['costo-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}
+                      />
+                    )}
                   />
-                )}
-              />
-            )}
-          </FormField>
+                  <p id="costo-ayuda" className="text-[12.5px] text-text-3">Solo lo ven los administradores.</p>
+                </>
+              )}
+            </FormField>
+          )}
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

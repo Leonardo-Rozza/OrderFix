@@ -1,10 +1,19 @@
-import { describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server, API } from '../test/server';
 import { ArticuloFormModal } from './ArticuloFormModal';
 import { renderWithProviders } from '../test/renderWithProviders';
+import { authStore } from '../store/auth.store';
+import type { Articulo } from '../types';
+
+const entrarComo = (role: 'ROLE_ADMIN' | 'ROLE_USER') => {
+  const claims = { sid: 'test-session', auth_time: 1, iat: 1, sub: 'owner@synthetic.invalid', tallerId: 1, role, exp: Math.floor(Date.now() / 1000) + 3600 };
+  act(() => { authStore.getState().login(`header.${btoa(JSON.stringify(claims))}.signature`, claims.sub); });
+};
+
+beforeEach(() => entrarComo('ROLE_ADMIN'));
 
 describe('ArticuloFormModal', () => {
   it('cierra limpio sin confirmar', async () => {
@@ -250,5 +259,47 @@ describe('ArticuloFormModal', () => {
     expect(screen.getByText('Nombre inválido')).toBeVisible();
     expect(screen.getByLabelText(/sku/i)).toHaveAttribute('aria-invalid', 'true');
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  describe('costo', () => {
+    const articulo: Articulo = {
+      id: 4, nombre: 'Pantalla A52', descripcion: null, sku: null, precio: 15000, costo: 1234.5,
+      stock: 42, stockMinimo: 3, activo: true, stockBajo: false,
+    };
+    const capturarPut = () => {
+      const state: { body?: Record<string, unknown> } = {};
+      server.use(http.put(`${API}/inventario/4`, async ({ request }) => {
+        state.body = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json(articulo);
+      }));
+      return state;
+    };
+
+    it('un administrador lo ve con centavos y lo conserva al cambiar otra cosa', async () => {
+      const user = userEvent.setup();
+      const state = capturarPut();
+      renderWithProviders(<ArticuloFormModal isOpen onClose={vi.fn()} editing={articulo} />);
+
+      const costo = screen.getByLabelText('Costo');
+      expect(costo).toHaveValue('1.234,5');
+      expect(costo).toHaveAccessibleDescription('Solo lo ven los administradores.');
+      await user.type(costo, '6');
+      await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+      await waitFor(() => expect(state.body).toMatchObject({ costo: 1234.56 }));
+    });
+
+    it('un empleado no lo ve ni lo manda', async () => {
+      entrarComo('ROLE_USER');
+      const user = userEvent.setup();
+      const state = capturarPut();
+      renderWithProviders(<ArticuloFormModal isOpen onClose={vi.fn()} editing={{ ...articulo, costo: null }} />);
+
+      expect(screen.queryByLabelText('Costo')).not.toBeInTheDocument();
+      expect(screen.queryByText(/administradores/)).not.toBeInTheDocument();
+      await user.type(screen.getByLabelText(/Nombre/), ' 5G');
+      await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+      await waitFor(() => expect(state.body).toMatchObject({ nombre: 'Pantalla A52 5G' }));
+      expect(state.body).not.toHaveProperty('costo');
+    });
   });
 });

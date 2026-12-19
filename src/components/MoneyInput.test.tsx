@@ -212,4 +212,51 @@ describe('MoneyInput', () => {
     await user.type(screen.getByRole('textbox'), '40,5');
     expect(onValue).toHaveBeenLastCalledWith(405);
   });
+  describe('currency', () => {
+    const UsdHarness = ({ onValue }: { onValue?: (v: number | '') => void }) => {
+      const [value, setValue] = useState<number | ''>('');
+      return (
+        <MoneyInput
+          id="usd"
+          cents
+          currency="USD"
+          value={value}
+          onChange={(v) => { setValue(v); onValue?.(v); }}
+        />
+      );
+    };
+
+    it('shows the US$ sign instead of $', () => {
+      render(<UsdHarness />);
+      expect(screen.getByText('US$')).toBeInTheDocument();
+    });
+
+    it('keeps the peso sign by default', () => {
+      render(<Harness />);
+      expect(screen.getByText('$')).toBeInTheDocument();
+      expect(screen.queryByText('US$')).not.toBeInTheDocument();
+    });
+
+    it('limits dollars to 4 integer digits (max 9999,99)', async () => {
+      const user = userEvent.setup();
+      const onValue = vi.fn();
+      render(<UsdHarness onValue={onValue} />);
+      const input = screen.getByRole('textbox');
+      await user.type(input, '123456,789');
+      expect(input).toHaveValue('1.234,78');
+      expect(onValue).toHaveBeenLastCalledWith(1234.78);
+    });
+
+    it('accepts an explicit digit limit', async () => {
+      const user = userEvent.setup();
+      const Limited = () => {
+        const [value, setValue] = useState<number | ''>('');
+        return <MoneyInput id="d" maxDigits={4} value={value} onChange={setValue} />;
+      };
+      render(<Limited />);
+      const input = screen.getByRole('textbox');
+      await user.type(input, '12345');
+      expect(input).toHaveValue('1.234');
+    });
+  });
 });

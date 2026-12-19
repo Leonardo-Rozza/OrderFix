@@ -11,8 +11,8 @@ const fmtCents = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
 const MAX_DIGITOS = 8;
 
 /** "40.000" | "$ 40000,–" | basura → 40000; vacío → ''. Solo enteros (pesos). */
-const parse = (value: string): number | '' => {
-  const digits = value.replace(/\D/g, '').slice(0, MAX_DIGITOS);
+const parse = (value: string, maxDigits: number): number | '' => {
+  const digits = value.replace(/\D/g, '').slice(0, maxDigits);
   return digits ? Number(digits) : '';
 };
 
@@ -20,9 +20,9 @@ const parse = (value: string): number | '' => {
  * Con centavos la coma decimal manda: "1.234,5" → 1234.5. Devuelve también el texto
  * normalizado, porque "1.234," todavía no cambia el valor pero la coma debe seguir ahí.
  */
-const parseCents = (raw: string): { value: number | ''; draft: string } => {
+const parseCents = (raw: string, maxDigits: number): { value: number | ''; draft: string } => {
   const comma = raw.indexOf(',');
-  const digits = (comma < 0 ? raw : raw.slice(0, comma)).replace(/\D/g, '').slice(0, MAX_DIGITOS);
+  const digits = (comma < 0 ? raw : raw.slice(0, comma)).replace(/\D/g, '').slice(0, maxDigits);
   const cents = comma < 0 ? null : raw.slice(comma + 1).replace(/\D/g, '').slice(0, 2);
   const whole = digits ? fmt.format(Number(digits)) : cents === null ? '' : '0';
   const draft = cents === null ? whole : `${whole},${cents}`;
@@ -75,6 +75,10 @@ interface MoneyInputProps extends NativeInputProps {
    * pesos enteros y una coma se descarta, así que un valor con centavos se corrompería al editarlo.
    */
   cents?: boolean;
+  /** Signo que se muestra a la izquierda. En dólares el tope es 9999,99 (4 dígitos enteros) salvo que se indique otro. */
+  currency?: 'ARS' | 'USD';
+  /** Dígitos enteros que acepta; por defecto 8 en pesos y 4 en dólares. */
+  maxDigits?: number;
 }
 
 /**
@@ -89,14 +93,17 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
   disabled,
   className = '',
   cents = false,
+  currency = 'ARS',
+  maxDigits,
   'aria-invalid': ariaInvalid,
   ...inputProps
 }, forwardedRef) {
+  const digitLimit = maxDigits ?? (currency === 'USD' ? 4 : MAX_DIGITOS);
   const inputRef = useRef<HTMLInputElement>(null);
   const requestedCaretRef = useRef<number | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
   // El borrador solo vale mientras siga diciendo lo mismo que el valor (si el form lo resetea, manda el valor).
-  const display = cents && draft !== null && parseCents(draft).value === value
+  const display = cents && draft !== null && parseCents(draft, digitLimit).value === value
     ? draft
     : displayValue(value, cents);
   const setInputRef = useCallback((node: HTMLInputElement | null) => {
@@ -124,7 +131,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
         className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[14px] font-semibold text-text-3"
         aria-hidden="true"
       >
-        $
+        {currency === 'USD' ? 'US$' : '$'}
       </span>
       <input
         {...inputProps}
@@ -139,14 +146,14 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
           const raw = cents ? puntoDecimalComoComa(typed, selectionStart, event.nativeEvent as InputEvent) : typed;
           requestedCaretRef.current = Math.min(
             raw.slice(0, selectionStart).replace(cents ? /[^\d,]/g : /\D/g, '').length,
-            MAX_DIGITOS + (cents ? 3 : 0),
+            digitLimit + (cents ? 3 : 0),
           );
           if (cents) {
-            const parsed = parseCents(raw);
+            const parsed = parseCents(raw, digitLimit);
             setDraft(parsed.draft);
             onChange(parsed.value);
           } else {
-            onChange(parse(raw));
+            onChange(parse(raw, digitLimit));
           }
 
           // Si el valor numérico no cambió (p. ej. se borró un separador), React
@@ -154,7 +161,7 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
           window.requestAnimationFrame(restoreCaret);
         }}
         aria-invalid={hasError ? true : ariaInvalid}
-        className={`${inputClass(hasError)} pl-8 ${className}`}
+        className={`${inputClass(hasError)} ${currency === 'USD' ? 'pl-12' : 'pl-8'} ${className}`}
         placeholder={placeholder}
         disabled={disabled}
       />

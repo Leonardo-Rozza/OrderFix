@@ -1,7 +1,9 @@
-import { forwardRef, useCallback, useLayoutEffect, useRef, type InputHTMLAttributes } from 'react';
+import { forwardRef, useCallback, useLayoutEffect, useRef, useState, type InputHTMLAttributes } from 'react';
 import { inputClass } from './ui';
 
 const fmt = new Intl.NumberFormat('es-AR');
+// Con centavos se muestran tal cual vienen (1234,5), nunca redondeados a pesos.
+const fmtCents = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
 
 // Tope de 8 dígitos ($99.999.999): de sobra para una reparación y es el máximo
 // del DECIMAL(10,2) del backend — con 9 dígitos desborda y devuelve un 409
@@ -14,15 +16,31 @@ const parse = (value: string): number | '' => {
   return digits ? Number(digits) : '';
 };
 
-const displayValue = (value: number | '' | undefined) =>
-  value === '' || value === undefined || value === null || Number.isNaN(value) ? '' : fmt.format(value);
+/**
+ * Con centavos la coma decimal manda: "1.234,5" → 1234.5. Devuelve también el texto
+ * normalizado, porque "1.234," todavía no cambia el valor pero la coma debe seguir ahí.
+ */
+const parseCents = (raw: string): { value: number | ''; draft: string } => {
+  const comma = raw.indexOf(',');
+  const digits = (comma < 0 ? raw : raw.slice(0, comma)).replace(/\D/g, '').slice(0, MAX_DIGITOS);
+  const cents = comma < 0 ? null : raw.slice(comma + 1).replace(/\D/g, '').slice(0, 2);
+  const whole = digits ? fmt.format(Number(digits)) : cents === null ? '' : '0';
+  const draft = cents === null ? whole : `${whole},${cents}`;
+  const value = whole === '' ? '' : Number(`${digits || '0'}${cents ? `.${cents}` : ''}`);
+  return { value, draft };
+};
 
-/** Devuelve la posición posterior al n-ésimo dígito dentro del valor formateado. */
-const caretAfterDigits = (display: string, digitCount: number) => {
+const displayValue = (value: number | '' | undefined, cents: boolean) =>
+  value === '' || value === undefined || value === null || Number.isNaN(value)
+    ? ''
+    : (cents ? fmtCents : fmt).format(value);
+
+/** Devuelve la posición posterior al n-ésimo dígito (o coma decimal, con centavos) del valor formateado. */
+const caretAfterDigits = (display: string, digitCount: number, significant: RegExp) => {
   if (digitCount <= 0) return 0;
   let seen = 0;
   for (let index = 0; index < display.length; index += 1) {
-    if (/\d/.test(display[index])) seen += 1;
+    if (significant.test(display[index])) seen += 1;
     if (seen === digitCount) return index + 1;
   }
   return display.length;
@@ -39,6 +57,11 @@ interface MoneyInputProps extends NativeInputProps {
   onChange: (value: number | '') => void;
   hasError?: boolean;
   className?: string;
+  /**
+   * Acepta hasta 2 decimales con coma (costos del inventario, 1234,50). Sin esto el campo es de
+   * pesos enteros y una coma se descarta, así que un valor con centavos se corrompería al editarlo.
+   */
+  cents?: boolean;
 }
 
 /**
@@ -52,12 +75,17 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
   placeholder = '0',
   disabled,
   className = '',
+  cents = false,
   'aria-invalid': ariaInvalid,
   ...inputProps
 }, forwardedRef) {
   const inputRef = useRef<HTMLInputElement>(null);
   const requestedCaretRef = useRef<number | null>(null);
-  const display = displayValue(value);
+  const [draft, setDraft] = useState<string | null>(null);
+  // El borrador solo vale mientras siga diciendo lo mismo que el valor (si el form lo resetea, manda el valor).
+  const display = cents && draft !== null && parseCents(draft).value === value
+    ? draft
+    : displayValue(value, cents);
   const setInputRef = useCallback((node: HTMLInputElement | null) => {
     inputRef.current = node;
     if (typeof forwardedRef === 'function') forwardedRef(node);
@@ -68,14 +96,14 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
     const input = inputRef.current;
     const requestedCaret = requestedCaretRef.current;
     if (!input || requestedCaret === null || document.activeElement !== input) return;
-    const nextCaret = caretAfterDigits(input.value, requestedCaret);
+    const nextCaret = caretAfterDigits(input.value, requestedCaret, cents ? /[\d,]/ : /\d/);
     input.setSelectionRange(nextCaret, nextCaret);
     requestedCaretRef.current = null;
   };
 
   // El formateo agrega puntos; se conserva la posición según la cantidad de dígitos
   // a la izquierda para que editar en el medio no salte siempre al final.
-  useLayoutEffect(restoreCaret, [display]);
+  useLayoutEffect(restoreCaret, [display, cents]);
 
   return (
     <div className="relative min-w-0">
@@ -89,18 +117,23 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
         {...inputProps}
         ref={setInputRef}
         type="text"
-        inputMode="numeric"
+        inputMode={cents ? 'decimal' : 'numeric'}
         autoComplete="off"
         value={display}
         onChange={(event) => {
           const raw = event.currentTarget.value;
           const selectionStart = event.currentTarget.selectionStart ?? raw.length;
           requestedCaretRef.current = Math.min(
-            raw.slice(0, selectionStart).replace(/\D/g, '').length,
-            MAX_DIGITOS,
+            raw.slice(0, selectionStart).replace(cents ? /[^\d,]/g : /\D/g, '').length,
+            MAX_DIGITOS + (cents ? 3 : 0),
           );
-          const parsed = parse(raw);
-          onChange(parsed);
+          if (cents) {
+            const parsed = parseCents(raw);
+            setDraft(parsed.draft);
+            onChange(parsed.value);
+          } else {
+            onChange(parse(raw));
+          }
 
           // Si el valor numérico no cambió (p. ej. se borró un separador), React
           // puede no renderizar de nuevo. Restauramos igualmente el caret en el frame.

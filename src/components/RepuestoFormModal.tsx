@@ -21,6 +21,7 @@ import { crearRepuestoSchema, type RepuestoFormData } from './repuestoSchema';
 import { reparacionesOptionsSource } from '../features/reparaciones';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import { PlanCta } from './PlanCta';
+import { useAuth } from '../store/auth.store';
 import type { Repuesto, RepuestoCreate, RepuestoUpdate } from '../types';
 
 type FormData = RepuestoFormData;
@@ -43,6 +44,8 @@ export const RepuestoFormModal = ({
   editing,
   lockedReparacionId,
 }: Props) => {
+  // El costo es dato del dueño: solo un administrador lo ve, lo carga y lo manda.
+  const { isAdmin } = useAuth();
   const createMutation = useCreateRepuestoMutation();
   const updateMutation = useUpdateRepuestoMutation();
   // El inventario solo se ofrece al crear y si el plan lo habilita (PRO).
@@ -100,8 +103,9 @@ export const RepuestoFormModal = ({
       reparacionId: editing?.reparacionId ?? lockedReparacionId ?? '',
       articuloId: '',
       cantidad: editing?.articuloId != null ? (editing.cantidad ?? 1) : '',
+      costo: isAdmin ? (editing?.costo ?? '') : '',
     });
-  }, [isOpen, editing, lockedReparacionId, reset]);
+  }, [isOpen, editing, lockedReparacionId, isAdmin, reset]);
 
   const onSubmit = async (data: FormData, commitAndClose: () => void) => {
     const artId = editing ? undefined : numOpt(data.articuloId);
@@ -124,6 +128,16 @@ export const RepuestoFormModal = ({
       if (nueva !== undefined && nueva !== (editing.cantidad ?? 1)) base.cantidad = nueva;
     }
 
+    if (isAdmin) {
+      const costo = numOpt(data.costo);
+      if (!editing) {
+        if (costo !== undefined) base.costo = costo;
+      } else if (costo !== (editing.costo ?? undefined)) {
+        // Vaciar un costo guardado lo borra (null); si no cambió, no se manda.
+        base.costo = costo ?? null;
+      }
+    }
+
     try {
       if (editing) {
         const payload: RepuestoUpdate = { id: editing.id, ...base };
@@ -134,7 +148,7 @@ export const RepuestoFormModal = ({
     } catch (error) {
       // La mutación muestra el error; el formulario y su guard quedan activos. Si el servidor marcó campos, se ven en su campo.
       const campos = getCamposInvalidos(error);
-      for (const campo of ['nombre', 'descripcion', 'precio', 'cantidad'] as const) {
+      for (const campo of ['nombre', 'descripcion', 'precio', 'cantidad', 'costo'] as const) {
         if (campos[campo]) setError(campo, { message: campos[campo] });
       }
       return;
@@ -206,6 +220,8 @@ export const RepuestoFormModal = ({
                         setValue('nombre', option.meta.nombre, { shouldDirty: true, shouldValidate: true });
                         setValue('precio', option.meta.precio, { shouldDirty: true, shouldValidate: true });
                         setValue('cantidad', 1, { shouldDirty: true });
+                        // Sin costo en el artículo el campo queda vacío: no se arrastra uno de otro artículo.
+                        if (isAdmin) setValue('costo', option.meta.costo ?? '', { shouldDirty: true, shouldValidate: true });
                       }
                     }}
                   />
@@ -235,7 +251,7 @@ export const RepuestoFormModal = ({
           />
         </FormField>
 
-        <div className={`grid grid-cols-1 gap-4 ${usaInventario || vinculado ? 'sm:grid-cols-2' : ''}`}>
+        <div className={`grid grid-cols-1 gap-4 ${usaInventario || vinculado || isAdmin ? 'sm:grid-cols-2' : ''}`}>
           <FormField label="Precio" required error={errors.precio?.message} htmlFor="precio">
             {(accessibility) => (
               <Controller
@@ -258,6 +274,35 @@ export const RepuestoFormModal = ({
               />
             )}
           </FormField>
+          {isAdmin && (
+            <FormField label="Costo (opcional)" error={errors.costo?.message} htmlFor="costo">
+              {(accessibility) => (
+                <>
+                  <Controller
+                    control={control}
+                    name="costo"
+                    render={({ field }) => (
+                      <MoneyInput
+                        ref={field.ref}
+                        id="costo"
+                        name={field.name}
+                        cents
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        hasError={!!errors.costo}
+                        aria-invalid={accessibility['aria-invalid']}
+                        aria-describedby={['costo-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}
+                      />
+                    )}
+                  />
+                  <p id="costo-ayuda" className="text-[12.5px] text-text-3">
+                    Lo que te costó a vos, por unidad. Solo lo ven los administradores.
+                  </p>
+                </>
+              )}
+            </FormField>
+          )}
           {(usaInventario || vinculado) && (
             <FormField label="Cantidad (descuenta stock)" htmlFor="cantidad" error={errors.cantidad?.message}>
               {(accessibility) => (

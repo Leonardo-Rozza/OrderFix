@@ -169,9 +169,9 @@ describe('fuentes remotas de opciones', () => {
       value: articulo.id,
       label: articulo.nombre,
       sublabel: expect.stringContaining('SKU OLED-IP15'),
-      meta: { nombre: articulo.nombre, precio: articulo.precio, stock: articulo.stock },
+      // El costo viaja para proponerlo como costo del repuesto (solo lo usa un administrador).
+      meta: { nombre: articulo.nombre, precio: articulo.precio, stock: articulo.stock, costo: articulo.costo },
     });
-    expect(result.options[0].meta).not.toHaveProperty('costo');
     expect(result.options[0].meta).not.toHaveProperty('descripcion');
   });
 

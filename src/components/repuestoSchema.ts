@@ -5,6 +5,14 @@ export const NOMBRE_MAX = 120;
 export const DESCRIPCION_MAX = 255;
 export const PRECIO_MAX = 99_999_999.99;
 
+/** Error de un monto en pesos (costo o precio) o undefined si es válido. Admite hasta 2 decimales. */
+export const errorDeMonto = (valor: number): string | undefined => {
+  if (valor < 0) return 'Mínimo 0';
+  if (valor > PRECIO_MAX) return 'Máximo $99.999.999,99';
+  if (Math.abs(valor * 100 - Math.round(valor * 100)) >= 1e-6) return 'Máximo 2 decimales';
+  return undefined;
+};
+
 const MENSAJE_CANTIDAD = 'La cantidad es un número entero, mínimo 1';
 
 interface Opciones {
@@ -25,7 +33,13 @@ export const crearRepuestoSchema = ({ usaCantidad, disponible }: Opciones) => z.
   reparacionId: z.union([z.number(), z.nan(), z.literal('')]).optional(),
   articuloId: z.union([z.number(), z.nan(), z.literal('')]).optional(),
   cantidad: z.union([z.number(), z.nan(), z.literal('')]).optional(),
+  /** Opcional: vacío = sin costo. Solo lo completan los administradores. */
+  costo: z.union([z.number(), z.nan(), z.literal('')]).optional(),
 }).superRefine((datos, ctx) => {
+  if (typeof datos.costo === 'number' && !Number.isNaN(datos.costo)) {
+    const message = errorDeMonto(datos.costo);
+    if (message) ctx.addIssue({ code: 'custom', path: ['costo'], message });
+  }
   if (!usaCantidad) return;
   const { cantidad } = datos;
   if (typeof cantidad !== 'number' || !Number.isInteger(cantidad) || cantidad < 1) {

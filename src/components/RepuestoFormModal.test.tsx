@@ -540,4 +540,200 @@ describe('RepuestoFormModal', () => {
   });
 });
 
+describe('RepuestoFormModal: costo del repuesto', () => {
+  const entrarComo = (role: 'ROLE_ADMIN' | 'ROLE_USER') => {
+    const token = `header.${btoa(JSON.stringify({ sid: 'test-session', auth_time: 1, iat: 1, sub: 'u@synthetic.invalid', tallerId: 1, role, exp: Math.floor(Date.now() / 1000) + 3600 }))}.signature`;
+    act(() => { authStore.getState().logout(); authStore.getState().login(token, 'u@synthetic.invalid'); });
+  };
+  const articulo = (costo: number | null) => ({
+    id: 17, nombre: 'Módulo OLED', descripcion: null, sku: null, precio: 12500, costo, stock: 3, stockMinimo: 1, activo: true, stockBajo: false,
+  });
+  const inventario = (costo: number | null) => http.get(`${API}/inventario`, () => HttpResponse.json({
+    content: [articulo(costo)], page: { size: 20, number: 0, totalElements: 1, totalPages: 1 },
+  }));
+  const elegirArticulo = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: /artículo del inventario/i }));
+    await user.click(await screen.findByRole('option', { name: /módulo oled/i }));
+  };
+  const capturarCreacion = () => {
+    const state: { body?: Record<string, unknown> } = {};
+    server.use(http.post(`${API}/repuestos`, async ({ request }) => {
+      state.body = (await request.json()) as Record<string, unknown>;
+      return HttpResponse.json({ id: 9, ...state.body }, { status: 201 });
+    }));
+    return state;
+  };
+  const guardado: Repuesto = { id: 8, nombre: 'Pantalla', descripcion: null, precio: 9000, reparacionId: 42, costo: 4000 };
+  const capturarEdicion = () => {
+    const state: { body?: Record<string, unknown> } = {};
+    server.use(http.put(`${API}/repuestos/8`, async ({ request }) => {
+      state.body = (await request.json()) as Record<string, unknown>;
+      return HttpResponse.json({ ...guardado, ...state.body });
+    }));
+    return state;
+  };
+
+  it('un administrador ve el campo con su ayuda, junto al precio', async () => {
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    const costo = await screen.findByLabelText('Costo (opcional)');
+    expect(costo).toHaveAccessibleDescription('Lo que te costó a vos, por unidad. Solo lo ven los administradores.');
+    expect(costo).toHaveValue('');
+  });
+
+  it('un empleado no ve el campo y nunca manda costo, ni siquiera al elegir del inventario', async () => {
+    entrarComo('ROLE_USER');
+    const user = userEvent.setup();
+    server.use(inventario(7000));
+    const creacion = capturarCreacion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await elegirArticulo(user);
+
+    expect(screen.queryByLabelText(/costo/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Solo lo ven los administradores/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /crear repuesto/i }));
+    await waitFor(() => expect(creacion.body).toBeDefined());
+    expect(creacion.body).not.toHaveProperty('costo');
+  });
+
+  it('un empleado que edita no manda costo', async () => {
+    entrarComo('ROLE_USER');
+    const user = userEvent.setup();
+    const edicion = capturarEdicion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={{ ...guardado, costo: undefined }} lockedReparacionId={42} />);
+    await user.type(screen.getByLabelText(/^descripción/i), 'Nueva');
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+    await waitFor(() => expect(edicion.body).toBeDefined());
+    expect(edicion.body).not.toHaveProperty('costo');
+  });
+
+  it('al elegir un artículo propone su costo, y se puede mandar tal cual con decimales', async () => {
+    const user = userEvent.setup();
+    server.use(inventario(1234.5));
+    const creacion = capturarCreacion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await elegirArticulo(user);
+
+    expect(screen.getByLabelText('Costo (opcional)')).toHaveValue('1.234,5');
+    await user.click(screen.getByRole('button', { name: /crear repuesto/i }));
+    await waitFor(() => expect(creacion.body).toBeDefined());
+    expect(creacion.body).toMatchObject({ articuloId: 17, costo: 1234.5 });
+  });
+
+  it('si el artículo no tiene costo, deja el campo vacío y no manda costo', async () => {
+    const user = userEvent.setup();
+    server.use(inventario(null));
+    const creacion = capturarCreacion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await user.type(await screen.findByLabelText('Costo (opcional)'), '500');
+    await elegirArticulo(user);
+
+    expect(screen.getByLabelText('Costo (opcional)')).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: /crear repuesto/i }));
+    await waitFor(() => expect(creacion.body).toBeDefined());
+    expect(creacion.body).not.toHaveProperty('costo');
+  });
+
+  it('al crear a mano manda el costo solo si se completó, y 0 es un costo válido', async () => {
+    const user = userEvent.setup();
+    const creacion = capturarCreacion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await user.type(await screen.findByLabelText(/^nombre/i), 'Tornillo');
+    await user.type(screen.getByLabelText(/precio/i), '100');
+    await user.type(screen.getByLabelText('Costo (opcional)'), '0');
+    await user.click(screen.getByRole('button', { name: /crear repuesto/i }));
+    await waitFor(() => expect(creacion.body).toBeDefined());
+    expect(creacion.body).toMatchObject({ costo: 0 });
+  });
+
+  it('al crear a mano sin costo no manda la propiedad', async () => {
+    const user = userEvent.setup();
+    const creacion = capturarCreacion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await user.type(await screen.findByLabelText(/^nombre/i), 'Tornillo');
+    await user.type(screen.getByLabelText(/precio/i), '100');
+    await user.click(screen.getByRole('button', { name: /crear repuesto/i }));
+    await waitFor(() => expect(creacion.body).toBeDefined());
+    expect(creacion.body).not.toHaveProperty('costo');
+  });
+
+  it('al editar muestra el costo guardado y no lo reenvía si no cambió', async () => {
+    const user = userEvent.setup();
+    const edicion = capturarEdicion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={{ ...guardado, costo: 1234.5 }} lockedReparacionId={42} />);
+    expect(screen.getByLabelText('Costo (opcional)')).toHaveValue('1.234,5');
+    await user.type(screen.getByLabelText(/^descripción/i), 'Nueva');
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+    await waitFor(() => expect(edicion.body).toBeDefined());
+    expect(edicion.body).not.toHaveProperty('costo');
+  });
+
+  it('al editar manda el costo nuevo cuando cambió', async () => {
+    const user = userEvent.setup();
+    const edicion = capturarEdicion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={guardado} lockedReparacionId={42} />);
+    const costo = screen.getByLabelText('Costo (opcional)');
+    await user.clear(costo);
+    await user.type(costo, '4500,5');
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+    await waitFor(() => expect(edicion.body).toBeDefined());
+    expect(edicion.body).toMatchObject({ costo: 4500.5 });
+  });
+
+  it('al editar, vaciar un costo guardado manda null para borrarlo', async () => {
+    const user = userEvent.setup();
+    const edicion = capturarEdicion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={guardado} lockedReparacionId={42} />);
+    await user.clear(screen.getByLabelText('Costo (opcional)'));
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+    await waitFor(() => expect(edicion.body).toBeDefined());
+    expect(edicion.body).toHaveProperty('costo', null);
+  });
+
+  it('al editar un repuesto sin costo y dejarlo vacío no manda nada', async () => {
+    const user = userEvent.setup();
+    const edicion = capturarEdicion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={{ ...guardado, costo: null }} lockedReparacionId={42} />);
+    await user.type(screen.getByLabelText(/^descripción/i), 'Nueva');
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+    await waitFor(() => expect(edicion.body).toBeDefined());
+    expect(edicion.body).not.toHaveProperty('costo');
+  });
+
+  it('al editar, cambiar a 0 un costo guardado manda 0 (no lo toma por vacío)', async () => {
+    const user = userEvent.setup();
+    const edicion = capturarEdicion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={guardado} lockedReparacionId={42} />);
+    const costo = screen.getByLabelText('Costo (opcional)');
+    await user.clear(costo);
+    await user.type(costo, '0');
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+    await waitFor(() => expect(edicion.body).toBeDefined());
+    expect(edicion.body).toHaveProperty('costo', 0);
+  });
+
+  it('un error del servidor sobre el costo se muestra en su campo', async () => {
+    const user = userEvent.setup();
+    server.use(http.post(`${API}/repuestos`, () => HttpResponse.json({
+      code: 'VALIDACION_FALLIDA', details: { campos: { costo: 'El costo no puede ser negativo' } },
+    }, { status: 400 })));
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={null} lockedReparacionId={7} />);
+    await user.type(await screen.findByLabelText(/^nombre/i), 'Cable');
+    await user.type(screen.getByLabelText(/precio/i), '100');
+    await user.type(screen.getByLabelText('Costo (opcional)'), '5');
+    await user.click(screen.getByRole('button', { name: /crear repuesto/i }));
+
+    expect(await screen.findByText('El costo no puede ser negativo')).toBeVisible();
+    expect(screen.getByLabelText('Costo (opcional)')).toBeInvalid();
+  });
+
+  it('no deja guardar un costo con más de 2 decimales', async () => {
+    const user = userEvent.setup();
+    const edicion = capturarEdicion();
+    renderUI(<RepuestoFormModal isOpen onClose={vi.fn()} editing={{ ...guardado, costo: 1.234 }} lockedReparacionId={42} />);
+    await user.click(screen.getByRole('button', { name: /guardar cambios/i }));
+    expect(await screen.findByText('Máximo 2 decimales')).toBeVisible();
+    expect(edicion.body).toBeUndefined();
+  });
+});
+
 afterEach(() => { cleanup(); act(() => { authStore.getState().logout(); }); });

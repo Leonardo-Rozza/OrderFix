@@ -294,6 +294,8 @@ export interface Repuesto {
   cantidad?: number | null;
   /** El stock de este repuesto ya volvió al inventario (la orden se canceló); nunca se devuelve dos veces. */
   stockDevuelto?: boolean;
+  /** Costo por unidad. El backend lo manda solo a administradores (null si falta cargarlo). */
+  costo?: number | null;
   // Denormalizado: equipo de la reparación asociada (ej: "Samsung A52")
   reparacionEquipo?: string | null;
 }
@@ -306,6 +308,8 @@ export interface RepuestoCreate {
   // Enlaza al inventario y descuenta stock (opcional)
   articuloId?: number;
   cantidad?: number;
+  /** Solo administradores. Ausente = tomarlo del artículo (alta) o conservarlo (edición); null = borrarlo (edición). */
+  costo?: number | null;
 }
 
 export interface RepuestoUpdate extends RepuestoCreate {

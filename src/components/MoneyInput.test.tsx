@@ -82,4 +82,93 @@ describe('MoneyInput', () => {
     expect(input).toHaveValue('129.345');
     expect(input.selectionStart).toBe(3);
   });
+
+  describe('with cents', () => {
+    const CentsHarness = ({ initial, onValue }: { initial: number | ''; onValue?: (v: number | '') => void }) => {
+      const [value, setValue] = useState<number | ''>(initial);
+      return (
+        <MoneyInput id="c" cents value={value} onChange={(v) => { setValue(v); onValue?.(v); }} />
+      );
+    };
+
+    it.each([
+      [1234.5, '1.234,5'],
+      [1234.56, '1.234,56'],
+      [0.05, '0,05'],
+      [1234, '1.234'],
+      [0, '0'],
+    ])('shows %s as %s without rounding it', (initial, shown) => {
+      render(<CentsHarness initial={initial} />);
+      expect(screen.getByRole('textbox')).toHaveValue(shown);
+    });
+
+    it('does not change a prefilled decimal that the user never touches', () => {
+      const onValue = vi.fn();
+      render(<CentsHarness initial={1234.5} onValue={onValue} />);
+      expect(screen.getByRole('textbox')).toHaveValue('1.234,5');
+      expect(onValue).not.toHaveBeenCalled();
+    });
+
+    it('keeps the decimals when a digit is typed after them', async () => {
+      const user = userEvent.setup();
+      const onValue = vi.fn();
+      render(<CentsHarness initial={1234.5} onValue={onValue} />);
+      const input = screen.getByRole('textbox');
+      await user.click(input);
+      await user.keyboard('{End}6');
+      expect(onValue).toHaveBeenLastCalledWith(1234.56);
+      expect(input).toHaveValue('1.234,56');
+    });
+
+    it('lets the user type cents from scratch and ignores a third decimal', async () => {
+      const user = userEvent.setup();
+      const onValue = vi.fn();
+      render(<CentsHarness initial="" onValue={onValue} />);
+      const input = screen.getByRole('textbox');
+      await user.type(input, '1234,');
+      expect(input).toHaveValue('1.234,');
+      expect(onValue).toHaveBeenLastCalledWith(1234);
+      await user.type(input, '507');
+      expect(input).toHaveValue('1.234,50');
+      expect(onValue).toHaveBeenLastCalledWith(1234.5);
+    });
+
+    it('removes the cents by backspacing over them', async () => {
+      const user = userEvent.setup();
+      const onValue = vi.fn();
+      render(<CentsHarness initial={1234.5} onValue={onValue} />);
+      const input = screen.getByRole('textbox');
+      await user.click(input);
+      await user.keyboard('{End}{Backspace}{Backspace}');
+      expect(onValue).toHaveBeenLastCalledWith(1234);
+      expect(input).toHaveValue('1.234');
+    });
+
+    it('accepts a zero value and asks for the decimal keypad', async () => {
+      const user = userEvent.setup();
+      const onValue = vi.fn();
+      render(<CentsHarness initial="" onValue={onValue} />);
+      const input = screen.getByRole('textbox');
+      await user.type(input, '0');
+      expect(onValue).toHaveBeenLastCalledWith(0);
+      expect(input).toHaveValue('0');
+      expect(input).toHaveAttribute('inputmode', 'decimal');
+    });
+
+    it('still limits the integer part to 8 digits', async () => {
+      const user = userEvent.setup();
+      render(<CentsHarness initial="" />);
+      const input = screen.getByRole('textbox');
+      await user.type(input, '123456789,5');
+      expect(input).toHaveValue('12.345.678,5');
+    });
+  });
+
+  it('without cents, a decimal value is not reinterpreted (existing whole-peso behavior)', async () => {
+    const user = userEvent.setup();
+    const onValue = vi.fn();
+    render(<Harness onValue={onValue} />);
+    await user.type(screen.getByRole('textbox'), '40,5');
+    expect(onValue).toHaveBeenLastCalledWith(405);
+  });
 });

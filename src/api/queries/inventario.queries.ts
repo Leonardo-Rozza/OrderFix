@@ -11,7 +11,7 @@ import type { Articulo, MovimientoStock } from '../../types';
 import type { AsyncComboboxSource } from '../../components/AsyncCombobox';
 import { formatMoney } from '../../utils/format';
 
-export type ArticuloOptionMeta = Pick<Articulo, 'nombre' | 'precio' | 'stock'>;
+export type ArticuloOptionMeta = Pick<Articulo, 'nombre' | 'precio' | 'stock' | 'costo'>;
 
 const articuloSublabel = (articulo: Articulo): string => [
   articulo.sku ? `SKU ${articulo.sku}` : undefined,
@@ -44,6 +44,7 @@ export const inventarioOptionsSource = {
           nombre: articulo.nombre,
           precio: articulo.precio,
           stock: articulo.stock,
+          costo: articulo.costo,
         },
       })),
       page: requirePageMeta(data),

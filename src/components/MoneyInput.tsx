@@ -38,7 +38,9 @@ const puntoDecimalComoComa = (raw: string, caret: number, event: InputEvent): st
   if (event.data === '.' && raw[caret - 1] === '.' && !raw.includes(',')) {
     return `${raw.slice(0, caret - 1)},${raw.slice(caret)}`;
   }
-  return event.inputType === 'insertFromPaste' && /^\d+\.\d{1,2}$/.test(raw.trim()) ? raw.replace('.', ',') : raw;
+  // Pegado, dictado o teclado de celular: el texto entra de una vez y trae su propio punto.
+  const entroJunto = event.inputType === 'insertFromPaste' || event.data?.includes('.');
+  return entroJunto && /^\d+\.\d{1,2}$/.test(raw.trim()) ? raw.replace('.', ',') : raw;
 };
 
 const displayValue = (value: number | '' | undefined, cents: boolean) =>

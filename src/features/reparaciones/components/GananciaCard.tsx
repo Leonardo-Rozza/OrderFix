@@ -25,7 +25,7 @@ export const GananciaCard = ({ reparacion: rep, onCargarCosto }: Props) => {
   const saldo = rep.saldo ?? 0;
 
   return (
-    <section className={`${card} p-4`} aria-labelledby="ganancia-titulo">
+    <section className={`${card} p-5`} aria-labelledby="ganancia-titulo">
       <h2 id="ganancia-titulo" className="text-[12px] font-extrabold uppercase tracking-wide text-text-3">Ganancia</h2>
 
       {sinPrecio ? (

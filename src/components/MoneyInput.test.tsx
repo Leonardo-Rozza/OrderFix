@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MoneyInput } from './MoneyInput';
@@ -149,6 +149,18 @@ describe('MoneyInput', () => {
       await user.clear(input);
       await user.paste('12.345');
       expect(onValue).toHaveBeenLastCalledWith(12345);
+    });
+
+    it.each([
+      ['850.50', 850.5],
+      ['850,50', 850.5],
+      ['12.345', 12345],
+      ['1.234,50', 1234.5],
+    ])('reads %s inserted at once (phone keyboard, dictation) as %s', (texto, esperado) => {
+      const onValue = vi.fn();
+      render(<CentsHarness initial="" onValue={onValue} />);
+      fireEvent.input(screen.getByRole('textbox'), { target: { value: texto }, data: texto, inputType: 'insertText' });
+      expect(onValue).toHaveBeenLastCalledWith(esperado);
     });
 
     it('a leftover thousands separator is not a decimal point when a digit is deleted', async () => {

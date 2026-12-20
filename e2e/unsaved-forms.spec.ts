@@ -5,7 +5,7 @@ import {
   type Locator,
   type Page,
 } from '@playwright/test';
-import { greetingHeading, mockApi, seedAuth } from './helpers';
+import { inicioHeading, mockApi, seedAuth } from './helpers';
 
 const setup = async (page: Page, context: BrowserContext) => {
   await seedAuth(context);
@@ -274,7 +274,7 @@ test('reparación rápida: Back descarta hacia Dashboard sin competir con ?nuevo
   await dialog.getByRole('button', { name: 'Descartar cambios', exact: true }).click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole('heading', { name: greetingHeading() })).toBeVisible();
+  await expect(page.getByRole('heading', { name: inicioHeading })).toBeVisible();
   await page.evaluate(() => new Promise<void>((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
   }));

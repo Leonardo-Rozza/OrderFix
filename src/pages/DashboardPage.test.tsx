@@ -186,15 +186,6 @@ describe('DashboardPage — consistencia de indicadores', () => {
       expect(screen.getByText('Pantalla por avisar')).toBeVisible();
     });
 
-    it('queda arriba de los indicadores', () => {
-      conAvisos(2);
-      renderPage();
-
-      const link = screen.getByRole('link', { name: /por avisar/ });
-      const kpis = screen.getByRole('region', { name: 'Indicadores del taller' });
-      expect(link.compareDocumentPosition(kpis) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    });
-
     it.each([[0], [undefined]])('con %s pendientes (o un backend anterior) no muestra nada', (cantidad) => {
       conAvisos(cantidad);
       renderPage();
@@ -202,23 +193,37 @@ describe('DashboardPage — consistencia de indicadores', () => {
     });
   });
 
-  it('saluda con el username remoto y ubica la actividad en el taller', () => {
+  it('el título dice cómo está el taller, sin saludo, y ubica la fecha y el taller', () => {
     renderPage();
 
-    expect(screen.getByRole('heading', { level: 1, name: /^(Buen día|Buenas tardes|Buenas noches), Juan\.$/ })).toBeVisible();
-    expect(screen.getByText('Juan.')).toHaveAttribute('title', 'Juan Pérez');
-    expect(screen.getByText(/Resumen de/)).toHaveTextContent('Resumen de CelExpress.');
-    expect(screen.queryByText(/lo que pasa hoy/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Hola/)).not.toBeInTheDocument();
+    const titulo = screen.getByRole('heading', { level: 1 });
+    expect(titulo).toHaveTextContent('9 equipos en el taller, 2 atrasados');
+    expect(screen.queryByText(/Buen día|Buenas tardes|Buenas noches|Hola/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d{1,2} de [a-z]+ en CelExpress$/)).toBeVisible();
   });
 
-  it('el skeleton de identidad no bloquea los indicadores ya disponibles', () => {
+  it('mientras carga no inventa el título y con error muestra el nombre del taller', () => {
+    mocks.dashboard.data = undefined;
+    mocks.dashboard.isLoading = true;
+    const { unmount } = renderPage();
+    expect(screen.getByRole('status', { name: 'Cargando el estado del taller' })).toBeVisible();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    unmount();
+
+    mocks.dashboard.isLoading = false;
+    mocks.dashboard.isError = true;
+    renderPage();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^CelExpress$/);
+  });
+
+  it('la identidad en carga no bloquea el título ni los números', () => {
     mocks.identity.isLoading = true;
 
     renderPage();
 
-    expect(screen.getByRole('status', { name: 'Cargando identidad del taller' })).toBeVisible();
-    expect(within(screen.getByRole('region', { name: 'Taller' })).getByText('Activas')).toBeVisible();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('9 equipos en el taller');
+    expect(screen.queryByText(/CelExpress/)).not.toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: 'Taller' })).getByText('Ingresadas')).toBeVisible();
     expect(screen.getByText('Total histórico')).toBeVisible();
   });
 
@@ -270,7 +275,7 @@ describe('DashboardPage — consistencia de indicadores', () => {
 
     const indicadores = screen.getByRole('region', { name: 'Indicadores del taller' });
     expect(indicadores).toHaveAttribute('aria-busy', 'true');
-    expect(within(indicadores).queryByText('Activas')).not.toBeInTheDocument();
+    expect(within(indicadores).queryByText('Ingresadas')).not.toBeInTheDocument();
     expect(screen.queryByText('Total histórico')).not.toBeInTheDocument();
     expect(screen.queryByText('Todavía no hay reparaciones')).not.toBeInTheDocument();
   });
@@ -285,7 +290,7 @@ describe('DashboardPage — consistencia de indicadores', () => {
 
     const indicadores = screen.getByRole('region', { name: 'Indicadores del taller' });
     expect(within(indicadores).getByText('No pudimos cargar los indicadores del taller.')).toBeInTheDocument();
-    expect(within(indicadores).queryByText('Activas')).not.toBeInTheDocument();
+    expect(within(indicadores).queryByText('Ingresadas')).not.toBeInTheDocument();
     expect(screen.getByText('No pudimos cargar los ingresos recientes.')).toBeInTheDocument();
     expect(screen.getByText('No pudimos cargar la distribución por estado.')).toBeInTheDocument();
 
@@ -311,14 +316,20 @@ describe('DashboardPage — consistencia de indicadores', () => {
     expect(screen.getByRole('link', { name: /Ver reparaciones/ })).toHaveAttribute('href', '/reparaciones');
   });
 
-  it('mantiene el estado vacío (la alta vive en la barra del shell) sin inventar filas ni estados', () => {
+  it('sin reparaciones invita a cargar la primera, sin inventar filas ni estados', () => {
     mocks.dashboard.data = { ...dashboardData, reparacionesPorEstado: {}, totalReparaciones: 0, ultimasReparaciones: [] };
     renderPage();
 
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Todavía no entró ningún equipo');
+    expect(screen.getByRole('link', { name: 'Cargar la primera reparación' })).toHaveAttribute('href', '/reparaciones?nuevo=1');
     expect(screen.getByText('Todavía no hay reparaciones')).toBeVisible();
     expect(screen.queryByRole('link', { name: /Abrir reparación/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Nueva reparación' })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Pendiente de cobro.*\$|Cobro completo registrado|Excedente a revisar/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cobro completo registrado|Excedente a revisar/)).not.toBeInTheDocument();
+  });
+
+  it('con reparaciones cargadas no ofrece cargar la primera', () => {
+    renderPage();
+    expect(screen.queryByRole('link', { name: 'Cargar la primera reparación' })).not.toBeInTheDocument();
   });
 
   it('resume los doce estados en seis etapas sin perder cantidades ni el total', () => {
@@ -332,12 +343,14 @@ describe('DashboardPage — consistencia de indicadores', () => {
       ['En trabajo', '18'], ['Listo', '17'], ['Cerradas', '33'],
     ];
     for (const [label, count] of expectedPhases) {
-      const term = within(panel).getByText(label, { exact: true });
+      const term = within(panel).getByRole('link', { name: label }).closest('dt')!;
       expect(within(term.parentElement!).getByText(count, { exact: true })).toBeVisible();
     }
     expect(within(panel).getByText('Total histórico')).toBeVisible();
     expect(within(panel).getByText('78', { exact: true })).toBeVisible();
-    expect(within(panel).queryAllByRole('link')).toHaveLength(0);
+    expect(within(panel).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(
+      ['INGRESO', 'DIAGNOSTICO', 'APROBACION', 'EN_TRABAJO', 'LISTO', 'CERRADAS'].map((etapa) => `/reparaciones?vista=board&etapa=${etapa}`),
+    );
     expect(within(panel).getByRole('button', { name: 'Ver todos los estados' })).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -369,7 +382,7 @@ describe('DashboardPage — consistencia de indicadores', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).toHaveAttribute('aria-controls', controls);
     expect(toggle).toHaveAccessibleName('Ver todos los estados');
-    expect(within(panel).queryAllByRole('link')).toHaveLength(0);
+    expect(document.getElementById(controls!)).not.toBeVisible();
   });
 
   it.each([
@@ -392,14 +405,14 @@ describe('DashboardPage — consistencia de indicadores', () => {
     renderPage();
     const panel = screen.getByRole('region', { name: 'Reparaciones por estado' });
     for (const label of ['Ingreso', 'Diagnóstico', 'Aprobación', 'En trabajo', 'Listo', 'Cerradas']) {
-      const term = within(panel).getByText(label, { exact: true });
+      const term = within(panel).getByRole('link', { name: label }).closest('dt')!;
       expect(within(term.parentElement!).getByText('0', { exact: true })).toBeVisible();
     }
     expect(screen.getAllByText('Todavía no hay reparaciones')).toHaveLength(1);
     expect(within(panel).queryByText(/sin reparaciones|todavía no hay reparaciones/i)).not.toBeInTheDocument();
-    expect(within(panel).queryAllByRole('link')).toHaveLength(0);
-    await user.click(within(panel).getByRole('button', { name: 'Ver todos los estados' }));
-    const links = within(panel).getAllByRole('link');
+    const toggle = within(panel).getByRole('button', { name: 'Ver todos los estados' });
+    await user.click(toggle);
+    const links = within(document.getElementById(toggle.getAttribute('aria-controls')!)!).getAllByRole('link');
     expect(links).toHaveLength(12);
     for (const link of links) expect(within(link).getByText('0', { exact: true })).toBeVisible();
   });
@@ -439,36 +452,20 @@ describe('DashboardPage — consistencia de indicadores', () => {
     expect(mocks.clientes.refetch).not.toHaveBeenCalled();
   });
 
-  it('muestra la fecha corta en la cabecera sin la palabra HOJA', () => {
-    renderPage();
-    expect(screen.getByTestId('dashboard-date')).toHaveTextContent(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo) \d{1,2} [a-z]{3}$/);
-    expect(screen.queryByText(/HOJA/i)).not.toBeInTheDocument();
-  });
+  it('suma el stock bajo a "Para resolver" solo con inventario', () => {
+    dashboardData.articulosStockBajo = 3;
+    const { unmount } = renderPage();
+    expect(screen.queryByRole('link', { name: /stock bajo/ })).not.toBeInTheDocument();
+    unmount();
 
-  it('oculta "Para revisar" cuando no hay nada que revisar', () => {
-    renderPage();
-    expect(screen.queryByRole('region', { name: 'Para revisar' })).not.toBeInTheDocument();
-  });
-
-  it('lista en "Para revisar" solo el stock bajo (con inventario) y enlaza al inventario', () => {
     mocks.funciones.inventario = true;
-    dashboardData.articulosStockBajo = 3;
     renderPage();
-
-    const panel = screen.getByRole('region', { name: 'Para revisar' });
-    expect(within(panel).getByText('3 artículos con stock bajo')).toBeVisible();
-    expect(within(panel).getByRole('link', { name: /Ver inventario/ })).toHaveAttribute('href', '/inventario');
-    expect(within(panel).queryByText(/listos/)).not.toBeInTheDocument();
-  });
-
-  it('no ofrece stock bajo sin la función de inventario', () => {
-    dashboardData.articulosStockBajo = 3;
-    renderPage();
-    expect(screen.queryByRole('region', { name: 'Para revisar' })).not.toBeInTheDocument();
+    const panel = screen.getByRole('region', { name: 'Para resolver' });
+    expect(within(panel).getByRole('link', { name: /3 artículos con stock bajo/ })).toHaveAttribute('href', '/inventario');
   });
 });
 
-describe('DashboardPage — plata, taller y técnicos', () => {
+describe('DashboardPage — dinero, taller y técnicos', () => {
   beforeEach(() => {
     mocks.dashboard.data = dashboardData;
     mocks.dashboard.isLoading = false;
@@ -488,8 +485,8 @@ describe('DashboardPage — plata, taller y técnicos', () => {
   it('Caja (admin) muestra cada número con su período', () => {
     renderPage();
 
-    const plata = screen.getByRole('region', { name: 'Caja' });
-    const card = (label: string) => within(plata).getByText(label).closest('[data-kpi]')!;
+    const caja = screen.getByRole('region', { name: 'Caja' });
+    const card = (label: string) => within(caja).getByText(label).closest('[data-kpi]')!;
     expect(card('Cobrado hoy')).toHaveTextContent(/15\.000/);
     expect(card('Cobrado hoy')).not.toHaveTextContent('Cobros de hoy');
     expect(card('Cobrado del mes')).toHaveTextContent(/480\.000/);
@@ -497,19 +494,15 @@ describe('DashboardPage — plata, taller y técnicos', () => {
     expect(card('Pendiente de cobro')).toHaveTextContent('4 terminadas');
     expect(card('Ticket promedio')).toHaveTextContent(/38\.500/);
     expect(card('Ticket promedio')).toHaveTextContent('12 entregas este mes');
-    expect(within(plata).getByRole('link', { name: /Ver terminadas/ })).toHaveAttribute(
-      'href',
-      '/reparaciones?vista=board&etapa=LISTO',
-    );
   });
 
   it('Caja usa singular y explica un ticket promedio sin entregas', () => {
     dashboardData.dinero = { ...dineroData, ordenesConSaldo: 1, ticketPromedioMes: null, entregadasMes: 0 };
     renderPage();
 
-    const plata = screen.getByRole('region', { name: 'Caja' });
-    expect(within(plata).getByText('1 terminada')).toBeVisible();
-    const ticket = within(plata).getByText('Ticket promedio').closest('[data-kpi]')!;
+    const caja = screen.getByRole('region', { name: 'Caja' });
+    expect(within(caja).getByText('1 terminada')).toBeVisible();
+    const ticket = within(caja).getByText('Ticket promedio').closest('[data-kpi]')!;
     expect(ticket).toHaveTextContent('—');
     expect(ticket).toHaveTextContent('Sin entregas este mes');
   });
@@ -534,39 +527,25 @@ describe('DashboardPage — plata, taller y técnicos', () => {
     expect(screen.queryByText('Total')).not.toBeInTheDocument();
   });
 
-  it('Taller muestra los números con su período y explica las atrasadas', () => {
+  it('Taller muestra cada número con su período', () => {
     renderPage();
 
     const taller = screen.getByRole('region', { name: 'Taller' });
-    const card = (label: string) => within(taller).getByText(label).closest('[data-kpi]')!;
-    expect(card('Activas')).toHaveTextContent('9');
-    expect(card('Atrasadas')).toHaveTextContent('2');
-    expect(card('Atrasadas')).toHaveTextContent('Pasó la fecha');
-    expect(card('Para retirar')).toHaveTextContent('5');
-    expect(card('Para retirar')).toHaveTextContent('3 hace más de 7 días');
-    expect(card('Presupuestos')).toHaveTextContent('4');
-    expect(card('Presupuestos')).toHaveTextContent('Sin respuesta');
-    expect(card('Tiempo promedio')).toHaveTextContent('6,5 días');
-    expect(card('Tiempo promedio')).toHaveTextContent('Últimos 90 días');
-    expect(card('Ingresadas')).toHaveTextContent('1');
-    expect(card('Ingresadas')).toHaveTextContent('Este mes');
-    expect(within(taller).getByRole('link', { name: /Ver listos/ })).toHaveAttribute(
-      'href',
-      '/reparaciones?vista=board&etapa=LISTO',
-    );
-    expect(within(taller).getByRole('link', { name: /Ver atrasadas/ })).toHaveAttribute('href', '/reparaciones?vista=list');
+    const fila = (label: string) => within(taller).getByText(label).closest('[data-kpi]')!;
+    expect(fila('Tiempo promedio')).toHaveTextContent('6,5 días');
+    expect(fila('Tiempo promedio')).toHaveTextContent('Últimos 90 días');
+    expect(fila('Ingresadas')).toHaveTextContent('1');
+    expect(fila('Ingresadas')).toHaveTextContent('Este mes');
+    expect(fila('Clientes')).toHaveTextContent('1');
   });
 
-  it('Taller no resalta demorados cuando no hay y explica un tiempo promedio sin datos', () => {
-    dashboardData.taller = { ...tallerData, listosDemorados: 0, atrasadas: 0, tiempoPromedioDias: null };
+  it('Taller explica un tiempo promedio sin datos', () => {
+    dashboardData.taller = { ...tallerData, tiempoPromedioDias: null };
     renderPage();
 
-    const taller = screen.getByRole('region', { name: 'Taller' });
-    expect(within(taller).queryByText(/hace más de/)).not.toBeInTheDocument();
-    const tiempo = within(taller).getByText('Tiempo promedio').closest('[data-kpi]')!;
+    const tiempo = within(screen.getByRole('region', { name: 'Taller' })).getByText('Tiempo promedio').closest('[data-kpi]')!;
     expect(tiempo).toHaveTextContent('—');
     expect(tiempo).toHaveTextContent('Sin entregas en 90 días');
-    expect(within(taller).queryByRole('link', { name: /Ver atrasadas/ })).not.toBeInTheDocument();
   });
 
   it('Taller muestra "Menos de 1 día" cuando las reparaciones se entregan en el día', () => {
@@ -603,14 +582,14 @@ describe('DashboardPage — plata, taller y técnicos', () => {
     renderPage();
 
     const taller = screen.getByRole('region', { name: 'Taller' });
-    expect(within(taller).getByText('18 de 25 del plan')).toBeVisible();
+    expect(within(taller).getByText('Este mes, 18 de 25 del plan')).toBeVisible();
     expect(within(taller).getByRole('link', { name: /Ver planes/ })).toHaveAttribute('href', '/planes');
   });
 
   it('oculta el cupo en prueba PRO o PRO (sin límite)', () => {
     dashboardData.limiteReparacionesMes = null;
     renderPage();
-    expect(screen.queryByText(/del plan este mes/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/del plan/)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Ver planes/ })).not.toBeInTheDocument();
   });
 
@@ -627,6 +606,6 @@ describe('DashboardPage — plata, taller y técnicos', () => {
   it('aclara que los estados son el historial completo', () => {
     renderPage();
     const panel = screen.getByRole('region', { name: 'Reparaciones por estado' });
-    expect(within(panel).getByText(/Historial completo/)).toBeVisible();
+    expect(within(panel).getByText('Total histórico')).toBeVisible();
   });
 });

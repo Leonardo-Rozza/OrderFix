@@ -26,10 +26,10 @@ const repairs = [
   },
 ];
 const scenarios = {
-  empty: { counts: {}, phases: [0, 0, 0, 0, 0, 0], total: 0, ready: 0, month: 0, active: 0 },
+  empty: { counts: {}, phases: [0, 0, 0, 0, 0, 0], total: 0, ready: 0, month: 0, active: 0, headline: 'Todavía no entró ningún equipo' },
   few: {
     counts: { INGRESADO: 1, EN_PROCESO: 2, COMPLETADO: 1 },
-    phases: [1, 0, 0, 2, 1, 0], total: 4, ready: 1, month: 4, active: 4,
+    phases: [1, 0, 0, 2, 1, 0], total: 4, ready: 1, month: 4, active: 4, headline: '4 equipos en el taller, 1 para retirar',
   },
   many: {
     counts: {
@@ -37,7 +37,7 @@ const scenarios = {
       EN_PROCESO: 31, ESPERANDO_REPUESTO: 10, NO_REPARABLE: 2, COMPLETADO: 7,
       LISTO_SIN_REPARAR: 4, ENTREGADO: 1300, ABANDONADO: 2, CANCELADO: 1,
     },
-    phases: [21, 12, 8, 43, 11, 1303], total: 1398, ready: 7, month: 18, active: 95,
+    phases: [21, 12, 8, 43, 11, 1303], total: 1398, ready: 7, month: 18, active: 95, headline: '95 equipos en el taller, 7 para retirar',
   },
 };
 type Scenario = keyof typeof scenarios;
@@ -73,12 +73,12 @@ async function prepare(page: Page, context: BrowserContext, scenario: Scenario, 
   const indicators = page.getByRole('region', { name: 'Indicadores del taller' });
   await expect(indicators).toHaveAttribute('aria-busy', 'false');
   for (const [label, value] of [
-    ['Activas', data.active], ['Para retirar', data.ready],
     ['Ingresadas', data.month], ['Clientes', scenario === 'empty' ? 0 : 1],
   ] as const) {
     const card = indicators.locator('[data-kpi]').filter({ has: page.getByText(label, { exact: true }) });
     await expect(card.getByText(String(value), { exact: true })).toBeVisible();
   }
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(data.headline);
   await page.evaluate(() => document.fonts.ready);
   return panel;
 }
@@ -90,6 +90,9 @@ async function expectPhases(panel: Locator, scenario: Scenario) {
     await expect(term.locator('..').getByRole('definition')).toHaveText(String(scenarios[scenario].phases[index]));
   }
 }
+
+/** Links to the twelve states: the panel also has one per stage, always visible. */
+const stateLinks = (panel: Locator) => panel.locator('a[href*="estado="]');
 
 async function expectGeometry(page: Page, fitsVertically: boolean) {
   const geometry = await page.evaluate(() => ({
@@ -116,15 +119,15 @@ async function expandWithKeyboard(panel: Locator, page: Page, scenario: Scenario
   await expect(collapse).toBeFocused();
   await expect(collapse).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator(`[id="${controlledId}"]`)).toBeVisible();
-  await expect(panel.getByRole('link')).toHaveCount(12);
+  await expect(stateLinks(panel)).toHaveCount(12);
   for (const [state, label] of stateLabels) {
-    const link = panel.getByRole('link').filter({ has: page.getByText(label, { exact: true }) });
+    const link = stateLinks(panel).filter({ has: page.getByText(label, { exact: true }) });
     await expect(link).toHaveAttribute('href', `/reparaciones?vista=list&estado=${state}`);
     const counts: Partial<Record<string, number>> = scenarios[scenario].counts;
     await expect(link.getByText(String(counts[state] ?? 0), { exact: true })).toBeVisible();
   }
   await collapse.press('Tab');
-  await expect(panel.getByRole('link').filter({ has: page.getByText('Ingresado', { exact: true }) })).toBeFocused();
+  await expect(stateLinks(panel).filter({ has: page.getByText('Ingresado', { exact: true }) })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(collapse).toBeFocused();
   await expectPhases(panel, scenario);
@@ -139,7 +142,7 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     const panel = await prepare(page, context, 'empty', viewport.theme);
     await expectPhases(panel, 'empty');
-    await expect(panel.getByRole('link')).toHaveCount(0);
+    await expect(stateLinks(panel)).toHaveCount(0);
     await expect(page.getByText('Todavía no hay reparaciones', { exact: true })).toHaveCount(1);
     await expectGeometry(page, false);
     await capture(page, `vacio-${viewport.width}-${viewport.theme}-contraido`);
@@ -148,7 +151,7 @@ for (const viewport of [
     await capture(page, `vacio-${viewport.width}-${viewport.theme}-expandido`);
     await collapse.press(' ');
     await expect(panel.getByRole('button', { name: 'Ver todos los estados', exact: true })).toHaveAttribute('aria-expanded', 'false');
-    await expect(panel.getByRole('link')).toHaveCount(0);
+    await expect(stateLinks(panel)).toHaveCount(0);
     await expectGeometry(page, false);
   });
 }
@@ -163,7 +166,7 @@ for (const variant of [
     await page.setViewportSize(variant);
     const panel = await prepare(page, context, variant.scenario, variant.theme);
     await expectPhases(panel, variant.scenario);
-    await expect(panel.getByRole('link')).toHaveCount(0);
+    await expect(stateLinks(panel)).toHaveCount(0);
     await expect(page.getByText('Todavía no hay reparaciones', { exact: true })).toHaveCount(0);
     await expectGeometry(page, false);
     await capture(page, `${variant.scenario}-${variant.width}-${variant.theme}-contraido`);
@@ -176,7 +179,7 @@ for (const variant of [
       const url = new URL(request.url());
       return url.pathname === '/api/reparaciones' && url.searchParams.get('estado') === 'EN_PROCESO';
     });
-    await panel.getByRole('link').filter({ has: page.getByText('En proceso', { exact: true }) }).click();
+    await stateLinks(panel).filter({ has: page.getByText('En proceso', { exact: true }) }).click();
     expect((await listRequest).method()).toBe('GET');
     await expect(page).toHaveURL(/\/reparaciones\?vista=list&estado=EN_PROCESO$/);
     await expect(page.getByRole('combobox', { name: 'Ordenar', exact: true })).toBeVisible();

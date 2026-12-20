@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { futureToken, greetingHeading, mockApi, seedAuth } from './helpers';
+import { futureToken, inicioHeading, mockApi, seedAuth } from './helpers';
 
 const T0 = new Date('2026-06-01T12:00:00Z');
 const t0Seconds = Math.floor(T0.getTime() / 1000);
@@ -31,7 +31,7 @@ test('la actividad pasados 60 s renueva el token', async ({ page }) => {
   await start(page, 1800);
   const refresh = await trackRefresh(page);
   await page.goto('/dashboard');
-  await expect(page.getByRole('heading', { name: greetingHeading() })).toBeVisible();
+  await expect(page.getByRole('heading', { name: inicioHeading })).toBeVisible();
 
   await page.mouse.click(10, 10);
   expect(refresh.count).toBe(0);
@@ -46,7 +46,7 @@ test('la actividad pasados 60 s renueva el token', async ({ page }) => {
 test('sin actividad la sesión vence y /login avisa por inactividad', async ({ page }) => {
   await start(page, 1800);
   await page.goto('/dashboard');
-  await expect(page.getByRole('heading', { name: greetingHeading() })).toBeVisible();
+  await expect(page.getByRole('heading', { name: inicioHeading })).toBeVisible();
 
   await page.clock.runFor(31 * MIN);
   await expect(page).toHaveURL(/\/login/);
@@ -57,7 +57,7 @@ test('el aviso previo permite seguir conectado', async ({ page }) => {
   await start(page, 1800);
   const refresh = await trackRefresh(page);
   await page.goto('/dashboard');
-  await expect(page.getByRole('heading', { name: greetingHeading() })).toBeVisible();
+  await expect(page.getByRole('heading', { name: inicioHeading })).toBeVisible();
 
   await page.clock.runFor(28 * MIN + 5_000);
   const dialog = page.getByRole('dialog', { name: 'Tu sesión está por cerrarse por inactividad.' });

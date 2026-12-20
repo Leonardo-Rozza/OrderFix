@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { futureToken, greetingHeading, mockApi, seedAuth, themeToggle } from './helpers';
+import { futureToken, inicioHeading, mockApi, seedAuth, themeToggle } from './helpers';
 
 const PRO_SUSCRIPCION = {
   plan: 'PRO',
@@ -303,7 +303,7 @@ test('identidad móvil: conserva el taller accesible, no desborda y usa objetivo
 
   await page.goto('/dashboard');
 
-  await expect(page.getByRole('heading', { name: greetingHeading('Juan') })).toBeVisible();
+  await expect(page.getByRole('heading', { name: inicioHeading })).toBeVisible();
   const tallerNavbar = page.locator('header').getByTitle(tallerLargo);
   await expect(tallerNavbar).toBeVisible();
   await expect(tallerNavbar).toHaveAttribute('aria-label', `Taller: ${tallerLargo}`);
@@ -355,7 +355,7 @@ test('identidad móvil: el perfil remoto falla cerrado y se recupera con texto l
   await page.goto('/dashboard');
 
   await expect(page.getByText('No pudimos validar tu sesión')).toBeVisible();
-  await expect(page.getByRole('heading', { name: greetingHeading() })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: inicioHeading })).toHaveCount(0);
   expect(operationalRequests).toBe(0);
   await expectNoHorizontalOverflow(page);
   const retry = page.getByRole('button', { name: 'Reintentar', exact: true });
@@ -366,9 +366,9 @@ test('identidad móvil: el perfil remoto falla cerrado y se recupera con texto l
   await retry.click();
   await expect.poll(() => perfilRequests).toBeGreaterThan(requestsBeforeRetry);
 
-  const heading = page.getByRole('heading', { name: greetingHeading(emailPrefix) });
+  const heading = page.getByRole('heading', { name: inicioHeading });
   await expect(heading).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByText('Resumen de Taller recuperado.')).toBeVisible();
+  await expect(page.getByText(/ en Taller recuperado$/)).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
   const headingMetrics = await heading.evaluate((element) => ({
@@ -1258,15 +1258,15 @@ test('clientes por avisar: registra por WhatsApp y a mano, y deshacer devuelve l
   await expect(page.getByRole('button', { name: 'Ya le avisé a Ana Gómez' })).toHaveCount(0);
 });
 
-test('por avisar: la entrada de Reparaciones y la franja de Inicio entran en 320 px y llevan a la lista', async ({ page, context }) => {
+test('por avisar: la entrada de Reparaciones y la fila de Inicio entran en 320 px y llevan a la lista', async ({ page, context }) => {
   await seedAuth(context);
   await page.setViewportSize({ width: 320, height: 640 });
   await mockApi(page, { ...SMOKE_DATA, avisos: AVISOS_PENDIENTES });
 
   await page.goto('/dashboard');
-  const franja = page.getByRole('link', { name: /2 clientes por avisar/ });
-  await expect(franja).toBeVisible();
-  expect(Math.round((await franja.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  const fila = page.getByRole('link', { name: /2 clientes por avisar/ });
+  await expect(fila).toBeVisible();
+  expect(Math.round((await fila.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
   await expectNoHorizontalOverflow(page);
 
   await page.goto('/reparaciones?vista=list');
@@ -1280,7 +1280,7 @@ test('por avisar: la entrada de Reparaciones y la franja de Inicio entran en 320
   await expect(page.getByRole('heading', { name: 'Clientes por avisar', level: 1 })).toBeVisible();
 });
 
-test('por avisar: sin nadie pendiente no hay franja en Inicio y la lista lo dice', async ({ page, context }) => {
+test('por avisar: sin nadie pendiente no hay fila en Inicio y la lista lo dice', async ({ page, context }) => {
   await seedAuth(context);
   await mockApi(page, { ...SMOKE_DATA, avisos: [] });
 

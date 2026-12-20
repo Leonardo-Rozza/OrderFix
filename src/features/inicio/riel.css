@@ -1,0 +1,95 @@
+/* The workshop rail: a bar across the whole page with one repair tag per device.
+   Below lg each stage is its own row; from lg they share one bar. */
+.riel { display: grid; gap: 0; margin: 0; }
+
+.riel-fase {
+  position: relative;
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  border-top: 3px solid var(--border-strong);
+  padding-bottom: 8px;
+}
+.riel-fase > .riel-etiquetas { grid-column: 2; grid-row: 1; }
+.riel-fase > .riel-dato { grid-column: 1; grid-row: 1; }
+.riel-dato { display: flex; align-items: baseline; gap: 8px; padding-top: 12px; }
+.riel-desglose {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+/* Drawn over the border, so the bar can be traced when the page opens (useRielMotion). */
+.riel-barra { position: absolute; top: -3px; left: 0; right: 0; height: 3px; background: var(--text); transform-origin: 0 50%; }
+
+.riel-etiquetas { display: flex; gap: 3px; min-width: 0; min-height: 44px; }
+
+/* A stage with nothing in it keeps its empty hook. */
+.riel-gancho { width: 9px; height: 18px; margin-left: 12px; border: 2px solid var(--border-strong); border-top: 0; border-left: 0; border-radius: 0 0 9px 0; transform-origin: 100% 0; }
+
+.riel-etiqueta {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 2px;
+  max-width: 24px;
+  height: 33px;
+  margin-top: 9px;
+  border-radius: 3px;
+  background: var(--color);
+  transform: rotate(var(--giro));
+  transform-origin: 50% -9px;
+}
+/* The string that ties the tag to the bar. */
+.riel-etiqueta::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  height: 9px;
+  border-left: 1.5px solid var(--text-3);
+}
+.riel-pocas { gap: 8px; }
+/* Rounder top and a hole: the shape of a repair tag. */
+.riel-pocas .riel-etiqueta {
+  border-radius: 7px 7px 3px 3px;
+}
+.riel-pocas .riel-etiqueta::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+.riel-hueca { background: transparent; box-shadow: inset 0 0 0 2px var(--color); }
+.riel-pocas .riel-hueca::after { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color); }
+
+/* The whole stage is the link. */
+.riel-link::after { content: ""; position: absolute; inset: 0; border-radius: 0 0 12px 12px; }
+.riel-link:focus-visible { outline: none; }
+.riel-link:focus-visible::after { box-shadow: inset 0 0 0 3px var(--ring); }
+.riel-fase:hover .riel-link { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (min-width: 1024px) {
+  .riel { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(120px, .6fr); }
+  .riel-fase { display: block; padding: 0 20px 10px 0; }
+  .riel-dato { gap: 10px; padding-top: 14px; }
+  .riel-cerradas { padding-right: 0; }
+  .riel-cerradas .riel-dato { flex-wrap: wrap; gap: 4px 10px; }
+  .riel-desglose { flex-direction: column; margin-top: 6px; }
+  .riel-vacio .riel-etiquetas { min-height: 30px; }
+  .riel-etiquetas { min-height: 78px; gap: 4px; }
+  .riel-etiqueta { max-width: 34px; height: 60px; margin-top: 16px; transform-origin: 50% -16px; }
+  .riel-etiqueta::before { height: 16px; }
+  .riel-pocas { gap: 10px; }
+  .riel-pocas .riel-etiqueta::after { top: 7px; width: 8px; height: 8px; margin-left: -4px; }
+}

@@ -711,15 +711,8 @@ export const openAccountMenu = async (page: Page) => {
   await menu.waitFor({ state: 'visible' });
 };
 
-/**
- * Dashboard h1 matcher. The greeting depends on the time of day ("Buen día", "Buenas tardes",
- * "Buenas noches") and is followed by the first name and a period, so specs match the pattern.
- */
-export const greetingHeading = (firstName?: string) =>
-  new RegExp(
-    `^(?:Buen día|Buenas tardes|Buenas noches),${firstName ? ` ${firstName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.$` : ' '}`,
-    'i',
-  );
+/** The headline of Inicio says how the workshop is; the numbers change with each scenario. */
+export const inicioHeading = /equipos? en el taller|Todavía no entró ningún equipo/;
 
 const THEME_TITLES = { light: 'Tema: Claro', dark: 'Tema: Oscuro' } as const;
 

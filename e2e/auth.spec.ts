@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { greetingHeading, mockApi } from './helpers';
+import { inicioHeading, mockApi } from './helpers';
 
 test('login: ingresa y llega al dashboard', async ({ page }) => {
   await mockApi(page);
@@ -10,7 +10,7 @@ test('login: ingresa y llega al dashboard', async ({ page }) => {
   await page.getByRole('button', { name: /ingresar/i }).click();
 
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByRole('heading', { name: greetingHeading('Administrador') })).toBeVisible();
+  await expect(page.getByRole('heading', { name: inicioHeading })).toBeVisible();
   await expect(page.getByText('Resumen de MVGR Reparaciones.')).toBeVisible();
   await expect(page.getByRole('link', {
     name: 'OrdenFix — Taller MVGR Reparaciones — Ir al inicio',

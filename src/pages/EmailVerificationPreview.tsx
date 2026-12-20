@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { PageHeader } from '../components/PageHeader';
-import { useAccountProfile } from '../router/accountProfile';
 import { useSuscripcionQuery } from '../api/queries/suscripcion.queries';
 import { useCancelarSuscripcionMutation } from '../api/mutations/pagos.mutations';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -25,7 +24,6 @@ const sections: Record<string, { title: string; description: string; action: str
 /** No monta componentes ni consultas operativas: la vista previa es explícita. */
 export const EmailVerificationPreview = () => {
   const { pathname } = useLocation();
-  const profile = useAccountProfile();
   const section = sections[pathname.split('/')[1]];
   const title = section?.title ?? 'Inicio';
   return (
@@ -34,7 +32,7 @@ export const EmailVerificationPreview = () => {
         <div className="min-w-0">
           <span className="mb-2 inline-flex rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary-soft-fg">Vista previa</span>
           <PageHeader
-            title={section?.title ?? `Hola, ${profile.usuario.username}`}
+            title={title}
             description={section?.description ?? 'Conocé las secciones de tu taller antes de empezar.'}
           />
         </div>
@@ -43,7 +41,7 @@ export const EmailVerificationPreview = () => {
         </button>
       </div>
       {!section && <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {['Activas', 'Para retirar', 'Ingresadas', 'Clientes'].map(label => (
+        {['En el taller', 'Para retirar', 'Ingresadas', 'Clientes'].map(label => (
           <div key={label} className="rounded-2xl border border-border bg-surface p-5">
             <p className="text-sm font-semibold text-text-2">{label}</p>
             <p className="mt-4 text-3xl font-bold text-text-3" aria-label="Disponible al verificar">—</p>

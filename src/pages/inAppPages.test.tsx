@@ -86,7 +86,7 @@ describe('Cobros order', () => {
   it('goes from the charges to the payment details, on every screen size', async () => {
     renderWithProviders(<CajaPage />, { initialEntries: ['/caja'] });
     const blocks = [
-      screen.getByLabelText('Desde'),
+      screen.getByRole('button', { name: /Período:/ }),
       await screen.findByText('Reparación #7'),
       screen.getByRole('region', { name: 'Datos para cobrar' }),
     ];

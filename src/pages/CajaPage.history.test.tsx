@@ -42,6 +42,5 @@ it('restaura el rango si Atrás llega antes de confirmar el render de Hoy', asyn
 
   expect(router.state.location.search).toBe(initialSearch);
   expect(router.state.location.key).toBe(initialKey);
-  expect(screen.getByLabelText('Desde')).toHaveValue('01/08/2026');
-  expect(screen.getByLabelText('Hasta')).toHaveValue('15/08/2026');
+  expect(screen.getByRole('button', { name: 'Período: 1 ago – 15 ago 2026' })).toBeVisible();
 });

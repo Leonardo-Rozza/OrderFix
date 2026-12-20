@@ -1,7 +1,5 @@
-import { startTransition, useState } from 'react';
-import { useLocation } from 'react-router';
 import { DashboardLayout } from '../layouts/DashboardLayout';
-import { DateInput } from '../components/DateInput';
+import { DateRangePicker, type PeriodRange } from '../components/DateRangePicker';
 import { FeatureLocked } from '../components/FeatureLocked';
 import { SoloLecturaBanner } from '../components/SoloLecturaBanner';
 import { EmptyState } from '../components/EmptyState';
@@ -18,7 +16,6 @@ import { DatosCobroCard } from '../components/DatosCobroCard';
 import { InfoPopover } from '../components/InfoPopover';
 import { PageToolbar } from '../components/PageToolbar';
 import { sideColumnXl } from '../components/ui';
-import { dateInputError } from '../utils/dateInput';
 
 const normalizeCajaSearchParams = composeSearchParamsNormalizers(
   (params) => { normalizeIsoDateParam(params, 'desde'); },
@@ -43,42 +40,23 @@ export const CajaPage = () => {
   const soloHoy = !isAdmin && perfil.data?.taller.empleadosVenCajaDelDia === true;
   const puedeVer = isAdmin || soloHoy;
   const { searchParams, updateSearchParams } = useUrlSearchParams(normalizeCajaSearchParams);
-  const location = useLocation();
   const desde = searchParams.get('desde') ?? '';
   const hasta = searchParams.get('hasta') ?? '';
-  const [drafts, setDrafts] = useState({ locationKey: location.key, desde, hasta });
-  // Una navegación externa, incluso volver a una URL ya visitada, restaura el
-  // rango confirmado y descarta los borradores de la entrada anterior.
-  const currentDrafts = drafts.locationKey === location.key
-    ? drafts
-    : { locationKey: location.key, desde, hasta };
-  if (drafts.locationKey !== location.key) setDrafts(currentDrafts);
-  const fechasInvalidas = Boolean(dateInputError(currentDrafts.desde) || dateInputError(currentDrafts.hasta));
-  const rangoInvalido = !fechasInvalidas && Boolean(
-    currentDrafts.desde && currentDrafts.hasta && currentDrafts.desde > currentDrafts.hasta,
-  );
-  const filtroInvalido = fechasInvalidas || rangoInvalido;
+  // El calendario solo arma rangos válidos; uno invertido llega por un link viejo.
+  const rangoInvalido = Boolean(desde && hasta && desde > hasta);
   const { data, isLoading, isError, refetch } = useCajaQuery(
-    soloHoy ? {} : {
-      desde: (filtroInvalido ? desde : currentDrafts.desde) || undefined,
-      hasta: (filtroInvalido ? hasta : currentDrafts.hasta) || undefined,
-    },
-    cobrosHabilitado && puedeVer && (soloHoy || !filtroInvalido),
+    soloHoy ? {} : { desde: desde || undefined, hasta: hasta || undefined },
+    cobrosHabilitado && puedeVer && (soloHoy || !rangoInvalido),
   );
 
-  const changeDate = (field: 'desde' | 'hasta', value: string) => {
-    const nextDrafts = { ...currentDrafts, [field]: value };
-    setDrafts(nextDrafts);
-    if (dateInputError(nextDrafts.desde) || dateInputError(nextDrafts.hasta)) return;
-    if (nextDrafts.desde && nextDrafts.hasta && nextDrafts.desde > nextDrafts.hasta) return;
-    // Los borradores se indexan por location.key: la entrada nueva debe confirmarse antes de un Back.
-    updateSearchParams((next) => {
-      for (const key of ['desde', 'hasta'] as const) {
-        if (nextDrafts[key]) next.set(key, nextDrafts[key]);
-        else next.delete(key);
-      }
-    }, { flushSync: true });
-  };
+  const elegirRango = (range: PeriodRange) => updateSearchParams((next) => {
+    next.set('desde', range.desde);
+    next.set('hasta', range.hasta);
+  });
+  const quitarRango = () => updateSearchParams((next) => {
+    next.delete('desde');
+    next.delete('hasta');
+  });
 
   if (!cobrosHabilitado) {
     return (
@@ -133,58 +111,29 @@ export const CajaPage = () => {
             )}
 
             {/* Filtro de período */}
-            {!soloHoy && <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-end">
-              <div className="min-w-0 sm:w-[210px]">
-                <label className="mb-1 block text-[12px] font-bold text-text-2" htmlFor="desde">Desde</label>
-                <DateInput
-                  id="desde"
-                  label="Desde"
-                  value={currentDrafts.desde}
-                  max={!dateInputError(currentDrafts.hasta) ? currentDrafts.hasta || undefined : undefined}
-                  hasError={rangoInvalido}
-                  aria-invalid={rangoInvalido || undefined}
-                  aria-describedby={rangoInvalido ? 'rango-caja-error' : undefined}
-                  onChange={(value) => changeDate('desde', value)}
+            {!soloHoy && (
+              <div className="flex flex-col items-stretch gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:flex-row sm:flex-wrap sm:items-center">
+                <DateRangePicker
+                  label="Período"
+                  value={{ desde, hasta }}
+                  onApply={elegirRango}
+                  onClear={quitarRango}
+                  className="w-full sm:w-auto"
                 />
+                {(desde || hasta) && (
+                  <button
+                    type="button"
+                    onClick={quitarRango}
+                    className="min-h-11 w-full touch-manipulation rounded-lg border border-border-strong bg-surface px-4 py-2 text-[13px] font-bold text-text-2 transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:ml-auto sm:min-h-0 sm:w-auto sm:border-0 sm:bg-transparent sm:px-0 sm:text-text-3 sm:hover:bg-transparent sm:hover:text-text"
+                  >
+                    Hoy
+                  </button>
+                )}
               </div>
-              <div className="min-w-0 sm:w-[210px]">
-                <label className="mb-1 block text-[12px] font-bold text-text-2" htmlFor="hasta">Hasta</label>
-                <DateInput
-                  id="hasta"
-                  label="Hasta"
-                  value={currentDrafts.hasta}
-                  min={!dateInputError(currentDrafts.desde) ? currentDrafts.desde || undefined : undefined}
-                  hasError={rangoInvalido}
-                  aria-invalid={rangoInvalido || undefined}
-                  aria-describedby={rangoInvalido ? 'rango-caja-error' : undefined}
-                  onChange={(value) => changeDate('hasta', value)}
-                />
-              </div>
-              {(currentDrafts.desde || currentDrafts.hasta || desde || hasta) && (
-                <button
-                  type="button"
-                  onClick={() => startTransition(() => {
-                    setDrafts({ locationKey: location.key, desde, hasta });
-                    if (!desde && !hasta) return;
-                    updateSearchParams((next) => {
-                      next.delete('desde');
-                      next.delete('hasta');
-                    });
-                  })}
-                  className="min-h-11 w-full touch-manipulation rounded-lg border border-border-strong bg-surface px-4 py-2 text-[13px] font-bold text-text-2 transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:ml-auto sm:min-h-0 sm:w-auto sm:border-0 sm:bg-transparent sm:px-0 sm:text-text-3 sm:hover:bg-transparent sm:hover:text-text"
-                >
-                  Hoy
-                </button>
-              )}
-            </div>}
+            )}
 
-            {!soloHoy && fechasInvalidas ? (
-              <p role="status" className="rounded-xl border border-border bg-surface-2 px-4 py-3 text-[13px] text-text-2">
-                Completá o corregí las fechas para consultar los cobros.
-              </p>
-            ) : !soloHoy && rangoInvalido ? (
+            {!soloHoy && rangoInvalido ? (
               <p
-                id="rango-caja-error"
                 role="alert"
                 className="rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-[13px] font-semibold text-danger-fg"
               >

@@ -173,6 +173,22 @@ describe('DateRangePicker', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('says so when only one end is known and Limpiar still clears it', async () => {
+    const user = userEvent.setup();
+    const { onClear } = renderPicker({ value: { desde: '2026-03-01', hasta: '' } });
+    await user.click(screen.getByRole('button', { name: 'Período: Desde el 1 mar 2026' }));
+    await user.click(screen.getByRole('button', { name: 'Limpiar' }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start from a reversed range', async () => {
+    const user = userEvent.setup();
+    renderPicker({ value: { desde: '2026-04-10', hasta: '2026-03-01' } });
+    await user.click(screen.getByRole('button', { name: /Período:/ }));
+    expect(screen.getByText('Elegí el día inicial y el final.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Aplicar' })).toBeDisabled();
+  });
+
   it('Limpiar with nothing applied only clears the draft', async () => {
     const user = userEvent.setup();
     const { onClear } = renderPicker();

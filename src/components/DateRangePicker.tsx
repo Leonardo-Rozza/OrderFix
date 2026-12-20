@@ -8,7 +8,7 @@ import { es } from '@daypicker/react/locale';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { argentineDate } from '../utils/exportPeriod';
 import { formatCalendarDate, parseCalendarDate } from '../utils/dateInput';
-import { formatPeriod } from '../utils/formatPeriod';
+import { formatDay, formatPeriod } from '../utils/formatPeriod';
 import { Modal } from './Modal';
 import './date-calendar.css';
 
@@ -84,7 +84,8 @@ export function DateRangePicker({ label, value, onApply, onClear, max, maxDays =
   const openPanel = () => {
     const from = applied ? parseCalendarDate(applied.desde) : undefined;
     const to = applied ? parseCalendarDate(applied.hasta) : undefined;
-    setDraft(from && to ? { from, to } : undefined);
+    // A reversed range (from a stale link) is not a valid starting point.
+    setDraft(from && to && from <= to ? { from, to } : undefined);
     setOpen(true);
   };
   // The modal restores the focus itself; the floating panel does it through its focus manager.
@@ -109,7 +110,7 @@ export function DateRangePicker({ label, value, onApply, onClear, max, maxDays =
     closePanel();
   };
   const clear = () => {
-    if (applied && onClear) {
+    if ((value.desde || value.hasta) && onClear) {
       onClear();
       closePanel();
       return;
@@ -170,7 +171,14 @@ export function DateRangePicker({ label, value, onApply, onClear, max, maxDays =
     </div>
   );
 
-  const text = applied ? formatPeriod(applied.desde, applied.hasta) : 'Elegí las fechas';
+  // A link may carry only one end; the trigger says so instead of pretending nothing is chosen.
+  const text = applied
+    ? formatPeriod(applied.desde, applied.hasta)
+    : value.desde
+      ? `Desde el ${formatDay(value.desde)}`
+      : value.hasta
+        ? `Hasta el ${formatDay(value.hasta)}`
+        : 'Elegí las fechas';
 
   return (
     <>
@@ -188,7 +196,7 @@ export function DateRangePicker({ label, value, onApply, onClear, max, maxDays =
         <svg aria-hidden="true" viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-text-2">
           <path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
         </svg>
-        <span className={applied ? '' : 'text-text-2'}>{text}</span>
+        <span className={value.desde || value.hasta ? '' : 'text-text-2'}>{text}</span>
       </button>
 
       {open && wide && (

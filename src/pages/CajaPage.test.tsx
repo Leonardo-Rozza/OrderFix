@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
@@ -65,7 +65,11 @@ describe('CajaPage — rango de fechas', () => {
     mocks.perfil.data = { taller: { empleadosVenCajaDelDia: false } };
     mocks.perfil.isPending = false;
     mocks.perfil.isError = false;
+    // El calendario no deja elegir días futuros: el reloj queda después de las fechas de estos tests.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-19T15:00:00Z'));
   });
+  afterEach(() => vi.useRealTimers());
 
   it('presenta Cobros como registro manual sin semántica bancaria o contable', async () => {
     server.use(http.get(`${API}/caja`, () => HttpResponse.json(cajaVacia)));
@@ -111,10 +115,8 @@ describe('CajaPage — rango de fechas', () => {
 
     const { router } = renderUI(['/caja?desde=2026-08-01&hasta=2026-08-15&externo=1']);
 
-    expect(screen.getByLabelText('Desde')).toHaveValue('01/08/2026');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('15/08/2026');
-    expect(screen.getByLabelText('Desde')).toHaveClass('min-h-11', 'w-full', 'text-base');
-    expect(screen.getByLabelText('Hasta')).toHaveClass('min-h-11', 'w-full', 'text-base');
+    expect(screen.getByRole('button', { name: 'Período: 1 ago – 15 ago 2026' })).toBeVisible();
+    expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument();
     await waitFor(() => expect(requests).toHaveLength(1));
     const requestParams = new URL(requests[0]).searchParams;
     expect(requestParams.get('desde')).toBe('2026-08-01');
@@ -133,8 +135,7 @@ describe('CajaPage — rango de fechas', () => {
 
     const { router } = renderUI(['/caja?desde=2026-02-30&hasta=fecha&externo=1']);
 
-    expect(screen.getByLabelText('Desde')).toHaveValue('');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Período: Elegí las fechas' })).toBeVisible();
     await waitFor(() => expect(router.state.location.search).toBe('?externo=1'));
     expect(router.state.historyAction).toBe('REPLACE');
     await waitFor(() => expect(requests).toHaveLength(1));
@@ -143,7 +144,54 @@ describe('CajaPage — rango de fechas', () => {
     expect(requestParams.has('hasta')).toBe(false);
   });
 
-  it('mantiene visible un rango ISO invertido, no lo consulta y retoma al corregirlo', async () => {
+  it('elegir un rango en el calendario crea una entrada PUSH, lo consulta y Atrás lo restaura', async () => {
+    const requests: string[] = [];
+    server.use(http.get(`${API}/caja`, ({ request }) => {
+      requests.push(request.url);
+      return HttpResponse.json(cajaVacia);
+    }));
+    const user = userEvent.setup();
+    const { router } = renderUI(['/caja?externo=1']);
+
+    await user.click(screen.getByRole('button', { name: 'Período: Elegí las fechas' }));
+    await user.click(screen.getByRole('button', { name: /^lunes, 2 de noviembre de 2026/ }));
+    expect(screen.getByText('Elegí el día final')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /^lunes, 16 de noviembre de 2026/ }));
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }));
+
+    expect(router.state.location.search).toBe('?externo=1&desde=2026-11-02&hasta=2026-11-16');
+    expect(router.state.historyAction).toBe('PUSH');
+    expect(screen.getByRole('button', { name: 'Período: 2 nov – 16 nov 2026' })).toBeVisible();
+    await waitFor(() => expect(requests.some((url) => {
+      const params = new URL(url).searchParams;
+      return params.get('desde') === '2026-11-02' && params.get('hasta') === '2026-11-16';
+    })).toBe(true));
+
+    await act(async () => { await router.navigate(-1); });
+    expect(screen.getByRole('button', { name: 'Período: Elegí las fechas' })).toBeVisible();
+    await act(async () => { await router.navigate(1); });
+    expect(screen.getByRole('button', { name: 'Período: 2 nov – 16 nov 2026' })).toBeVisible();
+  });
+
+  it('cancelar el calendario no toca la URL ni consulta de nuevo', async () => {
+    const requests: string[] = [];
+    server.use(http.get(`${API}/caja`, ({ request }) => {
+      requests.push(request.url);
+      return HttpResponse.json(cajaVacia);
+    }));
+    const user = userEvent.setup();
+    const { router } = renderUI(['/caja?desde=2026-08-01&hasta=2026-08-15&externo=1']);
+    await screen.findByText('No hay cobros en el período');
+
+    await user.click(screen.getByRole('button', { name: /Período:/ }));
+    await user.click(screen.getByRole('button', { name: /^lunes, 17 de agosto de 2026/ }));
+    await user.keyboard('{Escape}');
+
+    expect(router.state.location.search).toBe('?desde=2026-08-01&hasta=2026-08-15&externo=1');
+    expect(requests).toHaveLength(1);
+  });
+
+  it('mantiene visible un rango ISO invertido de un link, no lo consulta y retoma al corregirlo', async () => {
     const requests: string[] = [];
     server.use(
       http.get(`${API}/caja`, ({ request }) => {
@@ -151,17 +199,19 @@ describe('CajaPage — rango de fechas', () => {
         return HttpResponse.json(cajaVacia);
       }),
     );
+    const user = userEvent.setup();
 
     const { router } = renderUI(['/caja?desde=2026-08-20&hasta=2026-08-10&externo=1']);
 
-    expect(screen.getByLabelText('Desde')).toHaveValue('20/08/2026');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('10/08/2026');
     expect(await screen.findByRole('alert')).toHaveTextContent(/no puede ser posterior/i);
     expect(requests).toHaveLength(0);
     expect(router.state.location.search).toContain('desde=2026-08-20');
     expect(router.state.location.search).toContain('hasta=2026-08-10');
 
-    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '25/08/2026' } });
+    await user.click(screen.getByRole('button', { name: /Período:/ }));
+    await user.click(screen.getByRole('button', { name: /^jueves, 20 de agosto de 2026/ }));
+    await user.click(screen.getByRole('button', { name: /^martes, 25 de agosto de 2026/ }));
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }));
 
     await waitFor(() => expect(requests.some((url) => {
       const params = new URL(url).searchParams;
@@ -179,130 +229,22 @@ describe('CajaPage — rango de fechas', () => {
 
     await waitFor(() => expect(router.state.location.search).toBe('?externo=1'));
     expect(router.state.historyAction).toBe('PUSH');
-    expect(screen.getByLabelText('Desde')).toHaveValue('');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Período: Elegí las fechas' })).toBeVisible();
 
     await act(async () => { await router.navigate(-1); });
-    expect(screen.getByLabelText('Desde')).toHaveValue('01/08/2026');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('15/08/2026');
+    expect(screen.getByRole('button', { name: 'Período: 1 ago – 15 ago 2026' })).toBeVisible();
   });
 
-  it('crea una entrada PUSH por cambio y restaura el rango con back/forward', async () => {
+  it('Limpiar en el calendario también quita el rango de la URL', async () => {
     server.use(http.get(`${API}/caja`, () => HttpResponse.json(cajaVacia)));
-    const { router } = renderUI(['/caja?externo=1']);
-
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '01/08/2026' } });
-    await waitFor(() => expect(screen.getByLabelText('Desde')).toHaveValue('01/08/2026'));
-    expect(router.state.historyAction).toBe('PUSH');
-
-    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '15/08/2026' } });
-    await waitFor(() => expect(screen.getByLabelText('Hasta')).toHaveValue('15/08/2026'));
-    expect(router.state.historyAction).toBe('PUSH');
-
-    await act(async () => { await router.navigate(-1); });
-    expect(screen.getByLabelText('Desde')).toHaveValue('01/08/2026');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('');
-
-    await act(async () => { await router.navigate(-1); });
-    expect(screen.getByLabelText('Desde')).toHaveValue('');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('');
-    expect(new URLSearchParams(router.state.location.search).get('externo')).toBe('1');
-
-    await act(async () => { await router.navigate(1); });
-    await act(async () => { await router.navigate(1); });
-    expect(screen.getByLabelText('Desde')).toHaveValue('01/08/2026');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('15/08/2026');
-  });
-
-  it('conserva borradores inválidos fuera de la URL y oculta resultados hasta confirmar el rango completo', async () => {
-    const requests: string[] = [];
-    server.use(http.get(`${API}/caja`, ({ request }) => {
-      requests.push(request.url);
-      return HttpResponse.json(cajaVacia);
-    }));
-    const { router, queryClient } = renderUI(['/caja?desde=2028-02-01&hasta=2028-02-28&externo=1']);
-    await screen.findByText('No hay cobros en el período');
-    expect(requests).toHaveLength(1);
-
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '31/02/2028' } });
-    fireEvent.blur(screen.getByLabelText('Desde'));
-    expect(screen.getByLabelText('Desde')).toHaveValue('31/02/2028');
-    expect(screen.getByLabelText('Desde')).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.queryByRole('region', { name: 'Resumen de cobros' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Cobros registrados' })).not.toBeInTheDocument();
-    expect(router.state.location.search).toBe('?desde=2028-02-01&hasta=2028-02-28&externo=1');
-
-    // Tampoco confirmar el otro extremo puede descartar el borrador ni consultar
-    // resultados de un rango diferente al que la persona está viendo.
-    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '15/03/2028' } });
-    expect(screen.getByLabelText('Desde')).toHaveValue('31/02/2028');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('15/03/2028');
-    await act(async () => { await queryClient.invalidateQueries(); });
-    expect(requests).toHaveLength(1);
-    expect(router.state.location.search).toBe('?desde=2028-02-01&hasta=2028-02-28&externo=1');
-
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '29/02/2028' } });
-    await waitFor(() => expect(requests).toHaveLength(2));
-    const params = new URL(requests[1]).searchParams;
-    expect(params.get('desde')).toBe('2028-02-29');
-    expect(params.get('hasta')).toBe('2028-03-15');
-    expect(router.state.location.search).toBe('?desde=2028-02-29&hasta=2028-03-15&externo=1');
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(await screen.findByText('No hay cobros en el período')).toBeVisible();
-
-    await act(async () => { await router.navigate(-1); });
-    expect(screen.getByLabelText('Desde')).toHaveValue('01/02/2028');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('28/02/2028');
-    await act(async () => { await router.navigate(1); });
-    expect(screen.getByLabelText('Desde')).toHaveValue('29/02/2028');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('15/03/2028');
-  });
-
-  it('no confirma un rango escrito invertido y Hoy limpia los borradores en una sola navegación', async () => {
-    const requests: string[] = [];
-    server.use(http.get(`${API}/caja`, ({ request }) => {
-      requests.push(request.url);
-      return HttpResponse.json(cajaVacia);
-    }));
+    const user = userEvent.setup();
     const { router } = renderUI(['/caja?desde=2026-08-01&hasta=2026-08-15&externo=1']);
-    await screen.findByText('No hay cobros en el período');
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '20/08/2026' } });
-    fireEvent.blur(screen.getByLabelText('Desde'));
-    expect(screen.getAllByRole('alert')).toHaveLength(1);
-    expect(screen.getByRole('alert')).toHaveTextContent(/no puede ser posterior/i);
-    expect(requests).toHaveLength(1);
-    expect(router.state.location.search).toBe('?desde=2026-08-01&hasta=2026-08-15&externo=1');
 
-    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '25/08' } });
-    expect(screen.queryByRole('region', { name: 'Resumen de cobros' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Hoy' }));
+    await user.click(screen.getByRole('button', { name: /Período:/ }));
+    await user.click(screen.getByRole('button', { name: 'Limpiar' }));
+
     await waitFor(() => expect(router.state.location.search).toBe('?externo=1'));
-    expect(screen.getByLabelText('Desde')).toHaveValue('');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('');
-    await waitFor(() => expect(requests).toHaveLength(2));
-    const params = new URL(requests[1]).searchParams;
-    expect(params.has('desde')).toBe(false);
-    expect(params.has('hasta')).toBe(false);
-    await act(async () => { await router.navigate(-1); });
-    expect(screen.getByLabelText('Desde')).toHaveValue('01/08/2026');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('15/08/2026');
-  });
-
-  it('descarta un borrador parcial al recorrer atrás y adelante', async () => {
-    server.use(http.get(`${API}/caja`, () => HttpResponse.json(cajaVacia)));
-    const { router } = renderUI(['/caja?desde=2026-08-01']);
-    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '15/08/2026' } });
-    await waitFor(() => expect(router.state.location.search).toContain('hasta=2026-08-15'));
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '12/' } });
-    expect(screen.getByLabelText('Desde')).toHaveValue('12/');
-
-    await act(async () => { await router.navigate(-1); });
-    expect(screen.getByLabelText('Desde')).toHaveValue('01/08/2026');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('');
-    await act(async () => { await router.navigate(1); });
-    expect(screen.getByLabelText('Desde')).toHaveValue('01/08/2026');
-    expect(screen.getByLabelText('Hasta')).toHaveValue('15/08/2026');
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(router.state.historyAction).toBe('PUSH');
   });
 
   it('no presenta importes ni vacíos mientras el resumen sigue cargando', async () => {
@@ -414,7 +356,7 @@ describe('CajaPage — empleados', () => {
     renderUI();
 
     expect(screen.getByText('La caja la ve solo un administrador.')).toBeVisible();
-    expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Período:/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Resumen de cobros' })).not.toBeInTheDocument();
     expect(pedidos).toBe(0);
   });
@@ -434,8 +376,7 @@ describe('CajaPage — empleados', () => {
     await user.click(screen.getByRole('button', { name: '¿Qué incluye?' }));
     expect(screen.getByRole('note', { name: 'Qué muestra Cobros' })).toHaveTextContent(/registrados manualmente en OrdenFix hoy\./);
     expect(screen.queryByText(/período seleccionado/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Hasta')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Período:/ })).not.toBeInTheDocument();
     expect(await screen.findByText('Cobrado hoy')).toBeVisible();
     expect(requests).toEqual(['']);
   });

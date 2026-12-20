@@ -19,6 +19,8 @@ vi.mock('../api/queries/suscripcion.queries', async (original) => ({
   useFunciones: () => ({ inventario: true, cobros: true, empleadosMultiples: true }),
 }));
 
+import { CajaPage } from './CajaPage';
+import { GananciasPage } from './GananciasPage';
 import { InventarioPage } from './InventarioPage';
 import { RepuestosPage } from './RepuestosPage';
 import { UsuariosPage } from './UsuariosPage';
@@ -51,6 +53,10 @@ beforeEach(() => {
       { id: 2, username: 'tecnico', email: 'tecnico@taller.com', role: 'USER', active: true },
     ])),
     http.get(`${API}/reparaciones`, () => HttpResponse.json(paged([reparacion]))),
+    http.get(`${API}/caja`, () => HttpResponse.json({
+      desde: '2026-12-20', hasta: '2026-12-20', totalCobrado: 5000, cantidad: 1, porMetodo: { EFECTIVO: 5000 },
+      cobros: [{ id: 1, reparacionId: 7, fecha: '2026-12-20', metodo: 'EFECTIVO', monto: 5000 }],
+    })),
     // Everything else answers with an error: these checks need only the list itself.
     http.get(`${API}/*`, () => HttpResponse.json({}, { status: 404 })),
   );
@@ -65,12 +71,29 @@ describe('section title', () => {
     ['Inventario', '/inventario', <InventarioPage />],
     ['Reparaciones', '/reparaciones', <ReparacionesPage />],
     ['Empleados', '/usuarios', <UsuariosPage />],
+    ['Cobros', '/caja', <CajaPage />],
+    ['Ganancias', '/ganancias', <GananciasPage />],
   ])('%s draws one h1, visible from lg', (title, url, page) => {
     renderWithProviders(page, { initialEntries: [url] });
     const headings = screen.getAllByRole('heading', { level: 1 });
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent(title);
     expect(headings[0]).toHaveClass('font-display', 'lg:not-sr-only');
+  });
+});
+
+describe('Cobros order', () => {
+  it('goes from the charges to the payment details and the note, on every screen size', async () => {
+    renderWithProviders(<CajaPage />, { initialEntries: ['/caja'] });
+    const blocks = [
+      screen.getByLabelText('Desde'),
+      await screen.findByText('Reparación #7'),
+      screen.getByRole('region', { name: 'Datos para cobrar' }),
+      screen.getByRole('note', { name: 'Qué muestra Cobros' }),
+    ];
+    blocks.slice(1).forEach((block, i) => {
+      expect(blocks[i].compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
   });
 });
 
@@ -84,6 +107,8 @@ describe('table columns', () => {
       async () => Array.from((await screen.findByText('Pantalla OLED')).closest('[data-articulo]')!.firstElementChild!.children)],
     ['Empleados', '/usuarios', <UsuariosPage />, 'Nombre',
       async () => Array.from((await screen.findByText('tecnico')).closest('[data-usuario-id]')!.children)],
+    ['Cobros', '/caja', <CajaPage />, 'Reparación y fecha',
+      async () => Array.from((await screen.findByText('Reparación #7')).parentElement!.parentElement!.children)],
     ['Reparaciones', '/reparaciones?vista=list', <ReparacionesPage />, 'Equipo / Cliente',
       // The first child is the button that covers the row.
       async () => Array.from((await screen.findByRole('button', { name: /Abrir reparación/ })).parentElement!.children).slice(1)],
@@ -104,6 +129,7 @@ describe('page frame', () => {
     'features/clientes/pages/ClientesPage', 'features/equipos/pages/EquiposPage',
     'features/reparaciones/pages/ReparacionesPage',
     'pages/RepuestosPage', 'pages/InventarioPage', 'pages/UsuariosPage',
+    'pages/CajaPage', 'pages/GananciasPage',
   ])('%s leaves the outer width to the layout and does not enter with an animation', (file) => {
     const classes = readFileSync(resolve(process.cwd(), 'src', `${file}.tsx`), 'utf8').match(/className="[^"]*"/g) ?? [];
     // `max-w-md` is the small centered state ("Solo para administradores"), not a page width.

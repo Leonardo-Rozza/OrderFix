@@ -2,7 +2,8 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
-import { card } from '../components/ui';
+import { PageToolbar } from '../components/PageToolbar';
+import { card, sideColumnXl } from '../components/ui';
 import { useGananciasQuery } from '../api/queries/ganancias.queries';
 import { useAuth } from '../store/auth.store';
 import { useUrlSearchParams } from '../hooks/useUrlSearchParams';
@@ -17,11 +18,11 @@ const Esqueleto = () => (
   <div role="status" aria-label="Cargando ganancias" className="space-y-4">
     <span className="sr-only">Cargando ganancias…</span>
     <div className={`${card} p-5`} aria-hidden="true">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
           <div key={i}>
             <div className="ofx-skel h-3.5 w-28 rounded" />
-            <div className="ofx-skel mt-2 h-7 w-36 rounded" />
+            <div className="ofx-skel mt-2 h-7 w-36 max-w-full rounded" />
           </div>
         ))}
       </div>
@@ -61,8 +62,9 @@ export const GananciasPage = () => {
 
   if (!isAdmin) {
     return (
-      <DashboardLayout title="Ganancias">
-        <div className="ofx-in mx-auto max-w-[900px]">
+      <DashboardLayout title="Ganancias" ownHeading>
+        <div className="space-y-4">
+          <PageToolbar title="Ganancias" />
           <EmptyState
             title="Las ganancias las ve solo un administrador."
             hint="Si necesitás consultarlas, pedíselas a un administrador del taller."
@@ -73,42 +75,48 @@ export const GananciasPage = () => {
   }
 
   return (
-    <DashboardLayout title="Ganancias">
-      <div className="ofx-in mx-auto max-w-[900px] space-y-4">
-        <SelectorMes mes={mes} actual={actual} onAnterior={irAlAnterior} onSiguiente={irAlSiguiente} />
+    <DashboardLayout title="Ganancias" ownHeading>
+      <div className="space-y-4">
+        <PageToolbar title="Ganancias">
+          <SelectorMes mes={mes} actual={actual} onAnterior={irAlAnterior} onSiguiente={irAlSiguiente} />
+        </PageToolbar>
 
-        {isLoading ? (
-          <Esqueleto />
-        ) : isError || !data ? (
-          <div className={`${card} overflow-hidden`}>
-            <ErrorState onRetry={() => void refetch()} message="No pudimos cargar las ganancias." />
+        <div className={sideColumnXl}>
+          <div className="min-w-0 space-y-4">
+            {isLoading ? (
+              <Esqueleto />
+            ) : isError || !data ? (
+              <div className={`${card} overflow-hidden`}>
+                <ErrorState onRetry={() => void refetch()} message="No pudimos cargar las ganancias." />
+              </div>
+            ) : data.reparaciones === 0 ? (
+              <div className={card}>
+                <EmptyState
+                  title={`No entregaste reparaciones en ${nombreMes(mes)}.`}
+                  hint="Cuando entregues una, aparece acá."
+                />
+              </div>
+            ) : (
+              <>
+                <ResumenMes datos={data} />
+                {data.sinCosto.length > 0 && <SinCostoLista reparaciones={data.sinCosto} />}
+                <ComparacionInflacion datos={data} onIrAlMes={irAlMes} />
+              </>
+            )}
           </div>
-        ) : data.reparaciones === 0 ? (
-          <div className={card}>
-            <EmptyState
-              title={`No entregaste reparaciones en ${nombreMes(mes)}.`}
-              hint="Cuando entregues una, aparece acá."
-            />
-          </div>
-        ) : (
-          <>
-            <ResumenMes datos={data} />
-            {data.sinCosto.length > 0 && <SinCostoLista reparaciones={data.sinCosto} />}
-            <ComparacionInflacion datos={data} onIrAlMes={irAlMes} />
-          </>
-        )}
 
-        <aside
-          role="note"
-          aria-labelledby="alcance-ganancias-title"
-          className="rounded-xl border border-border bg-surface-2 px-4 py-3 text-[12.5px] leading-relaxed text-text-2 sm:px-5"
-        >
-          <h2 id="alcance-ganancias-title" className="font-extrabold text-text">Qué cuenta Ganancias</h2>
-          <p className="mt-1">
-            Acá se cuentan los trabajos entregados, no el dinero cobrado: eso está en Cobros.
-            Tampoco se restan gastos fijos como alquiler y sueldos.
-          </p>
-        </aside>
+          <aside
+            role="note"
+            aria-labelledby="alcance-ganancias-title"
+            className="rounded-xl border border-border bg-surface-2 px-4 py-3 text-[12.5px] leading-relaxed text-text-2 sm:px-5"
+          >
+            <h2 id="alcance-ganancias-title" className="font-extrabold text-text">Qué cuenta Ganancias</h2>
+            <p className="mt-1">
+              Acá se cuentan los trabajos entregados, no el dinero cobrado: eso está en Cobros.
+              Tampoco se restan gastos fijos como alquiler y sueldos.
+            </p>
+          </aside>
+        </div>
       </div>
     </DashboardLayout>
   );

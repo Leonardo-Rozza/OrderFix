@@ -31,8 +31,9 @@ export const DatosCobroCard = ({ soloLectura = false }: { soloLectura?: boolean 
 
   return (
     <>
-      <section aria-label="Datos para cobrar" className={`${card} overflow-hidden`}>
-        <div className="flex min-w-0 flex-col gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
+      {/* Se acomoda al ancho de la tarjeta, no al de la pantalla: en escritorio va en una columna angosta. */}
+      <section aria-label="Datos para cobrar" className={`${card} @container overflow-hidden`}>
+        <div className="flex min-w-0 flex-col gap-3 border-b border-border px-4 py-4 @lg:flex-row @lg:items-start @lg:justify-between @lg:px-5">
           <div className="min-w-0">
             <h2 className="text-[15px] font-extrabold text-text">Datos para cobrar</h2>
             <p className="mt-1 max-w-[620px] text-[12.5px] leading-relaxed text-text-3">
@@ -53,7 +54,7 @@ export const DatosCobroCard = ({ soloLectura = false }: { soloLectura?: boolean 
 
         {datosQuery.isLoading ? (
           <div
-            className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_112px] sm:p-5"
+            className="grid gap-4 p-4 @lg:grid-cols-[minmax(0,1fr)_112px] @lg:p-5"
             role="status"
             aria-live="polite"
             aria-label="Cargando datos para cobrar"
@@ -72,7 +73,7 @@ export const DatosCobroCard = ({ soloLectura = false }: { soloLectura?: boolean 
             onRetry={() => void datosQuery.refetch()}
           />
         ) : !tieneDatos ? (
-          <div className="px-4 py-5 sm:px-5">
+          <div className="px-4 py-5 @lg:px-5">
             <p className="text-[13px] font-semibold text-text-2">
               {isAdmin
                 ? 'Todavía no configuraste alias, titular, entidad ni QR.'
@@ -80,27 +81,27 @@ export const DatosCobroCard = ({ soloLectura = false }: { soloLectura?: boolean 
             </p>
           </div>
         ) : (
-          <div className="grid min-w-0 gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_112px] sm:items-start sm:p-5">
+          <div className="grid min-w-0 gap-4 p-4 @lg:grid-cols-[minmax(0,1fr)_112px] @lg:items-start @lg:p-5">
             <dl className="min-w-0 space-y-2 text-[13px]">
               {datos.alias ? (
-                <div className="grid min-w-0 gap-0.5 sm:grid-cols-[84px_minmax(0,1fr)] sm:gap-3">
+                <div className="grid min-w-0 gap-0.5 @xs:grid-cols-[84px_minmax(0,1fr)] @xs:gap-3">
                   <dt className="font-semibold text-text-3">Alias</dt>
                   <dd className="font-mono font-bold [overflow-wrap:anywhere]">{datos.alias}</dd>
                 </div>
               ) : null}
               {datos.titular ? (
-                <div className="grid min-w-0 gap-0.5 sm:grid-cols-[84px_minmax(0,1fr)] sm:gap-3">
+                <div className="grid min-w-0 gap-0.5 @xs:grid-cols-[84px_minmax(0,1fr)] @xs:gap-3">
                   <dt className="font-semibold text-text-3">Titular</dt>
                   <dd className="font-semibold [overflow-wrap:anywhere]">{datos.titular}</dd>
                 </div>
               ) : null}
               {datos.entidad ? (
-                <div className="grid min-w-0 gap-0.5 sm:grid-cols-[84px_minmax(0,1fr)] sm:gap-3">
+                <div className="grid min-w-0 gap-0.5 @xs:grid-cols-[84px_minmax(0,1fr)] @xs:gap-3">
                   <dt className="font-semibold text-text-3">Entidad</dt>
                   <dd className="font-semibold [overflow-wrap:anywhere]">{datos.entidad}</dd>
                 </div>
               ) : null}
-              <div className="grid min-w-0 gap-0.5 sm:grid-cols-[84px_minmax(0,1fr)] sm:gap-3">
+              <div className="grid min-w-0 gap-0.5 @xs:grid-cols-[84px_minmax(0,1fr)] @xs:gap-3">
                 <dt className="font-semibold text-text-3">Resumen</dt>
                 <dd className="font-semibold">
                   {datos.mostrarEnResumen ? 'Visible en el resumen digital' : 'Oculto en el resumen digital'}
@@ -109,7 +110,7 @@ export const DatosCobroCard = ({ soloLectura = false }: { soloLectura?: boolean 
             </dl>
 
             {datos.qrDisponible ? (
-              <div className="grid h-28 w-full place-items-center overflow-hidden rounded-lg border border-border bg-surface-2 sm:w-28">
+              <div className="grid h-28 w-full place-items-center overflow-hidden rounded-lg border border-border bg-surface-2 @lg:w-28">
                 {qrQuery.data ? (
                   <BlobImage
                     blob={qrQuery.data}

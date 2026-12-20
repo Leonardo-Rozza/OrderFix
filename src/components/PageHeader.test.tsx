@@ -13,6 +13,10 @@ describe('PageHeader', () => {
     expect(screen.getByText('Tus datos.')).toBeVisible();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
+  it('uses the same display face as the section titles', () => {
+    renderHeader(<PageHeader title="Tu cuenta" />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass('font-display', 'uppercase', 'text-[24px]', 'lg:text-[30px]');
+  });
   it('offers the way back when the page has a parent', () => {
     renderHeader(<PageHeader title="Exportar datos" back={{ to: '/cuenta', label: 'Volver a Cuenta' }} />);
     expect(screen.getByRole('link', { name: 'Volver a Cuenta' })).toHaveAttribute('href', '/cuenta');

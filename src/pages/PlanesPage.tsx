@@ -100,7 +100,6 @@ export const PlanesPage = () => {
     <DashboardLayout title="Planes" ownHeading>
       <div className="ofx-in mx-auto max-w-[920px] space-y-5">
         <PageHeader
-          centered
           title={isAdmin ? 'Elegí el plan para tu taller' : 'El plan de tu taller'}
           description={isAdmin
             ? 'Empezá gratis. PRO incluye inventario, cobros manuales y varios empleados.'

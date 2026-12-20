@@ -7,7 +7,6 @@ import { authStore } from '../../store/auth.store';
 import { API, server } from '../../test/server';
 import { showError } from '../../utils/toast';
 import { useGoogleAuthMutation } from './googleAuth.mutations';
-import { renderHook as _unused } from '@testing-library/react';
 import { resetGoogleAuthAvailabilityForTests, useGoogleAuthEnabled } from '../../features/google-auth/availability';
 
 vi.mock('../../utils/toast', async (orig) => ({ ...await orig<typeof import('../../utils/toast')>(), showError: vi.fn(), showSuccess: vi.fn() }));

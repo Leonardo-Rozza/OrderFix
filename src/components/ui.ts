@@ -17,8 +17,9 @@ export const segmentedButton = (active: boolean) =>
     active ? 'bg-surface text-text shadow-sm' : 'text-text-2'
   }`;
 
+/** `:read-only` also matches every select, so it is left out: it would look disabled. */
 export const inputClass = (hasError = false) =>
-  `min-h-11 w-full min-w-0 rounded-md border bg-surface px-3.5 py-2.5 text-base text-text outline-none transition placeholder:text-text-3 focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] read-only:cursor-default read-only:bg-surface-2 read-only:text-text-2 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-text-3 disabled:opacity-70 sm:min-h-0 sm:text-[14px] ${
+  `min-h-11 w-full min-w-0 rounded-md border bg-surface px-3.5 py-2.5 text-base text-text outline-none transition placeholder:text-text-3 focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] [&:read-only:not(select)]:cursor-default [&:read-only:not(select)]:bg-surface-2 [&:read-only:not(select)]:text-text-2 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-text-3 disabled:opacity-70 sm:min-h-0 sm:text-[14px] ${
     hasError ? 'border-danger' : 'border-border-strong'
   }`;
 

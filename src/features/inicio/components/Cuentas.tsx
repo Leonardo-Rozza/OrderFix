@@ -11,7 +11,7 @@ interface FilaProps { label: string; value: ReactNode; detalle?: string; link?: 
 const Fila = ({ label, value, detalle, link }: FilaProps) => (
   <div data-kpi className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 border-t border-border px-[18px] py-3">
     <dt className="text-[14px] font-semibold">
-      {label}
+      <span className="block">{label}</span>
       {detalle && <span className="block text-[13px] font-normal text-text-2">{detalle}</span>}
       {link && <Link to={link.to} className="mt-0.5 inline-block text-[13px] font-bold">{link.text}</Link>}
     </dt>

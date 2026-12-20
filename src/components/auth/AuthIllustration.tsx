@@ -12,7 +12,7 @@ const labels = [
  * The data-* hooks are the targets of the entrance animation.
  */
 export const AuthIllustration = () => (
-  <svg data-auth-illustration viewBox="0 0 680 600" className="h-auto max-h-[42dvh] short:max-h-[24dvh] w-full max-w-[560px] self-center" aria-hidden="true">
+  <svg data-auth-illustration viewBox="0 0 680 600" className="h-auto max-h-[42dvh] w-full max-w-[560px] self-center" aria-hidden="true">
     <path data-auth-trace d="M60 226 V556 M52 226 H68 M52 556 H68" fill="none" stroke={ACCENT} strokeWidth="1.5" />
     <text x="44" y="400" transform="rotate(-90 44 400)" textAnchor="middle" fontFamily="IBM Plex Mono" fontSize="12" fill="#A3A29C" letterSpacing="2">ORD-0142 · REV 03</text>
     <g data-auth-layer="4"><g transform={`translate(330 330) ${plane}`}>

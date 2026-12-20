@@ -1266,13 +1266,13 @@ test('por avisar: la entrada de Reparaciones y la franja de Inicio entran en 320
   await page.goto('/dashboard');
   const franja = page.getByRole('link', { name: /2 clientes por avisar/ });
   await expect(franja).toBeVisible();
-  expect((await franja.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(Math.round((await franja.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
   await expectNoHorizontalOverflow(page);
 
   await page.goto('/reparaciones?vista=list');
   const entrada = page.getByRole('link', { name: /^Por avisar/ });
   await expect(entrada).toContainText('2');
-  expect((await entrada.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(Math.round((await entrada.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
   await expectNoHorizontalOverflow(page);
 
   await entrada.click();

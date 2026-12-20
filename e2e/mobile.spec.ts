@@ -611,6 +611,7 @@ test('datos para cobrar: configura referencias y QR autenticado sin overflow', a
 
   await page.goto('/caja');
 
+  await page.getByRole('button', { name: '¿Qué incluye?' }).click();
   const alcance = page.getByRole('note', { name: 'Qué muestra Cobros' });
   await expect(alcance).toContainText('registrados manualmente');
   await expect(alcance).toContainText('cuenta bancaria o billetera');

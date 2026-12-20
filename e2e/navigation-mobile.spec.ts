@@ -148,7 +148,7 @@ test('navegación móvil: cinco destinos, bandeja accesible y herramientas secun
   await cobrosLink.click();
 
   await expect(page).toHaveURL(/\/caja$/);
-  await expect(page.getByRole('note', { name: 'Qué muestra Cobros' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '¿Qué incluye?' })).toBeVisible();
   await expect(dialog).toBeHidden();
   await expect(moreButton).toHaveAttribute('aria-current', 'page');
   await expectNoDocumentOverflow(page);

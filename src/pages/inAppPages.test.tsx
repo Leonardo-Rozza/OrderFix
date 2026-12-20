@@ -83,13 +83,12 @@ describe('section title', () => {
 });
 
 describe('Cobros order', () => {
-  it('goes from the charges to the payment details and the note, on every screen size', async () => {
+  it('goes from the charges to the payment details, on every screen size', async () => {
     renderWithProviders(<CajaPage />, { initialEntries: ['/caja'] });
     const blocks = [
       screen.getByLabelText('Desde'),
       await screen.findByText('Reparación #7'),
       screen.getByRole('region', { name: 'Datos para cobrar' }),
-      screen.getByRole('note', { name: 'Qué muestra Cobros' }),
     ];
     blocks.slice(1).forEach((block, i) => {
       expect(blocks[i].compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

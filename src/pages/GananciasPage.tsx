@@ -3,7 +3,8 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { PageToolbar } from '../components/PageToolbar';
-import { card, sideColumnXl } from '../components/ui';
+import { InfoPopover } from '../components/InfoPopover';
+import { card } from '../components/ui';
 import { useGananciasQuery } from '../api/queries/ganancias.queries';
 import { useAuth } from '../store/auth.store';
 import { useUrlSearchParams } from '../hooks/useUrlSearchParams';
@@ -77,11 +78,16 @@ export const GananciasPage = () => {
   return (
     <DashboardLayout title="Ganancias" ownHeading>
       <div className="space-y-4">
-        <PageToolbar title="Ganancias">
+        <PageToolbar title="Ganancias" info={(
+          <InfoPopover label="¿Qué incluye?" title="Qué cuenta Ganancias">
+            Acá se cuentan los trabajos entregados, no el dinero cobrado: eso está en Cobros.
+            Tampoco se restan gastos fijos como alquiler y sueldos.
+          </InfoPopover>
+        )}>
           <SelectorMes mes={mes} actual={actual} onAnterior={irAlAnterior} onSiguiente={irAlSiguiente} />
         </PageToolbar>
 
-        <div className={sideColumnXl}>
+        <div>
           <div className="min-w-0 space-y-4">
             {isLoading ? (
               <Esqueleto />
@@ -105,17 +111,6 @@ export const GananciasPage = () => {
             )}
           </div>
 
-          <aside
-            role="note"
-            aria-labelledby="alcance-ganancias-title"
-            className="rounded-xl border border-border bg-surface-2 px-4 py-3 text-[12.5px] leading-relaxed text-text-2 sm:px-5"
-          >
-            <h2 id="alcance-ganancias-title" className="font-extrabold text-text">Qué cuenta Ganancias</h2>
-            <p className="mt-1">
-              Acá se cuentan los trabajos entregados, no el dinero cobrado: eso está en Cobros.
-              Tampoco se restan gastos fijos como alquiler y sueldos.
-            </p>
-          </aside>
         </div>
       </div>
     </DashboardLayout>

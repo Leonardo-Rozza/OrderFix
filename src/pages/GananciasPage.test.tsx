@@ -75,10 +75,21 @@ describe('GananciasPage', () => {
     expect(within(resumen).getByText('Total trabajado').parentElement).toHaveTextContent(plata(900000));
     expect(within(resumen).getByText('Costo de repuestos').parentElement).toHaveTextContent(plata(310000));
     expect(within(resumen).getByText('Ganancia').parentElement).toHaveTextContent(plata(590000));
+  });
+
+  it('explica lo que cuenta detrás de "¿Qué incluye?" y no en una columna aparte', async () => {
+    serve();
+    const user = userEvent.setup();
+    renderUI();
+    await screen.findByRole('region', { name: 'Resumen del mes' });
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '¿Qué incluye?' }));
     const nota = screen.getByRole('note', { name: 'Qué cuenta Ganancias' });
     expect(nota).toHaveTextContent(/trabajos entregados, no el dinero cobrado/i);
     expect(nota).toHaveTextContent(/Cobros/);
     expect(nota).toHaveTextContent(/alquiler y sueldos/i);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
   it('pide el mes de la URL y, sin mes, el actual argentino', async () => {

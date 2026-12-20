@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '../test/renderWithProviders';
@@ -72,6 +73,8 @@ describe('CajaPage — rango de fechas', () => {
     renderUI();
 
     expect(screen.getByTestId('dashboard-layout')).toHaveAttribute('data-title', 'Cobros');
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: '¿Qué incluye?' }));
     const alcance = screen.getByRole('note', { name: 'Qué muestra Cobros' });
     expect(alcance).toHaveTextContent(/registrados manualmente.*período seleccionado/i);
     expect(alcance).toHaveTextContent(/no es un balance contable/i);
@@ -417,6 +420,7 @@ describe('CajaPage — empleados', () => {
   });
 
   it('con el interruptor encendido muestra solo hoy, con la nota y sin selector de fechas', async () => {
+    const user = userEvent.setup();
     mocks.perfil.data = { taller: { empleadosVenCajaDelDia: true } };
     const requests: string[] = [];
     server.use(http.get(`${API}/caja`, ({ request }) => {
@@ -427,6 +431,7 @@ describe('CajaPage — empleados', () => {
     renderUI(['/caja?desde=2026-08-01&hasta=2026-08-15']);
 
     expect(screen.getByText('Ves solo la caja de hoy. La caja completa la ve un administrador.')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '¿Qué incluye?' }));
     expect(screen.getByRole('note', { name: 'Qué muestra Cobros' })).toHaveTextContent(/registrados manualmente en OrdenFix hoy\./);
     expect(screen.queryByText(/período seleccionado/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument();

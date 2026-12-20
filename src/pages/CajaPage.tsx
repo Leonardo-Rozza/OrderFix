@@ -15,6 +15,7 @@ import { useFunciones } from '../api/queries/suscripcion.queries';
 import { useUrlSearchParams } from '../hooks/useUrlSearchParams';
 import { composeSearchParamsNormalizers, normalizeIsoDateParam } from '../lib/urlSearchParams';
 import { DatosCobroCard } from '../components/DatosCobroCard';
+import { InfoPopover } from '../components/InfoPopover';
 import { PageToolbar } from '../components/PageToolbar';
 import { sideColumnXl } from '../components/ui';
 import { dateInputError } from '../utils/dateInput';
@@ -115,7 +116,13 @@ export const CajaPage = () => {
   return (
     <DashboardLayout title="Cobros" ownHeading>
       <div className="space-y-4">
-        <PageToolbar title="Cobros" />
+        <PageToolbar title="Cobros" info={(
+          <InfoPopover label="¿Qué incluye?" title="Qué muestra Cobros">
+            Incluye solo cobros registrados manualmente en OrdenFix {soloHoy ? 'hoy.' : 'durante el período seleccionado.'}{' '}
+            No es un balance contable, no representa el saldo de una cuenta bancaria o billetera ni confirma acreditaciones reales.
+            No contempla egresos, gastos ni comisiones; el efectivo también depende de lo que registre el taller.
+          </InfoPopover>
+        )} />
         {lecturaPlan && <SoloLecturaBanner seccion="Cobros" />}
         <div className={sideColumnXl}>
           <div className="min-w-0 space-y-4">
@@ -305,20 +312,6 @@ export const CajaPage = () => {
 
           <div className="min-w-0 space-y-4">
             <DatosCobroCard soloLectura={lecturaPlan} />
-            <aside
-              role="note"
-              aria-labelledby="alcance-cobros-title"
-              className="rounded-xl border border-border bg-surface-2 px-4 py-3 text-[12.5px] leading-relaxed text-text-2 sm:px-5"
-            >
-              <h2 id="alcance-cobros-title" className="font-extrabold text-text">
-                Qué muestra Cobros
-              </h2>
-              <p className="mt-1">
-                Incluye solo cobros registrados manualmente en OrdenFix {soloHoy ? 'hoy.' : 'durante el período seleccionado.'}{' '}
-                No es un balance contable, no representa el saldo de una cuenta bancaria o billetera ni confirma acreditaciones reales.
-                No contempla egresos, gastos ni comisiones; el efectivo también depende de lo que registre el taller.
-              </p>
-            </aside>
           </div>
         </div>
       </div>

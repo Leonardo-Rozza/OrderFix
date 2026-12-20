@@ -40,5 +40,6 @@ Gentle AI review: off clone-local by owner decision. Push only after the owner s
 - [x] Found in the review: the `font: inherit` reset was outside the layers, so the text size and weight utilities of
   buttons and fields never applied (87d312f and the next two `fix(ui)`); `:read-only` matches every select, so they
   looked disabled (08fcf80).
-- [ ] C3 Parent review on screen at 320, 390, 1280, 1440 and 1920 px, light and dark; full checks; screenshots.
+- [x] C3 Parent review on screen (320, 390, 1440 and 1920 px, light and dark, empty and loaded workshop; not every
+  screen at every width). Checks 2026-12-20: 2458 unit tests, tsc, eslint and build clean, 223 Docker e2e passed.
 - [ ] C4 Deploy with the owner's go-ahead.

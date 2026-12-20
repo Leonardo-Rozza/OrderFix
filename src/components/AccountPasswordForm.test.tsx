@@ -103,4 +103,16 @@ describe('AccountPasswordForm', () => {
     await user.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
     expect(await screen.findByText('Ingresá tu contraseña actual')).toBeInTheDocument();
   });
+
+  it('offers a password link by email to an account that signs in with Google', async () => {
+    const user = userEvent.setup();
+    let body: unknown;
+    server.use(http.post(`${API}/auth/password/olvide`, async ({ request }) => { body = await request.json(); return new HttpResponse(null, { status: 200 }); }));
+    renderWithProviders(<AccountPasswordForm googleOnly email="ana@gmail.com" />);
+    expect(screen.getByText('Entrás con Google. Si querés también una contraseña, te mandamos un link por email.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Contraseña actual', { selector: 'input' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mandame el link' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Te mandamos el link a ana@gmail.com');
+    expect(body).toEqual({ email: 'ana@gmail.com' });
+  });
 });

@@ -1,16 +1,45 @@
 import { useState, type FormEvent } from 'react';
 import { FormField } from './FormField';
 import { PasswordInput } from './PasswordInput';
-import { inputClass, btnPrimary } from './ui';
+import { inputClass, btnPrimary, btnGhost } from './ui';
 import { useCambiarPasswordMutation } from '../api/mutations/cuenta.mutations';
+import { useOlvidePasswordMutation } from '../api/mutations/auth.mutations';
 import { getApiErrorBody, mensajeDeCodigo } from '../api/errors';
 import { MENSAJE_PASSWORD_LARGA, passwordFitsBytes } from '../utils/password';
 
 type Campo = 'actual' | 'nueva' | 'repetida';
 type Errores = Partial<Record<Campo, string>>;
 
+/** Cuenta que entra con Google: no hay contraseña actual que pedir; se ofrece crear una por email. */
+const GoogleOnlyPassword = ({ email }: { email: string }) => {
+  const forgot = useOlvidePasswordMutation();
+  return (
+    <section aria-labelledby="account-password-title" className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+      <h2 id="account-password-title" className="text-[16px] font-extrabold">Contraseña</h2>
+      <p className="mt-2 text-[13.5px] leading-relaxed text-text-2">
+        Entrás con Google. Si querés también una contraseña, te mandamos un link por email.
+      </p>
+      {forgot.isSuccess
+        ? <p role="status" className="mt-3 text-[13.5px] font-semibold text-success">Listo. Te mandamos el link a {email}. Revisá tu bandeja de entrada.</p>
+        : <button type="button" className={`${btnGhost} mt-3 min-h-11`} disabled={forgot.isPending} onClick={() => forgot.mutate(email)}>
+          {forgot.isPending ? 'Enviando…' : 'Mandame el link'}
+        </button>}
+    </section>
+  );
+};
+
+interface Props {
+  /** The account has no password (Google sign-in only). */
+  googleOnly?: boolean;
+  email?: string;
+}
+
 /** Sección "Cambiar contraseña" de Cuenta. El éxito deja la sesión abierta con un token nuevo. */
-export const AccountPasswordForm = () => {
+export const AccountPasswordForm = ({ googleOnly = false, email = '' }: Props) => {
+  return googleOnly && email ? <GoogleOnlyPassword email={email} /> : <ChangePasswordForm />;
+};
+
+const ChangePasswordForm = () => {
   const cambiar = useCambiarPasswordMutation();
   const [actual, setActual] = useState('');
   const [nueva, setNueva] = useState('');

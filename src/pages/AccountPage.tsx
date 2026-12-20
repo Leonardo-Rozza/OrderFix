@@ -53,7 +53,7 @@ export const AccountPage = () => {
             {!restricted && <>
               <AccountNameForm key={usuario.username} username={usuario.username} />
               {isAdmin && <AccountTelefonoTallerForm key={taller.telefono ?? ''} telefono={taller.telefono} />}
-              <AccountPasswordForm />
+              <AccountPasswordForm googleOnly={usuario.tienePassword === false} email={usuario.email} />
             </>}
           </div>
 

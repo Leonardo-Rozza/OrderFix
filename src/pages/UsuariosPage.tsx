@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { UsuarioFormModal } from '../components/UsuarioFormModal';
 import { UsuarioEditModal } from '../components/UsuarioEditModal';
+import { PageToolbar } from '../components/PageToolbar';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { btnPrimary } from '../components/ui';
@@ -16,6 +17,13 @@ import { useUsuariosQuery } from '../api/queries/usuarios.queries';
 import { useFunciones } from '../api/queries/suscripcion.queries';
 import { useReenviarInvitacionMutation, useUpdateUsuarioMutation } from '../api/mutations/usuarios.mutations';
 import { useAuth } from '../store/auth.store';
+
+// Encabezado y filas usan las mismas clases: así las columnas quedan siempre alineadas.
+const COLUMNAS = {
+  nombre: 'sm:flex-[3]',
+  rol: 'sm:flex-[1] sm:min-w-[120px]',
+  estado: 'sm:flex-[2] sm:min-w-[260px] sm:text-right',
+} as const;
 
 export const UsuariosPage = () => {
   const { isAdmin, email } = useAuth();
@@ -43,34 +51,37 @@ export const UsuariosPage = () => {
   }
 
   return (
-    <DashboardLayout title="Empleados">
-      <div className="ofx-in mx-auto max-w-[900px] space-y-4">
-        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[13.5px] text-text-2">
-            Gestioná los empleados de tu taller. Solo el titular puede invitar o desactivar empleados.
-          </p>
-          {empleadosMultiples ? (
+    <DashboardLayout title="Empleados" ownHeading>
+      <div className="space-y-4">
+        <PageToolbar
+          title="Empleados"
+          action={empleadosMultiples ? (
             <button type="button" className={btnPrimary} onClick={() => setFormOpen(true)}>
               <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 5v14M5 12h14" />
               </svg>
               Nuevo empleado
             </button>
-          ) : (
-            <p className="rounded-lg bg-surface-3 px-3 py-2 text-[12.5px] font-semibold text-text-2 sm:max-w-[320px]">
-              El plan gratis incluye 1 usuario: el titular. Con PRO sumás empleados, y los empleados que ya cargaste vuelven a entrar al activar PRO.{' '}
-              <Link to="/planes" className="font-bold text-primary">
-                Ver planes
-              </Link>
-            </p>
-          )}
-        </div>
+          ) : undefined}
+        >
+          <p className="min-w-0 flex-1 text-[13.5px] text-text-2">
+            Gestioná los empleados de tu taller. Solo el titular puede invitar o desactivar empleados.
+          </p>
+        </PageToolbar>
+        {!empleadosMultiples && (
+          <p className="max-w-3xl rounded-lg bg-surface-3 px-3 py-2 text-[12.5px] font-semibold text-text-2">
+            El plan gratis incluye 1 usuario: el titular. Con PRO sumás empleados, y los empleados que ya cargaste vuelven a entrar al activar PRO.{' '}
+            <Link to="/planes" className="font-bold text-primary">
+              Ver planes
+            </Link>
+          </p>
+        )}
 
         <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
           <div className="hidden items-center gap-3 border-b border-border px-4 py-3 text-[11.5px] font-extrabold uppercase tracking-wide text-text-3 sm:flex">
-            <div className="min-w-0 flex-[1.6]">Nombre</div>
-            <div className="w-[150px]">Rol</div>
-            <div className="w-[260px] text-right">Estado</div>
+            <div className={`min-w-0 ${COLUMNAS.nombre}`}>Nombre</div>
+            <div className={COLUMNAS.rol}>Rol</div>
+            <div className={COLUMNAS.estado}>Estado</div>
           </div>
 
           {isLoading ? (
@@ -93,7 +104,7 @@ export const UsuariosPage = () => {
               const accion = u.active ? 'Desactivar' : 'Activar';
               return (
                 <div key={u.id} data-usuario-id={u.id} className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 last:border-0 sm:flex-nowrap">
-                  <div className="flex min-w-0 basis-full items-center gap-3 sm:flex-[1.6] sm:basis-auto">
+                  <div className={`flex min-w-0 basis-full items-center gap-3 ${COLUMNAS.nombre}`}>
                     <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-[13px] font-extrabold text-primary-soft-fg">
                       {iniciales(u.username)}
                     </div>
@@ -125,13 +136,13 @@ export const UsuariosPage = () => {
                     </div>
                   </div>
 
-                  <div className="shrink-0 sm:w-[150px]">
+                  <div className={`shrink-0 ${COLUMNAS.rol}`}>
                     <span className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-surface-2 px-3 text-[12.5px] font-bold text-text-2 sm:min-h-0 sm:py-1">
                       {nombreDeRol(u.role)}
                     </span>
                   </div>
 
-                  <div className="contents sm:flex sm:w-[260px] sm:flex-none sm:flex-wrap sm:items-center sm:justify-end sm:gap-2">
+                  <div className={`contents sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-2 ${COLUMNAS.estado}`}>
                     <span
                       className={`inline-flex items-center rounded-full px-3 py-1 text-[12px] font-bold ${
                         u.active ? 'bg-st-completado-bg text-st-completado' : 'bg-danger-soft text-danger-fg'

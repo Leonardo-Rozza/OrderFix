@@ -109,8 +109,8 @@ export const ReparacionesPage = () => {
   ];
 
   return (
-    <DashboardLayout title="Reparaciones">
-      <div className="ofx-in space-y-4">
+    <DashboardLayout title="Reparaciones" ownHeading>
+      <div className="space-y-4">
         <ReparacionesToolbar
           vista={vista}
           onVista={setVista}

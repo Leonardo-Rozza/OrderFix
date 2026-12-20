@@ -4,6 +4,8 @@ import { EquipoFormModal } from '../components/EquipoFormModal';
 import { EquipoReparacionesModal } from '../components/EquipoReparacionesModal';
 import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { Pagination } from '../../../components/Pagination';
+import { PageToolbar } from '../../../components/PageToolbar';
+import { SearchField } from '../../../components/SearchField';
 import { SortSelect } from '../../../components/SortSelect';
 import { Select } from '../../../components/Select';
 import { EmptyState } from '../../../components/EmptyState';
@@ -81,26 +83,24 @@ export const EquiposPage = () => {
   };
 
   return (
-    <DashboardLayout title="Equipos">
-      <div className="ofx-in mx-auto max-w-[1100px] space-y-4">
-        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="relative w-full min-w-0 flex-1 sm:min-w-[180px] sm:max-w-[360px]">
-            <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="var(--text-3)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
-              <path d="m21 21-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z" />
-            </svg>
-            <input
-              type="search"
-              aria-label="Buscar equipos"
-              value={q}
-              onChange={(e) => onSearch(e.target.value)}
-              placeholder="Buscar por modelo, serie / IMEI o cliente…"
-              className="min-h-11 w-full rounded-lg border border-border-strong bg-surface py-2 pl-9 pr-3 text-base text-text outline-none transition placeholder:text-text-3 focus:border-primary focus:ring-[3px] focus:ring-[var(--ring)] sm:min-h-0 sm:text-[13.5px]"
-            />
-          </div>
+    <DashboardLayout title="Equipos" ownHeading>
+      <div className="space-y-4">
+        <PageToolbar
+          title="Equipos"
+          action={(
+            <button type="button" className={btnPrimary} onClick={openNew}>
+              <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Nuevo equipo
+            </button>
+          )}
+        >
+          <SearchField label="Buscar equipos" placeholder="Buscar por modelo, serie / IMEI o cliente…" value={q} onChange={onSearch} />
           <Select
             aria-label="Filtrar por tipo de equipo"
             value={tipo ?? ''}
-            containerClassName="w-full sm:w-[200px]"
+            containerClassName="w-full sm:w-[190px]"
             onChange={(event) => updateSearchParams((next) => {
               setCanonicalSearchParam(next, 'tipo', event.target.value, '');
               next.delete('page');
@@ -114,13 +114,7 @@ export const EquiposPage = () => {
             onChange={setSort}
             options={EQUIPO_SORT_OPTIONS}
           />
-          <button type="button" className={`${btnPrimary} w-full sm:ml-auto sm:w-auto`} onClick={openNew}>
-            <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Nuevo equipo
-          </button>
-        </div>
+        </PageToolbar>
 
         {refreshing && (
           <div role="status" className="px-1 text-[12.5px] font-semibold text-text-3">

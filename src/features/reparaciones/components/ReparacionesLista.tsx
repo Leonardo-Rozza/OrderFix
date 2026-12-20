@@ -10,6 +10,15 @@ import { clienteLabel, equipoLabel, ordenLabel, transicionesDe } from '../repara
 import type { EstadoReparacion, Reparacion } from '../types';
 import { PrecioReparacion } from './PrecioReparacion';
 
+// Encabezado y filas usan las mismas clases: así las columnas quedan siempre alineadas.
+const COLUMNAS = {
+  equipo: 'flex-[1.6] sm:flex-[3]',
+  problema: 'sm:flex-[3]',
+  estado: 'sm:flex-[1.5] sm:min-w-[190px]',
+  precio: 'w-[80px] sm:w-auto sm:flex-[1] sm:min-w-[96px] sm:text-right',
+  avanzar: 'w-11 sm:w-[40px]',
+} as const;
+
 /** Vista lista: una página de órdenes con su estado, pago y precio. */
 export const ReparacionesLista = ({
   q,
@@ -71,20 +80,20 @@ export const ReparacionesLista = ({
       )}
       <div aria-busy={isLoading || refreshing} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
         <div className="flex items-center gap-3 border-b border-border px-4 py-3 text-[11.5px] font-extrabold uppercase tracking-wide text-text-3">
-          <div className="min-w-0 flex-[1.6]">Equipo / Cliente</div>
-          <div className="hidden min-w-0 flex-[1.6] sm:block">Problema</div>
-          <div className="hidden w-[150px] sm:block">Estado</div>
-          <div className="w-[80px] text-right sm:w-[96px]">Precio</div>
-          <div className="w-11 sm:w-10" />
+          <div className={`min-w-0 ${COLUMNAS.equipo}`}>Equipo / Cliente</div>
+          <div className={`hidden min-w-0 sm:block ${COLUMNAS.problema}`}>Problema</div>
+          <div className={`hidden sm:block ${COLUMNAS.estado}`}>Estado</div>
+          <div className={`text-right ${COLUMNAS.precio}`}>Precio</div>
+          <div className={COLUMNAS.avanzar} />
         </div>
         {isLoading
           ? Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-0">
-                <div className="ofx-skel h-4 flex-[1.6] rounded" />
-                <div className="ofx-skel hidden h-4 flex-[1.6] rounded sm:block" />
-                <div className="ofx-skel hidden h-5 w-[150px] rounded-full sm:block" />
-                <div className="ofx-skel h-4 w-[96px] rounded" />
-                <div className="w-10" />
+                <div className={`ofx-skel h-4 rounded ${COLUMNAS.equipo}`} />
+                <div className={`ofx-skel hidden h-4 rounded sm:block ${COLUMNAS.problema}`} />
+                <div className={`ofx-skel hidden h-5 rounded-full sm:block ${COLUMNAS.estado}`} />
+                <div className={`ofx-skel h-4 rounded ${COLUMNAS.precio}`} />
+                <div className={COLUMNAS.avanzar} />
               </div>
             ))
           : reparaciones.map((r) => {
@@ -101,7 +110,7 @@ export const ReparacionesLista = ({
                 disabled={refreshing}
                 className="absolute inset-0 z-0 cursor-pointer focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-wait"
               />
-              <div className="pointer-events-none relative z-10 min-w-0 flex-[1.6]">
+              <div className={`pointer-events-none relative z-10 min-w-0 ${COLUMNAS.equipo}`}>
                 <div className="truncate text-[14px] font-bold">{equipoLabel(r)}</div>
                 <div className="truncate text-[12.5px] text-text-2">{clienteLabel(r)}</div>
                 {/* En mobile el estado va acá (la columna dedicada se oculta). */}
@@ -116,8 +125,8 @@ export const ReparacionesLista = ({
                   />
                 </div>
               </div>
-              <div className="pointer-events-none relative z-10 hidden min-w-0 flex-[1.6] truncate text-[13px] text-text-3 sm:block">{r.descripcionProblema}</div>
-              <div className="pointer-events-none relative z-10 hidden w-[190px] shrink-0 sm:block">
+              <div className={`pointer-events-none relative z-10 hidden min-w-0 truncate text-[13px] text-text-3 sm:block ${COLUMNAS.problema}`}>{r.descripcionProblema}</div>
+              <div className={`pointer-events-none relative z-10 hidden sm:block ${COLUMNAS.estado}`}>
                 <EstadoBadge estado={r.estado} />
                 <div className="mt-1">
                   <PagoChip
@@ -129,7 +138,7 @@ export const ReparacionesLista = ({
                   />
                 </div>
               </div>
-              <div className="pointer-events-none relative z-10 w-[80px] text-right font-mono text-[13.5px] font-bold sm:w-[96px]"><PrecioReparacion reparacion={r} /></div>
+              <div className={`pointer-events-none relative z-10 text-right font-mono text-[13.5px] font-bold ${COLUMNAS.precio}`}><PrecioReparacion reparacion={r} /></div>
               {meta.next && transicionesDe(r).includes(meta.next) ? (
                 <button
                   type="button"
@@ -137,14 +146,14 @@ export const ReparacionesLista = ({
                   onClick={() => onAdvance(r)}
                   disabled={transitionsDisabled || refreshing}
                   aria-busy={transitionsDisabled || refreshing}
-                  className="relative z-20 grid h-11 w-11 flex-shrink-0 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:h-8 sm:w-10"
+                  className={`${COLUMNAS.avanzar} relative z-20 grid h-11 flex-shrink-0 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:h-8`}
                 >
                   <svg viewBox="0 0 24 24" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
                     <path d="m9 6 6 6-6 6" />
                   </svg>
                 </button>
               ) : (
-                <div className="w-11 sm:w-10" />
+                <div className={COLUMNAS.avanzar} />
               )}
             </article>
           );

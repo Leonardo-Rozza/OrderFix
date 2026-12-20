@@ -3,6 +3,8 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { RepuestoFormModal } from '../components/RepuestoFormModal';
 import { EliminarRepuestoDialog } from '../components/EliminarRepuestoDialog';
 import { Pagination } from '../components/Pagination';
+import { PageToolbar } from '../components/PageToolbar';
+import { SearchField } from '../components/SearchField';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { btnPrimary } from '../components/ui';
@@ -16,6 +18,14 @@ import { LIST_PAGE_SIZE } from '../config/lists';
 import type { Repuesto } from '../types';
 
 const REPUESTOS_LIST_OPTIONS = { size: LIST_PAGE_SIZE } as const;
+
+// Encabezado y filas usan las mismas clases: así las columnas quedan siempre alineadas.
+const COLUMNAS = {
+  repuesto: 'sm:flex-[3]',
+  reparacion: 'sm:flex-[2]',
+  precio: 'sm:flex-[1] sm:min-w-[110px] sm:text-right',
+  acciones: 'sm:w-[72px] sm:shrink-0',
+} as const;
 
 export const RepuestosPage = () => {
   const { q, onSearch, page, setPage, replacePage, debouncedQ, size } = useListParams(REPUESTOS_LIST_OPTIONS);
@@ -50,30 +60,21 @@ export const RepuestosPage = () => {
   };
 
   return (
-    <DashboardLayout title="Repuestos">
-      <div className="ofx-in mx-auto max-w-[1000px] space-y-4">
-        {/* Toolbar */}
-        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="relative w-full min-w-0 flex-1 sm:min-w-[180px] sm:max-w-[360px]">
-            <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="var(--text-3)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">
-              <path d="m21 21-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z" />
-            </svg>
-            <input
-              type="search"
-              aria-label="Buscar repuestos"
-              value={q}
-              onChange={(e) => onSearch(e.target.value)}
-              placeholder="Buscar repuesto por nombre…"
-              className="min-h-11 w-full min-w-0 rounded-lg border border-border-strong bg-surface py-2 pl-9 pr-3 text-base text-text outline-none transition placeholder:text-text-3 focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0 sm:text-[13.5px]"
-            />
-          </div>
-          <button type="button" className={`${btnPrimary} w-full sm:ml-auto sm:w-auto`} onClick={openNew}>
-            <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Nuevo repuesto
-          </button>
-        </div>
+    <DashboardLayout title="Repuestos" ownHeading>
+      <div className="space-y-4">
+        <PageToolbar
+          title="Repuestos"
+          action={(
+            <button type="button" className={btnPrimary} onClick={openNew}>
+              <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Nuevo repuesto
+            </button>
+          )}
+        >
+          <SearchField label="Buscar repuestos" placeholder="Buscar repuesto por nombre…" value={q} onChange={onSearch} />
+        </PageToolbar>
 
         {refreshing && (
           <div role="status" className="px-1 text-[12.5px] font-semibold text-text-3">
@@ -84,10 +85,10 @@ export const RepuestosPage = () => {
         {/* Tabla */}
         <div aria-busy={refreshing} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
           <div className="hidden items-center gap-3 border-b border-border px-4 py-3 text-[11.5px] font-extrabold uppercase tracking-wide text-text-3 sm:flex">
-            <div className="min-w-0 flex-[1.6]">Repuesto</div>
-            <div className="hidden w-[130px] sm:block">Reparación</div>
-            <div className="w-[110px] text-right">Precio</div>
-            <div className="w-[72px]" />
+            <div className={`min-w-0 ${COLUMNAS.repuesto}`}>Repuesto</div>
+            <div className={`min-w-0 ${COLUMNAS.reparacion}`}>Reparación</div>
+            <div className={COLUMNAS.precio}>Precio</div>
+            <div className={COLUMNAS.acciones} />
           </div>
 
           {isLoading ? (
@@ -106,18 +107,18 @@ export const RepuestosPage = () => {
           ) : (
             repuestos.map((r) => (
               <div key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3 py-3 transition last:border-0 hover:bg-surface-2 sm:flex-nowrap sm:gap-3 sm:px-4">
-                <div className="min-w-0 basis-full sm:basis-auto sm:flex-[1.6]">
+                <div className={`min-w-0 basis-full ${COLUMNAS.repuesto}`}>
                   <div className="break-words text-[14px] font-bold sm:truncate">{r.nombre}</div>
                   {r.descripcion && <div className="break-words text-[12.5px] text-text-3 sm:truncate">{r.descripcion}</div>}
                   <div className="mt-1 truncate text-[12.5px] text-text-2 sm:hidden">
                     {r.reparacionId ? (r.reparacionEquipo ?? `Reparación #`) : 'Sin asociar'}
                   </div>
                 </div>
-                <div className="hidden w-[130px] truncate text-[13px] text-text-2 sm:block">
+                <div className={`hidden min-w-0 truncate text-[13px] text-text-2 sm:block ${COLUMNAS.reparacion}`}>
                   {r.reparacionId ? (r.reparacionEquipo ?? `Reparación #`) : 'Sin asociar'}
                 </div>
-                <div className="min-w-0 flex-1 font-mono text-[13.5px] font-bold sm:w-[110px] sm:flex-none sm:text-right">{formatMoney(r.precio)}</div>
-                <div className="flex shrink-0 justify-end gap-1.5 sm:w-[72px] sm:gap-1">
+                <div className={`min-w-0 flex-1 font-mono text-[13.5px] font-bold ${COLUMNAS.precio}`}>{formatMoney(r.precio)}</div>
+                <div className={`flex shrink-0 justify-end gap-1.5 sm:gap-1 ${COLUMNAS.acciones}`}>
                   <button
                     type="button"
                     aria-label="Editar" title="Editar"

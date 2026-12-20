@@ -8,6 +8,7 @@ import {
   MOTIVO_ELIMINAR_SOLO_ADMIN,
   MOTIVO_REACTIVAR_SOLO_ADMIN,
 } from '../config/inventarioReglas';
+import { COLUMNAS_ARTICULO } from './articuloColumnas';
 import type { Articulo } from '../types';
 
 interface Props {
@@ -125,7 +126,7 @@ export const ArticuloFila = ({
   return (
     <div data-articulo={a.id} className="border-b border-border px-4 py-3 transition last:border-0 hover:bg-surface-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap sm:gap-3">
-        <div className="min-w-0 basis-full sm:basis-auto sm:flex-[1.6]">
+        <div className={`min-w-0 basis-full ${COLUMNAS_ARTICULO.articulo}`}>
           <div className="break-words text-[14px] font-bold sm:truncate">{a.nombre}</div>
           {a.sku && <div className="truncate font-mono text-[12px] text-text-3">{a.sku}</div>}
           {(archivado || a.stock === 0 || a.stockBajo || precioAtrasado) && (
@@ -145,12 +146,12 @@ export const ArticuloFila = ({
           )}
           <div className="mt-1 font-mono text-[12.5px] text-text-2 sm:hidden">{resumenMovil}</div>
         </div>
-        <div className="hidden w-[110px] shrink-0 text-right font-mono text-[13.5px] font-bold sm:block">{formatMoney(a.precio)}</div>
-        <div className="hidden w-[90px] shrink-0 text-center sm:block">
+        <div className={`hidden font-mono text-[13.5px] font-bold sm:block ${COLUMNAS_ARTICULO.precio}`}>{formatMoney(a.precio)}</div>
+        <div className={`hidden sm:block ${COLUMNAS_ARTICULO.stock}`}>
           <span className={`inline-block rounded-full px-2.5 py-1 font-mono text-[12.5px] font-extrabold ${claseStock(a)}`}>{a.stock}</span>
           {a.stockMinimo > 0 && <div className="mt-0.5 text-[11.5px] text-text-3">mín. {a.stockMinimo}</div>}
         </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-[212px] sm:shrink-0 sm:flex-nowrap sm:justify-end sm:gap-1">
+        <div className={`flex w-full flex-wrap gap-2 sm:flex-nowrap sm:justify-end sm:gap-1 ${COLUMNAS_ARTICULO.acciones}`}>
           <Accion label="Ajustar stock" onClick={onAjustar} motivo={motivoPlan} {...accion('ajustar')} icon={<path d="M7 20V4M7 4 4 7M7 4l3 3M17 4v16M17 20l-3-3M17 20l3-3" />} />
           <Accion label="Movimientos" onClick={onMovimientos} {...accion('movimientos')} icon={<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />} />
           <Accion label="Editar" onClick={onEditar} motivo={motivoPlan} {...accion('editar')} icon={<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />} />

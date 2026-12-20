@@ -212,4 +212,18 @@ describe('DateRangePicker', () => {
     expect(within(dialog).getAllByRole('grid')).toHaveLength(1);
     expect(within(dialog).getByRole('button', { name: 'Aplicar' })).toBeVisible();
   });
+
+  it('on a wide but short screen (landscape phone) it keeps the single-month modal', async () => {
+    // Width alone is not enough room: only a query that also asks for height may match.
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: /min-width: 768px/.test(query) && !/min-height/.test(query),
+      media: query, addEventListener: () => undefined, removeEventListener: () => undefined,
+    }));
+    const user = userEvent.setup();
+    renderPicker();
+    await user.click(screen.getByRole('button', { name: /Elegí las fechas/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Período' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(within(dialog).getAllByRole('grid')).toHaveLength(1);
+  });
 });

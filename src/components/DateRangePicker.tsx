@@ -56,7 +56,8 @@ export function DateRangePicker({ label, value, onApply, onClear, max, maxDays =
   const id = providedId ?? generatedId;
   const dialogId = `${id}-dialog`;
   const statusId = `${id}-status`;
-  const wide = useMediaQuery('(min-width: 768px)');
+  // Two months and the anchored panel need room both ways: a landscape phone is wide but short.
+  const wide = useMediaQuery('(min-width: 768px) and (min-height: 640px)');
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<DateRange | undefined>();
 

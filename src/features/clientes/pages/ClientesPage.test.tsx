@@ -124,6 +124,13 @@ describe('ClientesPage — estado navegable del listado', () => {
     });
   });
 
+  it('explica qué incluye el módulo', async () => {
+    mockClientes([]);
+    renderWithProviders(<ClientesPage />, { initialEntries: ['/clientes'] });
+    await userEvent.setup().click(screen.getByRole('button', { name: '¿Qué incluye?' }));
+    expect(screen.getByRole('note', { name: 'Qué muestra Clientes' })).toHaveTextContent('solo se puede eliminar si no tiene equipos');
+  });
+
   it('mantiene la fecha de última visita en una sola línea, con la fecha completa en title', async () => {
     mockClientes([]);
     renderWithProviders(<ClientesPage />);

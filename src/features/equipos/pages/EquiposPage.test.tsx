@@ -156,6 +156,13 @@ describe('EquiposPage — estado navegable del listado', () => {
     });
   });
 
+  it('explica qué incluye el módulo', async () => {
+    mockEquipos([]);
+    renderWithProviders(<EquiposPage />, { initialEntries: ['/equipos'] });
+    await userEvent.setup().click(screen.getByRole('button', { name: '¿Qué incluye?' }));
+    expect(screen.getByRole('note', { name: 'Qué muestra Equipos' })).toHaveTextContent('solo se puede eliminar si no tiene reparaciones');
+  });
+
   it('deja que marca y modelo ocupen hasta dos líneas, con el nombre completo en title', async () => {
     mockEquipos([]);
     renderWithProviders(<EquiposPage />);

@@ -1,6 +1,7 @@
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { EstadoBadge } from '../components/EstadoBadge';
 import { ErrorState } from '../components/ErrorState';
+import { ModuleInfo } from '../components/ModuleInfo';
 import { CajaPanel, ParaResolver, RielTaller, TallerPanel, TecnicosPanel, fechaDeHoy, titularDelTaller } from '../features/inicio';
 import { equipoLabel, clienteLabel, ordenLabel, PrecioReparacion } from '../features/reparaciones';
 import { PagoChip } from '../components/PagoChip';
@@ -82,9 +83,12 @@ export const DashboardPage = () => {
                 )}
               </h1>
             )}
-            <p className="m-0 mt-2.5 text-[15px] text-text-2 [overflow-wrap:anywhere]">
-              {fechaDeHoy(new Date())}{identity.isLoading ? null : ` en ${identity.taller}`}
-            </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="m-0 text-[15px] text-text-2 [overflow-wrap:anywhere]">
+                {fechaDeHoy(new Date())}{identity.isLoading ? null : ` en ${identity.taller}`}
+              </p>
+              <ModuleInfo module="inicio" />
+            </div>
             {total === 0 && (
               <Link to="/reparaciones?nuevo=1" className={`${btnPrimary} mt-5 hover:text-primary-fg`}>Cargar la primera reparación</Link>
             )}

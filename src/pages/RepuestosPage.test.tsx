@@ -61,6 +61,13 @@ describe('RepuestosPage — estado navegable', () => {
     await waitFor(() => expect(requests).toContainEqual({ q: 'pantalla', page: '2', size: '20' }));
   });
 
+  it('explica qué incluye el módulo', async () => {
+    server.use(http.get(`${API}/repuestos`, () => HttpResponse.json(pagedRepuestos(0))));
+    renderWithProviders(<RepuestosPage />, { initialEntries: ['/repuestos'] });
+    await userEvent.setup().click(screen.getByRole('button', { name: '¿Qué incluye?' }));
+    expect(screen.getByRole('note', { name: 'Qué muestra Repuestos' })).toHaveTextContent('No lleva el stock');
+  });
+
   it('conserva la búsqueda al avanzar de página', async () => {
     const user = userEvent.setup();
     const requests: Array<{ q: string | null; page: string | null }> = [];

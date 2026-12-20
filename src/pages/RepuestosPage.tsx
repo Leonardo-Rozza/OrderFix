@@ -4,6 +4,7 @@ import { RepuestoFormModal } from '../components/RepuestoFormModal';
 import { EliminarRepuestoDialog } from '../components/EliminarRepuestoDialog';
 import { Pagination } from '../components/Pagination';
 import { PageToolbar } from '../components/PageToolbar';
+import { ModuleInfo } from '../components/ModuleInfo';
 import { SearchField } from '../components/SearchField';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
@@ -64,6 +65,7 @@ export const RepuestosPage = () => {
       <div className="space-y-4">
         <PageToolbar
           title="Repuestos"
+          info={<ModuleInfo module="repuestos" />}
           action={(
             <button type="button" className={btnPrimary} onClick={openNew}>
               <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">

@@ -11,6 +11,7 @@ import { SoloLecturaBanner } from '../components/SoloLecturaBanner';
 import { BotonConMotivo } from '../components/BotonConMotivo';
 import { Pagination } from '../components/Pagination';
 import { PageToolbar } from '../components/PageToolbar';
+import { ModuleInfo } from '../components/ModuleInfo';
 import { SearchField } from '../components/SearchField';
 import { SortSelect } from '../components/SortSelect';
 import { EmptyState } from '../components/EmptyState';
@@ -220,6 +221,7 @@ export const InventarioPage = () => {
       <div className="space-y-4">
         <PageToolbar
           title="Inventario"
+          info={<ModuleInfo module="inventario" />}
           action={(
             <BotonConMotivo className={`${btnPrimary} ${motivoPlan ? 'opacity-60' : ''}`} onClick={openNew} motivo={motivoPlan} onMotivo={noop}>
               <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">

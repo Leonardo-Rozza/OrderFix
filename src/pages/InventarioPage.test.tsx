@@ -97,6 +97,14 @@ describe('InventarioPage — estado navegable', () => {
     expect(router.state.historyAction).toBe('POP');
   });
 
+  it('explica qué incluye el módulo', async () => {
+    useFuncionesMock.mockImplementation(() => ({ inventario: true }));
+    server.use(http.get(`${API}/inventario`, () => HttpResponse.json(pagedInventario(0))));
+    renderWithProviders(<InventarioPage />, { initialEntries: ['/inventario'] });
+    await userEvent.setup().click(screen.getByRole('button', { name: '¿Qué incluye?' }));
+    expect(screen.getByRole('note', { name: 'Qué muestra Inventario' })).toHaveTextContent('solo archivar');
+  });
+
   it('conserva la búsqueda al avanzar de página', async () => {
     const user = userEvent.setup();
     const requests: Array<{ q: string | null; page: string | null }> = [];

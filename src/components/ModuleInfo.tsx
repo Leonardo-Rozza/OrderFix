@@ -1,0 +1,43 @@
+import { InfoPopover } from './InfoPopover';
+
+/**
+ * "¿Qué incluye?" of each module: what the page lists, what counts and what it does not do.
+ * Cobros and Ganancias write theirs next to the page because their text depends on the period.
+ * Rule: every module page has one (see CONVENTIONS.md).
+ */
+export const MODULE_INFO = {
+  inicio: {
+    title: 'Qué muestra Inicio',
+    text: 'Es el resumen del taller: cuántas reparaciones hay en cada etapa, qué conviene resolver primero (atrasadas, clientes por avisar, equipos sin retirar, presupuestos sin respuesta) y las últimas que ingresaron. Los importes los ven solo los administradores. Acá no se edita nada: para cargar o cambiar una reparación, andá a Reparaciones.',
+  },
+  reparaciones: {
+    title: 'Qué muestra Reparaciones',
+    text: 'Acá están las reparaciones del taller: en etapas, para moverlas hasta la entrega, o en una lista que podés buscar y ordenar. Cada reparación es de un equipo y de un cliente. «Por avisar» junta a los clientes que esperan noticias tuyas. Los repuestos y los costos se cargan dentro de cada reparación.',
+  },
+  clientes: {
+    title: 'Qué muestra Clientes',
+    text: 'Acá están las personas que te traen equipos: nombre, teléfono y última visita. Podés buscar, ordenar y abrir la ficha de cada una. Un cliente solo se puede eliminar si no tiene equipos.',
+  },
+  equipos: {
+    title: 'Qué muestra Equipos',
+    text: 'Acá están los equipos que pasaron por el taller: marca, modelo, serie o IMEI y de qué cliente son. Podés filtrar por tipo y ver las reparaciones de cada uno. Un equipo solo se puede eliminar si no tiene reparaciones, y eso lo hace un administrador.',
+  },
+  repuestos: {
+    title: 'Qué muestra Repuestos',
+    text: 'Acá están los repuestos que cargaste, con su precio y la reparación a la que pertenecen; los que no tienen reparación figuran como «Sin asociar». No lleva el stock: eso es Inventario.',
+  },
+  inventario: {
+    title: 'Qué muestra Inventario',
+    text: 'Acá llevás el stock de tus artículos. Stock bajo son los que llegaron a su mínimo (con mínimo 0 no avisa). Los archivados salen de la lista y de la elección de repuestos, pero siguen en sus reparaciones. Un artículo usado en reparaciones no se puede eliminar: solo archivar. Es parte del plan PRO.',
+  },
+  empleados: {
+    title: 'Qué muestra Empleados',
+    text: 'Acá gestionás a las personas que usan el taller con vos: si están activas y si ya confirmaron el email. Solo el titular puede invitar o desactivar empleados. Un empleado nuevo recibe un email para crear su contraseña. Sumar empleados es parte del plan PRO.',
+  },
+} as const;
+
+export type ModuleKey = keyof typeof MODULE_INFO;
+
+export const ModuleInfo = ({ module }: { module: ModuleKey }) => (
+  <InfoPopover label="¿Qué incluye?" title={MODULE_INFO[module].title}>{MODULE_INFO[module].text}</InfoPopover>
+);

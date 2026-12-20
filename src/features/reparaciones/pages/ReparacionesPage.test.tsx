@@ -351,6 +351,12 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     reparacion.estadoPago = 'SIN_COBRAR';
   });
 
+  it('explica qué incluye el módulo', async () => {
+    renderPage();
+    await userEvent.setup().click(screen.getByRole('button', { name: '¿Qué incluye?' }));
+    expect(screen.getByRole('note', { name: 'Qué muestra Reparaciones' })).toHaveTextContent('Por avisar');
+  });
+
   it('muestra "Por avisar" con la cantidad que informa el tablero de Inicio', () => {
     mocks.avisosPendientes = 4;
     renderPage();

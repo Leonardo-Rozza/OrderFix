@@ -113,6 +113,13 @@ describe('UsuariosPage — rol del titular', () => {
     expect(within(row).getByRole('button', { name: `${active ? 'Desactivar' : 'Activar'} a tecnico` })).toBeEnabled();
   });
 
+  it('explains what the module includes instead of a permanent hint', async () => {
+    render(<UsuariosPage />);
+    expect(screen.queryByText(/Gestioná los empleados de tu taller/)).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: '¿Qué incluye?' }));
+    expect(screen.getByRole('note', { name: 'Qué muestra Empleados' })).toHaveTextContent('Solo el titular puede invitar o desactivar empleados');
+  });
+
   it('explains the pending invitation: they must open the link to create their password', () => {
     usuarios[1].emailVerificado = false;
     render(<UsuariosPage />);
@@ -262,7 +269,8 @@ describe('UsuariosPage — rol del titular', () => {
     const user = userEvent.setup();
     render(<UsuariosPage />);
 
-    expect(screen.getByText(/solo el titular puede invitar o desactivar empleados/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '¿Qué incluye?' }));
+    expect(screen.getByRole('note')).toHaveTextContent(/solo el titular puede invitar o desactivar empleados/i);
     expect(screen.getByText('Titular', { exact: true })).toBeInTheDocument();
     expect(screen.queryByText(/administrador titular/i)).not.toBeInTheDocument();
     expect(screen.getByText('Empleado', { exact: true })).toBeInTheDocument();

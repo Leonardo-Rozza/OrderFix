@@ -4,6 +4,7 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { UsuarioFormModal } from '../components/UsuarioFormModal';
 import { UsuarioEditModal } from '../components/UsuarioEditModal';
 import { PageToolbar } from '../components/PageToolbar';
+import { ModuleInfo } from '../components/ModuleInfo';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { btnPrimary } from '../components/ui';
@@ -55,6 +56,7 @@ export const UsuariosPage = () => {
       <div className="space-y-4">
         <PageToolbar
           title="Empleados"
+          info={<ModuleInfo module="empleados" />}
           action={empleadosMultiples ? (
             <button type="button" className={btnPrimary} onClick={() => setFormOpen(true)}>
               <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
@@ -63,11 +65,7 @@ export const UsuariosPage = () => {
               Nuevo empleado
             </button>
           ) : undefined}
-        >
-          <p className="min-w-0 flex-1 text-[13.5px] text-text-2">
-            Gestioná los empleados de tu taller. Solo el titular puede invitar o desactivar empleados.
-          </p>
-        </PageToolbar>
+        />
         {!empleadosMultiples && (
           <p className="max-w-3xl rounded-lg bg-surface-3 px-3 py-2 text-[12.5px] font-semibold text-text-2">
             El plan gratis incluye 1 usuario: el titular. Con PRO sumás empleados, y los empleados que ya cargaste vuelven a entrar al activar PRO.{' '}

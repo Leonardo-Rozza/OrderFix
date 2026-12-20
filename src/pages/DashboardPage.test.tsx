@@ -202,6 +202,12 @@ describe('DashboardPage — consistencia de indicadores', () => {
     expect(screen.getByText(/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo) \d{1,2} de [a-z]+ en CelExpress$/)).toBeVisible();
   });
 
+  it('explica qué incluye el módulo', async () => {
+    renderPage();
+    await userEvent.setup().click(screen.getByRole('button', { name: '¿Qué incluye?' }));
+    expect(screen.getByRole('note', { name: 'Qué muestra Inicio' })).toHaveTextContent('Acá no se edita nada');
+  });
+
   it('mientras carga no inventa el título y con error muestra el nombre del taller', () => {
     mocks.dashboard.data = undefined;
     mocks.dashboard.isLoading = true;

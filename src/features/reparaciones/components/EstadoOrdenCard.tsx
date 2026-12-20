@@ -1,8 +1,9 @@
 import { btnGhost, card } from '../../../components/ui';
-import { getEstadoMeta } from '../../../config/estados';
 import { ORDEN_CERRADA_SIN_CAMBIOS } from '../../../config/reparacionReglas';
+import { avanceHacia } from '../avance';
 import { avisoLabel } from '../avisos';
 import type { Aviso, EstadoReparacion } from '../types';
+import { AvanzarBoton } from './AvanzarBoton';
 
 interface Props {
   /** Descripción del estado actual. */
@@ -46,17 +47,12 @@ export const EstadoOrdenCard = ({
       <>
         <p className="mb-3 text-[13px] text-text-2">{descripcion}</p>
         {siguiente && (
-          <button
-            type="button"
-            onClick={() => onAvanzar(siguiente)}
+          <AvanzarBoton
+            avance={avanceHacia(siguiente)}
+            variante="detalle"
             disabled={pending}
-            className="mb-2.5 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-primary py-3 text-[14px] font-bold text-primary-fg shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60 sm:min-h-0"
-          >
-            Marcar como {getEstadoMeta(siguiente).label.toLowerCase()}
-            <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m9 6 6 6-6 6" />
-            </svg>
-          </button>
+            onAvanzar={() => onAvanzar(siguiente)}
+          />
         )}
         <button
           type="button"

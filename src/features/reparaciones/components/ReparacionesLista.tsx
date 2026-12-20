@@ -3,11 +3,12 @@ import { ErrorState } from '../../../components/ErrorState';
 import { EstadoBadge } from '../../../components/EstadoBadge';
 import { PagoChip } from '../../../components/PagoChip';
 import { Pagination } from '../../../components/Pagination';
-import { getEstadoMeta } from '../../../config/estados';
 import { usePageBounds } from '../../../hooks/usePageBounds';
 import { useReparacionesQuery } from '../api/reparaciones.queries';
-import { clienteLabel, equipoLabel, ordenLabel, transicionesDe } from '../reparacion';
+import { avanceDe } from '../avance';
+import { clienteLabel, equipoLabel, ordenLabel } from '../reparacion';
 import type { EstadoReparacion, Reparacion } from '../types';
+import { AvanzarBoton } from './AvanzarBoton';
 import { PrecioReparacion } from './PrecioReparacion';
 
 // Encabezado y filas usan las mismas clases: así las columnas quedan siempre alineadas.
@@ -16,7 +17,8 @@ const COLUMNAS = {
   problema: 'sm:flex-[3]',
   estado: 'sm:flex-[1.5] sm:min-w-[190px]',
   precio: 'w-[80px] sm:w-auto sm:flex-[1] sm:min-w-[96px] sm:text-right',
-  avanzar: 'w-11 sm:w-[40px]',
+  // The label of the advance button needs room: until lg it goes on its own line under the row.
+  avanzar: 'hidden lg:block lg:w-[212px] lg:shrink-0',
 } as const;
 
 /** Vista lista: una página de órdenes con su estado, pago y precio. */
@@ -97,11 +99,11 @@ export const ReparacionesLista = ({
               </div>
             ))
           : reparaciones.map((r) => {
-          const meta = getEstadoMeta(r.estado);
+          const avance = avanceDe(r);
           return (
             <article
               key={r.id}
-              className="relative flex items-center gap-3 border-b border-border px-4 py-3 transition last:border-0 hover:bg-surface-2"
+              className="relative flex flex-wrap items-center gap-x-3 border-b border-border px-4 py-3 transition last:border-0 hover:bg-surface-2"
             >
               <button
                 type="button"
@@ -139,19 +141,17 @@ export const ReparacionesLista = ({
                 </div>
               </div>
               <div className={`pointer-events-none relative z-10 text-right font-mono text-[13.5px] font-bold ${COLUMNAS.precio}`}><PrecioReparacion reparacion={r} /></div>
-              {meta.next && transicionesDe(r).includes(meta.next) ? (
-                <button
-                  type="button"
-                  aria-label="Avanzar estado" title="Avanzar estado"
-                  onClick={() => onAdvance(r)}
-                  disabled={transitionsDisabled || refreshing}
-                  aria-busy={transitionsDisabled || refreshing}
-                  className={`${COLUMNAS.avanzar} relative z-20 grid h-11 flex-shrink-0 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:h-8`}
-                >
-                  <svg viewBox="0 0 24 24" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m9 6 6 6-6 6" />
-                  </svg>
-                </button>
+              {avance ? (
+                <div className="pointer-events-none relative z-20 flex basis-full justify-end lg:w-[212px] lg:shrink-0 lg:basis-auto">
+                  <AvanzarBoton
+                    avance={avance}
+                    variante="lista"
+                    orden={ordenLabel(r)}
+                    disabled={transitionsDisabled || refreshing}
+                    busy={transitionsDisabled || refreshing}
+                    onAvanzar={() => onAdvance(r)}
+                  />
+                </div>
               ) : (
                 <div className={COLUMNAS.avanzar} />
               )}

@@ -608,7 +608,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
 
     renderPage();
 
-    const advance = screen.getByRole('button', { name: /Marcar como/i });
+    const advance = screen.getByRole('button', { name: /^(Pasar a|Entregar equipo)/ });
     fireEvent.click(advance);
     fireEvent.click(advance);
 
@@ -748,7 +748,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
 
       expect(screen.getByText('Reparación cerrada: no cambia más de estado.')).toBeVisible();
       expect(screen.queryByRole('button', { name: 'Cambiar estado' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Marcar como/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^(Pasar a|Entregar equipo)/ })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Cancelar reparación' })).not.toBeInTheDocument();
     });
 
@@ -857,7 +857,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       mocks.override = { ...reparacion, estado: 'COMPLETADO', editable: true, eliminable: false, transicionesPermitidas: ['EN_PROCESO', 'ENTREGADO', 'ABANDONADO'] };
       renderPage();
 
-      await user.click(screen.getByRole('button', { name: /Marcar como entregado/i }));
+      await user.click(screen.getByRole('button', { name: /Entregar equipo/i }));
 
       expect(mocks.cambiarEstado).not.toHaveBeenCalled();
       const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });

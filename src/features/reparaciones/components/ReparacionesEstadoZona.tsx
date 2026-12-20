@@ -4,7 +4,7 @@ import type { EstadoMeta } from '../../../config/estados';
 import { BOARD_PAGE_SIZE } from '../../../config/lists';
 import { useReparacionesBoardInfiniteQuery } from '../api/reparaciones.queries';
 import { projectReparacionesBoardPages } from '../reparacionesBoard';
-import type { Reparacion } from '../types';
+import type { EstadoReparacion, Reparacion } from '../types';
 import { ReparacionCard } from './ReparacionCard';
 
 interface StateActions {
@@ -13,11 +13,12 @@ interface StateActions {
   onOpen: (id: number) => void;
   onAdvance: (r: Reparacion) => void;
   onChangeState: (r: Reparacion) => void;
+  onPreviewAvance?: (destino: EstadoReparacion | null) => void;
 }
 
 /** Columna de un estado del tablero: carga sus órdenes de a tandas y las muestra como tarjetas. */
 export const ReparacionesEstadoZona = ({
-  meta, q, cardColumns, transitionsDisabled, openDisabled, onOpen, onAdvance, onChangeState,
+  meta, q, cardColumns, transitionsDisabled, openDisabled, onOpen, onAdvance, onChangeState, onPreviewAvance,
 }: { meta: EstadoMeta; q: string; cardColumns: string } & StateActions) => {
   const {
     data,
@@ -141,6 +142,7 @@ export const ReparacionesEstadoZona = ({
                   onOpen={onOpen}
                   onAdvance={onAdvance}
                   onChangeState={onChangeState}
+                  onPreviewAvance={onPreviewAvance}
                 />
               ))}
             </div>

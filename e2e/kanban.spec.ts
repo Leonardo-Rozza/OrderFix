@@ -54,6 +54,14 @@ test('etapas: cambia el estado por modal y permite abrir el destino sin cambiar 
   await page.goto('/reparaciones');
 
   await expect(page.getByTestId('col-INGRESADO').getByTestId('card-1')).toBeVisible();
+  // The advance button says where it goes, in text, and marks that stage in the strip while it is pointed at.
+  const advance = page.getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0001', exact: true });
+  await expect(advance).toContainText('Pasar a En diagnóstico');
+  await advance.hover();
+  await expect(page.getByRole('tooltip')).toContainText('Etapa: Diagnóstico');
+  await expect(page.getByRole('button', { name: /^Diagnóstico\b/ })).toHaveAttribute('data-destino', 'true');
+  await page.mouse.move(0, 0);
+  await expect(page.getByRole('button', { name: /^Diagnóstico\b/ })).not.toHaveAttribute('data-destino', 'true');
   const phases = page.getByRole('group', { name: 'Etapas de reparación', exact: true });
   await expect(phases.getByRole('button')).toHaveCount(6);
   await expect(phases.getByRole('button', { name: /^Ingreso\b/ })).toHaveAttribute('aria-pressed', 'true');

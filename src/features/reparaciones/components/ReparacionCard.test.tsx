@@ -51,3 +51,17 @@ describe('ReparacionCard price', () => {
     expect(screen.getByText(/\$\s?0/)).toBeVisible();
   });
 });
+
+describe('ReparacionCard advance button', () => {
+  it('names the destination in visible text', () => {
+    renderCard(base);
+    expect(screen.getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0007' })).toHaveTextContent('Pasar a En diagnóstico');
+    expect(screen.queryByRole('button', { name: 'Avanzar' })).not.toBeInTheDocument();
+  });
+
+  it('is absent when the backend does not allow the normal next state', () => {
+    renderCard({ ...base, transicionesPermitidas: ['CANCELADO'] });
+    expect(screen.queryByRole('button', { name: /^Pasar a/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cambiar estado de/ })).toBeVisible();
+  });
+});

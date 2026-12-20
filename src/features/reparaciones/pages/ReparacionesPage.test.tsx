@@ -364,7 +364,7 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
 
     const card = screen.getByTestId('card-7');
     const primary = screen.getByRole('button', { name: /Abrir reparación ORD-2026-0007/i });
-    const advance = screen.getByRole('button', { name: 'Avanzar' });
+    const advance = screen.getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0007' });
     expect(card.tagName).toBe('ARTICLE');
     const change = screen.getByRole('button', { name: 'Cambiar estado de ORD-2026-0007' });
     expect(card).not.toHaveAttribute('draggable', 'true');
@@ -387,19 +387,35 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     expect(screen.getByText('Detalle de reparación')).toBeInTheDocument();
   });
 
+  it('marca en la tira la etapa a la que lleva el botón mientras se lo apunta', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const aprobacion = screen.getByRole('button', { name: /^Aprobación:/ });
+    const diagnostico = screen.getByRole('button', { name: /^Diagnóstico:/ });
+    expect(diagnostico).not.toHaveAttribute('data-destino');
+
+    await user.hover(screen.getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0007' }));
+    expect(diagnostico).toHaveAttribute('data-destino', 'true');
+    expect(aprobacion).not.toHaveAttribute('data-destino');
+
+    await user.unhover(screen.getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0007' }));
+    expect(diagnostico).not.toHaveAttribute('data-destino');
+  });
+
   it('usa botones hermanos también en la vista lista', async () => {
     const user = userEvent.setup();
     const { container } = renderPage();
     await user.click(screen.getByRole('button', { name: 'Lista' }));
 
     const primary = screen.getByRole('button', { name: /Abrir reparación ORD-2026-0007/i });
-    const advance = screen.getByRole('button', { name: 'Avanzar estado' });
+    const advance = screen.getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0007' });
     const row = primary.parentElement;
     expect(row?.tagName).toBe('ARTICLE');
-    expect(advance.parentElement).toBe(row);
+    expect(row).toContainElement(advance);
     expect(primary).not.toContainElement(advance);
     expect(container.querySelector('button button, [role="button"] button')).toBeNull();
-    expect(advance).toHaveClass('h-11', 'w-11');
+    expect(advance).toHaveTextContent('Pasar a En diagnóstico');
 
     await user.click(advance);
     expect(mocks.mutate).toHaveBeenLastCalledWith(
@@ -590,7 +606,7 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
 
     const zona = screen.getByTestId('col-INGRESADO');
     expect(within(zona).getByRole('alert')).toHaveTextContent('No pudimos actualizar esta etapa');
-    expect(within(zona).getByRole('button', { name: 'Avanzar' })).toBeDisabled();
+    expect(within(zona).getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0007' })).toBeDisabled();
     expect(within(zona).getByRole('button', { name: 'Cambiar estado de ORD-2026-0007' })).toBeDisabled();
     expect(within(zona).getByRole('button', {
       name: /Abrir reparación ORD-2026-0007/i,
@@ -612,7 +628,7 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     renderPage();
 
     const zona = screen.getByTestId('col-INGRESADO');
-    expect(within(zona).getByRole('button', { name: 'Avanzar' })).toBeDisabled();
+    expect(within(zona).getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0007' })).toBeDisabled();
     expect(within(zona).getByRole('button', { name: 'Cambiar estado de ORD-2026-0007' })).toBeDisabled();
     expect(within(zona).getByRole('button', {
       name: 'Cargar 20 reparaciones más en Ingresado',
@@ -632,7 +648,7 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
 
     renderPage();
 
-    const advance = screen.getByRole('button', { name: 'Avanzar' });
+    const advance = screen.getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0007' });
     const change = screen.getByRole('button', { name: 'Cambiar estado de ORD-2026-0007' });
     expect(advance).toBeDisabled();
     expect(change).toBeDisabled();
@@ -642,14 +658,14 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     expect(mocks.mutate).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Lista' }));
-    expect(screen.getByRole('button', { name: 'Avanzar estado' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0007' })).toBeDisabled();
   });
 
   it('bloquea un segundo cambio hasta que termina la mutación iniciada por la página', async () => {
     const user = userEvent.setup();
     mocks.mutate.mockImplementation(() => undefined);
     renderPage();
-    const advance = screen.getByRole('button', { name: 'Avanzar' });
+    const advance = screen.getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0007' });
     const change = screen.getByRole('button', { name: 'Cambiar estado de ORD-2026-0007' });
 
     await user.click(advance);
@@ -671,7 +687,7 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     const user = userEvent.setup();
     mocks.mutate.mockImplementation(() => undefined);
     renderPage();
-    await user.click(screen.getByRole('button', { name: 'Avanzar' }));
+    await user.click(screen.getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0007' }));
     const callbacks = mocks.mutate.mock.calls[0][1] as { onSuccess: () => void; onSettled: () => void };
     await user.click(screen.getByRole('button', { name: 'Nueva reparación' }));
     const dialog = screen.getByRole('dialog', { name: 'Nueva reparación' });
@@ -843,7 +859,7 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     const card = screen.getByTestId('card-9');
     expect(within(card).getByText('Reparación cerrada: no cambia más de estado.')).toBeVisible();
     expect(within(card).queryByRole('button', { name: /Cambiar estado/ })).not.toBeInTheDocument();
-    expect(within(card).queryByRole('button', { name: 'Avanzar' })).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /^(Pasar a|Entregar equipo)/ })).not.toBeInTheDocument();
   });
 
   it('avanzar hacia Entregado pasa por el diálogo para pedir el precio final, sin cambiar el estado a ciegas', async () => {
@@ -855,7 +871,7 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     mocks.counts = stateCounts({ COMPLETADO: 1 });
     renderPage(['/reparaciones?vista=board&etapa=LISTO']);
 
-    await user.click(screen.getByRole('button', { name: 'Avanzar' }));
+    await user.click(screen.getByRole('button', { name: 'Entregar equipo: ORD-2026-0011' }));
 
     expect(mocks.mutate).not.toHaveBeenCalled();
     const dialog = screen.getByRole('dialog', { name: 'Cambiar estado' });

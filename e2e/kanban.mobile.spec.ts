@@ -102,7 +102,7 @@ test('etapas en móvil: vista explícita, sin scroll horizontal, carga increment
 
   const loadedCard = ingresado.getByTestId('card-22');
   await expect(loadedCard.getByRole('button', { name: /Abrir reparación ORD-2026-0022/ })).toBeVisible();
-  await expect(loadedCard.getByRole('button', { name: 'Avanzar', exact: true })).toBeVisible();
+  await expect(loadedCard.getByRole('button', { name: 'Pasar a En diagnóstico: ORD-2026-0022', exact: true })).toBeVisible();
   await expect(loadedCard.getByRole('button', { name: 'Cambiar estado de ORD-2026-0022', exact: true })).toBeVisible();
 
   const finalDocumentWidth = await page.evaluate(() => ({

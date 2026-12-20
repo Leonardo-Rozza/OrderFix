@@ -34,7 +34,7 @@ for (const cobrosHabilitados of [false, true]) {
       await expect(page.getByRole('region', { name: 'Cobros', exact: true })).toHaveCount(0);
     }
 
-    await page.getByRole('button', { name: /Marcar como entregado/i }).click();
+    await page.getByRole('button', { name: /Entregar equipo/i }).click();
     const dialog = page.getByRole('dialog', { name: 'Cambiar estado', exact: true });
     await expect(dialog.getByRole('radio', { name: 'Entregado', exact: true })).toBeChecked();
     // Ya tiene precio final: no se vuelve a pedir.
@@ -66,7 +66,7 @@ test('entregar una orden sin ningún precio lo pide vacío en el mismo diálogo 
   });
 
   await page.goto('/reparaciones/1');
-  await page.getByRole('button', { name: /Marcar como entregado/i }).click();
+  await page.getByRole('button', { name: /Entregar equipo/i }).click();
   const dialog = page.getByRole('dialog', { name: 'Cambiar estado', exact: true });
   await expect(dialog.getByText('Usá $0 para garantías o trabajos sin cargo.')).toBeVisible();
 
@@ -202,7 +202,7 @@ test('aviso por email: se ofrece al cargar el email y se cierra con la entrega',
   await expect(tarjeta.getByRole('status')).toContainText('Pendiente');
   expect(pedidos).toBe(1);
 
-  await page.getByRole('button', { name: /Marcar como entregado/i }).click();
+  await page.getByRole('button', { name: /Entregar equipo/i }).click();
   await page.getByRole('dialog', { name: 'Cambiar estado', exact: true }).getByRole('button', { name: 'Entregar', exact: true }).click();
   await expect(tarjeta).toContainText('El equipo ya se entregó, este aviso ya no hace falta.');
   await expect(tarjeta.getByRole('button')).toHaveCount(0);

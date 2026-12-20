@@ -1,8 +1,10 @@
 import { PagoChip } from '../../../components/PagoChip';
 import { ORDEN_CERRADA_SIN_CAMBIOS } from '../../../config/reparacionReglas';
 import type { EstadoMeta } from '../../../config/estados';
+import { avanceDe } from '../avance';
 import { clienteLabel, equipoLabel, ordenLabel, transicionesDe } from '../reparacion';
-import type { Reparacion } from '../types';
+import type { EstadoReparacion, Reparacion } from '../types';
+import { AvanzarBoton } from './AvanzarBoton';
 import { PrecioReparacion } from './PrecioReparacion';
 
 interface Props {
@@ -16,6 +18,8 @@ interface Props {
   onOpen: (id: number) => void;
   onAdvance: (r: Reparacion) => void;
   onChangeState: (r: Reparacion) => void;
+  /** Estado al que llevaría avanzar mientras el botón tiene el mouse o el foco; `null` al soltarlo. */
+  onPreviewAvance?: (destino: EstadoReparacion | null) => void;
 }
 
 /** Tarjeta de una orden dentro de la columna de su estado. */
@@ -28,7 +32,10 @@ export const ReparacionCard = ({
   onOpen,
   onAdvance,
   onChangeState,
-}: Props) => (
+  onPreviewAvance,
+}: Props) => {
+  const avance = avanceDe(r);
+  return (
   <article
     key={r.id}
     data-testid={`card-${r.id}`}
@@ -67,14 +74,19 @@ export const ReparacionCard = ({
           className="min-h-11 rounded-lg px-2 text-[12px] font-bold text-text-2 transition hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60">
           Cambiar estado
         </button>
-        {meta.next && transicionesDe(r).includes(meta.next) && (
-          <button type="button" onClick={() => onAdvance(r)} disabled={interactionsDisabled} aria-busy={interactionsDisabled}
-            className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-[12px] font-bold text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60">
-            Avanzar
-            <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><path d="m9 6 6 6-6 6" /></svg>
-          </button>
+        {avance && (
+          <AvanzarBoton
+            avance={avance}
+            variante="tarjeta"
+            orden={ordenLabel(r)}
+            disabled={interactionsDisabled}
+            busy={interactionsDisabled}
+            onAvanzar={() => onAdvance(r)}
+            onPreview={onPreviewAvance}
+          />
         )}
       </div>
     )}
   </article>
-);
+  );
+};

@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useIsFetching } from '@tanstack/react-query';
 import { queryKeys } from '../../../api/queryKeys';
-import { FASES, getEstadoMeta, type FaseMeta } from '../../../config/estados';
+import { FASES, faseDe, getEstadoMeta, type FaseMeta } from '../../../config/estados';
 import type { EstadoReparacion, Reparacion } from '../types';
 import { ReparacionesEstadoZona } from './ReparacionesEstadoZona';
 
@@ -23,6 +24,9 @@ export const ReparacionesBoard = ({
 }) => {
   const boardFetching = useIsFetching({ queryKey: queryKeys.reparaciones.boards });
   const boardTransitionsDisabled = transitionsDisabled || boardFetching > 0;
+  // While an advance button is pointed at, the stage it leads to is marked in the strip.
+  const [destino, setDestino] = useState<EstadoReparacion | null>(null);
+  const faseDestino = destino ? faseDe(destino) : undefined;
 
   return (
     <div role="region" aria-label="Reparaciones por etapas" className="min-w-0 space-y-5">
@@ -31,15 +35,18 @@ export const ReparacionesBoard = ({
           const known = item.estados.every((estado) => counts?.[estado] !== undefined);
           const count = known ? item.estados.reduce((sum, estado) => sum + counts![estado]!, 0) : undefined;
           const active = item.key === fase.key;
+          const esDestino = faseDestino?.key === item.key;
           return (
             <button
               key={item.key}
               type="button"
               aria-pressed={active}
               aria-controls="ordenes-etapa"
+              data-destino={esDestino ? 'true' : undefined}
               aria-label={`${item.label}: ${countsLoading ? 'cargando' : count === undefined ? 'cantidad no disponible' : `${count} reparaciones`}`}
               onClick={() => onSelectFase(item.key)}
-              className={`min-w-0 rounded-xl border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${active ? 'border-primary bg-primary-soft text-primary-soft-fg' : 'border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2'}`}
+              className={`min-w-0 rounded-xl border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${active ? 'border-primary bg-primary-soft text-primary-soft-fg' : 'border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2'} ${esDestino ? 'border-dashed' : ''}`}
+              style={esDestino && destino ? { borderColor: getEstadoMeta(destino).cssVar } : undefined}
             >
               <span className="block text-[13px] font-bold">{item.label}</span>
               {countsLoading ? <span aria-hidden="true" className="ofx-skel mt-2 block h-7 w-10 rounded" /> : <span className="mt-1 block font-mono text-2xl font-extrabold tabular-nums">{count ?? '—'}</span>}
@@ -61,6 +68,7 @@ export const ReparacionesBoard = ({
             transitionsDisabled={boardTransitionsDisabled}
             openDisabled={transitionsDisabled}
             onOpen={onOpen} onAdvance={onAdvance} onChangeState={onChangeState}
+            onPreviewAvance={setDestino}
           />
         ))}
       </div>

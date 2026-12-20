@@ -96,3 +96,18 @@ describe('EstadoOrdenCard — último aviso', () => {
     expect(screen.getByRole('button', { name: 'Deshacer aviso' })).toBeDisabled();
   });
 });
+
+describe('EstadoOrdenCard — avanzar', () => {
+  it('uses the same name as the board: where it goes, not "Marcar como"', () => {
+    renderCard('1122334455', { siguiente: 'COMPLETADO' });
+    expect(screen.getByRole('button', { name: 'Pasar a Completado' })).toBeVisible();
+  });
+
+  it('delivering is "Entregar equipo"', async () => {
+    const user = userEvent.setup();
+    const onAvanzar = vi.fn();
+    renderCard('1122334455', { siguiente: 'ENTREGADO', onAvanzar });
+    await user.click(screen.getByRole('button', { name: 'Entregar equipo' }));
+    expect(onAvanzar).toHaveBeenCalledWith('ENTREGADO');
+  });
+});

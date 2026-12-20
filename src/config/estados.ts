@@ -271,3 +271,7 @@ export const PASO_LABEL_POR_ESTADO: Partial<Record<EstadoReparacion, string>> = 
   NO_REPARABLE: 'No se pudo reparar',
   LISTO_SIN_REPARAR: 'Para retirar, sin reparar',
 };
+
+/** Etapa del tablero a la que pertenece un estado. */
+export const faseDe = (estado: EstadoReparacion): FaseMeta | undefined =>
+  FASES.find(({ estados }) => estados.includes(estado));

@@ -70,6 +70,8 @@ OrdenFix puede pedir la verificación del email y otras comprobaciones razonable
 
 Cada Persona Usuaria debe usar sus propias credenciales y mantenerlas bajo reserva. No se permite compartir cuentas personales ni iniciar sesión en nombre de otra persona.
 
+La Persona Usuaria puede ingresar con email y contraseña o, de forma opcional, con su cuenta de Google. Quien ingresa con Google es responsable de mantener segura esa cuenta; OrdenFix no recibe su contraseña de Google. Si la cuenta de Google ya no está disponible, la Persona Usuaria puede crear una contraseña desde "Olvidé mi contraseña".
+
 El Administrador invita a los Empleados mediante el flujo habilitado por OrdenFix. El Empleado define su propia contraseña. El Administrador no debe crear, conservar ni pedir la contraseña definitiva de un Empleado.
 
 La Persona Usuaria debe avisar de inmediato si detecta un acceso no autorizado, pérdida de credenciales o actividad extraña. OrdenFix puede revocar sesiones, pedir una nueva autenticación o restringir temporalmente acciones cuando resulte necesario para proteger la cuenta.

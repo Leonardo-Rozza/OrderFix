@@ -63,6 +63,8 @@ Podemos tratar:
 - rol y permisos;
 - estado de verificación del email;
 - estado de invitaciones y accesos;
+- si la cuenta ingresa con contraseña, con Google o con ambos;
+- si ingresás con Google, tu nombre, tu email verificado y un identificador de tu cuenta de Google, que Google nos envía con tu autorización;
 - versiones legales aceptadas y constancias asociadas.
 
 ### 4.2. Autenticación y seguridad
@@ -75,6 +77,8 @@ Podemos tratar:
 - intentos de acceso, alertas y eventos de seguridad;
 - identificadores de solicitud e idempotencia;
 - registros de auditoría que no deben incluir secretos.
+
+Ingresar con Google es opcional: siempre se puede usar email y contraseña. Cuando elegís Google, Google nos envía tu nombre, tu email y un identificador de tu cuenta de Google; no recibimos ni almacenamos tu contraseña de Google. Google trata tus datos según su propia política de privacidad. Para confirmar acciones sensibles (por ejemplo exportar los datos o cerrar el Taller), una cuenta sin contraseña se vuelve a confirmar con Google.
 
 ### 4.3. Uso de OrdenFix
 
@@ -136,6 +140,7 @@ Los datos pueden provenir de:
 - el Administrador que invita a un Empleado;
 - el Taller que carga información de sus clientes y equipos;
 - el navegador o dispositivo durante el uso;
+- Google, cuando la Persona Usuaria elige ingresar con su cuenta de Google (nombre, email e identificador de cuenta);
 - la plataforma de pagos respecto del estado de una operación;
 - proveedores técnicos que informan entregas de email, incidentes o fallas;
 - autoridades o terceros cuando exista una solicitud válida.
@@ -173,6 +178,7 @@ Podemos permitir acceso limitado a:
 - Personas Usuarias autorizadas del mismo Taller;
 - el Cliente del Taller mediante las superficies públicas habilitadas;
 - proveedores de infraestructura, almacenamiento, email, observabilidad, seguridad y pagos;
+- Google, como proveedor opcional de inicio de sesión: recibe que una persona ingresa a OrdenFix con su cuenta, según la configuración de Google Identity Services;
 - profesionales sujetos a confidencialidad;
 - autoridades o terceros cuando exista una obligación o solicitud válida;
 - una parte que continúe el servicio en una reorganización legítima, con las salvaguardas y avisos que correspondan.

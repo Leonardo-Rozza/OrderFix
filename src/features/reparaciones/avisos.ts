@@ -42,16 +42,17 @@ export const motivoLabel = (motivo: MotivoAviso, ultimoAviso: string | null, aho
   return `Le avisaste ${haceDias(dias)} y no lo retiró`;
 };
 
+/** A notice recorded by hand does not say how the customer was told. */
 const CANAL_LABEL: Record<CanalAviso, string> = {
-  WHATSAPP: 'por WhatsApp',
-  MANUAL: 'a mano',
-  EMAIL: 'por email',
+  WHATSAPP: ' por WhatsApp',
+  MANUAL: '',
+  EMAIL: ' por email',
 };
 
 /** "Avisado por WhatsApp el 19/12 a las 14:30 · Juan Pérez" (the author only when known). */
 export const avisoLabel = (aviso: Pick<Aviso, 'canal' | 'fecha' | 'usuario'>): string => {
   const cuando = formatDayAndTime(aviso.fecha);
-  const base = `Avisado ${CANAL_LABEL[aviso.canal]}${cuando ? ` el ${cuando}` : ''}`;
+  const base = `Avisado${CANAL_LABEL[aviso.canal]}${cuando ? ` el ${cuando}` : ''}`;
   return aviso.usuario ? `${base} · ${aviso.usuario}` : base;
 };
 

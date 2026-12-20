@@ -57,7 +57,7 @@ describe('EstadoOrdenCard — último aviso', () => {
 
   it.each([
     ['WHATSAPP', 'Avisado por WhatsApp el 19/12 a las 14:30 · Juan Pérez'],
-    ['MANUAL', 'Avisado a mano el 19/12 a las 14:30 · Juan Pérez'],
+    ['MANUAL', 'Avisado el 19/12 a las 14:30 · Juan Pérez'],
   ] as const)('shows %s with when and by whom, and lets it be undone', async (canal, texto) => {
     const onDeshacer = vi.fn();
     renderCard('1122334455', { ultimoAviso: aviso({ canal }), onDeshacerAviso: onDeshacer });

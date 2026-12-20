@@ -54,7 +54,7 @@ describe('avisoLabel', () => {
     expect(avisoLabel({ ...base, canal: 'WHATSAPP', usuario: 'Juan Pérez' }))
       .toBe('Avisado por WhatsApp el 19/12 a las 14:30 · Juan Pérez');
     expect(avisoLabel({ ...base, canal: 'MANUAL', usuario: 'Juan Pérez' }))
-      .toBe('Avisado a mano el 19/12 a las 14:30 · Juan Pérez');
+      .toBe('Avisado el 19/12 a las 14:30 · Juan Pérez');
   });
 
   it('leaves the author out when unknown', () => {

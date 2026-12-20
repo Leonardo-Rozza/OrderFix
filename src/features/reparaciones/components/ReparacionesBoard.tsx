@@ -44,6 +44,7 @@ export const ReparacionesBoard = ({
               type="button"
               aria-pressed={active}
               aria-controls="ordenes-etapa"
+              data-fase={item.key}
               data-destino={esDestino ? 'true' : undefined}
               aria-label={`${item.label}: ${countsLoading ? 'cargando' : count === undefined ? 'cantidad no disponible' : `${count} reparaciones`}`}
               onClick={() => onSelectFase(item.key)}
@@ -51,7 +52,7 @@ export const ReparacionesBoard = ({
               style={esDestino && destino ? { borderColor: getEstadoMeta(destino).cssVar } : undefined}
             >
               <span className="block text-[13px] font-bold">{item.label}</span>
-              {countsLoading ? <span aria-hidden="true" className="ofx-skel mt-2 block h-7 w-10 rounded" /> : <span className="mt-1 block font-mono text-2xl font-extrabold tabular-nums">{count ?? '—'}</span>}
+              {countsLoading ? <span aria-hidden="true" className="ofx-skel mt-2 block h-7 w-10 rounded" /> : <span data-fase-numero className="mt-1 block w-fit font-mono text-2xl font-extrabold tabular-nums">{count ?? '—'}</span>}
               {/* The strip reads as a path: a small arrow in the gap to the next stage, when all six share a row. */}
               {index < FASES.length - 1 && (
                 <svg aria-hidden="true" viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute -right-[11px] top-1/2 z-10 hidden -translate-y-1/2 text-text-3 xl:block">

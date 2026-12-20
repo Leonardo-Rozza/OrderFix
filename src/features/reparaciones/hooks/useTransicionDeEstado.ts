@@ -4,6 +4,7 @@ import { useCambiarEstadoMutation } from '../api/reparaciones.mutations';
 import type { CambioEstado } from '../components/CambioEstadoModal';
 import type { AvisoTransicion } from '../components/ReparacionesAvisos';
 import { ordenLabel, transicionesDe } from '../reparacion';
+import { useVueloEtiqueta } from './useVueloEtiqueta';
 import type { EstadoReparacion, Reparacion } from '../types';
 
 /**
@@ -12,6 +13,7 @@ import type { EstadoReparacion, Reparacion } from '../types';
  */
 export const useTransicionDeEstado = () => {
   const cambiarEstado = useCambiarEstadoMutation();
+  const prepararVuelo = useVueloEtiqueta();
   const transitionLock = useRef(false);
   const [transitionInFlight, setTransitionInFlight] = useState(false);
   const transitionPending = cambiarEstado.isPending || transitionInFlight;
@@ -31,6 +33,8 @@ export const useTransicionDeEstado = () => {
     if (transitionLock.current || cambiarEstado.isPending) return;
     transitionLock.current = true;
     setTransitionInFlight(true);
+    // Reads where the card is now: after the refetch it is gone.
+    const volar = prepararVuelo(reparacion.id, reparacion.estado, estado);
     cambiarEstado.mutate(
       {
         id: reparacion.id,
@@ -42,6 +46,7 @@ export const useTransicionDeEstado = () => {
           setChanging(null);
           const destination = FASES.find((item) => item.estados.includes(estado));
           if (destination) setTransitionNotice({ order: ordenLabel(reparacion), fase: destination, estado });
+          volar();
         },
         onSettled: () => {
           transitionLock.current = false;

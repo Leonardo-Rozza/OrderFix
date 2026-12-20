@@ -77,6 +77,8 @@ test('etapas: cambia el estado por modal y permite abrir el destino sin cambiar 
   const patch = await patchPromise;
   expect(patch.postDataJSON()).toEqual({ estado: 'EN_PROCESO' });
   await expect(dialog).toBeHidden();
+  // The tag that flies to the new stage never outlives its flight.
+  await expect(page.locator('[data-vuelo-etiqueta]')).toHaveCount(0);
   await expect(phases.getByRole('button', { name: /^Ingreso\b/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('card-1')).toHaveCount(0);
   await page.getByRole('status').getByRole('button', { name: 'Ver En trabajo', exact: true }).click();

@@ -39,6 +39,7 @@ export const ReparacionCard = ({
   <article
     key={r.id}
     data-testid={`card-${r.id}`}
+    data-vuelo-origen={r.id}
     className="relative flex min-w-0 flex-col rounded-xl border border-border bg-surface p-3 shadow-sm transition hover:border-border-strong"
     style={{ borderLeft: `3px solid ${meta.cssVar}` }}
   >

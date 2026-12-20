@@ -348,6 +348,10 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
   // Estado mutable del seguimiento (para que aprobar/rechazar cambie el badge al refetch).
   const seguimiento = JSON.parse(JSON.stringify(data.seguimiento ?? defaultSeguimiento));
 
+  // Google Identity Services nunca sale a la red real en E2E: o lo reemplaza `stubGoogleIdentity`
+  // (init script, el script ni se inyecta) o falla rápido y la pantalla explica por qué no hay botón.
+  await page.route('https://accounts.google.com/**', (route) => route.abort());
+
   // Solo interceptamos el backend (localhost:8080), NO los módulos que Vite
   // sirve en dev desde /src/api/... (un glob **/api/** los pisaría).
   await page.route((url) => url.origin === 'http://localhost:8080', async (route) => {

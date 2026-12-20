@@ -127,7 +127,7 @@ test('guía de etapas en móvil: se abre a 320 px, se lee entera y no desborda',
   await open.click();
 
   const guide = page.getByRole('dialog', { name: 'Cómo avanza una reparación', exact: true });
-  await expect(guide.getByRole('heading', { level: 4 })).toHaveCount(6);
+  await expect(guide.getByRole('heading', { level: 5 })).toHaveCount(6);
   await expect(guide.getByText('Sigue: En diagnóstico')).toBeVisible();
 
   const overflow = await guide.evaluate((dialog) => {

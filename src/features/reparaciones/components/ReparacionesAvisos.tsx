@@ -17,8 +17,8 @@ interface AvisoCambioEstadoProps {
 
 /** Confirma el cambio de estado y ofrece ir a la etapa de destino. */
 export const AvisoCambioEstado = ({ aviso, botonRef, onVerFase, onCerrar }: AvisoCambioEstadoProps) => (
-  <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-primary bg-primary-soft px-4 py-3 text-[13px] text-primary-soft-fg">
-    <span>{aviso.order} pasó a {getEstadoMeta(aviso.estado).label.toLowerCase()}.</span>
+  <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-primary bg-primary-soft px-4 py-1.5 text-[13px] text-primary-soft-fg">
+    <span>{aviso.order} pasó a {getEstadoMeta(aviso.estado).label}.</span>
     <button ref={botonRef} type="button" onClick={() => onVerFase(aviso.fase.key)} className="min-h-11 rounded-lg px-2 font-bold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]">
       Ver {aviso.fase.label}
     </button>

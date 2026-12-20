@@ -396,9 +396,13 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
 
     await user.click(screen.getByRole('button', { name: '¿Cómo avanza una reparación?' }));
     const guia = screen.getByRole('dialog', { name: 'Cómo avanza una reparación' });
-    const etapas = within(guia).getAllByRole('listitem').filter((item) => item.querySelector('h4'));
-    expect(etapas.map((item) => item.querySelector('h4')!.textContent)).toEqual([
+    const etapas = within(guia).getAllByRole('listitem').filter((item) => item.querySelector('h5'));
+    expect(etapas.map((item) => item.querySelector('h5')!.textContent)).toEqual([
       'Ingreso', 'Diagnóstico', 'Aprobación', 'En trabajo', 'Listo', 'Cerradas',
+    ]);
+    const camino = within(guia).getByRole('list', { name: 'Lo más común' });
+    expect(within(camino).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Ingresado', 'En diagnóstico', 'Presupuestado', 'En proceso', 'Completado', 'Entregado',
     ]);
     expect(within(guia).getByText('También puede pasar a: Presupuestado, En proceso, Cancelado')).toBeVisible();
     expect(within(guia).getAllByText('Termina acá.')).toHaveLength(3);

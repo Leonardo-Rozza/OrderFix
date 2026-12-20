@@ -1,4 +1,4 @@
-import { ESTADOS, FASES, TRANSICIONES } from '../../config/estados';
+import { ESTADOS, FASES, TRANSICIONES, type EstadoMeta } from '../../config/estados';
 import type { EstadoReparacion } from './types';
 
 export interface GuiaEstado {
@@ -37,3 +37,15 @@ export const guiaEtapas = (): GuiaEtapa[] =>
       };
     }),
   }));
+
+/** El camino normal de punta a punta: desde que ingresa, siguiendo siempre el próximo estado. */
+export const caminoNormal = (): { estado: EstadoReparacion; label: string; cssVar: string }[] => {
+  const camino = [];
+  let estado: EstadoReparacion | null = 'INGRESADO';
+  while (estado) {
+    const { label, cssVar, next }: EstadoMeta = ESTADOS[estado];
+    camino.push({ estado, label, cssVar });
+    estado = next;
+  }
+  return camino;
+};

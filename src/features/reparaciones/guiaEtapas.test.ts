@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ESTADOS, FASES } from '../../config/estados';
-import { guiaEtapas } from './guiaEtapas';
+import { caminoNormal, guiaEtapas } from './guiaEtapas';
 
 const estado = (key: string) => guiaEtapas().flatMap((etapa) => etapa.estados).find((item) => item.estado === key)!;
 
@@ -26,5 +26,13 @@ describe('guiaEtapas', () => {
     ['ENTREGADO', 'ABANDONADO', 'CANCELADO'].forEach((key) => {
       expect(estado(key)).toMatchObject({ sigue: null, tambien: [] });
     });
+  });
+});
+
+describe('caminoNormal', () => {
+  it('goes from the intake to the delivery one next state at a time', () => {
+    expect(caminoNormal().map(({ label }) => label)).toEqual([
+      'Ingresado', 'En diagnóstico', 'Presupuestado', 'En proceso', 'Completado', 'Entregado',
+    ]);
   });
 });

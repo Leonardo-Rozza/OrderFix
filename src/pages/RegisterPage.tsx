@@ -117,7 +117,7 @@ export const RegisterPage = () => {
           <p className="m-0 text-[15px] text-text-2">Empezá gratis. 14 días de prueba, sin tarjeta.</p>
         </div>
 
-          <GoogleSignInSection context="signup" placement="before" onCredential={(c) => void google.submitCredential(c)}
+          <GoogleSignInSection placement="before" onCredential={(c) => void google.submitCredential(c)}
             busy={google.busy || busy} notice={google.notice} />
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">

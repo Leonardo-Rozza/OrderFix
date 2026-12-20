@@ -18,6 +18,7 @@ const signInWithGoogle = async (request: GoogleAuthRequest): Promise<GoogleAuthR
 /** Errors the screens explain inline; a toast would repeat them. */
 const EXPLAINED_INLINE = new Set<string>([
   'PLAN_FREE_SOLO_TITULAR', LEGAL_OUTDATED_CODE, GOOGLE_ERROR_CODES.invalidCredential, GOOGLE_ERROR_CODES.pendingInvitation,
+  GOOGLE_ERROR_CODES.noResponse,
 ]);
 
 export const isGoogleAuthUnavailable = (error: unknown): boolean =>

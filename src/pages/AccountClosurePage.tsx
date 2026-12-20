@@ -23,6 +23,7 @@ import { isGoogleRejection } from '../features/google-auth/contract';
 const failureMessage = (error: unknown) => {
   const failure = error instanceof WorkshopClosureError ? error : null;
   if (isGoogleRejection(failure?.code)) return 'No pudimos confirmar tu cuenta de Google. Probá de nuevo.';
+  if (failure?.code === 'GOOGLE_NO_RESPONDE') return 'Google no respondió. Probá de nuevo en un momento.';
   if (failure?.code === 'PASSWORD_ACTUAL_INVALIDA') return 'La contraseña actual no es correcta. Volvé a ingresarla.';
   if (failure?.code === 'REAUTENTICACION_INVALIDA') return 'La confirmación ya no es válida. Volvé a ingresar tu contraseña y la frase.';
   if (failure?.code === 'EMAIL_NO_VERIFICADO') return 'Verificá el email de tu cuenta antes de continuar.';

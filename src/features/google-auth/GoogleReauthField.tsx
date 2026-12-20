@@ -12,7 +12,7 @@ export const GoogleReauthField = ({ confirmed, onCredential, disabled = false }:
   <div className="space-y-2" data-testid="google-reauth">
     <p className="m-0 text-sm font-bold">Confirmá con Google</p>
     <p className="m-0 text-[13px] leading-snug text-text-2">Entrás con Google, así que no tenés contraseña. Elegí tu cuenta para confirmar que sos vos.</p>
-    <GoogleSignInButton context="use" onCredential={onCredential} disabled={disabled} />
+    <GoogleSignInButton variant="app" label="Confirmar con Google" onCredential={onCredential} disabled={disabled} />
     {confirmed && <p role="status" className="m-0 text-[13px] font-semibold text-success">Listo, confirmaste con tu cuenta de Google.</p>}
   </div>
 );

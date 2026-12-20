@@ -3,7 +3,6 @@ import { useGoogleAuthEnabled } from './availability';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface Props {
-  context: 'signin' | 'signup';
   onCredential: (credential: string) => void;
   busy: boolean;
   notice: string | null;
@@ -18,13 +17,13 @@ const Divider = () => (
 );
 
 /** Google button with its "o" divider and inline error, for the auth screens. Nothing when switched off. */
-export const GoogleSignInSection = ({ context, onCredential, busy, notice, placement }: Props) => {
+export const GoogleSignInSection = ({ onCredential, busy, notice, placement }: Props) => {
   const enabled = useGoogleAuthEnabled();
   if (!enabled) return null;
   return (
     <div className="flex flex-col gap-4">
       {placement === 'after' && <Divider />}
-      <GoogleSignInButton context={context} theme="dark" disabled={busy} onCredential={onCredential} />
+      <GoogleSignInButton variant="auth" disabled={busy} onCredential={onCredential} />
       {notice && <p role="alert" className={`m-0 ${authError}`}>{notice}</p>}
       {placement === 'before' && <Divider />}
     </div>

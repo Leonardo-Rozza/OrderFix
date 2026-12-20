@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GoogleIdentityError, loadGoogleIdentity, renderGoogleButton, resetGoogleIdentityForTests } from './googleIdentity';
+import type { GoogleTokenClientConfig } from './googleIdentity';
+import { GoogleIdentityError, loadGoogleIdentity, requestGoogleAccessToken, resetGoogleIdentityForTests } from './googleIdentity';
 
 const fakeGoogle = () => {
-  const initialize = vi.fn();
-  const renderButton = vi.fn();
-  const gis = { accounts: { id: { initialize, renderButton, disableAutoSelect: vi.fn() } } };
-  return { gis, initialize, renderButton };
+  const requestAccessToken = vi.fn();
+  const initTokenClient = vi.fn<(config: GoogleTokenClientConfig) => { requestAccessToken: () => void }>(() => ({ requestAccessToken }));
+  const gis = { accounts: { oauth2: { initTokenClient } } };
+  return { gis, initTokenClient, requestAccessToken };
 };
 const scripts = () => document.querySelectorAll('script[src="https://accounts.google.com/gsi/client"]');
 
@@ -20,15 +21,15 @@ describe('loadGoogleIdentity', () => {
     expect(scripts()).toHaveLength(1);
     (window as { google?: unknown }).google = gis;
     scripts()[0].dispatchEvent(new Event('load'));
-    await expect(first).resolves.toBe(gis.accounts.id);
-    await expect(second).resolves.toBe(gis.accounts.id);
+    await expect(first).resolves.toBe(gis.accounts.oauth2);
+    await expect(second).resolves.toBe(gis.accounts.oauth2);
     expect(scripts()).toHaveLength(1);
   });
 
   it('does not inject anything when Google is already there', async () => {
     const { gis } = fakeGoogle();
     (window as { google?: unknown }).google = gis;
-    await expect(loadGoogleIdentity()).resolves.toBe(gis.accounts.id);
+    await expect(loadGoogleIdentity()).resolves.toBe(gis.accounts.oauth2);
     expect(scripts()).toHaveLength(0);
   });
 
@@ -51,50 +52,68 @@ describe('loadGoogleIdentity', () => {
   });
 });
 
-describe('renderGoogleButton', () => {
-  const setup = async (width = 640) => {
+it('fails as blocked when the script loads without the OAuth client', async () => {
+  const attempt = loadGoogleIdentity();
+  (window as { google?: unknown }).google = { accounts: { id: {} } };
+  scripts()[0].dispatchEvent(new Event('load'));
+  await expect(attempt).rejects.toMatchObject({ reason: 'blocked' });
+});
+
+describe('requestGoogleAccessToken', () => {
+  const setup = () => {
     const fake = fakeGoogle();
-    (window as { google?: unknown }).google = fake.gis;
-    const host = document.createElement('div');
-    Object.defineProperty(host, 'clientWidth', { value: width, configurable: true });
-    return { ...fake, host };
+    const onToken = vi.fn();
+    const onFailure = vi.fn();
+    const config = () => fake.initTokenClient.mock.calls[0][0];
+    return { ...fake, onToken, onFailure, config, run: () => requestGoogleAccessToken(fake.gis.accounts.oauth2, { onToken, onFailure }) };
   };
 
-  it('initializes with popup mode, no auto select, and renders a localized button', async () => {
-    const { initialize, renderButton, host } = await setup();
-    await renderGoogleButton(host, { theme: 'light', context: 'signin' }, vi.fn());
-    expect(initialize).toHaveBeenCalledWith(expect.objectContaining({
+  it('asks for the basic profile with the account chooser and opens the popup right away', () => {
+    const { run, config, requestAccessToken } = setup();
+    run();
+    expect(config()).toMatchObject({
       client_id: expect.stringMatching(/\.apps\.googleusercontent\.com$/),
-      ux_mode: 'popup', auto_select: false, use_fedcm_for_button: false, context: 'signin',
-    }));
-    expect(renderButton).toHaveBeenCalledWith(host, expect.objectContaining({
-      theme: 'outline', text: 'continue_with', locale: 'es-419', width: 400, size: 'large',
-    }));
+      scope: 'openid email profile', prompt: 'select_account',
+    });
+    expect(requestAccessToken).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the dark button on the dark theme and fits narrow containers', async () => {
-    const { renderButton, host } = await setup(260);
-    await renderGoogleButton(host, { theme: 'dark', context: 'use' }, vi.fn());
-    expect(renderButton).toHaveBeenCalledWith(host, expect.objectContaining({ theme: 'filled_black', width: 260 }));
+  it('hands the access token over', () => {
+    const { run, config, onToken, onFailure } = setup();
+    run();
+    config().callback({ access_token: 'ya29.tok' });
+    expect(onToken).toHaveBeenCalledWith('ya29.tok');
+    expect(onFailure).not.toHaveBeenCalled();
   });
 
-  it('delivers the credential to the latest handler only', async () => {
-    const { initialize, host } = await setup();
-    const first = vi.fn();
-    const second = vi.fn();
-    await renderGoogleButton(host, { theme: 'light', context: 'signin' }, first);
-    await renderGoogleButton(host, { theme: 'light', context: 'signin' }, second);
-    const callback = initialize.mock.calls.at(-1)![0].callback as (r: { credential: string }) => void;
-    callback({ credential: 'tok' });
-    expect(first).not.toHaveBeenCalled();
-    expect(second).toHaveBeenCalledWith('tok');
+  it.each([
+    ['a closed popup is a cancellation', (c: GoogleTokenClientConfig) => c.error_callback?.({ type: 'popup_closed' }), 'cancelled'],
+    ['a refused consent is a cancellation', (c: GoogleTokenClientConfig) => c.callback({ error: 'access_denied' }), 'cancelled'],
+    ['a blocked popup is reported as such', (c: GoogleTokenClientConfig) => c.error_callback?.({ type: 'popup_failed_to_open' }), 'popup_blocked'],
+    ['any other error is a failure', (c: GoogleTokenClientConfig) => c.error_callback?.({ type: 'unknown' }), 'failed'],
+    ['an error response is a failure', (c: GoogleTokenClientConfig) => c.callback({ error: 'server_error' }), 'failed'],
+    ['an empty response is a failure', (c: GoogleTokenClientConfig) => c.callback({}), 'failed'],
+  ])('%s', (_name, trigger, expected) => {
+    const { run, config, onToken, onFailure } = setup();
+    run();
+    trigger(config());
+    expect(onFailure).toHaveBeenCalledWith(expected);
+    expect(onToken).not.toHaveBeenCalled();
   });
 
-  it('ignores an empty credential from Google', async () => {
-    const { initialize, host } = await setup();
-    const handler = vi.fn();
-    await renderGoogleButton(host, { theme: 'light', context: 'signin' }, handler);
-    (initialize.mock.calls[0][0].callback as (r: { credential?: string }) => void)({});
-    expect(handler).not.toHaveBeenCalled();
+  it('answers only once', () => {
+    const { run, config, onToken, onFailure } = setup();
+    run();
+    config().callback({ access_token: 'a' });
+    config().error_callback?.({ type: 'popup_closed' });
+    expect(onToken).toHaveBeenCalledTimes(1);
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it('reports a failure when Google throws', () => {
+    const { gis, requestAccessToken, onToken, onFailure } = setup();
+    requestAccessToken.mockImplementation(() => { throw new Error('boom'); });
+    requestGoogleAccessToken(gis.accounts.oauth2, { onToken, onFailure });
+    expect(onFailure).toHaveBeenCalledWith('failed');
   });
 });

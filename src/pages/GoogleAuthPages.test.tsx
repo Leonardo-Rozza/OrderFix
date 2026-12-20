@@ -21,7 +21,7 @@ const doc = (id: number, tipo: 'TERMINOS' | 'PRIVACIDAD') => ({
 const session = { estado: 'SESION', token: 'sesion-google', type: 'Bearer', email: 'ana@gmail.com', emailVerificado: true };
 const pendingBody = { estado: 'REGISTRO_PENDIENTE', email: 'ana@gmail.com', nombreSugerido: 'Ana Pérez' };
 
-let credential: { credential: string };
+let fake: ReturnType<typeof installFakeGoogle>;
 const google = (handler: (body: Record<string, unknown>) => Response | Promise<Response>) => {
   const bodies: Record<string, unknown>[] = [];
   server.use(http.post(`${API}/auth/google`, async ({ request }) => {
@@ -44,7 +44,7 @@ const mount = (page: 'login' | 'register') => {
 const pressGoogle = async () => userEvent.click(await screen.findByRole('button', { name: 'Continuar con Google' }));
 
 beforeEach(() => {
-  credential = installFakeGoogle();
+  fake = installFakeGoogle();
   authStore.getState().logout();
   server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([doc(7, 'TERMINOS'), doc(8, 'PRIVACIDAD')])));
 });
@@ -64,7 +64,7 @@ describe.each(['login', 'register'] as const)('Continuar con Google en %s', (pag
     mount(page);
     await pressGoogle();
     await screen.findByRole('heading', { name: 'Taller abierto' });
-    expect(bodies).toEqual([{ credential: 'credencial-google-1' }]);
+    expect(bodies).toEqual([{ accessToken: 'token-google-1' }]);
   });
 
   it.each([
@@ -73,12 +73,30 @@ describe.each(['login', 'register'] as const)('Continuar con Google en %s', (pag
     ['GOOGLE_CUENTA_YA_VINCULADA', 409, 'ya está unido a otra cuenta de Google'],
     [undefined, 401, 'Si tu acceso o el taller fueron desactivados'],
     [undefined, 503, 'No pudimos entrar con Google. Probá de nuevo en un momento.'],
+    ['GOOGLE_NO_RESPONDE', 503, 'Google no respondió. Probá de nuevo en un momento.'],
   ])('explica %s al lado del botón', async (code, status, text) => {
     google(() => HttpResponse.json(code ? { code } : { message: 'Usuario o contraseña incorrectos' }, { status }));
     mount(page);
     await pressGoogle();
     expect(await screen.findByRole('alert')).toHaveTextContent(text);
     expect(authStore.getState().isAuthenticated).toBe(false);
+  });
+
+  it('no avisa nada si la persona cierra la ventana de Google y no llama a la API', async () => {
+    fake.outcome = 'closed';
+    const bodies = google(() => HttpResponse.json(session));
+    mount(page);
+    await pressGoogle();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(bodies).toHaveLength(0);
+    expect(await screen.findByRole('button', { name: 'Continuar con Google' })).toBeEnabled();
+  });
+
+  it('explica cómo permitir la ventana si el navegador la bloquea', async () => {
+    fake.outcome = 'blocked';
+    mount(page);
+    await pressGoogle();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tu navegador bloqueó la ventana de Google. Permití las ventanas emergentes');
   });
 
   it('muestra la espera cuando hay demasiados intentos', async () => {
@@ -142,7 +160,7 @@ describe.each(['login', 'register'] as const)('Terminá de crear tu cuenta (desd
     expect(bodies).toHaveLength(1);
   });
 
-  it('crea el taller con la misma credencial y entra', async () => {
+  it('crea el taller con el mismo token y entra', async () => {
     const bodies = google((body) => HttpResponse.json(body.nombreTaller ? session : pendingBody, { status: body.nombreTaller ? 201 : 200 }));
     mount(page);
     await finish();
@@ -152,13 +170,13 @@ describe.each(['login', 'register'] as const)('Terminá de crear tu cuenta (desd
     await userEvent.click(screen.getByRole('button', { name: 'Crear taller' }));
     expect(await screen.findByRole('heading', { name: 'Taller abierto' })).toBeVisible();
     expect(bodies.at(-1)).toEqual({
-      credential: 'credencial-google-1', nombreTaller: 'Taller Ana', nombreAdmin: 'Ana Pérez',
+      accessToken: 'token-google-1', nombreTaller: 'Taller Ana', nombreAdmin: 'Ana Pérez',
       telefonoTaller: '11 5555 1234', documentosAceptados: [7, 8],
     });
     expect(authStore.getState().token).toBe('sesion-google');
   });
 
-  it('si la credencial venció pide tocar Google otra vez y conserva lo escrito', async () => {
+  it('si el token venció pide tocar Google otra vez y conserva lo escrito', async () => {
     let attempts = 0;
     const bodies = google((body) => {
       if (!body.nombreTaller) return HttpResponse.json(pendingBody);
@@ -173,12 +191,32 @@ describe.each(['login', 'register'] as const)('Terminá de crear tu cuenta (desd
     expect(await screen.findByText(/Tocá el botón de Google otra vez/)).toBeVisible();
     expect(screen.getByLabelText('Nombre del taller')).toHaveValue('Taller Ana');
     expect(screen.getByRole('button', { name: 'Crear taller' })).toBeDisabled();
-    credential.credential = 'credencial-google-2';
+    fake.token = 'token-google-2';
     await userEvent.click(await screen.findByRole('button', { name: 'Continuar con Google' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Crear taller' })).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'Crear taller' }));
     expect(await screen.findByRole('heading', { name: 'Taller abierto' })).toBeVisible();
-    expect(bodies.at(-1)).toMatchObject({ credential: 'credencial-google-2', nombreTaller: 'Taller Ana' });
+    expect(bodies.at(-1)).toMatchObject({ accessToken: 'token-google-2', nombreTaller: 'Taller Ana' });
+  });
+
+  it('si Google no responde al crear el taller avisa y conserva el token y lo escrito', async () => {
+    let attempts = 0;
+    const bodies = google((body) => {
+      if (!body.nombreTaller) return HttpResponse.json(pendingBody);
+      attempts += 1;
+      return attempts === 1 ? HttpResponse.json({ code: 'GOOGLE_NO_RESPONDE' }, { status: 503 }) : HttpResponse.json(session, { status: 201 });
+    });
+    mount(page);
+    await finish();
+    await userEvent.type(screen.getByLabelText('Nombre del taller'), 'Taller Ana');
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Acepto/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Crear taller' }));
+    expect(await screen.findByText('Google no respondió. Probá de nuevo en un momento.')).toBeVisible();
+    expect(screen.getByLabelText('Nombre del taller')).toHaveValue('Taller Ana');
+    expect(authStore.getState().isAuthenticated).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Crear taller' }));
+    expect(await screen.findByRole('heading', { name: 'Taller abierto' })).toBeVisible();
+    expect(bodies.at(-1)).toMatchObject({ accessToken: 'token-google-1', nombreTaller: 'Taller Ana' });
   });
 
   it('permite volver a elegir otra cuenta', async () => {

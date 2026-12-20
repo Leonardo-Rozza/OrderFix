@@ -27,7 +27,7 @@ test('Google: el taller existente entra al Inicio', async ({ page }) => {
   await page.getByRole('button', { name: 'Continuar con Google' }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole('heading', { name: inicioHeading })).toBeVisible();
-  expect(bodies).toEqual([{ credential: 'e2e-google-credential' }]);
+  expect(bodies).toEqual([{ accessToken: 'e2e-google-token' }]);
 });
 
 test('Google: registro pendiente, paso final y taller creado', async ({ page }) => {
@@ -48,7 +48,7 @@ test('Google: registro pendiente, paso final y taller creado', async ({ page }) 
   await page.getByRole('button', { name: 'Crear taller' }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await expect(page.getByRole('heading', { name: inicioHeading })).toBeVisible();
-  expect(bodies.at(-1)).toMatchObject({ credential: 'e2e-google-credential', nombreTaller: 'Taller Ana', nombreAdmin: 'Ana Pérez', documentosAceptados: [7] });
+  expect(bodies.at(-1)).toMatchObject({ accessToken: 'e2e-google-token', nombreTaller: 'Taller Ana', nombreAdmin: 'Ana Pérez', documentosAceptados: [7] });
 });
 
 test('Google: el paso final entra en 320 px, sin desborde y con objetivos de 44 px', async ({ page }) => {
@@ -70,6 +70,37 @@ test('Google: el paso final entra en 320 px, sin desborde y con objetivos de 44 
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
   }
+});
+
+test('Google: el botón propio mide lo mismo que Ingresar y no desborda en 320 px', async ({ page }) => {
+  await prepare(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/login');
+  const google = page.getByRole('button', { name: 'Continuar con Google' });
+  await expect(google).toBeEnabled();
+  const primary = await page.getByRole('button', { name: 'Ingresar' }).boundingBox();
+  const own = await google.boundingBox();
+  expect(own?.height).toBe(primary?.height);
+  expect(own?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(own?.width ?? 0).toBeGreaterThanOrEqual(44);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('Google: cerrar la ventana no avisa nada y bloquearla explica qué hacer', async ({ page }) => {
+  await mockApi(page);
+  await stubGoogleIdentity(page, 'e2e-google-token', 'closed');
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Continuar con Google' }).click();
+  await expect(page.getByRole('button', { name: 'Continuar con Google' })).toBeEnabled();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  const blocked = await page.context().newPage();
+  await mockApi(blocked);
+  await stubGoogleIdentity(blocked, 'e2e-google-token', 'blocked');
+  await blocked.goto('/login');
+  await blocked.getByRole('button', { name: 'Continuar con Google' }).click();
+  await expect(blocked.getByRole('alert')).toContainText('Tu navegador bloqueó la ventana de Google');
 });
 
 test('Google: si el script no carga, la pantalla lo explica y el formulario sigue usable', async ({ page }) => {

@@ -38,8 +38,8 @@ export const GoogleRegistrationStep = ({ pending, onSession, onCancel }: Props) 
   const [acceptedSet, setAcceptedSet] = useState<string | null>(null);
   const accepted = consentRequired && acceptedSet === documentSet;
   const [consentError, setConsentError] = useState<string | null>(null);
-  // The credential can be replaced when it expires, without losing what was typed.
-  const [credential, setCredential] = useState(pending.credential);
+  // The access token can be replaced when it expires, without losing what was typed.
+  const [accessToken, setAccessToken] = useState(pending.accessToken);
   const [expired, setExpired] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const inFlight = useRef(false);
@@ -65,7 +65,7 @@ export const GoogleRegistrationStep = ({ pending, onSession, onCancel }: Props) 
     setSending(true);
     try {
       const response = await mutation.mutateAsync({
-        credential,
+        accessToken,
         nombreTaller: data.nombreTaller.trim(),
         nombreAdmin: data.nombreAdmin.trim(),
         telefonoTaller: data.telefonoTaller || undefined,
@@ -85,7 +85,7 @@ export const GoogleRegistrationStep = ({ pending, onSession, onCancel }: Props) 
         void legal.refetch();
       } else if (code === GOOGLE_ERROR_CODES.invalidCredential) {
         setExpired(true);
-      } else if (code === GOOGLE_ERROR_CODES.pendingInvitation) {
+      } else if (code === GOOGLE_ERROR_CODES.pendingInvitation || code === GOOGLE_ERROR_CODES.noResponse) {
         setFailure(mensajeDeCodigo(code) ?? null);
       } else {
         retryAfter.startRetryAfter(error);
@@ -165,7 +165,7 @@ export const GoogleRegistrationStep = ({ pending, onSession, onCancel }: Props) 
         {expired && (
           <div role="alert" className={`${authNotice} flex flex-col gap-3`}>
             <p className="m-0">Pasó mucho tiempo desde que elegiste tu cuenta. Tocá el botón de Google otra vez; lo que escribiste queda acá.</p>
-            <GoogleSignInButton context="signup" theme="dark" onCredential={(next) => { setCredential(next); setExpired(false); }} />
+            <GoogleSignInButton variant="auth" onCredential={(next) => { setAccessToken(next); setExpired(false); }} />
           </div>
         )}
 

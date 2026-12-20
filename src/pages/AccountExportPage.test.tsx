@@ -367,9 +367,9 @@ describe('AccountExportPage — cuenta que entra con Google', () => {
     expect(within(dialog).queryByLabelText('Contraseña actual', { exact: false })).not.toBeInTheDocument();
     const confirm = within(dialog).getByRole('button', { name: 'Confirmar solicitud' });
     expect(confirm).toBeDisabled();
-    await userEvent.click(await within(dialog).findByRole('button', { name: 'Continuar con Google' }));
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Confirmar con Google' }));
     await waitFor(() => expect(confirm).toBeEnabled());
     await userEvent.click(confirm);
-    await waitFor(() => expect(bodies).toEqual([{ credencialGoogle: 'credencial-google-1', proposito: 'EXPORTAR' }]));
+    await waitFor(() => expect(bodies).toEqual([{ credencialGoogle: 'token-google-1', proposito: 'EXPORTAR' }]));
   });
 });

@@ -32,3 +32,22 @@ Commits on `feat/google-login`, oldest first:
 Checks (observed): Vitest shard 1/2 113 files, 1328 tests passed; shard 2/2 112 files, 1227 tests passed;
 `tsc -b --noEmit` exit 0; `eslint src e2e vite.config.ts` exit 0; `vite build` ok and `dist/index.html` has no
 `accounts.google.com`. The Docker e2e was not run by the writer.
+
+## Change: own button with the token client
+
+The owner found Google's rendered iframe button out of place on the sign-in UI. It is replaced by our own button
+(`GoogleSignInButton`) driven by the Google Identity Services OAuth token client.
+
+- Flow: the GIS script is preloaded on mount so `initTokenClient(...).requestAccessToken()` runs synchronously in the click
+  (popups only open inside the user's click). The scope is `openid email profile`, `prompt: 'select_account'`.
+- Contract (`contract.ts`): `POST /auth/google` sends `{ accessToken, ... }` instead of `credential`; the reauthentication bodies
+  keep `credencialGoogle`, now holding the access token. New error: 503 `GOOGLE_NO_RESPONDE` ("Google no respondió. Probá de nuevo
+  en un momento."), explained inline and never a logout.
+- Popup outcomes: closed popup or refused consent say nothing; `popup_failed_to_open` explains how to allow popups; anything else
+  shows the generic message.
+- Look: auth screens use `authGoogleButton` (h-[54px], outline, same radius and type as `authButton`, 20 px four-colour "G");
+  in-app reauth dialogs use `btnGhost` with "Confirmar con Google".
+- CSP: `vercel.json` unchanged. `script-src` gsi/client is required; `frame-src` and `style-src` gsi entries are no longer proven
+  necessary but were kept as a precaution until the flow is exercised in a real browser.
+- Tests: the fake GIS and the e2e stub now fake `accounts.oauth2.initTokenClient`; e2e adds the height-equals-"Ingresar" and
+  closed/blocked popup checks (not run by the writer).

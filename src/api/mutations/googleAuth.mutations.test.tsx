@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 
 describe('useGoogleAuthMutation', () => {
-  it('posts only the credential and never sends the previous Bearer', async () => {
+  it('posts only the access token and never sends the previous Bearer', async () => {
     let seen: { body: unknown; auth: string | null } | null = null;
     server.use(http.post(`${API}/auth/google`, async ({ request }) => {
       seen = { body: await request.json(), auth: request.headers.get('authorization') };
@@ -31,22 +31,22 @@ describe('useGoogleAuthMutation', () => {
     }));
     const { result } = renderHook(() => useGoogleAuthMutation(), { wrapper });
     let response;
-    await act(async () => { response = await result.current.mutateAsync({ credential: 'tok' }); });
+    await act(async () => { response = await result.current.mutateAsync({ accessToken: 'tok' }); });
     expect(response).toEqual({ estado: 'REGISTRO_PENDIENTE', email: 'nuevo@gmail.com', nombreSugerido: 'Nora' });
-    expect(seen).toEqual({ body: { credential: 'tok' }, auth: null });
+    expect(seen).toEqual({ body: { accessToken: 'tok' }, auth: null });
   });
 
-  it.each(['GOOGLE_CREDENCIAL_INVALIDA', 'INVITACION_PENDIENTE', 'PLAN_FREE_SOLO_TITULAR'])('leaves %s to the screen', async (code) => {
+  it.each(['GOOGLE_CREDENCIAL_INVALIDA', 'INVITACION_PENDIENTE', 'PLAN_FREE_SOLO_TITULAR', 'GOOGLE_NO_RESPONDE'])('leaves %s to the screen', async (code) => {
     server.use(http.post(`${API}/auth/google`, () => HttpResponse.json({ code }, { status: 403 })));
     const { result } = renderHook(() => useGoogleAuthMutation(), { wrapper });
-    await act(async () => { await result.current.mutateAsync({ credential: 'tok' }).catch(() => undefined); });
+    await act(async () => { await result.current.mutateAsync({ accessToken: 'tok' }).catch(() => undefined); });
     expect(showError).not.toHaveBeenCalled();
   });
 
   it('toasts unexpected failures', async () => {
     server.use(http.post(`${API}/auth/google`, () => HttpResponse.json({}, { status: 500 })));
     const { result } = renderHook(() => useGoogleAuthMutation(), { wrapper });
-    await act(async () => { await result.current.mutateAsync({ credential: 'tok' }).catch(() => undefined); });
+    await act(async () => { await result.current.mutateAsync({ accessToken: 'tok' }).catch(() => undefined); });
     expect(showError).toHaveBeenCalledTimes(1);
   });
 
@@ -55,7 +55,7 @@ describe('useGoogleAuthMutation', () => {
     const mutation = renderHook(() => useGoogleAuthMutation(), { wrapper });
     const enabled = renderHook(() => useGoogleAuthEnabled());
     expect(enabled.result.current).toBe(true);
-    await act(async () => { await mutation.result.current.mutateAsync({ credential: 'tok' }).catch(() => undefined); });
+    await act(async () => { await mutation.result.current.mutateAsync({ accessToken: 'tok' }).catch(() => undefined); });
     expect(enabled.result.current).toBe(false);
     expect(showError).not.toHaveBeenCalled();
   });

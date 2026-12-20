@@ -1,26 +1,32 @@
 import { resetGoogleIdentityForTests } from '../features/google-auth/googleIdentity';
 import { resetGoogleAuthAvailabilityForTests } from '../features/google-auth/availability';
-import type { GoogleIdConfiguration } from '../features/google-auth/googleIdentity';
+import type { GoogleTokenClientConfig } from '../features/google-auth/googleIdentity';
 import { vi } from 'vitest';
 
+/** What the fake popup does when the person presses the Google button. */
+export type FakeGoogleOutcome = 'token' | 'closed' | 'blocked' | 'error';
+
 /**
- * Stands in for Google Identity Services: renderButton draws a plain button that,
- * when pressed, hands the next fake credential to the app's callback.
+ * Stands in for Google Identity Services: `requestAccessToken` answers the app's
+ * callback with the next fake access token, or with a popup failure.
  */
 export const installFakeGoogle = () => {
   resetGoogleIdentityForTests();
   resetGoogleAuthAvailabilityForTests();
   vi.stubEnv('VITE_GOOGLE_AUTH_ENABLED', 'true');
-  let callback: GoogleIdConfiguration['callback'] | undefined;
-  const state = { credential: 'credencial-google-1' };
-  window.google = { accounts: { id: {
-    initialize: (config) => { callback = config.callback; },
-    renderButton: (parent) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = 'Continuar con Google';
-      button.addEventListener('click', () => callback?.({ credential: state.credential }));
-      parent.appendChild(button);
+  const state = { token: 'token-google-1', outcome: 'token' as FakeGoogleOutcome, requests: 0, configs: [] as GoogleTokenClientConfig[] };
+  window.google = { accounts: { oauth2: {
+    initTokenClient: (config) => {
+      state.configs.push(config);
+      return {
+        requestAccessToken: () => {
+          state.requests += 1;
+          if (state.outcome === 'token') config.callback({ access_token: state.token });
+          else if (state.outcome === 'closed') config.error_callback?.({ type: 'popup_closed' });
+          else if (state.outcome === 'blocked') config.error_callback?.({ type: 'popup_failed_to_open' });
+          else config.callback({ error: 'server_error' });
+        },
+      };
     },
   } } };
   return state;

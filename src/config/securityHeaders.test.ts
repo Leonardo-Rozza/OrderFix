@@ -55,6 +55,8 @@ describe('vercel.json security headers', () => {
       }),
     );
     expect(directives['default-src']).toBe("'self'");
+    // The token client only needs the script; its popup is a top-level window, which CSP does not govern.
+    // frame-src and gsi/style stay as a precaution because the GIS script may still inject a hidden frame or styles.
     expect(directives['script-src']).toBe("'self' https://accounts.google.com/gsi/client");
     expect(directives['frame-src']).toBe('https://accounts.google.com/gsi/');
     expect(directives['style-src']).toContain('https://accounts.google.com/gsi/style');

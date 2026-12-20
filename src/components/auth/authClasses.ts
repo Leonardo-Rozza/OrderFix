@@ -10,3 +10,6 @@ export const authEyebrow = 'auth-mono text-xs uppercase tracking-[0.12em] text-p
 export const authTitle = 'm-0 text-[34px] font-bold leading-tight tracking-[-0.01em]';
 export const authFieldError = authField.replace('border-border-strong', 'border-danger');
 export const authHeading = 'm-0 text-[28px] font-bold leading-tight tracking-[-0.01em]';
+/** Outline twin of `authButton`: same height, radius and type, for "Continuar con Google". */
+export const authGoogleButton =
+  'inline-flex h-[54px] w-full items-center justify-center gap-3 rounded-xl border border-border-strong bg-surface px-4 text-base font-bold tracking-[0.02em] text-text transition hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60';

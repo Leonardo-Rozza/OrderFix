@@ -13,6 +13,8 @@ export const GOOGLE_ERROR_CODES = {
   otherGoogleAccount: 'GOOGLE_CUENTA_YA_VINCULADA',
   /** A reauthentication with Google was rejected (400); sign-in answers GOOGLE_CREDENCIAL_INVALIDA instead. */
   rejectedConfirmation: 'GOOGLE_CONFIRMACION_INVALIDA',
+  /** Google did not answer the API (503). Nothing is wrong with the session: try again. */
+  noResponse: 'GOOGLE_NO_RESPONDE',
 } as const;
 
 /** Either way of saying "Google did not confirm who you are": on sign-in or on a reauthentication. */
@@ -20,8 +22,8 @@ export const isGoogleRejection = (code: string | null | undefined): boolean =>
   code === GOOGLE_ERROR_CODES.invalidCredential || code === GOOGLE_ERROR_CODES.rejectedConfirmation;
 
 export interface GoogleAuthRequest {
-  /** Google ID token, as returned by Google Identity Services. */
-  credential: string;
+  /** Google OAuth access token, as returned by the Google Identity Services token client. */
+  accessToken: string;
   /** Only sent to finish a pending registration. */
   nombreTaller?: string;
   nombreAdmin?: string;
@@ -37,7 +39,7 @@ export interface GooglePendingRegistration {
 }
 export type GoogleAuthResponse = GoogleSessionResponse | GooglePendingRegistration;
 
-/** Reauthentication body fragment: a Google ID token instead of the current password. */
+/** Reauthentication body fragment: a Google access token instead of the current password. */
 export interface GoogleReauthProof {
   credencialGoogle: string;
 }

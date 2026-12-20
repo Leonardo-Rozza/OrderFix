@@ -85,6 +85,7 @@ const EmployeeAccessExit = () => {
       const code = isAxiosError(error) ? error.response?.data?.code : undefined;
       if (retry.startRetryAfter(error)) setMessage('Demasiados intentos. Esperá antes de volver a confirmar.');
       else if (isGoogleRejection(code)) setMessage('No pudimos confirmar tu cuenta de Google. Probá de nuevo.');
+      else if (code === 'GOOGLE_NO_RESPONDE') setMessage('Google no respondió. Probá de nuevo en un momento.');
       else if (status === 400 && code === 'PASSWORD_ACTUAL_INVALIDA') {
         setMessage('La contraseña actual no es correcta. Volvé a ingresarla.');
       } else if (status === 400) setMessage('No pudimos validar la confirmación. Revisá los datos y volvé a intentar.');

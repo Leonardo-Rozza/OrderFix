@@ -171,7 +171,7 @@ export const LoginPage = () => {
           )}
         </form>
 
-        <GoogleSignInSection context="signin" placement="after" onCredential={(c) => void google.submitCredential(c)}
+        <GoogleSignInSection placement="after" onCredential={(c) => void google.submitCredential(c)}
           busy={google.busy || isSubmitting} notice={google.notice} />
 
         <div className="h-px bg-border" />

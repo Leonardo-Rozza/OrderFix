@@ -280,7 +280,7 @@ describe('AccountClosurePage — cuenta que entra con Google', () => {
     const sent: unknown[] = [];
     mocks.reauth.mockImplementation(async (input) => { sent.push(structuredClone(input)); return proof; });
     renderPage();
-    const button = await screen.findByRole('button', { name: 'Continuar con Google' });
+    const button = await screen.findByRole('button', { name: 'Confirmar con Google' });
     expect(screen.queryByLabelText('Contraseña actual', { exact: true })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Escribí CERRAR MI TALLER'), { target: { value: 'CERRAR MI TALLER' } });
     const confirm = screen.getByRole('button', { name: 'Confirmar cierre del taller' });
@@ -290,6 +290,6 @@ describe('AccountClosurePage — cuenta que entra con Google', () => {
     expect(await screen.findByText('Listo, confirmaste con tu cuenta de Google.')).toBeVisible();
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
-    await waitFor(() => expect(sent).toEqual([expect.objectContaining({ passwordActual: { credencialGoogle: 'credencial-google-1' } })]));
+    await waitFor(() => expect(sent).toEqual([expect.objectContaining({ passwordActual: { credencialGoogle: 'token-google-1' } })]));
   });
 });

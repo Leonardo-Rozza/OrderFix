@@ -264,9 +264,9 @@ describe('AccountAccessExitPage — cuenta que entra con Google', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('checkbox', { name: confirmation }));
     expect(screen.getByText('Para continuar, confirmá con Google.')).toBeVisible();
-    await user.click(await screen.findByRole('button', { name: 'Continuar con Google' }));
+    await user.click(await screen.findByRole('button', { name: 'Confirmar con Google' }));
     await user.click(await screen.findByRole('button', { name: action }));
-    await waitFor(() => expect(mocks.deactivate).toHaveBeenCalledWith({ credencialGoogle: 'credencial-google-1' }, expect.any(AbortSignal)));
+    await waitFor(() => expect(mocks.deactivate).toHaveBeenCalledWith({ credencialGoogle: 'token-google-1' }, expect.any(AbortSignal)));
   });
 
   it.each([
@@ -277,7 +277,7 @@ describe('AccountAccessExitPage — cuenta que entra con Google', () => {
     renderPage();
     const user = userEvent.setup();
     await user.click(screen.getByRole('checkbox', { name: confirmation }));
-    await user.click(await screen.findByRole('button', { name: 'Continuar con Google' }));
+    await user.click(await screen.findByRole('button', { name: 'Confirmar con Google' }));
     await user.click(await screen.findByRole('button', { name: action }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos confirmar tu cuenta de Google. Probá de nuevo.');
   });

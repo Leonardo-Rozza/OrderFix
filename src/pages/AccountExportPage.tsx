@@ -33,6 +33,7 @@ const confirmation: Record<Action, { title: string; confirmLabel: string }> = {
 const errorMessage = (error: unknown) => {
   const failure = error instanceof AccountExportError ? error : null;
   if (isGoogleRejection(failure?.code)) return 'No pudimos confirmar tu cuenta de Google. Probá de nuevo.';
+  if (failure?.code === 'GOOGLE_NO_RESPONDE') return 'Google no respondió. Probá de nuevo en un momento.';
   if (failure?.code === 'PASSWORD_ACTUAL_INVALIDA') return 'La contraseña actual no es correcta. Volvé a ingresarla.';
   if (failure?.code === 'REAUTENTICACION_INVALIDA') return 'La confirmación ya no es válida. Volvé a ingresar tu contraseña.';
   if (failure?.code === 'SOLICITUD_INVALIDA' && failure.status === 400) return 'El período elegido no es válido. Elegí otra opción e intentá de nuevo.';

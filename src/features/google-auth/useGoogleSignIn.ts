@@ -6,9 +6,9 @@ import { useRetryAfter } from '../../hooks/useRetryAfter';
 import { showSuccess } from '../../utils/toast';
 import type { GoogleSessionResponse } from './contract';
 
-/** A Google account with no workshop yet: the credential is kept to finish the registration. */
+/** A Google account with no workshop yet: the access token is kept to finish the registration. */
 export interface PendingGoogleRegistration {
-  credential: string;
+  accessToken: string;
   email: string;
   nombreSugerido: string | null;
 }
@@ -35,19 +35,19 @@ export const useGoogleSignIn = (onSession: (session: GoogleSessionResponse) => v
   const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
 
-  const submitCredential = useCallback(async (credential: string) => {
+  const submitCredential = useCallback(async (accessToken: string) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setNotice(null);
     setSoloTitular(false);
     try {
-      const response = await mutation.mutateAsync({ credential });
+      const response = await mutation.mutateAsync({ accessToken });
       if (response.estado === 'SESION') {
         showSuccess('Sesión iniciada correctamente');
         onSession(response);
       } else {
-        setPending({ credential, email: response.email, nombreSugerido: response.nombreSugerido });
+        setPending({ accessToken, email: response.email, nombreSugerido: response.nombreSugerido });
       }
     } catch (error) {
       const code = getApiErrorBody(error)?.code;

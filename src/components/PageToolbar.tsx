@@ -26,8 +26,9 @@ export const PageToolbar = ({ title, children, action }: PageToolbarProps) => {
     <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:items-start lg:gap-x-4">
       {heading}
       <div className="contents sm:flex sm:min-h-11 sm:min-w-0 sm:flex-1 sm:flex-wrap sm:items-center sm:gap-3 [&>a]:h-11 [&>button]:h-11">{children}</div>
+      {/* On the phone it takes what is left of the last row, or a row of its own when it does not fit. */}
       {action ? (
-        <div className="w-full sm:ml-auto sm:w-auto sm:shrink-0 [&>button]:h-11 [&>button]:w-full sm:[&>button]:w-auto">{action}</div>
+        <div className="grow sm:ml-auto sm:shrink-0 sm:grow-0 [&>button]:h-11 [&>button]:w-full sm:[&>button]:w-auto">{action}</div>
       ) : null}
     </div>
   );

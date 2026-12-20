@@ -138,6 +138,7 @@ describe('queryKeys', () => {
     expect(queryKeys.usuarios.all).toEqual(['usuarios']);
     expect(queryKeys.ganancias.all).toEqual(['ganancias']);
     expect(queryKeys.ganancias.mes('2026-11')).toEqual(['ganancias', '2026-11']);
+    expect(queryKeys.ganancias.mes('2026-11', true)).toEqual(['ganancias', '2026-11', 'estimada']);
   });
 });
 

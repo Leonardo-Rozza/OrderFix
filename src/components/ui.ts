@@ -1,5 +1,8 @@
 /** Clases reutilizables basadas en los design tokens de OrdenFix. */
 
+/** Outer edges shared by the top bar and every in-app screen. A page never sets its own outer width. */
+export const pageFrame = 'mx-auto w-full min-w-0 max-w-[1600px] px-4 lg:px-6 xl:px-10';
+
 export const inputClass = (hasError = false) =>
   `min-h-11 w-full min-w-0 rounded-md border bg-surface px-3.5 py-2.5 text-base text-text outline-none transition placeholder:text-text-3 focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] read-only:cursor-default read-only:bg-surface-2 read-only:text-text-2 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-text-3 disabled:opacity-70 sm:min-h-0 sm:text-[14px] ${
     hasError ? 'border-danger' : 'border-border-strong'

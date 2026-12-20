@@ -5,6 +5,7 @@ import { Navbar } from '../components/Navbar';
 import { BottomNav } from '../components/BottomNav';
 import { LimitePlanModal } from '../components/LimitePlanModal';
 import { EmailVerificacionBanner } from '../components/EmailVerificacionBanner';
+import { pageFrame } from '../components/ui';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 interface DashboardLayoutProps {
@@ -15,18 +16,17 @@ interface DashboardLayoutProps {
   ownHeading?: boolean;
   /** Cuenta se valida por perfil y no consulta ni exige el estado comercial. */
   accountMode?: boolean;
-  /** Las vistas operativas pueden aprovechar todo el ancho disponible. */
-  wide?: boolean;
 }
 
-export const DashboardLayout = ({ children, title, ownHeading = false, accountMode = false, wide = false }: DashboardLayoutProps) => {
+export const DashboardLayout = ({ children, title, ownHeading = false, accountMode = false }: DashboardLayoutProps) => {
   usePageTitle(title);
   const profile = useContext(AccountProfileContext);
   const restricted = profile?.accesoTaller === 'RESTRICTED';
   const previewMode = profile?.usuario.emailVerificado === false;
   const accountOnly = accountMode || restricted || previewMode;
   return (
-  <div className="min-h-dvh bg-bg text-text">
+  // `data-app-shell` scopes the reserved scrollbar space (index.css) to the app: public pages do not change.
+  <div data-app-shell className="min-h-dvh bg-bg text-text">
     <a
       href="#contenido"
       className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-[14px] focus:font-bold focus:text-primary-fg focus:shadow-lg"
@@ -37,9 +37,9 @@ export const DashboardLayout = ({ children, title, ownHeading = false, accountMo
       <EmailVerificacionBanner />
       <TopBar accountMode={accountOnly} restricted={restricted} previewMode={previewMode} />
       <Navbar restricted={restricted} accountMode={accountOnly} previewMode={previewMode} />
-      <main id="contenido" tabIndex={-1} className="flex-1 px-4 py-5 outline-none lg:px-6 lg:py-6">
+      <main id="contenido" tabIndex={-1} className="flex-1 py-5 outline-none lg:py-6">
         {title && !ownHeading ? <h1 className="sr-only">{title}</h1> : null}
-        <div className={`mx-auto min-w-0 ${wide ? 'max-w-[1800px]' : 'max-w-6xl'}`}>{children}</div>
+        <div className={pageFrame}>{children}</div>
       </main>
       <BottomNav accountMode={accountOnly} restricted={restricted} previewMode={previewMode} />
     </div>

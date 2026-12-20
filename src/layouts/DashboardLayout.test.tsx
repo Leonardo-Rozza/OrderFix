@@ -1,5 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pageFrame } from '../components/ui';
 import { DashboardLayout } from './DashboardLayout';
 
 vi.mock('../components/TopBar', () => ({ TopBar: () => <header>top</header> }));
@@ -28,6 +31,19 @@ describe('DashboardLayout', () => {
     );
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Buen día, Juan.');
+  });
+
+  it('puts the content in the shared page frame and leaves main with the vertical space only', () => {
+    render(<DashboardLayout title="Clientes"><p>contenido</p></DashboardLayout>);
+    expect(screen.getByText('contenido').parentElement).toHaveClass(...pageFrame.split(' '));
+    expect(screen.getByRole('main').className).not.toMatch(/(^|[\s:])(px|pl|pr)-|max-w-/);
+  });
+
+  it('reserves the scrollbar space only while the app shell is mounted', () => {
+    const { container } = render(<DashboardLayout><p>x</p></DashboardLayout>);
+    expect(container.querySelector('[data-app-shell]')).toBe(container.firstElementChild);
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+    expect(css.match(/[^\n]*scrollbar-gutter[^\n]*/g)).toEqual(['html:has([data-app-shell]) { scrollbar-gutter: stable; }']);
   });
 
   it('sets the document title from the page title', () => {

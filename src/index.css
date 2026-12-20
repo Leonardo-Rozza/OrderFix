@@ -191,6 +191,9 @@ button,
   a:hover { color: var(--primary-hover); }
 }
 
+/* Every in-app screen keeps the same width with and without a scrollbar, so the top bar does not move. */
+html:has([data-app-shell]) { scrollbar-gutter: stable; }
+
 /* Scrollbar fino */
 .ofx-scroll::-webkit-scrollbar { height: 10px; width: 10px; }
 .ofx-scroll::-webkit-scrollbar-thumb {

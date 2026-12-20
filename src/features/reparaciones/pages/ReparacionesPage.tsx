@@ -109,7 +109,7 @@ export const ReparacionesPage = () => {
   ];
 
   return (
-    <DashboardLayout title="Reparaciones" wide>
+    <DashboardLayout title="Reparaciones">
       <div className="ofx-in space-y-4">
         <ReparacionesToolbar
           vista={vista}

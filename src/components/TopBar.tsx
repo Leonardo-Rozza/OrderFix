@@ -2,6 +2,7 @@ import { Link, NavLink, useNavigate } from 'react-router';
 import { Logo } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
 import { AccountMenu } from './AccountMenu';
+import { pageFrame } from './ui';
 import { isNavItemVisible, navItems, topBarSections } from '../config/nav';
 import { useAuth } from '../store/auth.store';
 import { useFunciones } from '../api/queries/suscripcion.queries';
@@ -33,7 +34,7 @@ export const TopBar = ({ accountMode = false, restricted = false, previewMode = 
 
   return (
     <header className="sticky top-0 z-30 hidden border-b border-border bg-bg/90 backdrop-blur lg:block">
-      <div className="mx-auto grid max-w-[1800px] grid-cols-[1fr_minmax(0,max-content)_1fr] items-center gap-6 px-6 py-2.5 xl:px-10">
+      <div className={`${pageFrame} grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-center gap-6 py-2.5`}>
         <div className="flex min-w-0 items-center justify-self-start">
           <Link
             to={restricted ? '/cuenta' : '/dashboard'}

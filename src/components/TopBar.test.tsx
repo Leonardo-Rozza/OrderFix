@@ -71,6 +71,7 @@ const resetMocks = () => {
 };
 
 import { TopBar } from './TopBar';
+import { pageFrame } from './ui';
 
 type Props = Partial<React.ComponentProps<typeof TopBar>>;
 const renderTopBar = (path = '/dashboard', props: Props = {}) => render(
@@ -129,6 +130,11 @@ describe('TopBar', () => {
     expect(within(nav()).queryByText('Reportes')).not.toBeInTheDocument();
     expect(within(nav()).queryByRole('link', { name: 'Cuenta' })).not.toBeInTheDocument();
     expect(within(nav()).queryByRole('link', { name: 'Plan' })).not.toBeInTheDocument();
+  });
+
+  it('shares its side edges with the page content', () => {
+    renderTopBar();
+    expect(screen.getByRole('banner').firstElementChild).toHaveClass(...pageFrame.split(' '));
   });
 
   it('never wraps: nowrap row that scrolls horizontally', () => {

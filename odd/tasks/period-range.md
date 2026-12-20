@@ -23,9 +23,9 @@ Owner feedback 2026-12-20 on Cobros and Ganancias:
 - Frontend copy for `RANGO`: "La comparación con el mes anterior y la inflación se ve eligiendo un mes entero."
 
 ## Tasks
-- [ ] R1 backend: range query on /api/ganancias with tests and API docs.
+- [x] R1 backend: range query on /api/ganancias with tests and API docs (backend 0949f97; estimate 67e5c0f).
 - [x] R2 frontend: "¿Qué incluye?" popovers, smaller empty states, DateRangePicker on Ganancias and Cobros, tests.
-- [ ] R3 checks: full Vitest, tsc, eslint, Docker e2e, `./mvnw test`, hands-on with the owner.
+- [ ] R3 checks (automated part done 2026-12-20: Vitest 1368+1282, tsc, eslint, Docker e2e 244 passed, `./mvnw test` 2506; Google switched to our own button + access-token flow, backend 96a9e80, frontend 8f799bf; pending: owner hands-on and deploy): full Vitest, tsc, eslint, Docker e2e, `./mvnw test`, hands-on with the owner.
 
 ## Follow-up (owner feedback 2026-12-20, second round)
 - [x] R4 "¿Qué incluye?" on every module page (Inicio, Reparaciones, Clientes, Equipos, Repuestos, Inventario, Cobros, Ganancias): short text of what the module shows. Rule for new modules: always add it.

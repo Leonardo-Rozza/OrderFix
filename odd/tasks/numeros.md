@@ -27,7 +27,7 @@ each with its own period selector. The owner wants the money modules to feel lik
 - [x] N1 Números shell: route, redirects, nav item, tabs, shared period in the URL, permissions.
 - [x] N2 Move Cobros and Ganancias content into the tabs, reusing their components and queries.
 - [x] N3 Summary row and Inicio links.
-- [ ] N4 Checks: Vitest shards, tsc, eslint, Docker e2e, screens at 1440 and 320 in both themes, owner hands-on.
+- [ ] N4 Checks (2026-12-20: summary cards became the tabs in 42737dd; Vitest 1405+1305, tsc, eslint, full Docker e2e 257 passed, screens checked at 1440 dark and 320; pending owner hands-on and deploy): Vitest shards, tsc, eslint, Docker e2e, screens at 1440 and 320 in both themes, owner hands-on.
 
 ## Progress
 

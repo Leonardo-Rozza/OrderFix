@@ -29,7 +29,6 @@ Commits on `feat/google-login`, oldest first:
 8. `test(e2e): cover sign-in, pending registration and the 320 px step with a Google Identity stub`
 9. `docs(legal): mention optional Google sign-in in the privacy and terms drafts`
 
-Checks (observed): see the final verification run recorded below.
-
-Verification: unit tests (two shards), `tsc -b --noEmit`, `eslint src e2e vite.config.ts`, and a production build whose
-`index.html` has no `accounts.google.com`. The Docker e2e was not run by the writer.
+Checks (observed): Vitest shard 1/2 113 files, 1328 tests passed; shard 2/2 112 files, 1227 tests passed;
+`tsc -b --noEmit` exit 0; `eslint src e2e vite.config.ts` exit 0; `vite build` ok and `dist/index.html` has no
+`accounts.google.com`. The Docker e2e was not run by the writer.

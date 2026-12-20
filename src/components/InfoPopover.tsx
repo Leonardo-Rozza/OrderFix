@@ -1,6 +1,6 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import {
-  autoUpdate, flip, FloatingPortal, offset, shift, useClick, useDismiss, useFloating, useInteractions, useMergeRefs,
+  autoUpdate, flip, FloatingPortal, offset, shift, useClick, useDismiss, useFloating, useInteractions,
 } from '@floating-ui/react';
 
 interface Props {
@@ -18,7 +18,6 @@ interface Props {
 export const InfoPopover = ({ label, title, children }: Props) => {
   const panelId = useId();
   const titleId = useId();
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const { refs, floatingStyles, context } = useFloating({
     open,
@@ -33,13 +32,12 @@ export const InfoPopover = ({ label, title, children }: Props) => {
     useClick(context),
     useDismiss(context, { escapeKey: true, outsidePress: true }),
   ]);
-  const mergedTriggerRef = useMergeRefs([triggerRef, refs.setReference]);
 
   return (
     <>
       <button
         {...getReferenceProps()}
-        ref={mergedTriggerRef}
+        ref={refs.setReference}
         type="button"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -66,7 +64,7 @@ export const InfoPopover = ({ label, title, children }: Props) => {
               if (event.key !== 'Escape') return;
               event.stopPropagation();
               setOpen(false);
-              triggerRef.current?.focus();
+              (refs.domReference.current as HTMLElement | null)?.focus();
             }}
             className="z-[120] w-80 max-w-[calc(100vw-16px)] rounded-xl border border-border-strong bg-surface p-4 text-[13px] leading-relaxed text-text-2 shadow-lg"
           >

@@ -24,3 +24,36 @@
   .ofx-calendar .rdp-month_caption { padding-right: 0; }
   .ofx-calendar .rdp-nav { position: static; justify-content: space-between; margin-bottom: 4px; }
 }
+
+/* Range mode: two months side by side, the chosen days shaded and capped at both ends. */
+.ofx-calendar--range .rdp-months { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.ofx-calendar--range .rdp-month { position: relative; flex: 1 1 280px; min-width: 0; }
+.ofx-calendar--range .rdp-month_caption { display: flex; align-items: center; justify-content: center; height: 44px; margin-bottom: 4px; padding: 0 40px; }
+.ofx-calendar--range .rdp-caption_label { font-size: 14px; font-weight: 800; text-transform: capitalize; }
+.ofx-calendar--range .rdp-button_previous,
+.ofx-calendar--range .rdp-button_next { position: absolute; top: 0; display: grid; place-items: center; width: 40px; height: 44px; border-radius: 6px; color: var(--text-2); }
+.ofx-calendar--range .rdp-button_previous { left: 0; }
+.ofx-calendar--range .rdp-button_next { right: 0; }
+.ofx-calendar--range .rdp-button_next[aria-disabled="true"],
+.ofx-calendar--range .rdp-button_previous[aria-disabled="true"] { cursor: not-allowed; opacity: .35; }
+.ofx-calendar--range .rdp-day { padding: 2px 0; }
+.ofx-calendar--range .rdp-day_button { width: 100%; }
+
+/* The cell carries the band so the shade is continuous; the button carries the rounded cap. */
+.ofx-calendar--range .rdp-range_middle { background: var(--primary-soft); }
+.ofx-calendar--range .rdp-range_middle .rdp-day_button { background: transparent; color: var(--primary-soft-fg); font-weight: 700; border-radius: 0; }
+.ofx-calendar--range .rdp-range_middle .rdp-day_button:hover { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
+.ofx-calendar--range .rdp-range_start { background: linear-gradient(to right, transparent 50%, var(--primary-soft) 50%); }
+.ofx-calendar--range .rdp-range_end { background: linear-gradient(to left, transparent 50%, var(--primary-soft) 50%); }
+.ofx-calendar--range .rdp-range_start.rdp-range_end { background: none; }
+.ofx-calendar--range .rdp-range_start .rdp-day_button,
+.ofx-calendar--range .rdp-range_end .rdp-day_button { background: var(--primary); color: var(--primary-fg); font-weight: 800; }
+/* Week edges: the band ends rounded instead of running into the next row. */
+.ofx-calendar--range .rdp-week > .rdp-range_middle:first-child { border-radius: 8px 0 0 8px; }
+.ofx-calendar--range .rdp-week > .rdp-range_middle:last-child { border-radius: 0 8px 8px 0; }
+.ofx-calendar--range .rdp-range_middle .rdp-day_button:focus-visible { outline-offset: -3px; }
+.ofx-calendar--range .rdp-range_middle:has(.rdp-day_button:disabled) { background: transparent; }
+@media (forced-colors: active) {
+  .ofx-calendar--range .rdp-range_middle { background: Highlight; }
+  .ofx-calendar--range .rdp-range_middle .rdp-day_button { color: HighlightText; }
+}

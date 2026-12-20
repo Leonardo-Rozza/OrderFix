@@ -19,6 +19,15 @@ describe('accountAccessExit — baja del principal actual', () => {
     expect(JSON.stringify(sessionStorage)).not.toContain(password);
   });
 
+  it('con Google envía credencialGoogle en lugar de la contraseña', async () => {
+    const signal = new AbortController().signal;
+    vi.mocked(apiClient.post).mockResolvedValue({ status: 204 });
+    await deactivateOwnAccess({ credencialGoogle: 'id-token' }, signal);
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith('/cuenta/baja-acceso', {
+      credencialGoogle: 'id-token', confirmado: true,
+    }, expect.anything());
+  });
+
   it.each(['', '   ', 'x'.repeat(101)])('rechaza una contraseña vacía o fuera de límite antes de HTTP', async (password) => {
     await expect(deactivateOwnAccess(password, new AbortController().signal)).rejects.toThrow('Contraseña actual inválida');
     expect(apiClient.post).not.toHaveBeenCalled();

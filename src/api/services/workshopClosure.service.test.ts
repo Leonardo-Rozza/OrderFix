@@ -64,6 +64,17 @@ describe('workshopClosure — contrato propio y resultados saneados', () => {
     expect(JSON.stringify(sessionStorage)).not.toContain(token);
   });
 
+  it('emite proof con Google sin mandar contraseña y limpia la credencial', async () => {
+    let sent: Record<string, unknown> = {};
+    vi.mocked(apiClient.post).mockImplementation(async (_url, body) => {
+      sent = structuredClone(body) as Record<string, unknown>; return { status: 200, data: { token, expiresAt: '2020-01-01T00:00:00Z' } };
+    });
+    await expect(reauthenticateWorkshopClosure({ ...identity, passwordActual: { credencialGoogle: 'id-token' } })).resolves.toBe(token);
+    expect(sent).toEqual({ ...identity, credencialGoogle: 'id-token' });
+    expect(sent).not.toHaveProperty('passwordActual');
+    expect(vi.mocked(apiClient.post).mock.calls[0][1]).toMatchObject({ credencialGoogle: '' });
+  });
+
   it.each(['', ' ', 'x'.repeat(101)])('no emite proof con una contraseña inválida', async (passwordActual) => {
     await expect(reauthenticateWorkshopClosure({ ...identity, passwordActual })).rejects.toMatchObject({ status: 400 });
     expect(apiClient.post).not.toHaveBeenCalled();

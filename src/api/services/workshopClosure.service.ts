@@ -2,6 +2,7 @@ import { isAxiosError } from 'axios';
 import { z } from 'zod';
 import { apiClient } from '../axios';
 import { getRetryAfterSeconds } from '../../utils/retryAfter';
+import { reauthSecretBody, type ReauthSecret } from '../../features/google-auth/contract';
 
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 const instant = z.iso.datetime({ offset: true }).refine((value) => Number.isFinite(Date.parse(value)));
@@ -46,7 +47,7 @@ export class WorkshopClosureError extends Error {
   }
 }
 const knownCodes = new Set(['SESION_INVALIDA', 'ACCESO_DENEGADO', 'EMAIL_NO_VERIFICADO',
-  'SOLICITUD_INVALIDA', 'PASSWORD_ACTUAL_INVALIDA', 'REAUTENTICACION_INVALIDA', 'CIERRE_CONFLICTO',
+  'SOLICITUD_INVALIDA', 'PASSWORD_ACTUAL_INVALIDA', 'GOOGLE_CREDENCIAL_INVALIDA', 'REAUTENTICACION_INVALIDA', 'CIERRE_CONFLICTO',
   'CUENTA_EN_CIERRE', 'LIMITE_SOLICITUDES', 'CIERRE_NO_DISPONIBLE']);
 const safeError = (error: unknown): WorkshopClosureError => {
   if (error instanceof WorkshopClosureError) return error;
@@ -74,19 +75,19 @@ export const getWorkshopClosure = async (signal: AbortSignal): Promise<WorkshopC
 
 /** Call only from the active form, never a query/mutation cache or persisted state. */
 export const reauthenticateWorkshopClosure = async (
-  input: WorkshopClosureIdentity & { passwordActual: string },
+  input: WorkshopClosureIdentity & { passwordActual: ReauthSecret },
 ): Promise<string> => {
-  if (!identitySchema.safeParse(input).success || !input.passwordActual.trim() || input.passwordActual.length > 100)
-    throw invalid();
-  const body = { passwordActual: input.passwordActual, proposito: input.proposito,
-    operacionId: input.operacionId, cierreReferencia: input.cierreReferencia };
+  const proof = reauthSecretBody(input.passwordActual);
+  if (!identitySchema.safeParse(input).success || !proof) throw invalid();
+  const body = { ...proof, proposito: input.proposito,
+    operacionId: input.operacionId, cierreReferencia: input.cierreReferencia } as Record<string, string>;
   try {
     const response = await apiClient.post<unknown>('/cuenta/cierre/reauthenticaciones', body, config);
     if (response.status !== 200) throw new WorkshopClosureError();
     // Server decides validity/expiry. A wrong browser clock must not hide restoration.
     return grantSchema.parse(response.data).token;
   } catch (error) { throw safeError(error); }
-  finally { body.passwordActual = ''; }
+  finally { for (const key of ['passwordActual', 'credencialGoogle']) if (key in body) body[key] = ''; }
 };
 
 export const submitWorkshopClosure = async (

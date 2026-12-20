@@ -1,9 +1,11 @@
 import { apiClient } from './axios';
+import { reauthSecretBody, type ReauthSecret } from '../features/google-auth/contract';
 
 /** Baja del principal actual. La contraseña sólo vive durante esta petición. */
-export const deactivateOwnAccess = async (passwordActual: string, signal: AbortSignal): Promise<void> => {
-  if (!passwordActual.trim() || passwordActual.length > 100) throw new Error('Contraseña actual inválida.');
-  const response = await apiClient.post<void>('/cuenta/baja-acceso', { passwordActual, confirmado: true }, {
+export const deactivateOwnAccess = async (secret: ReauthSecret, signal: AbortSignal): Promise<void> => {
+  const proof = reauthSecretBody(secret);
+  if (!proof) throw new Error('Contraseña actual inválida.');
+  const response = await apiClient.post<void>('/cuenta/baja-acceso', { ...proof, confirmado: true }, {
     signal, timeout: 20_000, errorMode: 'inline', sessionValidation: 'profile',
   });
   signal.throwIfAborted();

@@ -4,6 +4,7 @@ import { apiClient } from './axios';
 import { getExportFilename } from './mutations/export.mutations';
 import { getRetryAfterSeconds } from '../utils/retryAfter';
 import type { ExportPeriod } from '../utils/exportPeriod';
+import { reauthSecretBody, type ReauthSecret } from '../features/google-auth/contract';
 
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 const instant = z.iso.datetime().refine((value) => Number.isFinite(Date.parse(value)));
@@ -35,7 +36,7 @@ export class AccountExportError extends Error {
     this.response = { status, headers: retryAfter == null ? {} : { 'retry-after': String(retryAfter) } };
   }
 }
-const knownCodes = new Set(['PASSWORD_ACTUAL_INVALIDA', 'REAUTENTICACION_INVALIDA', 'SOLICITUD_INVALIDA',
+const knownCodes = new Set(['PASSWORD_ACTUAL_INVALIDA', 'GOOGLE_CREDENCIAL_INVALIDA', 'REAUTENTICACION_INVALIDA', 'SOLICITUD_INVALIDA',
   'EXPORTACION_NO_PERMITIDA', 'EXPORTACION_NO_ENCONTRADA', 'EXPORTACION_NO_DISPONIBLE', 'EXPORTACION_LIMITE']);
 
 const safeError = async (error: unknown): Promise<AccountExportError> => {
@@ -84,14 +85,14 @@ export const getAccountExportStatus = (id: string, signal: AbortSignal): Promise
 
 /** La prueba sólo se entrega al request activo; no usar esta función en una mutation/query. */
 export const reauthenticateExport = (
-  passwordActual: string, proposito: ExportPurpose, signal: AbortSignal,
+  secret: ReauthSecret, proposito: ExportPurpose, signal: AbortSignal,
 ): Promise<string> => perform(signal, async () => {
-  if (!passwordActual.trim() || passwordActual.length > 100 || !purposeSchema.safeParse(proposito).success) {
+  const proof = reauthSecretBody(secret);
+  if (!proof || !purposeSchema.safeParse(proposito).success) {
     throw new AccountExportError(400, 'SOLICITUD_INVALIDA');
   }
-  const pending = apiClient.post<unknown>('/cuenta/reauthenticaciones', { passwordActual, proposito }, config(signal));
-  passwordActual = '';
-  const response = await pending;
+  secret = '';
+  const response = await apiClient.post<unknown>('/cuenta/reauthenticaciones', { ...proof, proposito }, config(signal));
   const parsed = grantSchema.parse(response.data);
   if (response.status !== 200 || parsed.proposito !== proposito || Date.parse(parsed.expiresAt) <= Date.now()) {
     throw new AccountExportError(400, 'REAUTENTICACION_INVALIDA');

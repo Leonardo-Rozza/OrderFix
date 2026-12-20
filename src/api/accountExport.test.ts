@@ -32,6 +32,14 @@ describe('accountExport — contrato y datos transitorios', () => {
       passwordActual: 'contraseña-prueba', proposito: 'EXPORTAR',
     }, expect.objectContaining({ errorMode: 'inline', sessionValidation: 'profile' }));
   });
+  it('reautentica con Google: manda credencialGoogle y nunca passwordActual', async () => {
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ status: 200, data: {
+      reauthToken: proof, proposito: 'EXPORTAR', expiresAt: '2042-01-01T00:00:00Z',
+    } });
+    expect(await reauthenticateExport({ credencialGoogle: 'id-token' }, 'EXPORTAR', signal())).toBe(proof);
+    expect(post).toHaveBeenCalledWith('/cuenta/reauthenticaciones', { credencialGoogle: 'id-token', proposito: 'EXPORTAR' }, expect.anything());
+    await expect(reauthenticateExport({ credencialGoogle: ' ' }, 'EXPORTAR', signal())).rejects.toMatchObject({ status: 400 });
+  });
   it.each([
     { reauthToken: proof, proposito: 'EXPORTAR', expiresAt: '2020-01-01T00:00:00Z' },
     { reauthToken: proof, proposito: 'DESCARGAR_EXPORTACION', expiresAt: '2042-01-01T00:00:00Z' },

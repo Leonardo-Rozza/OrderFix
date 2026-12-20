@@ -37,9 +37,11 @@ const MIN_WIDTH = 200;
 const MAX_WIDTH = 400;
 
 export class GoogleIdentityError extends Error {
-  constructor(readonly reason: 'blocked' | 'timeout') {
+  readonly reason: 'blocked' | 'timeout';
+  constructor(reason: 'blocked' | 'timeout') {
     super(reason === 'timeout' ? 'Google Identity Services timed out' : 'Google Identity Services could not load');
     this.name = 'GoogleIdentityError';
+    this.reason = reason;
   }
 }
 

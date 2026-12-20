@@ -1,5 +1,5 @@
 import { useForm } from 'react-hook-form';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -13,6 +13,10 @@ import { authButton, authError, authEyebrow, authField, authLabel, authNotice, a
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 import { LegalFooterLinks } from '../components/LegalLinks';
+import { GoogleSignInSection } from '../features/google-auth/GoogleSignInSection';
+import { GoogleRegistrationStep } from '../features/google-auth/GoogleRegistrationStep';
+import { useGoogleSignIn } from '../features/google-auth/useGoogleSignIn';
+import type { GoogleSessionResponse } from '../features/google-auth/contract';
 
 const loginSchema = z.object({
   email: z.string().trim().min(1, 'El email es requerido').email('Email inválido'),
@@ -53,7 +57,13 @@ export const LoginPage = () => {
   // El 403 de plan gratis cierra la sesión con recarga completa: el aviso viaja en sessionStorage.
   const [soloTitularStored] = useState(() => peekLoginNotice() === 'plan-free-solo-titular');
   const [soloTitularLogin, setSoloTitularLogin] = useState(false);
-  const soloTitular = soloTitularStored || soloTitularLogin;
+
+  const onGoogleSession = useCallback((res: GoogleSessionResponse) => {
+    login(res.token, res.email, res.emailVerificado);
+    navigate(returnToClosure ? '/cuenta/cierre' : '/dashboard', { replace: true });
+  }, [login, navigate, returnToClosure]);
+  const google = useGoogleSignIn(onGoogleSession);
+  const soloTitular = soloTitularStored || soloTitularLogin || google.soloTitular;
 
   useEffect(() => clearLoginHandoff(), []);
   useEffect(() => clearLoginNotice(), []);
@@ -82,6 +92,14 @@ export const LoginPage = () => {
       retryAfter.startRetryAfter(error);
     }
   };
+
+  if (google.pending) {
+    return (
+      <AuthLayout title="Terminá tu cuenta" variant="split">
+        <GoogleRegistrationStep pending={google.pending} onSession={onGoogleSession} onCancel={google.clearPending} />
+      </AuthLayout>
+    );
+  }
 
   return (
     <AuthLayout title="Iniciá sesión" variant="split">
@@ -152,6 +170,9 @@ export const LoginPage = () => {
             </p>
           )}
         </form>
+
+        <GoogleSignInSection context="signin" placement="after" onCredential={(c) => void google.submitCredential(c)}
+          busy={google.busy || isSubmitting} notice={google.notice} />
 
         <div className="h-px bg-border" />
         <p className="m-0 text-center text-sm text-text-2">

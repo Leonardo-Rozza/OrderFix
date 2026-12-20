@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -14,6 +14,10 @@ import { documentSetKey, LEGAL_OUTDATED_CODE, legalPath } from '../api/legal';
 import { useLegalDocumentsQuery } from '../api/queries/legal.queries';
 import { MENSAJE_PASSWORD_LARGA, passwordFitsBytes } from '../utils/password';
 import { LegalFooterLinks } from '../components/LegalLinks';
+import { GoogleSignInSection } from '../features/google-auth/GoogleSignInSection';
+import { GoogleRegistrationStep } from '../features/google-auth/GoogleRegistrationStep';
+import { useGoogleSignIn } from '../features/google-auth/useGoogleSignIn';
+import type { GoogleSessionResponse } from '../features/google-auth/contract';
 
 const registerSchema = z.object({
   nombreTaller: z.string().trim().min(1, 'El nombre del taller es requerido').max(120, 'Máximo 120 caracteres'),
@@ -34,6 +38,11 @@ export const RegisterPage = () => {
   const { login } = useAuth();
   const registerMutation = useRegisterMutation();
   const retryAfter = useRetryAfter();
+  const onGoogleSession = useCallback((res: GoogleSessionResponse) => {
+    login(res.token, res.email, res.emailVerificado);
+    navigate('/dashboard', { replace: true });
+  }, [login, navigate]);
+  const google = useGoogleSignIn(onGoogleSession);
   const legal = useLegalDocumentsQuery();
   const documents = legal.data ?? [];
   const consentRequired = documents.length > 0;
@@ -91,6 +100,14 @@ export const RegisterPage = () => {
     }
   };
 
+  if (google.pending) {
+    return (
+      <AuthLayout title="Terminá tu cuenta" variant="split">
+        <GoogleRegistrationStep pending={google.pending} onSession={onGoogleSession} onCancel={google.clearPending} />
+      </AuthLayout>
+    );
+  }
+
   return (
     <AuthLayout title="Creá tu taller" variant="split">
       <div className="flex flex-col gap-5">
@@ -99,6 +116,9 @@ export const RegisterPage = () => {
           <h1 className={authTitle}>Creá tu taller</h1>
           <p className="m-0 text-[15px] text-text-2">Empezá gratis. 14 días de prueba, sin tarjeta.</p>
         </div>
+
+          <GoogleSignInSection context="signup" placement="before" onCredential={(c) => void google.submitCredential(c)}
+            busy={google.busy || busy} notice={google.notice} />
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
             <div>

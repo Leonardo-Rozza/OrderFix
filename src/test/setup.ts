@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { server } from './server';
 
@@ -27,6 +27,11 @@ class JSDOMCompatibleRequest extends NativeRequest {
 }
 
 globalThis.Request = JSDOMCompatibleRequest;
+
+// Google sign-in is off by default in tests: no screen tries to load the GIS script.
+// Tests of that feature turn it on with vi.stubEnv('VITE_GOOGLE_AUTH_ENABLED', 'true').
+beforeEach(() => { vi.stubEnv('VITE_GOOGLE_AUTH_ENABLED', 'false'); });
+afterEach(() => { vi.unstubAllEnvs(); });
 
 // MSW: levanta el server mock una vez; resetea handlers entre tests.
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));

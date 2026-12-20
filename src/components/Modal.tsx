@@ -360,7 +360,7 @@ export const Modal = ({
         </div>
 
         {hasFooter ? (
-          <div className="ofx-modal-footer shrink-0 border-t border-border bg-surface px-4 pt-3 sm:px-6 sm:pb-4 sm:pt-4">
+          <div className="ofx-modal-footer shrink-0 border-t border-border px-4 pt-3 sm:px-6 sm:pb-4 sm:pt-4">
             {footer}
           </div>
         ) : null}

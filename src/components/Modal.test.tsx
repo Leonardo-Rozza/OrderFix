@@ -5,6 +5,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { FormActions, Modal } from './Modal';
 
 describe('Modal', () => {
+  it('lets only the rounded panel paint the background, so the footer never squares its corners', () => {
+    render(
+      <Modal isOpen onClose={vi.fn()} title="Dólar y precios" footer={<button type="submit">Guardar</button>}>
+        <p>contenido</p>
+      </Modal>,
+    );
+    const panel = screen.getByRole('dialog');
+    expect(panel).toHaveClass('bg-surface', 'overflow-visible');
+    for (const part of Array.from(panel.children)) expect(part.className).not.toMatch(/(^|\s)bg-/);
+  });
+
   it('separa cuerpo desplazable y footer, y restaura el foco al cerrar', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

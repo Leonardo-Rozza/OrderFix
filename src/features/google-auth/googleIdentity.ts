@@ -106,8 +106,9 @@ export const renderGoogleButton = async (
       ux_mode: 'popup',
       auto_select: false,
       context,
-      use_fedcm_for_button: true,
-      use_fedcm_for_prompt: true,
+      // The classic popup works in every browser; the FedCM button fails silently where FedCM is missing
+      // (embedded browsers, some Chromium builds), which leaves a button that does nothing.
+      use_fedcm_for_button: false,
     });
     initializedContext = context;
   }

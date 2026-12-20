@@ -65,7 +65,7 @@ describe('renderGoogleButton', () => {
     await renderGoogleButton(host, { theme: 'light', context: 'signin' }, vi.fn());
     expect(initialize).toHaveBeenCalledWith(expect.objectContaining({
       client_id: expect.stringMatching(/\.apps\.googleusercontent\.com$/),
-      ux_mode: 'popup', auto_select: false, use_fedcm_for_button: true, context: 'signin',
+      ux_mode: 'popup', auto_select: false, use_fedcm_for_button: false, context: 'signin',
     }));
     expect(renderButton).toHaveBeenCalledWith(host, expect.objectContaining({
       theme: 'outline', text: 'continue_with', locale: 'es-419', width: 400, size: 'large',

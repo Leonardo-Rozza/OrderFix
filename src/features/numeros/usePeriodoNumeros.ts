@@ -37,7 +37,8 @@ export const usePeriodoNumeros = (): PeriodoControl => {
       next.delete('desde');
       next.delete('hasta');
       setCanonicalSearchParam(next, 'mes', destino, actual);
-    });
+      // Committed at once: the tabs read the period from the rendered location, and a tab pressed right after must carry it.
+    }, { flushSync: true });
   }, [actual, updateSearchParams]);
   const irAlAnterior = useCallback(() => irAlMes(mesAnterior(ultimoPedido.current)), [irAlMes]);
   const irAlSiguiente = useCallback(() => irAlMes(mesSiguiente(ultimoPedido.current)), [irAlMes]);
@@ -46,7 +47,7 @@ export const usePeriodoNumeros = (): PeriodoControl => {
       next.delete('mes');
       next.set('desde', elegido.desde);
       next.set('hasta', elegido.hasta);
-    });
+    }, { flushSync: true });
   }, [updateSearchParams]);
   const irAHoy = useCallback(() => elegirRango({ desde: hoyIso(), hasta: hoyIso() }), [elegirRango]);
 

@@ -24,9 +24,18 @@ each with its own period selector. The owner wants the money modules to feel lik
 - Inventario stays its own module (operations), not part of Números.
 
 ## Tasks
-- [ ] N1 Números shell: route, redirects, nav item, tabs, shared period in the URL, permissions.
-- [ ] N2 Move Cobros and Ganancias content into the tabs, reusing their components and queries.
-- [ ] N3 Summary row and Inicio links.
+- [x] N1 Números shell: route, redirects, nav item, tabs, shared period in the URL, permissions.
+- [x] N2 Move Cobros and Ganancias content into the tabs, reusing their components and queries.
+- [x] N3 Summary row and Inicio links.
 - [ ] N4 Checks: Vitest shards, tsc, eslint, Docker e2e, screens at 1440 and 320 in both themes, owner hands-on.
 
 ## Progress
+
+### N1-N3 (2026-12-20)
+- N1 `54ceb0f`: period module (`features/numeros/periodo.ts`, `usePeriodoNumeros`, `SelectorPeriodo`), `NumerosTabs` (WAI-ARIA tabs, URL driven), `LegacyRedirect`.
+- N2 `3294da8`: `NumerosPage` shell at `/numeros` and `/numeros/:tab`, `CobrosTab` / `GananciasTab` extracted from the old pages (deleted), `/caja` and `/ganancias` redirect keeping query and hash, one "Numeros" nav item (`siempreParaAdmin`: Ganancias does not depend on the plan), prefetch and preview page updated, old tests ported, e2e specs updated, new `e2e/numeros.spec.ts` and three 320/390 specs in `mobile.spec.ts`.
+- N3: `ResumenNumeros` (admins only, same query keys as the tabs), Inicio Caja card links to `/numeros/cobros` (today and month) and `/numeros/ganancias`.
+- Route declaration: all inline (one writer, tightly coupled files).
+- Decisions: Cobros month -> `desde`=1st, `hasta`=min(last day, today) (API rejects future days); the Cobros API error is now inline so RANGO_* codes are explained; a single tab (employees) draws no tablist; employees see the "solo hoy" note instead of a period control; per-tab info buttons are "¿Qué incluye Cobros?" / "¿Qué incluye Ganancias?"; "Hoy" button added to the period control (one-day range).
+- Checks: Vitest 2 shards, tsc and eslint clean; e2e (Docker) numeros, date-input, list-url-state, period-range, navigation-mobile, gating, ui-email-integration, inicio and mobile (-g numeros|ganancias|cobros, 320/390): all green (numeros.spec 5, mobile 10 at 320/390, the rest 41).
+- N4 pending: screens at 1440/320 in both themes, owner hands-on.

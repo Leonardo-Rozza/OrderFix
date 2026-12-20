@@ -6,6 +6,7 @@ import { CobrosTab } from '../features/numeros/components/CobrosTab';
 import { GananciasTab } from '../features/numeros/components/GananciasTab';
 import { InfoCobros, InfoGanancias } from '../features/numeros/components/InfoTabs';
 import { NumerosTabs } from '../features/numeros/components/NumerosTabs';
+import { ResumenNumeros } from '../features/numeros/components/ResumenNumeros';
 import { SelectorPeriodo } from '../features/numeros/components/SelectorPeriodo';
 import { esTab, panelId, rutaDeTab, tabId, TABS, type NumerosTab } from '../features/numeros/tabs';
 import { useAccesoNumeros } from '../features/numeros/useAccesoNumeros';
@@ -35,6 +36,8 @@ export const NumerosPage = () => {
         <PageToolbar title="Números" info={<ModuleInfo module="numeros" />}>
           {isAdmin && <SelectorPeriodo periodo={periodo} />}
         </PageToolbar>
+
+        {isAdmin && <ResumenNumeros periodo={periodo} />}
 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
           <NumerosTabs tabs={tabs} activa={tab} />

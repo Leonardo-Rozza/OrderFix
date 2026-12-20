@@ -18,8 +18,9 @@ export const NumerosTabs = ({ tabs, activa }: Props) => {
   const refs = useRef(new Map<NumerosTab, HTMLButtonElement>());
   if (tabs.length < 2) return null;
 
-  const abrir = (tab: NumerosTab) => {
-    if (tab !== activa) void navigate({ pathname: rutaDeTab(tab), search });
+  // `desde` is the tab the person acts from: the one pressed, which can be ahead of `activa` while a navigation commits.
+  const abrir = (tab: NumerosTab, desde: NumerosTab = activa) => {
+    if (tab !== desde) void navigate({ pathname: rutaDeTab(tab), search });
   };
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const destino = event.key === 'ArrowRight' ? (index + 1) % tabs.length
@@ -30,7 +31,7 @@ export const NumerosTabs = ({ tabs, activa }: Props) => {
     if (destino === null) return;
     event.preventDefault();
     refs.current.get(tabs[destino])?.focus();
-    abrir(tabs[destino]);
+    abrir(tabs[destino], tabs[index]);
   };
 
   return (

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { card } from '../../../components/ui';
 import type { DashboardDinero, DashboardTaller } from '../../../types';
 import { formatMoney } from '../../../utils/format';
+import { hoyIso } from '../../numeros/periodo';
 
 const dias = (n: number) => n.toLocaleString('es-AR', { maximumFractionDigits: 1 });
 
@@ -29,8 +30,12 @@ const Panel = ({ id, title, children }: { id: string; title: string; children: R
 /** Only mounted for whoever the backend sends `dinero` (administrators). */
 export const CajaPanel = ({ dinero }: { dinero: DashboardDinero }) => (
   <Panel id="inicio-caja" title="Caja">
-    <Fila label="Cobrado hoy" value={formatMoney(dinero.cobradoHoy)} />
-    <Fila label="Cobrado del mes" value={formatMoney(dinero.cobradoMes)} />
+    <Fila
+      label="Cobrado hoy"
+      value={formatMoney(dinero.cobradoHoy)}
+      link={{ to: `/numeros/cobros?desde=${hoyIso()}&hasta=${hoyIso()}`, text: 'Ver cobros de hoy' }}
+    />
+    <Fila label="Cobrado del mes" value={formatMoney(dinero.cobradoMes)} link={{ to: '/numeros/cobros', text: 'Ver cobros del mes' }} />
     <Fila
       label="Pendiente de cobro"
       value={formatMoney(dinero.pendienteDeCobro)}
@@ -42,6 +47,7 @@ export const CajaPanel = ({ dinero }: { dinero: DashboardDinero }) => (
       detalle={dinero.ticketPromedioMes === null
         ? 'Sin entregas este mes'
         : `${dinero.entregadasMes} ${dinero.entregadasMes === 1 ? 'entrega' : 'entregas'} este mes`}
+      link={{ to: '/numeros/ganancias', text: 'Ver ganancias del mes' }}
     />
   </Panel>
 );

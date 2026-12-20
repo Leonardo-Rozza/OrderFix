@@ -98,7 +98,7 @@ describe('NumerosPage', () => {
     await waitFor(() => expect(pedidos.caja).toEqual(['?desde=2026-12-01&hasta=2026-12-19']));
 
     await userEvent.setup().click(screen.getByRole('tab', { name: 'Ganancias' }));
-    await waitFor(() => expect(pedidos.ganancias).toEqual(['?mes=2026-12']));
+    await waitFor(() => expect(new Set(pedidos.ganancias)).toEqual(new Set(['?mes=2026-12'])));
     expect(router.state.location.pathname).toBe('/numeros/ganancias');
     expect(screen.getByRole('heading', { name: 'Diciembre 2026' })).toBeVisible();
   });
@@ -115,7 +115,7 @@ describe('NumerosPage', () => {
     expect(router.state.location.pathname).toBe('/numeros/ganancias');
     expect(router.state.location.search).toBe('?mes=2026-11');
     expect(await screen.findByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
-    await waitFor(() => expect(pedidos.ganancias).toEqual(['?mes=2026-11']));
+    await waitFor(() => expect(pedidos.ganancias).toContain('?mes=2026-11'));
   });
 
   it('un rango elegido se traduce igual para Cobros (desde y hasta) y para Ganancias', async () => {
@@ -124,7 +124,7 @@ describe('NumerosPage', () => {
     render('/numeros/cobros?desde=2026-11-03&hasta=2026-11-20');
     await waitFor(() => expect(pedidos.caja).toEqual(['?desde=2026-11-03&hasta=2026-11-20']));
     await user.click(screen.getByRole('tab', { name: 'Ganancias' }));
-    await waitFor(() => expect(pedidos.ganancias).toEqual(['?desde=2026-11-03&hasta=2026-11-20']));
+    await waitFor(() => expect(new Set(pedidos.ganancias)).toEqual(new Set(['?desde=2026-11-03&hasta=2026-11-20'])));
   });
 
   it('un período que la API rechaza se explica en Cobros y no ofrece reintentar', async () => {
@@ -133,6 +133,73 @@ describe('NumerosPage', () => {
     const mensajes = await screen.findAllByText('El período puede tener hasta 366 días (un año). Elegí uno más corto.');
     expect(mensajes.length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+  });
+
+  describe('resumen del período', () => {
+    it('un administrador ve Cobrado, Total trabajado y Ganancia del mismo período, cada uno enlazado a su pestaña', async () => {
+      server.use(
+        http.get(`${API}/caja`, () => HttpResponse.json({ ...caja, totalCobrado: 250000 })),
+        http.get(`${API}/ganancias`, () => HttpResponse.json(ganancias)),
+      );
+      render('/numeros/cobros?mes=2026-11');
+
+      const resumen = await screen.findByRole('region', { name: 'Resumen de Números' });
+      const cobrado = await within(resumen).findByRole('link', { name: /^Cobrado/ });
+      expect(cobrado).toHaveTextContent(/250\.000/);
+      expect(cobrado).toHaveAttribute('href', '/numeros/cobros?mes=2026-11');
+      const total = within(resumen).getByRole('link', { name: /^Total trabajado/ });
+      await waitFor(() => expect(total).toHaveTextContent(/300\.000/));
+      expect(total).toHaveAttribute('href', '/numeros/ganancias?mes=2026-11');
+      const ganancia = within(resumen).getByRole('link', { name: /^Ganancia/ });
+      expect(ganancia).toHaveTextContent(/100\.000/);
+      expect(ganancia).toHaveAttribute('href', '/numeros/ganancias?mes=2026-11');
+    });
+
+    it('explica la diferencia entre cobrado y trabajado', async () => {
+      serve();
+      render('/numeros/ganancias');
+      const resumen = await screen.findByRole('region', { name: 'Resumen de Números' });
+      expect(resumen).toHaveTextContent(
+        'Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no.',
+      );
+    });
+
+    it('sigue al período: con un rango los enlaces lo llevan a la otra pestaña y los datos son los de ese rango', async () => {
+      const pedidos = serve();
+      render('/numeros/ganancias?desde=2026-11-03&hasta=2026-11-20');
+      const resumen = await screen.findByRole('region', { name: 'Resumen de Números' });
+      expect(within(resumen).getByRole('link', { name: /^Cobrado/ })).toHaveAttribute('href', '/numeros/cobros?desde=2026-11-03&hasta=2026-11-20');
+      await waitFor(() => expect(pedidos.caja).toEqual(['?desde=2026-11-03&hasta=2026-11-20']));
+    });
+
+    it('un enlace del resumen cambia de pestaña conservando el período', async () => {
+      serve();
+      const { router } = render('/numeros/cobros?mes=2026-11');
+      const resumen = await screen.findByRole('region', { name: 'Resumen de Números' });
+      await userEvent.setup().click(within(resumen).getByRole('link', { name: /^Ganancia/ }));
+      expect(router.state.location.pathname).toBe('/numeros/ganancias');
+      expect(router.state.location.search).toBe('?mes=2026-11');
+    });
+
+    it('no pide la caja si el plan no la incluye, y muestra el resto', async () => {
+      mocks.cobros = false;
+      const pedidos = serve();
+      render('/numeros/ganancias');
+      const resumen = await screen.findByRole('region', { name: 'Resumen de Números' });
+      expect(within(resumen).queryByRole('link', { name: /^Cobrado/ })).not.toBeInTheDocument();
+      expect(await within(resumen).findByRole('link', { name: /^Total trabajado/ })).toBeVisible();
+      expect(pedidos.caja).toEqual([]);
+    });
+
+    it('si falla una consulta muestra un guion y no un importe inventado', async () => {
+      server.use(
+        http.get(`${API}/caja`, () => new HttpResponse(null, { status: 503 })),
+        http.get(`${API}/ganancias`, () => HttpResponse.json(ganancias)),
+      );
+      render('/numeros/ganancias');
+      const resumen = await screen.findByRole('region', { name: 'Resumen de Números' });
+      await waitFor(() => expect(within(resumen).getByRole('link', { name: /^Cobrado/ })).toHaveTextContent('—'));
+    });
   });
 
   describe('rutas', () => {
@@ -181,7 +248,7 @@ describe('NumerosPage', () => {
       serve();
       render('/numeros/cobros');
       await screen.findByText('Cobrado hoy');
-      expect(screen.queryByRole('region', { name: 'Resumen del período' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Resumen de Números' })).not.toBeInTheDocument();
     });
 
     it('si abren la ruta de Ganancias vuelven a Cobros', async () => {

@@ -91,3 +91,25 @@ test('Números: un empleado con la caja del día ve solo Cobros y nunca Ganancia
   expect(pedidos).toEqual([]);
   void nav;
 });
+
+test('Números: el resumen muestra Cobrado, Total trabajado y Ganancia del período y cada cifra lleva a su pestaña', async ({ page }) => {
+  await mockApi(page, {
+    caja: { desde: '2026-12-01', hasta: '2026-12-19', totalCobrado: 125000, cantidad: 2, porMetodo: {}, cobros: [] },
+    ganancias: (mes) => ({
+      mes, desde: `${mes}-01`, hasta: `${mes}-28`, enCurso: false, reparaciones: 3, total: 300000, costoRepuestos: 50000,
+      ganancia: 250000, sinCosto: [], anterior: null, comparacion: null, sinComparacion: 'SIN_MES_ANTERIOR',
+    }),
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/numeros/cobros?externo=1');
+
+  const resumen = page.getByRole('region', { name: 'Resumen de Números' });
+  await expect(resumen.getByRole('link', { name: /^Cobrado/ })).toContainText('125.000');
+  await expect(resumen.getByRole('link', { name: /^Total trabajado/ })).toContainText('300.000');
+  await expect(resumen.getByRole('link', { name: /^Ganancia/ })).toContainText('250.000');
+  await expect(resumen).toContainText('Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no.');
+
+  await resumen.getByRole('link', { name: /^Ganancia/ }).click();
+  await expect(page).toHaveURL(/\/numeros\/ganancias\?externo=1$/);
+  await expect(page.getByRole('tab', { name: 'Ganancias' })).toHaveAttribute('aria-selected', 'true');
+});

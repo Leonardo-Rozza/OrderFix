@@ -27,6 +27,12 @@ Owner feedback 2026-12-20 on Cobros and Ganancias:
 - [x] R2 frontend: "¿Qué incluye?" popovers, smaller empty states, DateRangePicker on Ganancias and Cobros, tests.
 - [ ] R3 checks: full Vitest, tsc, eslint, Docker e2e, `./mvnw test`, hands-on with the owner.
 
+## Follow-up (owner feedback 2026-12-20, second round)
+- [ ] R4 "¿Qué incluye?" on every module page (Inicio, Reparaciones, Clientes, Equipos, Repuestos, Inventario, Cobros, Ganancias): short text of what the module shows. Rule for new modules: always add it.
+- [ ] R5 Ganancias header: the range trigger sits right after the month label, on the same row; remove the long hint next to the arrows ("Diciembre es el mes en curso…"); the disabled next arrow keeps explaining why through its tooltip/label.
+- [ ] R6 Estimated inflation: for a CLOSED month whose inflation is not published yet (INDEC publishes mid next month) and whose previous month's inflation is known, the comparison card asks "¿Querés estimarla con la inflación de <mes anterior> (X %)?". Accepting shows the comparison labelled "Estimado con la inflación de <mes anterior> (X %). Se reemplaza cuando se publique la de <mes>." The choice is remembered on this device with a visible "No estimar" action. The in-progress month keeps no comparison: a partial month against a full month would always look like a drop.
+  API: `GET /api/ganancias?mes=YYYY-MM&inflacionEstimada=true`. Only acts when the month's inflation is missing and the previous one exists; then `comparacion` is computed with the previous month's rate and gains `estimada: true` and `inflacionDe: "YYYY-MM"` (both always present: `false`/null otherwise). When the estimate is possible but not requested, the response says so with `estimacionDisponible: {mes: "YYYY-MM", inflacion: <rate>}` (null otherwise). Ignored for ranges and the in-progress month.
+
 ## Progress
 
 ### R2 frontend (2026-12-20)

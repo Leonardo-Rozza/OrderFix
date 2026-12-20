@@ -269,8 +269,11 @@ describe('AccountAccessExitPage — cuenta que entra con Google', () => {
     await waitFor(() => expect(mocks.deactivate).toHaveBeenCalledWith({ credencialGoogle: 'credencial-google-1' }, expect.any(AbortSignal)));
   });
 
-  it('explica una credencial de Google rechazada aunque llegue con 401', async () => {
-    mocks.deactivate.mockRejectedValue(failure(401, 'GOOGLE_CREDENCIAL_INVALIDA'));
+  it.each([
+    [401, 'GOOGLE_CREDENCIAL_INVALIDA'],
+    [400, 'GOOGLE_CONFIRMACION_INVALIDA'],
+  ])('explica una confirmación de Google rechazada (%s %s)', async (status, code) => {
+    mocks.deactivate.mockRejectedValue(failure(status, code));
     renderPage();
     const user = userEvent.setup();
     await user.click(screen.getByRole('checkbox', { name: confirmation }));

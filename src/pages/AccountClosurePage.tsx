@@ -18,10 +18,11 @@ import { authStore } from '../store/auth.store';
 import { formatDateTimeLong } from '../utils/format';
 import { sessionKey } from '../utils/jwt';
 import { handOffLoginState } from '../store/loginHandoff';
+import { isGoogleRejection } from '../features/google-auth/contract';
 
 const failureMessage = (error: unknown) => {
   const failure = error instanceof WorkshopClosureError ? error : null;
-  if (failure?.code === 'GOOGLE_CREDENCIAL_INVALIDA') return 'No pudimos confirmar tu cuenta de Google. Probá de nuevo.';
+  if (isGoogleRejection(failure?.code)) return 'No pudimos confirmar tu cuenta de Google. Probá de nuevo.';
   if (failure?.code === 'PASSWORD_ACTUAL_INVALIDA') return 'La contraseña actual no es correcta. Volvé a ingresarla.';
   if (failure?.code === 'REAUTENTICACION_INVALIDA') return 'La confirmación ya no es válida. Volvé a ingresar tu contraseña y la frase.';
   if (failure?.code === 'EMAIL_NO_VERIFICADO') return 'Verificá el email de tu cuenta antes de continuar.';
@@ -174,11 +175,11 @@ const AdminWorkshopClosure = () => {
     } catch (error) {
       if (!isCurrentSession()) return;
       const failure = error instanceof WorkshopClosureError ? error : null;
-      if (commandSent && (failure?.status == null || (failure.status === 401 && failure.code !== 'GOOGLE_CREDENCIAL_INVALIDA') || failure.status >= 500)) {
+      if (commandSent && (failure?.status == null || (failure.status === 401 && !isGoogleRejection(failure.code)) || failure.status >= 500)) {
         returnToLogin('UNKNOWN');
         return;
       }
-      if (failure?.status === 401 && failure.code !== 'GOOGLE_CREDENCIAL_INVALIDA') { returnToLogin(); return; }
+      if (failure?.status === 401 && !isGoogleRejection(failure.code)) { returnToLogin(); return; }
       startRetryAfter(error);
       setMessage(failureMessage(error));
       refreshAfter = failure?.status === 409 || failure?.status === 423;

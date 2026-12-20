@@ -36,7 +36,7 @@ export class AccountExportError extends Error {
     this.response = { status, headers: retryAfter == null ? {} : { 'retry-after': String(retryAfter) } };
   }
 }
-const knownCodes = new Set(['PASSWORD_ACTUAL_INVALIDA', 'GOOGLE_CREDENCIAL_INVALIDA', 'REAUTENTICACION_INVALIDA', 'SOLICITUD_INVALIDA',
+const knownCodes = new Set(['PASSWORD_ACTUAL_INVALIDA', 'GOOGLE_CREDENCIAL_INVALIDA', 'GOOGLE_CONFIRMACION_INVALIDA', 'REAUTENTICACION_INVALIDA', 'SOLICITUD_INVALIDA',
   'EXPORTACION_NO_PERMITIDA', 'EXPORTACION_NO_ENCONTRADA', 'EXPORTACION_NO_DISPONIBLE', 'EXPORTACION_LIMITE']);
 
 const safeError = async (error: unknown): Promise<AccountExportError> => {

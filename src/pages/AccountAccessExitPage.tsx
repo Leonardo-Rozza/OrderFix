@@ -15,6 +15,7 @@ import { useAccountProfile } from '../router/accountProfile';
 import { authStore } from '../store/auth.store';
 import { sessionKey } from '../utils/jwt';
 import { handOffLoginState } from '../store/loginHandoff';
+import { isGoogleRejection } from '../features/google-auth/contract';
 
 const EmployeeAccessExit = () => {
   const { usuario, taller } = useAccountProfile();
@@ -83,7 +84,7 @@ const EmployeeAccessExit = () => {
       const status = isAxiosError(error) ? error.response?.status : undefined;
       const code = isAxiosError(error) ? error.response?.data?.code : undefined;
       if (retry.startRetryAfter(error)) setMessage('Demasiados intentos. Esperá antes de volver a confirmar.');
-      else if (code === 'GOOGLE_CREDENCIAL_INVALIDA') setMessage('No pudimos confirmar tu cuenta de Google. Probá de nuevo.');
+      else if (isGoogleRejection(code)) setMessage('No pudimos confirmar tu cuenta de Google. Probá de nuevo.');
       else if (status === 400 && code === 'PASSWORD_ACTUAL_INVALIDA') {
         setMessage('La contraseña actual no es correcta. Volvé a ingresarla.');
       } else if (status === 400) setMessage('No pudimos validar la confirmación. Revisá los datos y volvé a intentar.');

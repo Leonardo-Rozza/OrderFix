@@ -9,7 +9,15 @@ export const GOOGLE_AUTH_PATH = '/auth/google';
 export const GOOGLE_ERROR_CODES = {
   invalidCredential: 'GOOGLE_CREDENCIAL_INVALIDA',
   pendingInvitation: 'INVITACION_PENDIENTE',
+  /** The account is already linked to another Google identity. */
+  otherGoogleAccount: 'GOOGLE_CUENTA_YA_VINCULADA',
+  /** A reauthentication with Google was rejected (400); sign-in answers GOOGLE_CREDENCIAL_INVALIDA instead. */
+  rejectedConfirmation: 'GOOGLE_CONFIRMACION_INVALIDA',
 } as const;
+
+/** Either way of saying "Google did not confirm who you are": on sign-in or on a reauthentication. */
+export const isGoogleRejection = (code: string | null | undefined): boolean =>
+  code === GOOGLE_ERROR_CODES.invalidCredential || code === GOOGLE_ERROR_CODES.rejectedConfirmation;
 
 export interface GoogleAuthRequest {
   /** Google ID token, as returned by Google Identity Services. */

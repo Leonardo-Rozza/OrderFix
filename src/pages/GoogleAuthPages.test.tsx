@@ -70,8 +70,11 @@ describe.each(['login', 'register'] as const)('Continuar con Google en %s', (pag
   it.each([
     ['GOOGLE_CREDENCIAL_INVALIDA', 401, 'No pudimos confirmar tu cuenta de Google. Probá de nuevo.'],
     ['INVITACION_PENDIENTE', 403, 'Aceptala desde el email'],
+    ['GOOGLE_CUENTA_YA_VINCULADA', 409, 'ya está unido a otra cuenta de Google'],
+    [undefined, 401, 'Si tu acceso o el taller fueron desactivados'],
+    [undefined, 503, 'No pudimos entrar con Google. Probá de nuevo en un momento.'],
   ])('explica %s al lado del botón', async (code, status, text) => {
-    google(() => HttpResponse.json({ code }, { status }));
+    google(() => HttpResponse.json(code ? { code } : { message: 'Usuario o contraseña incorrectos' }, { status }));
     mount(page);
     await pressGoogle();
     expect(await screen.findByRole('alert')).toHaveTextContent(text);

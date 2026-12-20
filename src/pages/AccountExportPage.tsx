@@ -14,6 +14,7 @@ import { authStore } from '../store/auth.store';
 import { formatDateTime } from '../utils/format';
 import { sessionKey } from '../utils/jwt';
 import { exportPeriodLabel, exportPeriodOptions, type ExportPeriod } from '../utils/exportPeriod';
+import { isGoogleRejection } from '../features/google-auth/contract';
 
 type Action = 'request' | 'zip' | 'excel';
 const statusCopy: Record<AccountExportStatus['estado'], { title: string; detail: string }> = {
@@ -31,7 +32,7 @@ const confirmation: Record<Action, { title: string; confirmLabel: string }> = {
 };
 const errorMessage = (error: unknown) => {
   const failure = error instanceof AccountExportError ? error : null;
-  if (failure?.code === 'GOOGLE_CREDENCIAL_INVALIDA') return 'No pudimos confirmar tu cuenta de Google. Probá de nuevo.';
+  if (isGoogleRejection(failure?.code)) return 'No pudimos confirmar tu cuenta de Google. Probá de nuevo.';
   if (failure?.code === 'PASSWORD_ACTUAL_INVALIDA') return 'La contraseña actual no es correcta. Volvé a ingresarla.';
   if (failure?.code === 'REAUTENTICACION_INVALIDA') return 'La confirmación ya no es válida. Volvé a ingresar tu contraseña.';
   if (failure?.code === 'SOLICITUD_INVALIDA' && failure.status === 400) return 'El período elegido no es válido. Elegí otra opción e intentá de nuevo.';
@@ -217,8 +218,8 @@ const AdminExportPage = () => {
         title="Exportar datos"
         back={{ to: '/cuenta', label: 'Volver a Cuenta' }}
         description={restricted
-          ? `Consultá el respaldo previo de ${taller.nombre}. Cada descarga requiere tu contraseña actual.`
-          : `Guardá una copia de los datos de ${taller.nombre}. Cada solicitud y descarga requiere tu contraseña actual.`}
+          ? `Consultá el respaldo previo de ${taller.nombre}. Cada descarga te pide confirmar que sos vos.`
+          : `Guardá una copia de los datos de ${taller.nombre}. Cada solicitud y descarga te pide confirmar que sos vos.`}
       />
 
       {restricted && <p role="status" className="rounded-xl border border-border bg-surface-2 p-4 text-sm leading-6 text-text-2">

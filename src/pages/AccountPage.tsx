@@ -62,7 +62,7 @@ export const AccountPage = () => {
             {isAdmin && <section aria-labelledby="account-export-title" className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
               <h2 id="account-export-title" className="text-[16px] font-extrabold">Una copia de los datos de tu taller</h2>
               <p className="mt-2 text-[13.5px] leading-relaxed text-text-2">{restricted
-                ? 'Consultá un respaldo previo que siga disponible. Cada descarga requiere tu contraseña actual; el cierre no amplía su vencimiento.'
+                ? 'Consultá un respaldo previo que siga disponible. Cada descarga te pide confirmar que sos vos; el cierre no amplía su vencimiento.'
                 : 'Consultá tus respaldos ZIP o descargá el reporte Excel. Para solicitar o descargar un archivo, confirmá con tu contraseña actual.'}</p>
               <Link to="/cuenta/exportacion" className={`${btnGhost} mt-3`}>Exportar datos</Link>
             </section>}

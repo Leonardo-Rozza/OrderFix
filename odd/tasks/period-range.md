@@ -52,4 +52,4 @@ Checks: `npx vitest run --maxWorkers=2 --shard=1/2` 114 files, 1341 tests passed
 ### R4–R6 frontend (2026-12-20, second round)
 - R5: `SelectorMes` is now a single row (‹ label ›) with the range trigger right after it; the long hint is gone; a disabled arrow keeps `disabled`, a sr-only description (`aria-describedby`) and a Tooltip on its wrapper (mouse only; touch has the aria text only).
 - R6: `useInflacionEstimada` (localStorage `ordenfix-ganancias-inflacion-estimada`), `inflacionEstimada=true` sent only when on and in month mode, query key `['ganancias', mes, 'estimada']`; card asks / labels / "No estimar".
-- R4: `src/components/ModuleInfo.tsx` holds the texts (Inicio, Reparaciones, Clientes, Equipos, Repuestos, Inventario, Empleados); the Empleados permanent hint moved into it; rule added to CONVENTIONS.md. Planes and Cuenta are not modules and have none.
+- R4: `src/config/moduleInfo.ts` holds the texts (Inicio, Reparaciones, Clientes, Equipos, Repuestos, Inventario, Empleados); the Empleados permanent hint moved into it; rule added to CONVENTIONS.md. Planes and Cuenta are not modules and have none.

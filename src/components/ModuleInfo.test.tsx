@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MODULE_INFO, ModuleInfo, type ModuleKey } from './ModuleInfo';
+import { ModuleInfo } from './ModuleInfo';
+import { MODULE_INFO, type ModuleKey } from '../config/moduleInfo';
 
 describe('ModuleInfo', () => {
   it.each(Object.keys(MODULE_INFO) as ModuleKey[])('%s: opens a note with its text', async (module) => {

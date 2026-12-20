@@ -78,7 +78,7 @@ src/
 - Todo control tiene nombre accesible. Los diálogos usan `Modal` o `ConfirmDialog`, que ya manejan el foco.
 - Los textos de la interfaz van en español rioplatense (voseo), como el resto de la app.
 - Toda página de módulo tiene una explicación "¿Qué incluye?" junto al título (`PageToolbar` con `info`). Los textos
-  de la mayoría están en `src/components/ModuleInfo.tsx`; un módulo nuevo agrega el suyo ahí. Son 2 a 4 oraciones
+  de la mayoría están en `src/config/moduleInfo.ts`; un módulo nuevo agrega el suyo ahí. Son 2 a 4 oraciones
   cortas: qué lista, qué cuenta y qué no hace. No se deja esa explicación como texto fijo al lado de los controles.
 
 ## Nombres

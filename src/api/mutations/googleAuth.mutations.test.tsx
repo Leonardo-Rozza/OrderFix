@@ -16,6 +16,7 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 );
 beforeEach(() => {
   vi.mocked(showError).mockClear();
+  vi.stubEnv('VITE_GOOGLE_AUTH_ENABLED', 'true');
   resetGoogleAuthAvailabilityForTests();
   authStore.getState().logout();
   authStore.getState().login('bearer-anterior', 'anterior@taller.com');

@@ -22,7 +22,7 @@ export const AvisoRegistradoNotice = ({ cliente, porWhatsapp, undoing, noticeRef
       <span className="font-bold [overflow-wrap:anywhere]">Marcamos que le avisaste a {cliente}.</span>
       {porWhatsapp && <span className="block">Si no mandaste el mensaje, deshacelo.</span>}
     </p>
-    <div className="flex items-center gap-2">
+    <div className="-ml-3 flex items-center gap-2 sm:ml-0">
       <button
         type="button"
         onClick={onDeshacer}

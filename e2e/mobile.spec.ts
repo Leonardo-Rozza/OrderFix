@@ -1209,7 +1209,7 @@ test('clientes por avisar: la lista no desborda, explica lo que falta y todo se 
   await page.goto('/reparaciones/por-avisar');
 
   await expect(page.getByRole('heading', { name: 'Clientes por avisar', level: 1 })).toBeVisible();
-  await expect(page.getByText('Todavía no le avisaste')).toBeVisible();
+  await expect(page.getByText(/^Sin avisar desde/)).toBeVisible();
   await expect(page.getByText(/Le avisaste hace \d+ días y no lo retiró/)).toBeVisible();
   // Sin teléfono: WhatsApp apagado con el motivo a la vista, y "Ya le avisé" sigue disponible.
   await expect(page.getByText('No tiene teléfono cargado.')).toBeVisible();

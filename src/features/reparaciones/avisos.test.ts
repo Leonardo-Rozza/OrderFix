@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisoLabel, diasDesde, esperaLabel, motivoLabel, pendientesLabel } from './avisos';
+import { avisoLabel, diasDesde, motivoLabel, pendientesLabel } from './avisos';
 
 const hoy = new Date('2026-12-19T15:00:00-03:00');
 
@@ -22,28 +22,26 @@ describe('diasDesde', () => {
   });
 });
 
-describe('esperaLabel', () => {
-  it.each([
-    ['2026-12-19T08:00:00', 'Desde hoy'],
-    ['2026-12-18T08:00:00', 'Desde ayer'],
-    ['2026-12-16T08:00:00', 'Desde hace 3 días'],
-  ])('%s -> %s', (desde, esperado) => {
-    expect(esperaLabel(desde, hoy)).toBe(esperado);
-  });
-});
-
 describe('motivoLabel', () => {
-  it('says nobody told the customer yet', () => {
-    expect(motivoLabel('SIN_AVISAR', null, hoy)).toBe('Todavía no le avisaste');
+  const sinAvisar = (desde: string) => ({ motivo: 'SIN_AVISAR' as const, desde, ultimoAviso: null });
+  const recordar = (ultimoAviso: string | null) =>
+    ({ motivo: 'RECORDAR_RETIRO' as const, desde: '2026-12-09T08:00:00', ultimoAviso });
+
+  it.each([
+    ['2026-12-19T08:00:00', 'Sin avisar desde hoy'],
+    ['2026-12-18T08:00:00', 'Sin avisar desde ayer'],
+    ['2026-12-16T08:00:00', 'Sin avisar desde hace 3 días'],
+  ])('says since when nobody told the customer: %s -> %s', (desde, esperado) => {
+    expect(motivoLabel(sinAvisar(desde), hoy)).toBe(esperado);
   });
 
   it('says how long ago the last notice was', () => {
-    expect(motivoLabel('RECORDAR_RETIRO', '2026-12-10T10:00:00', hoy)).toBe('Le avisaste hace 9 días y no lo retiró');
-    expect(motivoLabel('RECORDAR_RETIRO', '2026-12-18T10:00:00', hoy)).toBe('Le avisaste hace 1 día y no lo retiró');
+    expect(motivoLabel(recordar('2026-12-10T10:00:00'), hoy)).toBe('Le avisaste hace 9 días y no lo retiró');
+    expect(motivoLabel(recordar('2026-12-18T10:00:00'), hoy)).toBe('Le avisaste hace 1 día y no lo retiró');
   });
 
   it('does not invent a number without the last notice', () => {
-    expect(motivoLabel('RECORDAR_RETIRO', null, hoy)).toBe('Le avisaste hace tiempo y no lo retiró');
+    expect(motivoLabel(recordar(null), hoy)).toBe('Le avisaste hace tiempo y no lo retiró');
   });
 });
 

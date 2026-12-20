@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { EstadoBadge } from '../../../components/EstadoBadge';
 import { btnGhost, btnPrimary } from '../../../components/ui';
-import { esperaLabel, motivoLabel } from '../avisos';
+import { motivoLabel } from '../avisos';
 import type { AvisoPendiente } from '../types';
 
 interface Props {
@@ -31,33 +31,33 @@ export const AvisoPendienteFila = ({ aviso, pending, onWhatsapp, onManual }: Pro
         </Link>
         <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <EstadoBadge estado={aviso.estado} />
-          <span className="text-[13px] font-semibold">{motivoLabel(aviso.motivo, aviso.ultimoAviso)}</span>
-          <span className="text-[12.5px] text-text-3">{esperaLabel(aviso.desde)}</span>
+          <span className="text-[13px] font-semibold">{motivoLabel(aviso)}</span>
         </div>
       </div>
-      <div className="flex flex-col gap-2 sm:w-[220px] sm:shrink-0">
+      {/* En el celular van juntos y, si no entran, uno debajo del otro. */}
+      <div className="flex flex-wrap gap-2 sm:w-[220px] sm:shrink-0 sm:flex-col">
         <button
           type="button"
           aria-label={`Avisar por WhatsApp a ${aviso.cliente}`}
           aria-describedby={sinTelefono ? motivoId : undefined}
           disabled={pending || sinTelefono}
           onClick={() => onWhatsapp(aviso)}
-          className={`${btnPrimary} w-full`}
+          className={`${btnPrimary} flex-auto`}
         >
           Avisar por WhatsApp
         </button>
-        {sinTelefono && (
-          <p id={motivoId} className="m-0 text-[12.5px] text-text-2">No tiene teléfono cargado.</p>
-        )}
         <button
           type="button"
           aria-label={`Ya le avisé a ${aviso.cliente}`}
           disabled={pending}
           onClick={() => onManual(aviso)}
-          className={`${btnGhost} w-full`}
+          className={`${btnGhost} flex-auto`}
         >
           Ya le avisé
         </button>
+        {sinTelefono && (
+          <p id={motivoId} className="m-0 basis-full text-[12.5px] text-text-2">No tiene teléfono cargado.</p>
+        )}
       </div>
     </article>
   );

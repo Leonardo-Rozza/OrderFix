@@ -135,12 +135,10 @@ describe('AvisosPendientesPage', () => {
     expect(within(primera).getByRole('link', { name: /ORD-2026-001/ })).toHaveAttribute('href', '/reparaciones/1');
     expect(within(primera).getByText('Apple iPhone 13')).toBeVisible();
     expect(within(primera).getByText('Completado')).toBeVisible();
-    expect(within(primera).getByText('Todavía no le avisaste')).toBeVisible();
-    expect(within(primera).getByText('Desde hace 3 días')).toBeVisible();
+    expect(within(primera).getByText('Sin avisar desde hace 3 días')).toBeVisible();
 
     const segunda = screen.getByText('Lucía Gómez').closest('article')!;
     expect(within(segunda).getByText('Le avisaste hace 9 días y no lo retiró')).toBeVisible();
-    expect(within(segunda).getByText('Desde hoy')).toBeVisible();
   });
 
   it('shows nothing about money', async () => {

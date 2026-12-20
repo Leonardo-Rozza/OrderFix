@@ -1,5 +1,5 @@
 import { formatDayAndTime } from '../../utils/format';
-import type { Aviso, CanalAviso, MotivoAviso } from './types';
+import type { Aviso, AvisoPendiente, CanalAviso } from './types';
 
 const ZONA = 'America/Argentina/Buenos_Aires';
 const DAY_MS = 86_400_000;
@@ -25,17 +25,20 @@ export const diasDesde = (valor: string | null | undefined, ahora: Date = new Da
 
 const haceDias = (dias: number): string => `hace ${dias} ${dias === 1 ? 'día' : 'días'}`;
 
-/** How long the customer has been waiting for a notice: "Desde hoy", "Desde hace 3 días". */
-export const esperaLabel = (desde: string, ahora: Date = new Date()): string => {
+/** "desde hoy", "desde ayer", "desde hace 3 días". */
+const desdeLabel = (desde: string, ahora: Date): string => {
   const dias = diasDesde(desde, ahora);
-  if (dias === null || dias === 0) return 'Desde hoy';
-  if (dias === 1) return 'Desde ayer';
-  return `Desde ${haceDias(dias)}`;
+  if (dias === null || dias === 0) return 'desde hoy';
+  if (dias === 1) return 'desde ayer';
+  return `desde ${haceDias(dias)}`;
 };
 
-/** Why the customer is on the list, in plain words. */
-export const motivoLabel = (motivo: MotivoAviso, ultimoAviso: string | null, ahora: Date = new Date()): string => {
-  if (motivo === 'SIN_AVISAR') return 'Todavía no le avisaste';
+/** Why the customer is on the list and since when, in one plain sentence. */
+export const motivoLabel = (
+  { motivo, desde, ultimoAviso }: Pick<AvisoPendiente, 'motivo' | 'desde' | 'ultimoAviso'>,
+  ahora: Date = new Date(),
+): string => {
+  if (motivo === 'SIN_AVISAR') return `Sin avisar ${desdeLabel(desde, ahora)}`;
   const dias = diasDesde(ultimoAviso, ahora);
   if (dias === null) return 'Le avisaste hace tiempo y no lo retiró';
   if (dias === 0) return 'Le avisaste hoy y no lo retiró';

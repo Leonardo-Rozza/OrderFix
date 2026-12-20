@@ -1,4 +1,5 @@
-import { card } from '../../../components/ui';
+import { useId } from 'react';
+import { Tooltip } from '../../../components/Tooltip';
 import { formatPeriod } from '../../../utils/formatPeriod';
 import { PRIMER_MES, etiquetaMes, mesAnterior, mesSiguiente, nombreMes, nombreMesCapitalizado } from '../mes';
 
@@ -11,7 +12,7 @@ interface Props {
   rango?: { desde: string; hasta: string };
 }
 
-const boton = 'grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-md border border-border-strong bg-surface text-text transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-surface';
+const clase = 'grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-md border border-border-strong bg-surface text-text transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-surface';
 
 const Chevron = ({ direccion }: { direccion: 'izquierda' | 'derecha' }) => (
   <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -19,47 +20,73 @@ const Chevron = ({ direccion }: { direccion: 'izquierda' | 'derecha' }) => (
   </svg>
 );
 
-/** Mes visible con botones a los lados. El motivo de un botón apagado se lee en pantalla. */
+/** Una flecha apagada explica por qué: con el mouse en un tooltip, y para lectores de pantalla como descripción. */
+const Flecha = ({ direccion, etiqueta, motivo, onClick }: {
+  direccion: 'izquierda' | 'derecha';
+  etiqueta: string;
+  motivo: string | null;
+  onClick: () => void;
+}) => {
+  const motivoId = useId();
+  const boton = (
+    <button
+      type="button"
+      className={clase}
+      disabled={motivo !== null}
+      aria-label={etiqueta}
+      aria-describedby={motivo !== null ? motivoId : undefined}
+      onClick={onClick}
+    >
+      <Chevron direccion={direccion} />
+    </button>
+  );
+  if (motivo === null) return boton;
+  return (
+    <Tooltip content={motivo}>
+      {(trigger) => (
+        // Un botón apagado no recibe el mouse: el tooltip cuelga del contenedor.
+        <span
+          className="inline-flex shrink-0"
+          onPointerEnter={trigger.onPointerEnter}
+          onPointerLeave={trigger.onPointerLeave}
+          onPointerDown={trigger.onPointerDown}
+        >
+          {boton}
+          <span id={motivoId} className="sr-only">{motivo}</span>
+        </span>
+      )}
+    </Tooltip>
+  );
+};
+
+/** Flecha, mes (o rango) y flecha en una fila. El motivo de una flecha apagada no ocupa lugar en pantalla. */
 export const SelectorMes = ({ mes, actual, onAnterior, onSiguiente, rango }: Props) => {
   const sinAnterior = mes <= PRIMER_MES;
   const sinSiguiente = mes >= actual;
-  const motivo = sinSiguiente
+  const motivoSiguiente = sinSiguiente
     ? rango
       ? 'El período termina en el mes en curso: todavía no hay un mes siguiente.'
       : `${nombreMesCapitalizado(mes)} es el mes en curso: todavía no hay un mes siguiente.`
-    : sinAnterior
-      ? 'Los datos empiezan en enero de 2020.'
-      : null;
+    : null;
+  const motivoAnterior = sinAnterior ? 'Los datos empiezan en enero de 2020.' : null;
 
   return (
-    // Tarjeta propia en el celular; desde `lg` es una herramienta más de la barra, al lado del título.
-    <div className={`${card} w-full p-3 sm:p-4 lg:flex lg:items-center lg:gap-4 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none`}>
-      <div role="group" aria-label="Elegir mes" className="flex items-center justify-between gap-3 lg:shrink-0">
-        <button
-          type="button"
-          className={boton}
-          disabled={sinAnterior}
-          aria-describedby={sinAnterior ? 'motivo-mes' : undefined}
-          aria-label={sinAnterior ? 'Mes anterior' : `Mes anterior: ${nombreMes(mesAnterior(mes))}`}
-          onClick={onAnterior}
-        >
-          <Chevron direccion="izquierda" />
-        </button>
-        <h2 aria-live="polite" className={`min-w-0 text-center text-[18px] font-extrabold tracking-tight text-text ${rango ? 'lg:min-w-[170px]' : 'lg:w-[170px]'}`}>
-          {rango ? formatPeriod(rango.desde, rango.hasta) : etiquetaMes(mes)}
-        </h2>
-        <button
-          type="button"
-          className={boton}
-          disabled={sinSiguiente}
-          aria-describedby={sinSiguiente ? 'motivo-mes' : undefined}
-          aria-label={sinSiguiente ? 'Mes siguiente' : `Mes siguiente: ${nombreMes(mesSiguiente(mes))}`}
-          onClick={onSiguiente}
-        >
-          <Chevron direccion="derecha" />
-        </button>
-      </div>
-      {motivo && <p id="motivo-mes" className="mt-2 text-center text-[12.5px] text-text-3 lg:mt-0 lg:text-left">{motivo}</p>}
+    <div role="group" aria-label="Elegir mes" className="flex items-center gap-2">
+      <Flecha
+        direccion="izquierda"
+        etiqueta={sinAnterior ? 'Mes anterior' : `Mes anterior: ${nombreMes(mesAnterior(mes))}`}
+        motivo={motivoAnterior}
+        onClick={onAnterior}
+      />
+      <h2 aria-live="polite" className="min-w-[150px] text-center text-[18px] font-extrabold tracking-tight text-text sm:min-w-[170px]">
+        {rango ? formatPeriod(rango.desde, rango.hasta) : etiquetaMes(mes)}
+      </h2>
+      <Flecha
+        direccion="derecha"
+        etiqueta={sinSiguiente ? 'Mes siguiente' : `Mes siguiente: ${nombreMes(mesSiguiente(mes))}`}
+        motivo={motivoSiguiente}
+        onClick={onSiguiente}
+      />
     </div>
   );
 };

@@ -293,12 +293,35 @@ describe('GananciasPage', () => {
       expect(pedidos).toContain('2026-10');
     });
 
-    it('en el mes actual no hay siguiente y el motivo se lee en pantalla', async () => {
+    it('en el mes actual no hay siguiente y el motivo está asociado al botón, sin texto largo al lado', async () => {
       serve();
       renderUI('/ganancias');
       await screen.findByRole('heading', { name: 'Diciembre 2026' });
-      expect(screen.getByRole('button', { name: /Mes siguiente/ })).toBeDisabled();
-      expect(screen.getByText('Diciembre es el mes en curso: todavía no hay un mes siguiente.')).toBeVisible();
+      const siguiente = screen.getByRole('button', { name: /Mes siguiente/ });
+      expect(siguiente).toBeDisabled();
+      expect(siguiente).toHaveAccessibleDescription('Diciembre es el mes en curso: todavía no hay un mes siguiente.');
+      expect(screen.queryByText('Diciembre es el mes en curso: todavía no hay un mes siguiente.', { selector: 'p' })).not.toBeInTheDocument();
+    });
+
+    it('muestra el motivo en un tooltip al apoyar el mouse sobre la flecha apagada', async () => {
+      serve();
+      const user = userEvent.setup();
+      renderUI('/ganancias');
+      await screen.findByRole('heading', { name: 'Diciembre 2026' });
+      await user.hover(screen.getByRole('button', { name: /Mes siguiente/ }).parentElement as HTMLElement);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent('Diciembre es el mes en curso: todavía no hay un mes siguiente.');
+    });
+
+    it('ordena la cabecera: anterior, período, siguiente y selector de rango en una misma fila', async () => {
+      serve();
+      renderUI('/ganancias');
+      await screen.findByRole('heading', { name: 'Diciembre 2026' });
+      const fila = screen.getByRole('group', { name: 'Elegir mes' }).parentElement as HTMLElement;
+      const orden = within(fila).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent);
+      expect(orden[0]).toMatch(/^Mes anterior/);
+      expect(orden[1]).toMatch(/^Mes siguiente/);
+      expect(orden[2]).toMatch(/Período/);
+      expect(within(fila).getByRole('heading', { name: 'Diciembre 2026' })).toBeVisible();
     });
 
     it('el mes actual queda sin parámetro en la URL', async () => {
@@ -315,8 +338,9 @@ describe('GananciasPage', () => {
       serve();
       renderUI('/ganancias?mes=2020-01');
       await screen.findByRole('heading', { name: 'Enero 2020' });
-      expect(screen.getByRole('button', { name: /Mes anterior/ })).toBeDisabled();
-      expect(screen.getByText('Los datos empiezan en enero de 2020.')).toBeVisible();
+      const anterior = screen.getByRole('button', { name: /Mes anterior/ });
+      expect(anterior).toBeDisabled();
+      expect(anterior).toHaveAccessibleDescription('Los datos empiezan en enero de 2020.');
     });
   });
 

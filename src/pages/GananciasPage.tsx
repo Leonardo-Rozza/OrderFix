@@ -114,23 +114,26 @@ export const GananciasPage = () => {
             Tampoco se restan gastos fijos como alquiler y sueldos.
           </InfoPopover>
         )}>
-          <SelectorMes mes={mes} actual={actual} rango={rango} onAnterior={irAlAnterior} onSiguiente={irAlSiguiente} />
-          <DateRangePicker
-            label="Período"
-            value={rango ?? { desde: '', hasta: '' }}
-            onApply={elegirRango}
-            onClear={() => irAlMes(mes)}
-            className="w-full sm:w-auto"
-          />
-          {rango && (
-            <button
-              type="button"
-              onClick={() => irAlMes(mes)}
-              className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md px-3 text-[13px] font-bold text-primary transition hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:w-auto"
-            >
-              Volver al mes
-            </button>
-          )}
+          {/* Flecha, mes, flecha y selector de rango: una sola fila desde `sm`; en 320 px baja sin romperse. */}
+          <div className="flex w-full flex-wrap items-center gap-x-2 gap-y-3 sm:w-auto sm:flex-nowrap">
+            <SelectorMes mes={mes} actual={actual} rango={rango} onAnterior={irAlAnterior} onSiguiente={irAlSiguiente} />
+            <DateRangePicker
+              label="Período"
+              value={rango ?? { desde: '', hasta: '' }}
+              onApply={elegirRango}
+              onClear={() => irAlMes(mes)}
+              className="w-full sm:w-auto"
+            />
+            {rango && (
+              <button
+                type="button"
+                onClick={() => irAlMes(mes)}
+                className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md px-3 text-[13px] font-bold text-primary transition hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:w-auto"
+              >
+                Volver al mes
+              </button>
+            )}
+          </div>
         </PageToolbar>
 
         <div>

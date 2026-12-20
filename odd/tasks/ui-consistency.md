@@ -28,9 +28,17 @@ Gentle AI review: off clone-local by owner decision. Push only after the owner s
 
 ## Tasks
 
-- [ ] C1 Frame, header, toolbar and controls on every screen except Inicio; modal corners; scrollbar shift; section
-  change. Route: delegated writer (2+ non-trivial files).
-- [ ] C2 Inicio: headline, rail, attention list, money. Route: inline prototype in the browser (visual iteration on one
-  screen), then ported with tests.
+- [x] C1 Frame, header, toolbar and controls on every screen except Inicio; modal corners; scrollbar shift; section
+  change. Route: delegated writer (2+ non-trivial files). Commits c54c1bd..66ed06e.
+- [x] C2 Inicio: headline, rail, attention list, money. Route: inline prototype in the browser (visual iteration on one
+  screen), then ported with tests. Code in `src/features/inicio`. Commit 811c01f.
+  - Owner accepted the direction on 2026-12-20 and asked for a subtle GSAP detail like the sign-in one
+    (`useRielMotion`): the bar is drawn and the tags swing until they rest, once per load of the app; with the mouse
+    a stage swings a little. It moves only transforms and opacity; with reduced motion nothing runs.
+  - Two states of one stage that share a colour (Presupuestado, Esperando adicional) are told apart by an outline.
+  - Past 36 devices in a stage the tags are scaled down; the number is always the real one.
+- [x] Found in the review: the `font: inherit` reset was outside the layers, so the text size and weight utilities of
+  buttons and fields never applied (87d312f and the next two `fix(ui)`); `:read-only` matches every select, so they
+  looked disabled (08fcf80).
 - [ ] C3 Parent review on screen at 320, 390, 1280, 1440 and 1920 px, light and dark; full checks; screenshots.
 - [ ] C4 Deploy with the owner's go-ahead.

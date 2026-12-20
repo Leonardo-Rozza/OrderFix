@@ -50,7 +50,7 @@ export const PlanesPage = () => {
       <DashboardLayout title="Planes">
         <div
           role="status"
-          className="ofx-in mx-auto flex min-h-[320px] max-w-[920px] flex-col items-center justify-center gap-4 text-center"
+          className="flex min-h-[320px] flex-col items-center justify-center gap-4 text-center"
         >
           <Loader size="lg" />
           <div>
@@ -65,7 +65,7 @@ export const PlanesPage = () => {
   if (isError || !sus || !sus.funciones) {
     return (
       <DashboardLayout title="Planes">
-        <div className="ofx-in mx-auto max-w-[920px] rounded-2xl border border-border bg-surface shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface shadow-sm">
           <ErrorState
             title="No pudimos verificar tu plan"
             message="No habilitamos funciones hasta confirmar la suscripción. Revisá tu conexión e intentá otra vez."
@@ -98,7 +98,7 @@ export const PlanesPage = () => {
 
   return (
     <DashboardLayout title="Planes" ownHeading>
-      <div className="ofx-in mx-auto max-w-[920px] space-y-5">
+      <div className="space-y-5">
         <PageHeader
           title={isAdmin ? 'Elegí el plan para tu taller' : 'El plan de tu taller'}
           description={isAdmin

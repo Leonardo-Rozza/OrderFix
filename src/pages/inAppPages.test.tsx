@@ -127,9 +127,10 @@ describe('page frame', () => {
   // DashboardPage joins this list when Inicio is rewritten.
   it.each([
     'features/clientes/pages/ClientesPage', 'features/equipos/pages/EquiposPage',
-    'features/reparaciones/pages/ReparacionesPage',
-    'pages/RepuestosPage', 'pages/InventarioPage', 'pages/UsuariosPage',
-    'pages/CajaPage', 'pages/GananciasPage',
+    'features/reparaciones/pages/ReparacionesPage', 'features/reparaciones/pages/ReparacionDetallePage',
+    'features/reparaciones/pages/AvisosPendientesPage', 'pages/RepuestosPage', 'pages/InventarioPage', 'pages/UsuariosPage',
+    'pages/CajaPage', 'pages/GananciasPage', 'pages/PlanesPage', 'pages/AccountPage', 'pages/AccountExportPage',
+    'pages/AccountClosurePage', 'pages/AccountAccessExitPage',
   ])('%s leaves the outer width to the layout and does not enter with an animation', (file) => {
     const classes = readFileSync(resolve(process.cwd(), 'src', `${file}.tsx`), 'utf8').match(/className="[^"]*"/g) ?? [];
     // `max-w-md` is the small centered state ("Solo para administradores"), not a page width.

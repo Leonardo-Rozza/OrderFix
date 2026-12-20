@@ -210,7 +210,7 @@ const AdminExportPage = () => {
     ? { title: statusCopy[state].title, detail: 'Durante el cierre solo podés descargar un respaldo que ya estuviera listo y siga vigente. No se preparan archivos nuevos.' }
     : statusCopy[state] : null;
   return <DashboardLayout accountMode ownHeading title="Exportar datos">
-    <div className="ofx-in mx-auto max-w-[900px] space-y-4">
+    <div className="max-w-3xl space-y-4">
       <PageHeader
         title="Exportar datos"
         back={{ to: '/cuenta', label: 'Volver a Cuenta' }}

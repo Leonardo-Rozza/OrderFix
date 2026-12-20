@@ -38,7 +38,7 @@ export const EmailVerificationPreview = () => {
             description={section?.description ?? 'Conocé las secciones de tu taller antes de empezar.'}
           />
         </div>
-        <button type="button" disabled className="min-h-11 rounded-xl bg-surface-3 px-5 text-sm font-bold text-text-3" aria-describedby="verification-preview-message">
+        <button type="button" disabled className="min-h-11 rounded-md bg-surface-3 px-5 text-sm font-bold text-text-3" aria-describedby="verification-preview-message">
           {section?.action ?? 'Nueva reparación'}
         </button>
       </div>

@@ -44,6 +44,7 @@ import { useCobroPendiente } from '../hooks/useCobroPendiente';
 import { useRepuestoDialogs } from '../hooks/useRepuestoDialogs';
 import { useSeccionesDeOrden } from '../hooks/useSeccionesDeOrden';
 import { equipoLabel, ordenLabel, esEditable, esEliminable, transicionesDe } from '../reparacion';
+import { sideColumnLg } from '../../../components/ui';
 import type { EstadoReparacion, RepuestoParaCosto } from '../types';
 
 const EMPTY_REPUESTOS: Repuesto[] = [];
@@ -159,12 +160,12 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
 
   return (
     <DashboardLayout title="Detalle de reparación">
-      <div className="ofx-in mx-auto max-w-4xl">
+      <div>
         <BackToBoard onBack={volverAlTablero} />
 
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.7fr_1fr]">
+        <div className={sideColumnLg}>
           {/* Columna principal */}
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             <DetalleCabecera reparacion={rep} onVerOrigen={(origenId) => navigate(`/reparaciones/${origenId}`)} />
             <RepuestosSection
               repuestos={repuestos}
@@ -217,7 +218,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
           </div>
 
           {/* Columna lateral */}
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             <ClientePreciosCard reparacion={rep} />
             {/* Solo un administrador la ve; un backend anterior al módulo no manda `ganancia`. */}
             {isAdmin && rep.ganancia && <GananciaCard reparacion={rep} onCargarCosto={setCostoDe} />}

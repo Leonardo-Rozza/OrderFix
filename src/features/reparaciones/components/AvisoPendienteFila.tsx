@@ -20,16 +20,16 @@ export const AvisoPendienteFila = ({ aviso, pending, onWhatsapp, onManual }: Pro
 
   return (
     <article className="flex flex-col gap-3 border-b border-border px-4 py-3.5 last:border-0 sm:flex-row sm:items-center sm:gap-4">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 lg:flex lg:items-center lg:gap-6">
         <Link
           to={`/reparaciones/${aviso.reparacionId}`}
-          className="block min-h-11 min-w-0 rounded-md py-1 text-text hover:text-text focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0"
+          className="block min-h-11 min-w-0 rounded-md py-1 text-text hover:text-text focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0 lg:flex-1"
         >
           <span className="block font-mono text-[12.5px] font-semibold text-primary">{orden}</span>
           <span className="block text-[14px] font-bold [overflow-wrap:anywhere]">{aviso.cliente}</span>
           <span className="block text-[13px] text-text-2 [overflow-wrap:anywhere]">{aviso.equipo}</span>
         </Link>
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 lg:mt-0 lg:min-w-0 lg:flex-1">
           <EstadoBadge estado={aviso.estado} />
           <span className="text-[13px] font-semibold">{motivoLabel(aviso)}</span>
         </div>

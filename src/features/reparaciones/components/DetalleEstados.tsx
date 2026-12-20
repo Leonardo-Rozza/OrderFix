@@ -1,6 +1,6 @@
 import { ErrorState } from '../../../components/ErrorState';
 import { Loader } from '../../../components/Loader';
-import { btnGhost, card } from '../../../components/ui';
+import { btnGhost, card, sideColumnLg } from '../../../components/ui';
 
 export const SectionLoader = ({ label }: { label: string }) => (
   <div
@@ -28,12 +28,12 @@ export const BackToBoard = ({ onBack }: { onBack: () => void }) => (
 
 /** Misma grilla que el detalle para que los datos no muevan la pantalla al llegar. */
 export const DetalleSkeleton = ({ onBack }: { onBack: () => void }) => (
-  <div className="mx-auto max-w-4xl">
+  <div>
     <BackToBoard onBack={onBack} />
     <div role="status" aria-live="polite">
       <span className="sr-only">Cargando reparación…</span>
-      <div aria-hidden="true" className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.7fr_1fr]">
-        <div className="flex flex-col gap-4">
+      <div aria-hidden="true" className={sideColumnLg}>
+        <div className="flex min-w-0 flex-col gap-4">
           <div className={`${card} p-5`}>
             <div className="flex items-start gap-3.5">
               <div className="ofx-skel h-14 w-14 flex-shrink-0 rounded-2xl" />
@@ -50,7 +50,7 @@ export const DetalleSkeleton = ({ onBack }: { onBack: () => void }) => (
           </div>
           <div className="ofx-skel h-40 w-full rounded-2xl" />
         </div>
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <div className="ofx-skel h-44 w-full rounded-2xl" />
           <div className="ofx-skel h-32 w-full rounded-2xl" />
         </div>

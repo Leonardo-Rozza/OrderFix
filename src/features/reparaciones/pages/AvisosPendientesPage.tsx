@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DashboardLayout } from '../../../layouts/DashboardLayout';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
+import { PageHeader } from '../../../components/PageHeader';
 import { Pagination } from '../../../components/Pagination';
 import { LIST_PAGE_SIZE } from '../../../config/lists';
 import { useListParams } from '../../../hooks/useListParams';
@@ -71,15 +72,12 @@ export const AvisosPendientesPage = () => {
 
   return (
     <DashboardLayout title="Clientes por avisar" ownHeading>
-      <div className="ofx-in mx-auto max-w-4xl space-y-4">
-        <header>
-          <h1 ref={tituloRef} tabIndex={-1} className="m-0 text-[24px] font-extrabold tracking-tight outline-none">
-            Clientes por avisar
-          </h1>
-          <p className="mt-1 text-[14px] text-text-2">
-            Les falta un aviso: reparación lista, presupuesto para responder o equipo sin retirar.
-          </p>
-        </header>
+      <div className="space-y-4">
+        <PageHeader
+          title="Clientes por avisar"
+          headingRef={tituloRef}
+          description="Les falta un aviso: reparación lista, presupuesto para responder o equipo sin retirar."
+        />
 
         {registrado && (
           <AvisoRegistradoNotice

@@ -18,7 +18,7 @@ export const AccountPage = () => {
 
   return (
     <DashboardLayout accountMode ownHeading title="Tu cuenta">
-      <div className="ofx-in mx-auto max-w-[900px] space-y-4">
+      <div className="space-y-4">
         <PageHeader title="Tu cuenta" description="Consultá tu identidad, tus aceptaciones y las opciones disponibles para tus datos." />
 
         {restricted && <section aria-labelledby="account-restricted-title" className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
@@ -27,41 +27,48 @@ export const AccountPage = () => {
           {!workshopClosureEnabled && <p className="mt-2 text-[13.5px] leading-relaxed text-text-2">La gestión del cierre y la restauración no está habilitada en este entorno. Esto no modifica ni amplía el plazo de recuperación.</p>}
         </section>}
 
-        <section aria-labelledby="account-identity-title" className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
-          <h2 id="account-identity-title" className="text-[16px] font-extrabold">Usuario y taller</h2>
-          <dl className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
-            {[
-              ['Nombre', usuario.username],
-              ['Email de la cuenta', usuario.email],
-              ['Rol', nombreDeRol(usuario.role)],
-              ['Taller', taller.nombre],
-              ['Teléfono del taller', taller.telefono?.trim() || 'No informado'],
-            ].map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="text-[12.5px] font-bold text-text-3">{label}</dt>
-                <dd className="mt-1 text-[14px] font-semibold [overflow-wrap:anywhere]">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          {!isAdmin && <p className="mt-4 text-[13px] leading-relaxed text-text-2">Solo el titular puede cambiar el teléfono del taller.</p>}
-        </section>
+        {/* Desde lg: tus datos a un lado; aceptaciones, copia de datos y ayuda al otro. */}
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+          <div className="min-w-0 space-y-4">
+            <section aria-labelledby="account-identity-title" className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+              <h2 id="account-identity-title" className="text-[16px] font-extrabold">Usuario y taller</h2>
+              <dl className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
+                {[
+                  ['Nombre', usuario.username],
+                  ['Email de la cuenta', usuario.email],
+                  ['Rol', nombreDeRol(usuario.role)],
+                  ['Taller', taller.nombre],
+                  ['Teléfono del taller', taller.telefono?.trim() || 'No informado'],
+                ].map(([label, value]) => (
+                  <div key={label} className="min-w-0">
+                    <dt className="text-[12.5px] font-bold text-text-3">{label}</dt>
+                    <dd className="mt-1 text-[14px] font-semibold [overflow-wrap:anywhere]">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {!isAdmin && <p className="mt-4 text-[13px] leading-relaxed text-text-2">Solo el titular puede cambiar el teléfono del taller.</p>}
+            </section>
 
-        {/* Con el taller en cierre el servidor rechaza estos cambios (423 CUENTA_EN_CIERRE). */}
-        {!restricted && <>
-          <AccountNameForm key={usuario.username} username={usuario.username} />
-          {isAdmin && <AccountTelefonoTallerForm key={taller.telefono ?? ''} telefono={taller.telefono} />}
-          <AccountPasswordForm />
-        </>}
+            {/* Con el taller en cierre el servidor rechaza estos cambios (423 CUENTA_EN_CIERRE). */}
+            {!restricted && <>
+              <AccountNameForm key={usuario.username} username={usuario.username} />
+              {isAdmin && <AccountTelefonoTallerForm key={taller.telefono ?? ''} telefono={taller.telefono} />}
+              <AccountPasswordForm />
+            </>}
+          </div>
 
-        <AccountLegalHistory />
-        {isAdmin && <section aria-labelledby="account-export-title" className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
-          <h2 id="account-export-title" className="text-[16px] font-extrabold">Una copia de los datos de tu taller</h2>
-          <p className="mt-2 text-[13.5px] leading-relaxed text-text-2">{restricted
-            ? 'Consultá un respaldo previo que siga disponible. Cada descarga requiere tu contraseña actual; el cierre no amplía su vencimiento.'
-            : 'Consultá tus respaldos ZIP o descargá el reporte Excel. Para solicitar o descargar un archivo, confirmá con tu contraseña actual.'}</p>
-          <Link to="/cuenta/exportacion" className={`${btnGhost} mt-3`}>Exportar datos</Link>
-        </section>}
-        <AccountContacts isAdmin={isAdmin} tallerTelefono={taller.telefono} workshopClosureAvailable={isAdmin && workshopClosureEnabled} />
+          <div className="min-w-0 space-y-4">
+            <AccountLegalHistory />
+            {isAdmin && <section aria-labelledby="account-export-title" className="rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+              <h2 id="account-export-title" className="text-[16px] font-extrabold">Una copia de los datos de tu taller</h2>
+              <p className="mt-2 text-[13.5px] leading-relaxed text-text-2">{restricted
+                ? 'Consultá un respaldo previo que siga disponible. Cada descarga requiere tu contraseña actual; el cierre no amplía su vencimiento.'
+                : 'Consultá tus respaldos ZIP o descargá el reporte Excel. Para solicitar o descargar un archivo, confirmá con tu contraseña actual.'}</p>
+              <Link to="/cuenta/exportacion" className={`${btnGhost} mt-3`}>Exportar datos</Link>
+            </section>}
+            <AccountContacts isAdmin={isAdmin} tallerTelefono={taller.telefono} workshopClosureAvailable={isAdmin && workshopClosureEnabled} />
+          </div>
+        </div>
       </div>
     </DashboardLayout>
   );

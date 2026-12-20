@@ -20,6 +20,6 @@ export const PageHeader = ({ title, description, back, headingRef }: PageHeaderP
       </Link>
     ) : null}
     <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined} className={`${pageTitle} text-[24px] outline-none lg:text-[30px]`}>{title}</h1>
-    {description ? <p className="mt-2 text-sm leading-6 text-text-2">{description}</p> : null}
+    {description ? <p className="mt-2 max-w-3xl text-sm leading-6 text-text-2">{description}</p> : null}
   </div>
 );

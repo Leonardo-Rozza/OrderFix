@@ -93,7 +93,7 @@ const EmployeeAccessExit = () => {
   };
 
   return <DashboardLayout accountMode ownHeading title="Dar de baja mi acceso">
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="max-w-3xl space-y-4">
       <PageHeader title="Dar de baja mi acceso" description={`Cuenta de ${usuario.email} en ${taller.nombre}.`} />
       <section className={`${card} space-y-3 p-4 text-sm leading-6 text-text-2 sm:p-5`} aria-label="Alcance de la baja">
         <p>Se desactivará tu usuario y tus sesiones dejarán de permitir el acceso a OrdenFix.</p>

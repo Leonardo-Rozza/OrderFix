@@ -42,4 +42,11 @@ Gentle AI review: off clone-local by owner decision. Push only after the owner s
   looked disabled (08fcf80).
 - [x] C3 Parent review on screen (320, 390, 1440 and 1920 px, light and dark, empty and loaded workshop; not every
   screen at every width). Checks 2026-12-20: 2458 unit tests, tsc, eslint and build clean, 223 Docker e2e passed.
+- [x] C5 Stage changes explain themselves (owner, 2026-12-20: "if I press Avanzar, where does it go?"). Commits
+  54e24e2..4e6c099. Every advance button names its destination ("Pasar a En diagnóstico", "Entregar equipo") in the
+  board, the list and the detail; with mouse or keyboard a tip explains it and the destination stage is marked; each
+  stage has one line of meaning; "¿Cómo avanza una reparación?" opens the whole path, derived from `ESTADOS` and
+  `TRANSICIONES`; a tag flies to the new stage (`useVueloEtiqueta`, only when card and stage are on screen).
+  Also: the buttons of "Cambiar estado" were glued to the last option because they lived in the body and the
+  fieldset's `m-0` cancels the `space-y-*` gap (Tailwind v4); they are in the dialog footer now.
 - [ ] C4 Deploy with the owner's go-ahead.

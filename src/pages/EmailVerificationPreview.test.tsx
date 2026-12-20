@@ -104,7 +104,7 @@ describe('vista previa sin email verificado', () => {
     expect(cancels).toBe(2);
   });
 
-  it.each(['/dashboard', '/reparaciones', '/caja'])('la estructura de %s no monta consultas operativas', (path) => {
+  it.each(['/dashboard', '/reparaciones', '/numeros/cobros'])('la estructura de %s no monta consultas operativas', (path) => {
     const requests: string[] = [];
     server.use(http.all(`${API}/*`, ({ request }) => {
       requests.push(request.url);
@@ -112,7 +112,7 @@ describe('vista previa sin email verificado', () => {
     }));
     const { client } = renderPage(path);
     expect(screen.getByText('Vista previa')).toBeVisible();
-    expect(screen.getByRole('button', { name: path === '/caja' ? 'Registrar cobro' : 'Nueva reparación' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: path === '/numeros/cobros' ? 'Registrar cobro' : 'Nueva reparación' })).toBeDisabled();
     expect(requests).toEqual([]);
     expect(client.getQueryCache().getAll().map(query => query.queryKey)).toEqual([['perfil'], ['suscripcion']]);
     expect(client.getQueryState(['suscripcion'])?.fetchStatus).toBe('idle');

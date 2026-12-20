@@ -1,18 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { accountMenuSections, isNavItemVisible, navItems, topBarSections } from './nav';
+import { accountMenuSections, isNavItemActive, isNavItemVisible, navItems, topBarSections } from './nav';
 
 describe('desktop nav groups', () => {
   it('splits sections between the top bar and the account menu without overlap', () => {
     const top = topBarSections.map((i) => i.key);
     const menu = accountMenuSections.map((i) => i.key);
-    expect(top).toEqual(['dashboard', 'reparaciones', 'clientes', 'equipos', 'repuestos', 'caja', 'ganancias', 'inventario']);
+    expect(top).toEqual(['dashboard', 'reparaciones', 'clientes', 'equipos', 'repuestos', 'numeros', 'inventario']);
     expect(menu).toEqual(['planes', 'cuenta', 'usuarios']);
     expect(top.some((k) => menu.includes(k))).toBe(false);
   });
 });
 
-describe('isNavItemVisible — Cobros', () => {
-  const caja = navItems.find((item) => item.key === 'caja')!;
+describe('isNavItemVisible — Números', () => {
+  const caja = navItems.find((item) => item.key === 'numeros')!;
   const funciones = { inventario: true, cobros: true };
 
   it.each([
@@ -23,8 +23,10 @@ describe('isNavItemVisible — Cobros', () => {
     expect(isNavItemVisible(caja, { isAdmin, funciones, empleadosVenCaja })).toBe(visible);
   });
 
-  it('sin la función PRO nadie la ve', () => {
-    expect(isNavItemVisible(caja, { isAdmin: true, funciones: { inventario: true, cobros: false }, empleadosVenCaja: true })).toBe(false);
+  it('sin la función PRO un empleado no la ve, pero un administrador sí: Ganancias no depende del plan', () => {
+    const sinPro = { inventario: true, cobros: false };
+    expect(isNavItemVisible(caja, { isAdmin: false, funciones: sinPro, empleadosVenCaja: true })).toBe(false);
+    expect(isNavItemVisible(caja, { isAdmin: true, funciones: sinPro, empleadosVenCaja: false })).toBe(true);
   });
 
   it('en solo lectura se ve aunque la función PRO esté apagada', () => {
@@ -34,6 +36,7 @@ describe('isNavItemVisible — Cobros', () => {
     expect(isNavItemVisible(inventario, { isAdmin: true, funciones: apagadas, soloLectura: true })).toBe(true);
     expect(isNavItemVisible(inventario, { isAdmin: true, funciones: apagadas, soloLectura: false })).toBe(false);
     expect(isNavItemVisible(caja, { isAdmin: false, funciones: apagadas, soloLectura: true })).toBe(false);
+    expect(isNavItemVisible(caja, { isAdmin: false, funciones: apagadas, soloLectura: true, empleadosVenCaja: true })).toBe(true);
   });
 
   it('el resto de las secciones no depende del interruptor', () => {
@@ -42,20 +45,23 @@ describe('isNavItemVisible — Cobros', () => {
   });
 });
 
-describe('isNavItemVisible — Ganancias', () => {
-  const ganancias = navItems.find((item) => item.key === 'ganancias')!;
-  const apagadas = { inventario: false, cobros: false };
+describe('Números', () => {
+  const numeros = navItems.find((item) => item.key === 'numeros')!;
 
-  it('va justo después de Cobros y apunta a /ganancias', () => {
+  it('reemplaza a Cobros y a Ganancias: un solo destino, /numeros', () => {
     const keys = navItems.map((item) => item.key);
-    expect(keys.indexOf('ganancias')).toBe(keys.indexOf('caja') + 1);
-    expect(ganancias.path).toBe('/ganancias');
-    expect(ganancias.soon).toBeUndefined();
-    expect(keys).not.toContain('reportes');
+    expect(keys).not.toContain('caja');
+    expect(keys).not.toContain('ganancias');
+    expect(numeros.label).toBe('Números');
+    expect(numeros.path).toBe('/numeros');
+    expect(numeros.soon).toBeUndefined();
+    expect(keys.indexOf('numeros')).toBe(keys.indexOf('usuarios') + 1);
   });
 
-  it('solo la ve un administrador, sin depender del plan', () => {
-    expect(isNavItemVisible(ganancias, { isAdmin: true, funciones: apagadas })).toBe(true);
-    expect(isNavItemVisible(ganancias, { isAdmin: false, funciones: { inventario: true, cobros: true }, empleadosVenCaja: true })).toBe(false);
+  it('está activo en las dos pestañas', () => {
+    expect(isNavItemActive(numeros, '/numeros')).toBe(true);
+    expect(isNavItemActive(numeros, '/numeros/cobros')).toBe(true);
+    expect(isNavItemActive(numeros, '/numeros/ganancias')).toBe(true);
+    expect(isNavItemActive(numeros, '/dashboard')).toBe(false);
   });
 });

@@ -38,7 +38,7 @@ test.beforeEach(async ({ page, context }) => {
 });
 
 test('ganancias: elige un rango en el calendario de dos meses y vuelve al mes', async ({ page }) => {
-  await page.goto('/ganancias?mes=2026-11');
+  await page.goto('/numeros/ganancias?mes=2026-11');
   await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Período: Elegí las fechas', exact: true }).click();
@@ -64,18 +64,18 @@ test('ganancias: elige un rango en el calendario de dos meses y vuelve al mes', 
   await panel.getByRole('button', { name: 'Aplicar', exact: true }).click();
   await expect(panel).toBeHidden();
   await expect(page.getByRole('heading', { name: '3 nov – 20 nov 2026' })).toBeVisible();
-  await expect(page).toHaveURL(/\/ganancias\?desde=2026-11-03&hasta=2026-11-20$/);
+  await expect(page).toHaveURL(/\/numeros\/ganancias\?desde=2026-11-03&hasta=2026-11-20$/);
   await expect(page.getByRole('region', { name: 'Contra la inflación' }))
     .toContainText('La comparación con el mes anterior y la inflación se ve eligiendo un mes entero.');
   await expectNoHorizontalOverflow(page);
 
   await page.getByRole('button', { name: 'Volver al mes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
-  await expect(page).toHaveURL(/\/ganancias\?mes=2026-11$/);
+  await expect(page).toHaveURL(/\/numeros\/ganancias\?mes=2026-11$/);
 });
 
 test('ganancias: Escape cierra el calendario sin cambiar el período', async ({ page }) => {
-  await page.goto('/ganancias?mes=2026-11');
+  await page.goto('/numeros/ganancias?mes=2026-11');
   const trigger = page.getByRole('button', { name: 'Período: Elegí las fechas', exact: true });
   await trigger.click();
   const panel = page.getByRole('dialog', { name: 'Período', exact: true });
@@ -84,13 +84,13 @@ test('ganancias: Escape cierra el calendario sin cambiar el período', async ({ 
   await expect(panel).toBeHidden();
   await expect(trigger).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
-  await expect(page).toHaveURL(/\/ganancias\?mes=2026-11$/);
+  await expect(page).toHaveURL(/\/numeros\/ganancias\?mes=2026-11$/);
 });
 
 test('ganancias: "¿Qué incluye?" abre la explicación y se cierra con Escape y con un clic afuera', async ({ page }) => {
-  await page.goto('/ganancias?mes=2026-11');
+  await page.goto('/numeros/ganancias?mes=2026-11');
   await expect(page.getByRole('complementary')).toHaveCount(0);
-  const trigger = page.getByRole('button', { name: '¿Qué incluye?', exact: true });
+  const trigger = page.getByRole('button', { name: '¿Qué incluye Ganancias?', exact: true });
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
   await trigger.click();
@@ -111,7 +111,7 @@ test('ganancias: "¿Qué incluye?" abre la explicación y se cierra con Escape y
 
 test('ganancias: flecha, mes, flecha y selector de período van en una fila, y la flecha apagada explica por qué', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 800 });
-  await page.goto('/ganancias');
+  await page.goto('/numeros/ganancias');
   await expect(page.getByRole('heading', { name: 'Diciembre 2026' })).toBeVisible();
 
   const anterior = page.getByRole('button', { name: /^Mes anterior/ });
@@ -157,7 +157,7 @@ test('ganancias: pregunta si estimar la inflación pendiente, la usa y se puede 
     }),
   });
   await page.route('**/api/ganancias**', (route) => { pedidos.push(route.request().url()); return route.fallback(); });
-  await page.goto('/ganancias?mes=2026-11');
+  await page.goto('/numeros/ganancias?mes=2026-11');
   const tarjeta = page.getByRole('region', { name: 'Contra la inflación' });
   await expect(tarjeta).toContainText('La inflación de noviembre todavía no se publicó. ¿Querés estimarla con la de octubre (2,3 %)?');
 
@@ -180,6 +180,7 @@ test('módulos: cada página tiene su "¿Qué incluye?"', async ({ page }) => {
     ['/clientes', 'Qué muestra Clientes'],
     ['/equipos', 'Qué muestra Equipos'],
     ['/repuestos', 'Qué muestra Repuestos'],
+    ['/numeros/cobros', 'Qué muestra Números'],
   ] as const) {
     await page.goto(ruta);
     await page.getByRole('button', { name: '¿Qué incluye?' }).click();

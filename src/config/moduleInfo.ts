@@ -1,9 +1,13 @@
 /**
  * "¿Qué incluye?" of each module: what the page lists, what counts and what it does not do.
- * Cobros and Ganancias write theirs next to the page because their text depends on the period.
+ * Números has one here; each of its tabs (Cobros, Ganancias) keeps its own next to the tab, because Cobros' text depends on the period.
  * Rule: every module page has one (see CONVENTIONS.md).
  */
 export const MODULE_INFO = {
+  numeros: {
+    title: 'Qué muestra Números',
+    text: 'Acá ves cuánto entró y cuánto dejaron las reparaciones, de un mes o de las fechas que elijas; el período es el mismo en Cobros y en Ganancias. Cobros son los pagos que registraste; Ganancias cuenta las reparaciones entregadas, se hayan cobrado o no, con el costo de sus repuestos. No se restan gastos como alquiler o sueldos.',
+  },
   inicio: {
     title: 'Qué muestra Inicio',
     text: 'Es el resumen del taller: cuántas reparaciones hay en cada etapa, qué conviene resolver primero (atrasadas, clientes por avisar, equipos sin retirar, presupuestos sin respuesta) y las últimas que ingresaron. Los importes los ven solo los administradores. Acá no se edita nada: para cargar o cambiar una reparación, andá a Reparaciones.',

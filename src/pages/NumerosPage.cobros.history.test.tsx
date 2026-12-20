@@ -17,16 +17,17 @@ vi.mock('../store/auth.store', async (importOriginal) => ({
 }));
 vi.mock('../components/DatosCobroCard', () => ({ DatosCobroCard: () => null }));
 
-import { CajaPage } from './CajaPage';
+import { NumerosPage } from './NumerosPage';
 
-it('restaura el rango si Atrás llega antes de confirmar el render de Hoy', async () => {
+it('restaura el rango si Atrás llega antes de confirmar el render de Volver al mes', async () => {
   server.use(http.get(`${API}/caja`, () => HttpResponse.json({
     desde: '2026-08-01', hasta: '2026-08-15',
     totalCobrado: 0, cantidad: 0, porMetodo: {}, cobros: [],
   })));
   const initialSearch = '?desde=2026-08-01&hasta=2026-08-15&externo=1';
-  const { router } = renderWithProviders(<CajaPage />, {
-    initialEntries: [`/caja${initialSearch}`],
+  const { router } = renderWithProviders(<NumerosPage />, {
+    initialEntries: [`/numeros/cobros${initialSearch}`],
+    routePath: '/numeros/:tab',
   });
   await screen.findByText('No hay cobros en el período');
   const initialKey = router.state.location.key;
@@ -34,8 +35,8 @@ it('restaura el rango si Atrás llega antes de confirmar el render de Hoy', asyn
   // El router publica la URL antes de que React confirme su transición.
   // Atrás puede llegar durante esa ventana; no esperamos el render intermedio.
   await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Hoy' }));
-    expect(router.state.location.search).toBe('?externo=1');
+    fireEvent.click(screen.getByRole('button', { name: 'Volver al mes' }));
+    expect(router.state.location.search).toBe('?externo=1&mes=2026-08');
     expect(router.state.location.key).not.toBe(initialKey);
     await router.navigate(-1);
   });

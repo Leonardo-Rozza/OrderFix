@@ -42,7 +42,7 @@ vi.mock('../api/queries/suscripcion.queries', () => ({
 
 vi.mock('../components/DatosCobroCard', () => ({ DatosCobroCard: () => null }));
 
-import { CajaPage } from './CajaPage';
+import { NumerosPage } from './NumerosPage';
 
 const cajaVacia = {
   desde: '2026-08-13',
@@ -53,12 +53,12 @@ const cajaVacia = {
   cobros: [],
 };
 
-const renderUI = (initialEntries: string[] = ['/caja']) => renderWithProviders(
-  <CajaPage />,
-  { initialEntries },
+const renderUI = (initialEntries: string[] = ['/numeros/cobros']) => renderWithProviders(
+  <NumerosPage />,
+  { initialEntries, routePath: '/numeros/:tab' },
 );
 
-describe('CajaPage — rango de fechas', () => {
+describe('NumerosPage Cobros — rango de fechas', () => {
   beforeEach(() => {
     mocks.cobrosHabilitado = true;
     mocks.isAdmin = true;
@@ -76,9 +76,9 @@ describe('CajaPage — rango de fechas', () => {
 
     renderUI();
 
-    expect(screen.getByTestId('dashboard-layout')).toHaveAttribute('data-title', 'Cobros');
+    expect(screen.getByTestId('dashboard-layout')).toHaveAttribute('data-title', 'Números');
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole('button', { name: '¿Qué incluye?' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: '¿Qué incluye Cobros?' }));
     const alcance = screen.getByRole('note', { name: 'Qué muestra Cobros' });
     expect(alcance).toHaveTextContent(/registrados manualmente.*período seleccionado/i);
     expect(alcance).toHaveTextContent(/no es un balance contable/i);
@@ -96,7 +96,7 @@ describe('CajaPage — rango de fechas', () => {
 
     renderUI();
 
-    expect(screen.getByTestId('dashboard-layout')).toHaveAttribute('data-title', 'Cobros');
+    expect(screen.getByTestId('dashboard-layout')).toHaveAttribute('data-title', 'Números');
     expect(screen.getByRole('heading', { name: 'Cobros es una función PRO' })).toBeVisible();
     expect(screen.getByText(/registro manual de cobros por período/i)).toBeVisible();
     expect(screen.getByText(/datos para cobrar/i)).toBeVisible();
@@ -113,7 +113,7 @@ describe('CajaPage — rango de fechas', () => {
       }),
     );
 
-    const { router } = renderUI(['/caja?desde=2026-08-01&hasta=2026-08-15&externo=1']);
+    const { router } = renderUI(['/numeros/cobros?desde=2026-08-01&hasta=2026-08-15&externo=1']);
 
     expect(screen.getByRole('button', { name: 'Período: 1 ago – 15 ago 2026' })).toBeVisible();
     expect(screen.queryByLabelText('Desde')).not.toBeInTheDocument();
@@ -133,15 +133,16 @@ describe('CajaPage — rango de fechas', () => {
       }),
     );
 
-    const { router } = renderUI(['/caja?desde=2026-02-30&hasta=fecha&externo=1']);
+    const { router } = renderUI(['/numeros/cobros?desde=2026-02-30&hasta=fecha&externo=1']);
 
     expect(screen.getByRole('button', { name: 'Período: Elegí las fechas' })).toBeVisible();
     await waitFor(() => expect(router.state.location.search).toBe('?externo=1'));
     expect(router.state.historyAction).toBe('REPLACE');
     await waitFor(() => expect(requests).toHaveLength(1));
+    // Sin fechas válidas en la URL vale el mes en curso, hasta hoy.
     const requestParams = new URL(requests[0]).searchParams;
-    expect(requestParams.has('desde')).toBe(false);
-    expect(requestParams.has('hasta')).toBe(false);
+    expect(requestParams.get('desde')).toBe('2026-12-01');
+    expect(requestParams.get('hasta')).toBe('2026-12-19');
   });
 
   it('elegir un rango en el calendario crea una entrada PUSH, lo consulta y Atrás lo restaura', async () => {
@@ -151,7 +152,7 @@ describe('CajaPage — rango de fechas', () => {
       return HttpResponse.json(cajaVacia);
     }));
     const user = userEvent.setup();
-    const { router } = renderUI(['/caja?externo=1']);
+    const { router } = renderUI(['/numeros/cobros?externo=1']);
 
     await user.click(screen.getByRole('button', { name: 'Período: Elegí las fechas' }));
     await user.click(screen.getByRole('button', { name: /^lunes, 2 de noviembre de 2026/ }));
@@ -180,7 +181,7 @@ describe('CajaPage — rango de fechas', () => {
       return HttpResponse.json(cajaVacia);
     }));
     const user = userEvent.setup();
-    const { router } = renderUI(['/caja?desde=2026-08-01&hasta=2026-08-15&externo=1']);
+    const { router } = renderUI(['/numeros/cobros?desde=2026-08-01&hasta=2026-08-15&externo=1']);
     await screen.findByText('No hay cobros en el período');
 
     await user.click(screen.getByRole('button', { name: /Período:/ }));
@@ -201,7 +202,7 @@ describe('CajaPage — rango de fechas', () => {
     );
     const user = userEvent.setup();
 
-    const { router } = renderUI(['/caja?desde=2026-08-20&hasta=2026-08-10&externo=1']);
+    const { router } = renderUI(['/numeros/cobros?desde=2026-08-20&hasta=2026-08-10&externo=1']);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/no puede ser posterior/i);
     expect(requests).toHaveLength(0);
@@ -221,13 +222,13 @@ describe('CajaPage — rango de fechas', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('Hoy elimina ambas fechas en un solo PUSH y preserva parámetros desconocidos', async () => {
+  it('Volver al mes cambia el rango por su mes en un solo PUSH y preserva parámetros desconocidos', async () => {
     server.use(http.get(`${API}/caja`, () => HttpResponse.json(cajaVacia)));
-    const { router } = renderUI(['/caja?desde=2026-08-01&hasta=2026-08-15&externo=1']);
+    const { router } = renderUI(['/numeros/cobros?desde=2026-08-01&hasta=2026-08-15&externo=1']);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Hoy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Volver al mes' }));
 
-    await waitFor(() => expect(router.state.location.search).toBe('?externo=1'));
+    await waitFor(() => expect(router.state.location.search).toBe('?externo=1&mes=2026-08'));
     expect(router.state.historyAction).toBe('PUSH');
     expect(screen.getByRole('button', { name: 'Período: Elegí las fechas' })).toBeVisible();
 
@@ -238,12 +239,12 @@ describe('CajaPage — rango de fechas', () => {
   it('Limpiar en el calendario también quita el rango de la URL', async () => {
     server.use(http.get(`${API}/caja`, () => HttpResponse.json(cajaVacia)));
     const user = userEvent.setup();
-    const { router } = renderUI(['/caja?desde=2026-08-01&hasta=2026-08-15&externo=1']);
+    const { router } = renderUI(['/numeros/cobros?desde=2026-08-01&hasta=2026-08-15&externo=1']);
 
     await user.click(screen.getByRole('button', { name: /Período:/ }));
     await user.click(screen.getByRole('button', { name: 'Limpiar' }));
 
-    await waitFor(() => expect(router.state.location.search).toBe('?externo=1'));
+    await waitFor(() => expect(router.state.location.search).toBe('?externo=1&mes=2026-08'));
     expect(router.state.historyAction).toBe('PUSH');
   });
 
@@ -340,7 +341,7 @@ describe('CajaPage — rango de fechas', () => {
   });
 });
 
-describe('CajaPage — empleados', () => {
+describe('NumerosPage Cobros — empleados', () => {
   beforeEach(() => {
     mocks.cobrosHabilitado = true;
     mocks.isAdmin = false;
@@ -370,10 +371,10 @@ describe('CajaPage — empleados', () => {
       return HttpResponse.json(cajaVacia);
     }));
 
-    renderUI(['/caja?desde=2026-08-01&hasta=2026-08-15']);
+    renderUI(['/numeros/cobros?desde=2026-08-01&hasta=2026-08-15']);
 
     expect(screen.getByText('Ves solo la caja de hoy. La caja completa la ve un administrador.')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: '¿Qué incluye?' }));
+    await user.click(screen.getByRole('button', { name: '¿Qué incluye Cobros?' }));
     expect(screen.getByRole('note', { name: 'Qué muestra Cobros' })).toHaveTextContent(/registrados manualmente en OrdenFix hoy\./);
     expect(screen.queryByText(/período seleccionado/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Período:/ })).not.toBeInTheDocument();

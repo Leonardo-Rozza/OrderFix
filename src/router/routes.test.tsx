@@ -55,6 +55,9 @@ describe('la raíz /', () => {
   });
 });
 
+/** Moved routes: they keep answering, redirecting to the new one. */
+const LEGACY_PATHS = ['/caja', '/ganancias'];
+
 describe('configuración real de rutas', () => {
   it('una visita sin sesión a /dashboard termina en el login', async () => {
     const router = open('/dashboard');
@@ -97,11 +100,29 @@ describe('configuración real de rutas', () => {
 
   it('cada página se carga bajo demanda: ninguna ruta de página trae su componente de forma estática', () => {
     const flatten = (list: typeof routes): typeof routes => list.flatMap((r) => [r, ...flatten((r.children ?? []) as typeof routes)]);
-    const pageRoutes = flatten(routes).filter((r) => r.path && r.path !== '*' && r.path !== '/' && !r.path.endsWith('/recibo'));
+    const pageRoutes = flatten(routes).filter((r) => r.path && r.path !== '*' && r.path !== '/' && !r.path.endsWith('/recibo') && !LEGACY_PATHS.includes(r.path));
     expect(pageRoutes.length).toBeGreaterThan(15);
     for (const route of pageRoutes) {
       expect(route.lazy, route.path).toBeTypeOf('function');
       expect(route.element, route.path).toBeUndefined();
+    }
+  });
+});
+
+describe('Números', () => {
+  it('/numeros y cada pestaña abren la misma pantalla, bajo demanda', () => {
+    for (const path of ['/numeros', '/numeros/cobros', '/numeros/ganancias']) {
+      const route = matchRoutes(routes, path)?.at(-1)?.route;
+      expect(route?.lazy, path).toBeTypeOf('function');
+    }
+    expect(matchRoutes(routes, '/numeros/ganancias')?.at(-1)?.params).toEqual({ tab: 'ganancias' });
+  });
+
+  it('/caja y /ganancias siguen existiendo como redirecciones a su pestaña', () => {
+    for (const [path, destino] of [['/caja', '/numeros/cobros'], ['/ganancias', '/numeros/ganancias']]) {
+      const route = matchRoutes(routes, path)?.at(-1)?.route;
+      expect(route?.lazy, path).toBeUndefined();
+      expect((route?.element as { props: { to: string } }).props.to).toBe(destino);
     }
   });
 });

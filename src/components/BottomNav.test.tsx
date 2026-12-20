@@ -95,12 +95,11 @@ describe('BottomNav', () => {
     ]);
     expect(within(dialog).queryByRole('link', { name: 'Empleados' })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('link', { name: 'Inventario' })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole('link', { name: 'Cobros' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('link', { name: 'Números' })).not.toBeInTheDocument();
     expect(within(dialog).queryByText('Reportes')).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole('link', { name: 'Ganancias' })).not.toBeInTheDocument();
   });
 
-  it('para USER sin el interruptor de caja del día no muestra Cobros', async () => {
+  it('para USER sin el interruptor de caja del día no muestra Números', async () => {
     useFuncionesMock.mockReturnValue({
       inventario: true,
       cobros: true,
@@ -113,10 +112,10 @@ describe('BottomNav', () => {
     const { dialog } = await openMore();
 
     expect(within(dialog).getByRole('link', { name: 'Inventario' })).toBeVisible();
-    expect(within(dialog).queryByRole('link', { name: 'Cobros' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('link', { name: 'Números' })).not.toBeInTheDocument();
   });
 
-  it('para USER con funciones habilitadas muestra Inventario y Cobros, pero no Empleados', async () => {
+  it('para USER con funciones habilitadas muestra Inventario y Números, pero no Empleados', async () => {
     empleadosVenCajaMock.mockReturnValue(true);
     useFuncionesMock.mockReturnValue({
       inventario: true,
@@ -130,7 +129,7 @@ describe('BottomNav', () => {
     const { dialog } = await openMore();
 
     expect(within(dialog).getByRole('link', { name: 'Inventario' })).toBeVisible();
-    expect(within(dialog).getByRole('link', { name: 'Cobros' })).toHaveAttribute('href', '/caja');
+    expect(within(dialog).getByRole('link', { name: 'Números' })).toHaveAttribute('href', '/numeros');
     expect(within(dialog).queryByRole('link', { name: 'Empleados' })).not.toBeInTheDocument();
   });
 
@@ -141,6 +140,8 @@ describe('BottomNav', () => {
 
     expect(within(dialog).getByRole('link', { name: 'Empleados' })).toBeVisible();
     expect(within(dialog).queryByRole('link', { name: 'Inventario' })).not.toBeInTheDocument();
+    // Ganancias no depende del plan: un administrador siempre tiene Números.
+    expect(within(dialog).getByRole('link', { name: 'Números' })).toHaveAttribute('href', '/numeros');
     expect(within(dialog).queryByRole('link', { name: 'Cobros' })).not.toBeInTheDocument();
   });
 
@@ -162,8 +163,7 @@ describe('BottomNav', () => {
       'Plan',
       'Cuenta',
       'Empleados',
-      'Cobros',
-      'Ganancias',
+      'Números',
       'Inventario',
     ]);
   });

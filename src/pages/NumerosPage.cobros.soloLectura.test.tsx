@@ -25,7 +25,7 @@ vi.mock('../components/DatosCobroCard', () => ({
   DatosCobroCard: (props: unknown) => { mocks.datosProps.push(props); return null; },
 }));
 
-import { CajaPage } from './CajaPage';
+import { NumerosPage } from './NumerosPage';
 
 const caja = {
   desde: '2026-08-13', hasta: '2026-08-13', totalCobrado: 1500, cantidad: 1,
@@ -36,12 +36,12 @@ const caja = {
   }],
 };
 
-describe('CajaPage sin PRO (solo lectura)', () => {
+describe('NumerosPage Cobros sin PRO (solo lectura)', () => {
   beforeEach(() => { mocks.isAdmin = true; mocks.datosProps.length = 0; });
 
   it('muestra la caja con el aviso en lugar del bloqueo y deja los datos de cobro en solo lectura', async () => {
     server.use(http.get(`${API}/caja`, () => HttpResponse.json(caja)));
-    renderWithProviders(<CajaPage />, { initialEntries: ['/caja'] });
+    renderWithProviders(<NumerosPage />, { initialEntries: ['/numeros/cobros'], routePath: '/numeros/:tab' });
 
     expect(await screen.findByRole('region', { name: 'Cobros registrados' })).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Cobros es una función PRO' })).not.toBeInTheDocument();
@@ -53,7 +53,7 @@ describe('CajaPage sin PRO (solo lectura)', () => {
   it('un empleado con el interruptor ve la caja del día y se le pide al titular', async () => {
     mocks.isAdmin = false;
     server.use(http.get(`${API}/caja`, () => HttpResponse.json(caja)));
-    renderWithProviders(<CajaPage />, { initialEntries: ['/caja'] });
+    renderWithProviders(<NumerosPage />, { initialEntries: ['/numeros/cobros'], routePath: '/numeros/:tab' });
 
     expect(await screen.findByRole('region', { name: 'Cobros registrados' })).toBeVisible();
     expect(screen.getByText('Pedile al titular que active PRO.')).toBeVisible();

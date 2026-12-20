@@ -84,8 +84,9 @@ const pickerTrigger = (page: Page, text: string) => page.getByRole('button', { n
 
 test('Cobros: el rango elegido en el calendario viaja como ISO y Atrás lo restaura', async ({ page, context }) => {
   const requests = await prepare(page, context);
-  await page.goto('/caja?externo=1');
-  await expect.poll(() => requests).toEqual([{ desde: null, hasta: null }]);
+  await page.goto('/numeros/cobros?externo=1');
+  // Sin fechas en la URL vale el mes en curso, hasta hoy.
+  await expect.poll(() => requests).toEqual([{ desde: '2026-09-01', hasta: '2026-09-18' }]);
 
   await pickerTrigger(page, 'Elegí las fechas').click();
   const panel = periodo(page);
@@ -110,7 +111,7 @@ test('Cobros: el rango elegido en el calendario viaja como ISO y Atrás lo resta
 
 test('Cobros: el calendario no pasa de hoy, se maneja con teclado y Escape no aplica nada', async ({ page, context }) => {
   const requests = await prepare(page, context);
-  await page.goto('/caja?desde=2026-08-20&hasta=2026-08-25&externo=1');
+  await page.goto('/numeros/cobros?desde=2026-08-20&hasta=2026-08-25&externo=1');
   await expect.poll(() => requests).toEqual([{ desde: '2026-08-20', hasta: '2026-08-25' }]);
 
   const open = pickerTrigger(page, '20 ago – 25 ago 2026');
@@ -135,7 +136,7 @@ test('Cobros: el calendario no pasa de hoy, se maneja con teclado y Escape no ap
 
 test('Cobros: un rango de más de 366 días explica el límite y no se puede aplicar', async ({ page, context }) => {
   await prepare(page, context);
-  await page.goto('/caja?desde=2025-01-01&hasta=2025-01-10');
+  await page.goto('/numeros/cobros?desde=2025-01-01&hasta=2025-01-10');
   await pickerTrigger(page, '1 ene – 10 ene 2025').click();
   const panel = periodo(page);
   await day(panel, 'miércoles, 1 de enero de 2025').click();
@@ -257,7 +258,7 @@ for (const viewport of [
     await page.getByRole('dialog', { name: '¿Descartar los cambios?', exact: true })
       .getByRole('button', { name: 'Descartar cambios', exact: true }).click();
     await expect(modal).toBeHidden();
-    await page.goto('/caja?desde=2026-09-01&hasta=2026-09-18');
+    await page.goto('/numeros/cobros?desde=2026-09-01&hasta=2026-09-18');
     await pickerTrigger(page, '1 sep – 18 sep 2026').click();
     const cajaPanel = periodo(page);
     await expect(cajaPanel.getByRole('grid').first()).toBeVisible();

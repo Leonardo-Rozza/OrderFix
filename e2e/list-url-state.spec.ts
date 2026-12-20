@@ -127,16 +127,17 @@ test('parámetros inválidos se limpian sin borrar parámetros ajenos', async ({
   await expect(page.getByRole('button', { name: 'Etapas', exact: true })).toHaveClass(/bg-surface/);
   await expect(page.getByRole('dialog', { name: 'Nueva reparación' })).toHaveCount(0);
 
-  await page.goto('/caja?desde=2026-02-30&hasta=fecha&externo=1');
+  await page.goto('/numeros/cobros?desde=2026-02-30&hasta=fecha&externo=1');
   await expect.poll(() => paramsOf(page)).toEqual({ externo: '1' });
   await expect(page.getByRole('button', { name: 'Período: Elegí las fechas', exact: true })).toBeVisible();
 });
 
-test('Cobros recorre el rango con Back/Forward y Hoy sin cambiar /caja', async ({ page }) => {
+test('Cobros recorre el rango con Back/Forward y Volver al mes sin cambiar /numeros/cobros', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-09-19T15:00:00Z'));
-  await page.goto('/caja?externo=1');
+  await page.goto('/numeros/cobros?externo=1');
 
-  await expect(page.getByRole('heading', { name: 'Cobros', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Números', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Cobros', exact: true })).toHaveAttribute('aria-selected', 'true');
 
   await page.getByRole('button', { name: 'Período: Elegí las fechas', exact: true }).click();
   const panel = page.getByRole('dialog', { name: 'Período', exact: true });
@@ -154,8 +155,8 @@ test('Cobros recorre el rango con Back/Forward y Hoy sin cambiar /caja', async (
   await page.goForward();
   await expect(page.getByRole('button', { name: 'Período: 1 ago – 15 ago 2026', exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Hoy' }).click();
-  await expect.poll(() => paramsOf(page)).toEqual({ externo: '1' });
+  await page.getByRole('button', { name: 'Volver al mes' }).click();
+  await expect.poll(() => paramsOf(page)).toEqual({ externo: '1', mes: '2026-08' });
 
   await page.goBack();
   await expect(page.getByRole('button', { name: 'Período: 1 ago – 15 ago 2026', exact: true })).toBeVisible();

@@ -16,7 +16,7 @@ const sections: Record<string, { title: string; description: string; action: str
   repuestos: { title: 'Repuestos', description: 'Llevá el detalle de los repuestos de cada reparación.', action: 'Nuevo repuesto', columns: ['Repuesto', 'Reparación', 'Costo'] },
   usuarios: { title: 'Empleados', description: 'Administrá los accesos de tu equipo de trabajo.', action: 'Nuevo empleado', columns: ['Nombre', 'Email', 'Rol'] },
   inventario: { title: 'Inventario', description: 'Consultá el stock y registrá sus movimientos.', action: 'Nuevo artículo', columns: ['Artículo', 'Stock', 'Costo'] },
-  caja: { title: 'Cobros', description: 'Registrá los cobros del taller y consultá sus totales.', action: 'Registrar cobro', columns: ['Reparación', 'Método', 'Monto'] },
+  numeros: { title: 'Números', description: 'Registrá los cobros del taller y consultá cuánto entró y cuánto dejaron las reparaciones.', action: 'Registrar cobro', columns: ['Reparación', 'Método', 'Monto'] },
   planes: { title: 'Plan', description: 'Consultá las opciones disponibles para tu taller.', action: 'Contratar PRO', columns: ['Plan', 'Funciones', 'Estado'] },
   cuenta: { title: 'Cuenta', description: 'Verificá tu email para acceder a esta acción de tu cuenta.', action: 'Continuar', columns: [] },
 };

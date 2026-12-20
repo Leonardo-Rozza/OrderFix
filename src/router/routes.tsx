@@ -6,6 +6,7 @@ import { RouteError } from '../components/RouteError';
 import { AppLoading } from '../components/AppLoading';
 import { NavigationProgress } from '../components/NavigationProgress';
 import { ReciboCompatRedirect } from './ReciboCompatRedirect';
+import { LegacyRedirect } from './LegacyRedirect';
 import { AccountRoute } from './AccountRoute';
 import { pages } from './pages';
 import { SessionKeeper } from '../components/SessionKeeper';
@@ -50,8 +51,12 @@ const protectedRoutes: RouteObject[] = [
   { path: '/suscripcion/resultado', lazy: page(pages.suscripcionResultado, 'SuscripcionResultadoPage') },
   { path: '/usuarios', lazy: page(pages.usuarios, 'UsuariosPage') },
   { path: '/inventario', lazy: page(pages.inventario, 'InventarioPage') },
-  { path: '/caja', lazy: page(pages.caja, 'CajaPage') },
-  { path: '/ganancias', lazy: page(pages.ganancias, 'GananciasPage') },
+  // `/numeros` without a tab lands on the first one the person can use (the page decides).
+  { path: '/numeros', lazy: page(pages.numeros, 'NumerosPage') },
+  { path: '/numeros/:tab', lazy: page(pages.numeros, 'NumerosPage') },
+  // Cobros and Ganancias moved into Números: old links and bookmarks keep working, with their query.
+  { path: '/caja', element: <LegacyRedirect to="/numeros/cobros" /> },
+  { path: '/ganancias', element: <LegacyRedirect to="/numeros/ganancias" /> },
 ];
 
 const appRoutes: RouteObject[] = [

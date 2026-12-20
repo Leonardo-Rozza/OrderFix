@@ -1,0 +1,52 @@
+import { Navigate, useLocation, useParams } from 'react-router';
+import { DashboardLayout } from '../layouts/DashboardLayout';
+import { ModuleInfo } from '../components/ModuleInfo';
+import { PageToolbar } from '../components/PageToolbar';
+import { CobrosTab } from '../features/numeros/components/CobrosTab';
+import { GananciasTab } from '../features/numeros/components/GananciasTab';
+import { InfoCobros, InfoGanancias } from '../features/numeros/components/InfoTabs';
+import { NumerosTabs } from '../features/numeros/components/NumerosTabs';
+import { SelectorPeriodo } from '../features/numeros/components/SelectorPeriodo';
+import { esTab, panelId, rutaDeTab, tabId, TABS, type NumerosTab } from '../features/numeros/tabs';
+import { useAccesoNumeros } from '../features/numeros/useAccesoNumeros';
+import { usePeriodoNumeros } from '../features/numeros/usePeriodoNumeros';
+
+/**
+ * Números: the money of the workshop in one place. One period (month or range, in the URL) is shared by
+ * the tabs, so switching from Cobros to Ganancias keeps it. Employees only get Cobros, and only today's.
+ */
+export const NumerosPage = () => {
+  const { tab } = useParams();
+  const { search } = useLocation();
+  const { isAdmin, cobrosHabilitado, soloHoy } = useAccesoNumeros();
+  const periodo = usePeriodoNumeros();
+
+  const tabs: readonly NumerosTab[] = isAdmin ? TABS : ['cobros'];
+  if (!esTab(tab) || !tabs.includes(tab)) {
+    // An administrator without PRO has no cobros to see: the first tab they can use is Ganancias.
+    const primera: NumerosTab = isAdmin && !cobrosHabilitado ? 'ganancias' : 'cobros';
+    return <Navigate to={{ pathname: rutaDeTab(primera), search }} replace />;
+  }
+
+  const conTabs = tabs.length > 1;
+  return (
+    <DashboardLayout title="Números" ownHeading>
+      <div className="space-y-4">
+        <PageToolbar title="Números" info={<ModuleInfo module="numeros" />}>
+          {isAdmin && <SelectorPeriodo periodo={periodo} />}
+        </PageToolbar>
+
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+          <NumerosTabs tabs={tabs} activa={tab} />
+          {tab === 'cobros' ? <InfoCobros soloHoy={soloHoy} /> : <InfoGanancias />}
+        </div>
+
+        <div
+          {...(conTabs ? { role: 'tabpanel', id: panelId(tab), 'aria-labelledby': tabId(tab) } : {})}
+        >
+          {tab === 'cobros' ? <CobrosTab periodo={periodo} /> : <GananciasTab periodo={periodo} />}
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+};

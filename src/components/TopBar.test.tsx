@@ -152,18 +152,18 @@ describe('TopBar', () => {
     expect(nav()).toHaveClass('flex-nowrap', 'overflow-x-auto');
   });
 
-  it('hides Cobros from employees unless the workshop switch is on', () => {
+  it('hides Números from employees unless the workshop switch is on', () => {
     mocks.funciones.cobros = true;
     renderTopBar();
-    expect(within(nav()).queryByRole('link', { name: 'Cobros' })).not.toBeInTheDocument();
+    expect(within(nav()).queryByRole('link', { name: 'Números' })).not.toBeInTheDocument();
   });
 
-  it('shows Cobros (technical path /caja) and Inventario when the plan enables them', () => {
+  it('shows Números (path /numeros) and Inventario when the plan enables them', () => {
     mocks.funciones.cobros = true;
     mocks.funciones.inventario = true;
     mocks.empleadosVenCaja = true;
     renderTopBar();
-    expect(within(nav()).getByRole('link', { name: 'Cobros' })).toHaveAttribute('href', '/caja');
+    expect(within(nav()).getByRole('link', { name: 'Números' })).toHaveAttribute('href', '/numeros');
     expect(within(nav()).getByRole('link', { name: 'Inventario' })).toHaveAttribute('href', '/inventario');
   });
 
@@ -207,24 +207,25 @@ describe('TopBar', () => {
   it('preview mode keeps the previous rule: every section except admin-only ones for non-admins', () => {
     renderTopBar('/reparaciones', { previewMode: true, accountMode: true });
     expect(within(nav()).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual([
-      'Inicio', 'Reparaciones', 'Clientes', 'Equipos', 'Repuestos', 'Cobros', 'Inventario',
+      'Inicio', 'Reparaciones', 'Clientes', 'Equipos', 'Repuestos', 'Números', 'Inventario',
     ]);
   });
 
-  it('shows Ganancias right after Cobros to administrators only', () => {
+  it('shows one Números link, active on both tabs, instead of Cobros and Ganancias', () => {
     mocks.isAdmin = true;
     mocks.funciones = { inventario: true, cobros: true, empleadosMultiples: true };
-    renderTopBar('/ganancias');
+    renderTopBar('/numeros/ganancias');
     const links = within(nav()).getAllByRole('link').map((l) => l.textContent?.trim());
-    expect(links.indexOf('Ganancias')).toBe(links.indexOf('Cobros') + 1);
-    expect(within(nav()).getByRole('link', { name: 'Ganancias' })).toHaveAttribute('href', '/ganancias');
-    expect(within(nav()).getByRole('link', { name: 'Ganancias' })).toHaveAttribute('aria-current', 'page');
+    expect(links).not.toContain('Cobros');
+    expect(links).not.toContain('Ganancias');
+    expect(within(nav()).getByRole('link', { name: 'Números' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('hides Ganancias from employees', () => {
-    mocks.isAdmin = false;
+  it('shows Números to an administrator without PRO: Ganancias does not depend on the plan', () => {
+    mocks.isAdmin = true;
+    mocks.funciones = { inventario: false, cobros: false, empleadosMultiples: false };
     renderTopBar('/dashboard');
-    expect(within(nav()).queryByRole('link', { name: 'Ganancias' })).not.toBeInTheDocument();
+    expect(within(nav()).getByRole('link', { name: 'Números' })).toBeVisible();
   });
 
   it('has the theme toggle next to the account menu', () => {

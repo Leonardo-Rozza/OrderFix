@@ -125,10 +125,13 @@ test('navegación móvil: cinco destinos, bandeja accesible y herramientas secun
   await expect(dialog).toHaveAttribute('aria-modal', 'true');
   await expect(moreButton).toHaveAttribute('aria-expanded', 'true');
 
-  for (const destination of ['Repuestos', 'Plan', 'Empleados', 'Cobros', 'Ganancias', 'Inventario']) {
+  for (const destination of ['Repuestos', 'Plan', 'Empleados', 'Números', 'Inventario']) {
     await expect(dialog.getByRole('link', { name: destination, exact: true })).toBeVisible();
   }
   await expect(dialog.getByRole('link', { name: 'Reportes', exact: true })).toHaveCount(0);
+  // Cobros y Ganancias son pestañas de Números, no destinos propios.
+  await expect(dialog.getByRole('link', { name: 'Cobros', exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole('link', { name: 'Ganancias', exact: true })).toHaveCount(0);
 
   await expectInsideViewport(dialog, 'la bandeja Más herramientas');
   await expectTouchTargets(dialog, 'a[href], button', 'la bandeja Más herramientas');
@@ -143,11 +146,12 @@ test('navegación móvil: cinco destinos, bandeja accesible y herramientas secun
   await expect(moreButton).toBeFocused();
 
   await moreButton.click();
-  const cobrosLink = dialog.getByRole('link', { name: 'Cobros', exact: true });
-  await expect(cobrosLink).toHaveAttribute('href', '/caja');
-  await cobrosLink.click();
+  const numerosLink = dialog.getByRole('link', { name: 'Números', exact: true });
+  await expect(numerosLink).toHaveAttribute('href', '/numeros');
+  await numerosLink.click();
 
-  await expect(page).toHaveURL(/\/caja$/);
+  await expect(page).toHaveURL(/\/numeros\/cobros$/);
+  await expect(page.getByRole('tab', { name: 'Cobros', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('button', { name: '¿Qué incluye?' })).toBeVisible();
   await expect(dialog).toBeHidden();
   await expect(moreButton).toHaveAttribute('aria-current', 'page');

@@ -16,8 +16,7 @@ import { EquiposPage } from '../features/equipos/pages/EquiposPage';
 import { ReparacionesPage } from '../features/reparaciones/pages/ReparacionesPage';
 import { RepuestosPage } from '../pages/RepuestosPage';
 import { InventarioPage } from '../pages/InventarioPage';
-import { CajaPage } from '../pages/CajaPage';
-import { GananciasPage } from '../pages/GananciasPage';
+import { NumerosPage } from '../pages/NumerosPage';
 import { UsuariosPage } from '../pages/UsuariosPage';
 import { DashboardPage } from '../pages/DashboardPage';
 
@@ -126,6 +125,9 @@ describe('prefetchSection — clave idéntica a la primera carga de la página',
     expected: Record<string, number>;
     mobile?: boolean;
     plan?: Suscripcion;
+    /** Where the page is opened when the menu path is only an entry point. */
+    url?: string;
+    routePath?: string;
   }> = [
     { name: 'dashboard', path: '/dashboard', page: () => <DashboardPage />, expected: { dashboard: 1, clientes: 1 } },
     { name: 'clientes', path: '/clientes', page: () => <ClientesPage />, expected: { clientes: 1 } },
@@ -134,12 +136,13 @@ describe('prefetchSection — clave idéntica a la primera carga de la página',
     { name: 'reparaciones (tablero)', path: '/reparaciones', page: () => <ReparacionesPage />, expected: { 'reparaciones?estado=INGRESADO': 1, dashboard: 1 } },
     { name: 'reparaciones (lista)', path: '/reparaciones', mobile: true, page: () => <ReparacionesPage />, expected: { reparaciones: 1, dashboard: 1 } },
     { name: 'inventario', path: '/inventario', page: () => <InventarioPage />, expected: { inventario: 1 } },
-    { name: 'caja', path: '/caja', page: () => <CajaPage />, expected: { caja: 1 } },
-    { name: 'ganancias', path: '/ganancias', page: () => <GananciasPage />, expected: { ganancias: 1 } },
+    // The month in progress: the caja asks for its days, Ganancias for the month.
+    { name: 'números (Cobros)', path: '/numeros', url: '/numeros/cobros', routePath: '/numeros/:tab', page: () => <NumerosPage />, expected: { caja: 1, ganancias: 1 } },
+    { name: 'números (Ganancias)', path: '/numeros', url: '/numeros/ganancias', routePath: '/numeros/:tab', page: () => <NumerosPage />, expected: { caja: 1, ganancias: 1 } },
     { name: 'usuarios', path: '/usuarios', page: () => <UsuariosPage />, expected: { usuarios: 1 } },
   ];
 
-  it.each(cases)('$name', async ({ path, page, expected, mobile = false }) => {
+  it.each(cases)('$name', async ({ path, page, expected, mobile = false, url = path, routePath }) => {
     setViewport(mobile);
     login();
     const client = createClient();
@@ -149,7 +152,7 @@ describe('prefetchSection — clave idéntica a la primera carga de la página',
     await settled(client);
     expect(hits).toEqual(expected);
 
-    const { container } = renderWithProviders(<>{page()}</>, { queryClient: client, initialEntries: [path] });
+    const { container } = renderWithProviders(<>{page()}</>, { queryClient: client, initialEntries: [url], routePath });
     await waitFor(() => expect(container).not.toBeEmptyDOMElement());
     await settled(client);
 
@@ -220,7 +223,6 @@ describe('prefetchSection — compuerta de datos', () => {
 
   it.each([
     ['inventario', '/inventario', suscripcion({ inventario: false })],
-    ['caja', '/caja', suscripcion({ cobros: false })],
   ])('%s sólo se pide si el plan en caché lo incluye', async (_name, path, plan) => {
     login();
     const client = createClient();
@@ -235,18 +237,47 @@ describe('prefetchSection — compuerta de datos', () => {
     const client = createClient();
     seed(client, { ...suscripcion(), funciones: undefined } as unknown as Suscripcion);
     prefetchSection(client, '/inventario');
-    prefetchSection(client, '/caja');
     await settled(client);
     noRequests();
   });
 
-  it('ganancias sólo para ADMIN', async () => {
-    login('ROLE_USER');
-    const client = createClient();
-    seed(client);
-    prefetchSection(client, '/ganancias');
-    await settled(client);
-    noRequests();
+  describe('números', () => {
+    it('un administrador sin Cobros en el plan precarga solo Ganancias, que no depende del plan', async () => {
+      login();
+      const client = createClient();
+      seed(client, suscripcion({ cobros: false }));
+      prefetchSection(client, '/numeros');
+      await settled(client);
+      expect(hits).toEqual({ ganancias: 1 });
+    });
+
+    it('un plan sin mapa de funciones falla cerrado para la caja', async () => {
+      login();
+      const client = createClient();
+      seed(client, { ...suscripcion(), funciones: undefined } as unknown as Suscripcion);
+      prefetchSection(client, '/numeros');
+      await settled(client);
+      expect(count('caja')).toBe(0);
+    });
+
+    it('un empleado sin el interruptor no pide nada', async () => {
+      login('ROLE_USER');
+      const client = createClient();
+      seed(client);
+      prefetchSection(client, '/numeros');
+      await settled(client);
+      noRequests();
+    });
+
+    it('un empleado con el interruptor precarga solo la caja de hoy', async () => {
+      login('ROLE_USER');
+      const client = createClient();
+      seed(client);
+      client.setQueryData(queryKeys.perfil.all, { ...perfil, taller: { ...perfil.taller, empleadosVenCajaDelDia: true } });
+      prefetchSection(client, '/numeros');
+      await settled(client);
+      expect(hits).toEqual({ caja: 1 });
+    });
   });
 
   it('usuarios sólo para ADMIN', async () => {

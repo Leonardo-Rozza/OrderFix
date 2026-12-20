@@ -53,5 +53,6 @@ export const cajaQueryOptions = (rango: { desde?: string; hasta?: string }, erro
 });
 
 export const useCajaQuery = (rango: { desde?: string; hasta?: string }, enabled = true) => {
-  return useQuery({ ...cajaQueryOptions(rango), enabled });
+  // El fallo es inline: la pantalla lo explica (un período que la API rechaza no se arregla reintentando).
+  return useQuery({ ...cajaQueryOptions(rango, 'inline'), enabled });
 };

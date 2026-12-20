@@ -93,7 +93,7 @@ for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 800 });
     const session = await preparePendingSession(page, context);
 
-    await page.goto('/caja?desde=2026-09-01&hasta=2026-09-19');
+    await page.goto('/numeros/cobros?desde=2026-09-01&hasta=2026-09-19');
     await expectPreviewOnly(page, session.requests, session.token);
     await expect(page.getByRole('button', { name: 'Registrar cobro', exact: true })).toBeDisabled();
     await expect(page.getByRole('button', { name: /^Período:/ })).toHaveCount(0);
@@ -107,7 +107,7 @@ for (const width of [1280, 320]) {
       expect(method).toBe('GET');
       expect(Object.fromEntries(url.searchParams)).toEqual({ desde: '2026-09-01', hasta: '2026-09-19' });
     }
-    await expect(page).toHaveURL(/\/caja\?desde=2026-09-01&hasta=2026-09-19$/);
+    await expect(page).toHaveURL(/\/numeros\/cobros\?desde=2026-09-01&hasta=2026-09-19$/);
     await expectSameSession(page, session.token);
     expect(session.requests.every(({ method, authorization }) => method === 'GET' && authorization === `Bearer ${session.token}`)).toBe(true);
   });

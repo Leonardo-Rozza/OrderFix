@@ -8,6 +8,7 @@ import { inventarioListQueryOptions } from '../api/queries/inventario.queries';
 import { cajaQueryOptions } from '../api/queries/cobros.queries';
 import { gananciasQueryOptions } from '../api/queries/ganancias.queries';
 import { mesActual } from '../features/ganancias/mes';
+import { hoyIso, rangoDeCobros } from '../features/numeros/periodo';
 import { usuariosQueryOptions } from '../api/queries/usuarios.queries';
 import { queryKeys } from '../api/queryKeys';
 import { FASES } from '../config/estados';
@@ -33,8 +34,7 @@ const sectionPages: Record<string, PageName> = {
   '/reparaciones': 'reparaciones',
   '/repuestos': 'repuestos',
   '/inventario': 'inventario',
-  '/caja': 'caja',
-  '/ganancias': 'ganancias',
+  '/numeros': 'numeros',
   '/usuarios': 'usuarios',
   '/planes': 'planes',
   '/cuenta': 'cuenta',
@@ -113,13 +113,16 @@ const prefetchData = (client: QueryClient, path: string, access: DataAccess) => 
     case '/inventario':
       if (access.inventario) void client.prefetchQuery({ ...inventarioListQueryOptions({ ...firstPage, sort: INVENTARIO_DEFAULT_SORT }, 'inline'), retry });
       break;
-    case '/caja':
-      // Un empleado sin permiso recibiría un 403: solo se precarga si puede verla.
-      if (access.cobros && (access.isAdmin || access.empleadosVenCaja)) void client.prefetchQuery({ ...cajaQueryOptions({}, 'inline'), retry });
-      break;
-    case '/ganancias':
+    case '/numeros': {
+      // Un empleado sin permiso recibiría un 403: solo se precarga lo que puede ver. Un administrador abre
+      // el mes en curso; un empleado, la caja de hoy.
+      if (access.cobros && (access.isAdmin || access.empleadosVenCaja)) {
+        const rango = access.isAdmin ? rangoDeCobros({ mes: mesActual() }, hoyIso()) : {};
+        void client.prefetchQuery({ ...cajaQueryOptions(rango, 'inline'), retry });
+      }
       if (access.isAdmin) void client.prefetchQuery({ ...gananciasQueryOptions(mesActual(), 'inline'), retry });
       break;
+    }
     case '/usuarios':
       if (access.isAdmin) void client.prefetchQuery({ ...usuariosQueryOptions('inline'), retry });
       break;

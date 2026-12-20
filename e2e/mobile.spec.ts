@@ -609,9 +609,9 @@ test('datos para cobrar: configura referencias y QR autenticado sin overflow', a
     },
   });
 
-  await page.goto('/caja');
+  await page.goto('/numeros/cobros');
 
-  await page.getByRole('button', { name: '¿Qué incluye?' }).click();
+  await page.getByRole('button', { name: '¿Qué incluye Cobros?' }).click();
   const alcance = page.getByRole('note', { name: 'Qué muestra Cobros' });
   await expect(alcance).toContainText('registrados manualmente');
   await expect(alcance).toContainText('cuenta bancaria o billetera');
@@ -1049,7 +1049,7 @@ test('ganancias: cambia de mes sin overflow, con objetivos táctiles y el motivo
       : { ...GANANCIAS_NOVIEMBRE, mes, sinCosto: [], comparacion: null, sinComparacion: mes === '2026-12' ? 'MES_EN_CURSO' : 'INFLACION_PENDIENTE' }),
   });
 
-  await page.goto('/ganancias?mes=2026-11');
+  await page.goto('/numeros/ganancias?mes=2026-11');
 
   await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
   const resumen = page.getByRole('region', { name: 'Resumen del mes' });
@@ -1072,7 +1072,7 @@ test('ganancias: cambia de mes sin overflow, con objetivos táctiles y el motivo
   await page.getByRole('button', { name: /Mes anterior/ }).click();
   await page.getByRole('button', { name: /Mes anterior/ }).click();
   await expect(page.getByRole('heading', { name: 'Octubre 2026' })).toBeVisible();
-  await expect(page).toHaveURL(/\/ganancias\?mes=2026-10$/);
+  await expect(page).toHaveURL(/\/numeros\/ganancias\?mes=2026-10$/);
   await expect(page.getByText('Todavía no se publicó la inflación de octubre.')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 });
@@ -1087,10 +1087,10 @@ test('ganancias: el calendario de rango se abre como hoja de un mes, sin overflo
       : { ...GANANCIAS_NOVIEMBRE, mes, desde: `${mes}-01`, hasta: `${mes}-28` }),
   });
 
-  await page.goto('/ganancias?mes=2026-11');
+  await page.goto('/numeros/ganancias?mes=2026-11');
   await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
 
-  const info = page.getByRole('button', { name: '¿Qué incluye?', exact: true });
+  const info = page.getByRole('button', { name: '¿Qué incluye Ganancias?', exact: true });
   await info.click();
   const note = page.getByRole('note', { name: 'Qué cuenta Ganancias' });
   await expect(note).toBeVisible();
@@ -1125,7 +1125,7 @@ test('ganancias: el calendario de rango se abre como hoja de un mes, sin overflo
   await expectNoHorizontalOverflow(page);
 });
 
-test('ganancias: un empleado ve el aviso y la pantalla no pide datos', async ({ page, context }) => {
+test('números: un empleado que abre Ganancias vuelve a Cobros, ve el aviso y la pantalla no pide datos', async ({ page, context }) => {
   await seedAuth(context, futureToken('ROLE_USER'));
   const pedidos: string[] = [];
   page.on('request', (request) => {
@@ -1133,11 +1133,60 @@ test('ganancias: un empleado ve el aviso y la pantalla no pide datos', async ({ 
   });
   await mockApi(page, { ...SMOKE_DATA });
 
-  await page.goto('/ganancias');
+  await page.goto('/numeros/ganancias');
 
-  await expect(page.getByText('Las ganancias las ve solo un administrador.')).toBeVisible();
+  await expect(page).toHaveURL(/\/numeros\/cobros$/);
+  await expect(page.getByText('La caja la ve solo un administrador.')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Ganancias' })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
   expect(pedidos).toEqual([]);
+});
+
+test('números: las pestañas y el período caben en la pantalla, se tocan bien y el período sigue al cambiar de pestaña', async ({ page, context }) => {
+  await seedAuth(context);
+  await page.clock.setFixedTime(new Date('2026-12-19T15:00:00Z'));
+  await mockApi(page, {
+    ...SMOKE_DATA,
+    ganancias: (mes) => ({ ...GANANCIAS_NOVIEMBRE, mes, desde: `${mes}-01`, hasta: `${mes}-28` }),
+  });
+
+  await page.goto('/numeros/cobros');
+  await expect(page.getByRole('tab', { name: 'Cobros' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('heading', { name: 'Diciembre 2026' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  for (const control of await editableMetrics(page, 'main button, main a[href]')) expectTouchSized(control);
+
+  await page.getByRole('button', { name: /Mes anterior/ }).click();
+  await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Ganancias' }).click();
+  await expect(page).toHaveURL(/\/numeros\/ganancias\?mes=2026-11$/);
+  await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Resumen del mes' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  await page.getByRole('tab', { name: 'Cobros' }).click();
+  await expect(page).toHaveURL(/\/numeros\/cobros\?mes=2026-11$/);
+  await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test('números: un empleado con la caja del día ve solo Cobros, sin pestañas ni período', async ({ page, context }) => {
+  await seedAuth(context, futureToken('ROLE_USER'));
+  await mockApi(page, {
+    ...SMOKE_DATA,
+    perfil: {
+      usuario: { id: 2, username: 'Empleado', email: 'empleado@synthetic.invalid', role: 'USER', emailVerificado: true },
+      taller: { id: 1, nombre: 'Taller', telefono: null, empleadosVenCajaDelDia: true },
+    },
+  });
+
+  await page.goto('/numeros/cobros');
+
+  await expect(page.getByText('Ves solo la caja de hoy.')).toBeVisible();
+  await expect(page.getByRole('tablist')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Período/ })).toHaveCount(0);
+  await expect(page.getByText('Ganancias')).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
 });
 
 test('dólar y precios: el diálogo no desborda, se toca bien y el ejemplo sigue al recargo', async ({ page, context }) => {

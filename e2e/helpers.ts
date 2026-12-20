@@ -293,6 +293,11 @@ export interface MockData {
   preciosConfig?: Record<string, unknown>;
   /** Respuesta de GET /inventario/precios-atrasados. */
   preciosAtrasados?: unknown[];
+  /**
+   * Clientes por avisar (GET /reparaciones/avisos-pendientes). Registrar un aviso saca la fila y deshacerlo la devuelve,
+   * y el contador de Inicio sigue la lista. Sin esto la lista está vacía y el contador no viaja (backend anterior).
+   */
+  avisos?: Array<Record<string, unknown>>;
 }
 
 /** Mockea toda la API (/api/**) a nivel de red, así los E2E no dependen del backend. */
@@ -336,6 +341,10 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
     ...(data.preciosConfig ?? {}),
   };
   const preciosAtrasados = data.preciosAtrasados ?? [];
+  // Avisos al cliente: estado mutable, como el backend.
+  const avisos = data.avisos ? [...data.avisos] : [];
+  const avisosQuitados = new Map<number, Record<string, unknown>>();
+  let proximoAvisoId = 900;
   // Estado mutable del seguimiento (para que aprobar/rechazar cambie el badge al refetch).
   const seguimiento = JSON.parse(JSON.stringify(data.seguimiento ?? defaultSeguimiento));
 
@@ -502,6 +511,34 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
       return route.fulfill({ json: anulado });
     }
 
+    // Avisos al cliente: lista de pendientes, registrar y deshacer.
+    if (pathname.endsWith('/api/reparaciones/avisos-pendientes') && method === 'GET') {
+      return route.fulfill({ json: pageOf(avisos, url) });
+    }
+    const avisoPostMatch = pathname.match(/\/api\/reparaciones\/(\d+)\/avisos$/);
+    if (avisoPostMatch && method === 'POST') {
+      const reparacionId = Number(avisoPostMatch[1]);
+      const { canal } = req.postDataJSON() as { canal: string };
+      const indice = avisos.findIndex((fila) => fila.reparacionId === reparacionId);
+      const avisoId = proximoAvisoId++;
+      if (indice >= 0) avisosQuitados.set(avisoId, avisos.splice(indice, 1)[0]);
+      return route.fulfill({
+        status: 201,
+        json: {
+          aviso: { id: avisoId, estado: 'COMPLETADO', canal, fecha: '2026-12-19T14:30:00', usuario: 'Administrador OrdenFix' },
+          whatsapp: canal === 'WHATSAPP'
+            ? { url: 'https://wa.me/5491155550000?text=Hola', telefono: '5491155550000', mensaje: 'Hola', linkSeguimiento: 'x' }
+            : null,
+        },
+      });
+    }
+    const avisoDeleteMatch = pathname.match(/\/api\/reparaciones\/(\d+)\/avisos\/(\d+)$/);
+    if (avisoDeleteMatch && method === 'DELETE') {
+      const vuelve = avisosQuitados.get(Number(avisoDeleteMatch[2]));
+      if (vuelve) avisos.unshift(vuelve);
+      return route.fulfill({ status: 204, body: '' });
+    }
+
     // Subrecursos de una reparación: el backend responde arrays simples.
     if (/\/api\/reparaciones\/\d+\/presupuestos$/.test(pathname) && method === 'GET') {
       return route.fulfill({ json: presupuestos });
@@ -638,6 +675,7 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
           taller: {
             activas: 0, atrasadas: 0, listosParaRetirar: 0, listosDemorados: 0, diasDemora: 7,
             presupuestosEsperando: 0, tiempoPromedioDias: null,
+            ...(data.avisos ? { avisosPendientes: avisos.length } : {}),
           },
           tecnicos: [],
         },

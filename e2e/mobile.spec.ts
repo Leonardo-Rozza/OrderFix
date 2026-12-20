@@ -1173,3 +1173,122 @@ test('dólar y precios: un empleado no ve la configuración ni el costo en dóla
   await expectNoHorizontalOverflow(page);
   expect(pedidos).toEqual([]);
 });
+
+const AVISO_PENDIENTE = {
+  reparacionId: 1,
+  numeroOrden: 'ORD-2026-0001',
+  cliente: 'Ana Gómez',
+  telefono: '1155550000',
+  equipo: 'Apple iPhone 13',
+  estado: 'COMPLETADO',
+  motivo: 'SIN_AVISAR',
+  desde: '2026-12-16T09:00:00',
+  ultimoAviso: null,
+};
+
+const AVISOS_PENDIENTES = [
+  AVISO_PENDIENTE,
+  {
+    ...AVISO_PENDIENTE,
+    reparacionId: 2,
+    numeroOrden: 'ORD-2026-0002',
+    cliente: 'Cliente con un nombre muy largo que no entra en una sola línea de un celular chico',
+    telefono: null,
+    equipo: 'Samsung Galaxy S21 Ultra 5G con funda y protector de pantalla',
+    estado: 'LISTO_SIN_REPARAR',
+    motivo: 'RECORDAR_RETIRO',
+    desde: '2026-12-01T09:00:00',
+    ultimoAviso: '2026-12-10T10:00:00',
+  },
+];
+
+test('clientes por avisar: la lista no desborda, explica lo que falta y todo se toca bien', async ({ page, context }) => {
+  await seedAuth(context);
+  await mockApi(page, { ...SMOKE_DATA, avisos: AVISOS_PENDIENTES });
+
+  await page.goto('/reparaciones/por-avisar');
+
+  await expect(page.getByRole('heading', { name: 'Clientes por avisar', level: 1 })).toBeVisible();
+  await expect(page.getByText('Todavía no le avisaste')).toBeVisible();
+  await expect(page.getByText(/Le avisaste hace \d+ días y no lo retiró/)).toBeVisible();
+  // Sin teléfono: WhatsApp apagado con el motivo a la vista, y "Ya le avisé" sigue disponible.
+  await expect(page.getByText('No tiene teléfono cargado.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Avisar por WhatsApp a Cliente con un nombre/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Ya le avisé a Cliente con un nombre/ })).toBeEnabled();
+  await expectNoHorizontalOverflow(page);
+
+  for (const control of await editableMetrics(page, 'main button, main a[href]')) expectTouchSized(control);
+});
+
+test('clientes por avisar: registra por WhatsApp y a mano, y deshacer devuelve la fila', async ({ page, context }) => {
+  await seedAuth(context);
+  // WhatsApp se abre en una pestaña nueva: acá se registra a dónde iría, sin salir de la app.
+  await page.addInitScript(() => {
+    const abiertas: string[] = [];
+    (window as unknown as { __wa: string[] }).__wa = abiertas;
+    window.open = () => ({
+      location: { set href(url: string) { abiertas.push(url); } },
+      close: () => undefined,
+    }) as unknown as Window;
+  });
+  await mockApi(page, { ...SMOKE_DATA, avisos: AVISOS_PENDIENTES });
+
+  await page.goto('/reparaciones/por-avisar');
+
+  await page.getByRole('button', { name: 'Avisar por WhatsApp a Ana Gómez' }).click();
+  const aviso = page.getByRole('status').filter({ hasText: 'Marcamos que le avisaste a Ana Gómez.' });
+  await expect(aviso).toBeVisible();
+  await expect(aviso).toContainText('Si no mandaste el mensaje, deshacelo.');
+  await expect(aviso).toBeFocused();
+  expect(await page.evaluate(() => (window as unknown as { __wa: string[] }).__wa)).toEqual(['https://wa.me/5491155550000?text=Hola']);
+  await expect(page.getByRole('button', { name: 'Avisar por WhatsApp a Ana Gómez' })).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+  for (const control of await editableMetrics(page, 'main button, main a[href]')) expectTouchSized(control);
+
+  // El aviso se queda hasta deshacer o cerrar: no se va solo.
+  await page.waitForTimeout(1500);
+  await expect(aviso).toBeVisible();
+
+  await aviso.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(page.getByRole('button', { name: 'Avisar por WhatsApp a Ana Gómez' })).toBeVisible();
+  await expect(aviso).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Ya le avisé a Ana Gómez' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Marcamos que le avisaste a Ana Gómez.' })).not.toContainText('Si no mandaste el mensaje');
+  await expect(page.getByRole('button', { name: 'Ya le avisé a Ana Gómez' })).toHaveCount(0);
+});
+
+test('por avisar: la entrada de Reparaciones y la franja de Inicio entran en 320 px y llevan a la lista', async ({ page, context }) => {
+  await seedAuth(context);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await mockApi(page, { ...SMOKE_DATA, avisos: AVISOS_PENDIENTES });
+
+  await page.goto('/dashboard');
+  const franja = page.getByRole('link', { name: /2 clientes por avisar/ });
+  await expect(franja).toBeVisible();
+  expect((await franja.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await expectNoHorizontalOverflow(page);
+
+  await page.goto('/reparaciones?vista=list');
+  const entrada = page.getByRole('link', { name: /^Por avisar/ });
+  await expect(entrada).toContainText('2');
+  expect((await entrada.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await expectNoHorizontalOverflow(page);
+
+  await entrada.click();
+  await expect(page).toHaveURL(/\/reparaciones\/por-avisar$/);
+  await expect(page.getByRole('heading', { name: 'Clientes por avisar', level: 1 })).toBeVisible();
+});
+
+test('por avisar: sin nadie pendiente no hay franja en Inicio y la lista lo dice', async ({ page, context }) => {
+  await seedAuth(context);
+  await mockApi(page, { ...SMOKE_DATA, avisos: [] });
+
+  await page.goto('/dashboard');
+  await expect(page.getByRole('region', { name: 'Indicadores del taller' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /por avisar/ })).toHaveCount(0);
+
+  await page.goto('/reparaciones/por-avisar');
+  await expect(page.getByText('No hay clientes por avisar')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});

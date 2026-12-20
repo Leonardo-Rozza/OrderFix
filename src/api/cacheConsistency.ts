@@ -185,6 +185,21 @@ export const reconcilePresupuestoChanged = async (
   ]);
 };
 
+/**
+ * Registrar o deshacer un aviso al cliente: la lista de pendientes, el contador de Inicio y
+ * el detalle de esa reparación. No toca nada más: un aviso no mueve la reparación.
+ */
+export const reconcileAvisoChanged = async (
+  queryClient: QueryClient,
+  reparacionId: number,
+): Promise<void> => {
+  await invalidateKeys(queryClient, [
+    queryKeys.reparaciones.avisos,
+    queryKeys.dashboard.all,
+    queryKeys.reparaciones.detail(reparacionId),
+  ]);
+};
+
 export const reconcileCobroChanged = async (
   queryClient: QueryClient,
   reparacionId: number,

@@ -181,6 +181,8 @@ export interface DashboardTaller {
   /** Días desde los que un equipo listo cuenta como demorado (7). */
   diasDemora: number;
   presupuestosEsperando: number;
+  /** Clientes a los que todavía hay que avisar. Ausente con un backend anterior (= 0). */
+  avisosPendientes?: number;
   /** Promedio de días ingreso → entrega, últimos 90 días. */
   tiempoPromedioDias: number | null;
 }

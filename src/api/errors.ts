@@ -58,6 +58,8 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   STOCK_INSUFICIENTE: 'No hay stock suficiente de ese artículo.',
   CAJA_SOLO_ADMIN: 'La caja la ve solo un administrador.',
   CAJA_SOLO_DEL_DIA: 'Solo podés ver la caja de hoy.',
+  CLIENTE_SIN_TELEFONO: 'Este cliente no tiene teléfono cargado. Agregalo en su ficha para avisarle por WhatsApp.',
+  AVISO_NO_REVERSIBLE: 'Este aviso no se puede deshacer.',
   REPUESTO_SIN_DEVOLVER_INVALIDO: 'Alguno de los repuestos elegidos ya no está en la reparación. Actualizá la pantalla y probá de nuevo.',
 };
 

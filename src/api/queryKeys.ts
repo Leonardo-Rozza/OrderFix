@@ -79,6 +79,9 @@ export const queryKeys = {
       ['reparaciones', 'counts', estado, { q }] as const,
     options: ['reparaciones', 'options'] as const,
     optionSearch: (params: OptionSearchParams) => ['reparaciones', 'options', params] as const,
+    // Cuelga de `reparaciones`: todo cambio de estado, presupuesto o borrado lo refresca solo.
+    avisos: ['reparaciones', 'avisos'] as const,
+    avisosList: (params: { page: number; size: number }) => ['reparaciones', 'avisos', params] as const,
     byEquipo: (equipoId: number | undefined) => ['reparaciones', 'equipo', equipoId] as const,
     details: ['reparacion'] as const,
     detail: (id: number | undefined) => ['reparacion', id] as const,

@@ -91,6 +91,8 @@ export interface Reparacion {
   transicionesPermitidas?: EstadoReparacion[];
   /** Solo viene en el detalle y solo para un administrador: ausente/null para un empleado o con un backend anterior. */
   ganancia?: GananciaReparacion | null;
+  /** Último aviso al cliente por el estado actual; ausente con un backend anterior. */
+  ultimoAviso?: Aviso | null;
 }
 
 /**
@@ -134,6 +136,39 @@ export interface WhatsappLink {
   telefono: string;
   mensaje: string;
   linkSeguimiento: string;
+}
+
+export type CanalAviso = 'WHATSAPP' | 'MANUAL' | 'EMAIL';
+export type MotivoAviso = 'SIN_AVISAR' | 'RECORDAR_RETIRO';
+
+/** Aviso al cliente registrado por el taller. `usuario` es el nombre visible, o null. */
+export interface Aviso {
+  id: number;
+  estado: EstadoReparacion;
+  canal: CanalAviso;
+  /** Fecha y hora locales (hora argentina), sin offset. */
+  fecha: string;
+  usuario: string | null;
+}
+
+/** Fila de GET /reparaciones/avisos-pendientes. `cliente` y `equipo` ya vienen armados para mostrar. */
+export interface AvisoPendiente {
+  reparacionId: number;
+  numeroOrden: string | null;
+  cliente: string;
+  telefono: string | null;
+  equipo: string;
+  estado: EstadoReparacion;
+  motivo: MotivoAviso;
+  /** Desde cuándo está en este estado (fecha y hora locales). */
+  desde: string;
+  ultimoAviso: string | null;
+}
+
+/** Respuesta de POST /reparaciones/{id}/avisos. */
+export interface AvisoRegistrado {
+  aviso: Aviso;
+  whatsapp: WhatsappLink | null;
 }
 
 export interface ReparacionCreate {

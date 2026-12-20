@@ -69,11 +69,11 @@ export const DashboardPage = () => {
           <div className="min-w-0 max-w-full">
             {isLoading ? (
               <div role="status" aria-label="Cargando el estado del taller" className="space-y-2">
-                <div className="ofx-skel h-10 w-[420px] max-w-full rounded lg:h-14" />
-                <div className="ofx-skel h-10 w-56 max-w-full rounded lg:h-14" />
+                <div className="ofx-skel h-9 w-[420px] max-w-full rounded lg:h-12" />
+                <div className="ofx-skel h-9 w-56 max-w-full rounded lg:h-12" />
               </div>
             ) : (
-              <h1 className="m-0 max-w-full font-display text-[38px] uppercase leading-[0.95] [overflow-wrap:anywhere] sm:text-[52px] lg:text-[68px]">
+              <h1 className="m-0 max-w-full font-display text-[32px] uppercase leading-[0.95] [overflow-wrap:anywhere] sm:text-[44px] lg:text-[56px]">
                 {titular ? titular.principal : identity.taller}
                 {titular?.detalle && (
                   <>

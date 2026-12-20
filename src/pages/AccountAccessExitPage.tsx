@@ -3,6 +3,7 @@ import { isAxiosError } from 'axios';
 import { Navigate, useNavigate } from 'react-router';
 import { deactivateOwnAccess } from '../api/accountAccessExit';
 import { PasswordInput } from '../components/PasswordInput';
+import { GoogleReauthField } from '../features/google-auth/GoogleReauthField';
 import { DiscardChangesDialog } from '../components/DiscardChangesDialog';
 import { btnDanger, btnGhost, card } from '../components/ui';
 import { useRetryAfter } from '../hooks/useRetryAfter';
@@ -18,7 +19,9 @@ import { handOffLoginState } from '../store/loginHandoff';
 const EmployeeAccessExit = () => {
   const { usuario, taller } = useAccountProfile();
   const navigate = useNavigate();
+  const usesGoogle = usuario.tienePassword === false;
   const [password, setPassword] = useState('');
+  const [googleCredential, setGoogleCredential] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState('');
@@ -26,9 +29,9 @@ const EmployeeAccessExit = () => {
   const passwordInput = useRef<HTMLInputElement>(null);
   const retry = useRetryAfter();
   const guard = useUnsavedChangesGuard({
-    isOpen: true, isDirty: !!password || confirmed, isBusy: pending,
+    isOpen: true, isDirty: !!password || !!googleCredential || confirmed, isBusy: pending,
     onClose: () => navigate('/cuenta'),
-    onNavigationDiscard: () => { setPassword(''); setConfirmed(false); },
+    onNavigationDiscard: () => { setPassword(''); setGoogleCredential(''); setConfirmed(false); },
     copy: {
       title: 'Salir de la confirmación',
       message: pending
@@ -40,18 +43,19 @@ const EmployeeAccessExit = () => {
 
   useEffect(() => () => { request.current?.abort(); }, []);
 
-  const passwordOk = !!password.trim() && password.length <= 100;
+  const passwordOk = usesGoogle ? !!googleCredential : !!password.trim() && password.length <= 100;
+  const secretName = usesGoogle ? 'confirmá con Google' : 'escribí tu contraseña actual';
   // What is still missing to enable the confirm button, in plain words.
   const missingReason = passwordOk && confirmed ? ''
-    : !passwordOk && !confirmed ? 'Para continuar, escribí tu contraseña actual y marcá la confirmación.'
-      : !passwordOk ? (password.length > 100 ? 'La contraseña no puede tener más de 100 caracteres.' : 'Para continuar, escribí tu contraseña actual.')
+    : !passwordOk && !confirmed ? `Para continuar, ${secretName} y marcá la confirmación.`
+      : !passwordOk ? (!usesGoogle && password.length > 100 ? 'La contraseña no puede tener más de 100 caracteres.' : `Para continuar, ${secretName}.`)
         : 'Para continuar, marcá la confirmación.';
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (request.current || retry.isCoolingDown || guard.isSuspended) return;
-    if (!confirmed || !password.trim() || password.length > 100) {
-      setMessage('Ingresá tu contraseña actual y confirmá la baja.');
+    if (!confirmed || !passwordOk) {
+      setMessage(usesGoogle ? 'Confirmá con Google y confirmá la baja.' : 'Ingresá tu contraseña actual y confirmá la baja.');
       passwordInput.current?.focus();
       return;
     }
@@ -61,8 +65,9 @@ const EmployeeAccessExit = () => {
     setPending(true);
     setMessage('');
     // No usamos una mutation de React Query, que conservaría variables sensibles.
-    const attempt = deactivateOwnAccess(password, controller.signal);
+    const attempt = deactivateOwnAccess(usesGoogle ? { credencialGoogle: googleCredential } : password, controller.signal);
     setPassword('');
+    setGoogleCredential('');
     setConfirmed(false);
     try {
       await attempt;
@@ -78,6 +83,7 @@ const EmployeeAccessExit = () => {
       const status = isAxiosError(error) ? error.response?.status : undefined;
       const code = isAxiosError(error) ? error.response?.data?.code : undefined;
       if (retry.startRetryAfter(error)) setMessage('Demasiados intentos. Esperá antes de volver a confirmar.');
+      else if (code === 'GOOGLE_CREDENCIAL_INVALIDA') setMessage('No pudimos confirmar tu cuenta de Google. Probá de nuevo.');
       else if (status === 400 && code === 'PASSWORD_ACTUAL_INVALIDA') {
         setMessage('La contraseña actual no es correcta. Volvé a ingresarla.');
       } else if (status === 400) setMessage('No pudimos validar la confirmación. Revisá los datos y volvé a intentar.');
@@ -101,12 +107,14 @@ const EmployeeAccessExit = () => {
         <p>Esta acción no elimina tus datos personales ni cierra el taller. El titular podrá volver a habilitar tu acceso; tus sesiones anteriores seguirán revocadas.</p>
       </section>
       <form onSubmit={(event) => void submit(event)} className={`${card} space-y-4 p-4 sm:p-5`} noValidate>
-        <div>
+        {usesGoogle
+          ? <GoogleReauthField confirmed={!!googleCredential} onCredential={setGoogleCredential} disabled={pending || guard.isSuspended} />
+          : <div>
           <label htmlFor="access-exit-password" className="mb-2 block text-sm font-bold">Contraseña actual</label>
           <PasswordInput id="access-exit-password" ref={passwordInput} autoComplete="current-password" maxLength={100}
             value={password} onChange={(event) => setPassword(event.target.value)} disabled={pending || guard.isSuspended}
             aria-describedby={message ? 'access-exit-error' : undefined} />
-        </div>
+        </div>}
         <label className="flex min-h-11 items-start gap-3 py-2 text-sm leading-6">
           <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)}
             disabled={pending || guard.isSuspended} className="mt-1 h-4 w-4 shrink-0 accent-primary" />

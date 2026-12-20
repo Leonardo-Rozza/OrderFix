@@ -4,6 +4,7 @@ import { AccountExportError, downloadAccountExport, getAccountExportStatus, getC
   reauthenticateExport, requestAccountExport, saveExportDownload,
   type AccountExportStatus, type CurrentAccountExport } from '../api/accountExport';
 import { ExportReauthForm } from '../components/ExportReauthForm';
+import type { ReauthSecret } from '../features/google-auth/contract';
 import { btnGhost, btnPrimary, card } from '../components/ui';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -30,6 +31,7 @@ const confirmation: Record<Action, { title: string; confirmLabel: string }> = {
 };
 const errorMessage = (error: unknown) => {
   const failure = error instanceof AccountExportError ? error : null;
+  if (failure?.code === 'GOOGLE_CREDENCIAL_INVALIDA') return 'No pudimos confirmar tu cuenta de Google. Probá de nuevo.';
   if (failure?.code === 'PASSWORD_ACTUAL_INVALIDA') return 'La contraseña actual no es correcta. Volvé a ingresarla.';
   if (failure?.code === 'REAUTENTICACION_INVALIDA') return 'La confirmación ya no es válida. Volvé a ingresar tu contraseña.';
   if (failure?.code === 'SOLICITUD_INVALIDA' && failure.status === 400) return 'El período elegido no es válido. Elegí otra opción e intentá de nuevo.';
@@ -44,7 +46,7 @@ const errorMessage = (error: unknown) => {
 };
 
 const AdminExportPage = () => {
-  const { taller, accesoTaller } = useAccountProfile();
+  const { taller, accesoTaller, usuario } = useAccountProfile();
   const restricted = accesoTaller === 'RESTRICTED';
   const [session] = useState(() => sessionKey(authStore.getState().token));
   const [current, setCurrent] = useState<CurrentAccountExport | null>(null);
@@ -144,7 +146,7 @@ const AdminExportPage = () => {
     if (next === 'excel') setLockedPeriod(excelPeriod);
     setMessage(''); setNotice(''); setAction(next);
   };
-  const confirm = async (password: string) => {
+  const confirm = async (password: ReauthSecret) => {
     if (!action || operation.current || retry.isCoolingDown || forbidden || (restricted && action !== 'zip')) return;
     const selected = action;
     if (selected === 'zip' && (!status || status.estado !== 'READY' || Date.parse(status.expiresAt) <= Date.now())) {
@@ -292,7 +294,7 @@ const AdminExportPage = () => {
     </div>
     {action && <ExportReauthForm key={action} {...confirmation[action]}
       title={action === 'excel' ? `${confirmation.excel.title} · ${exportPeriodLabel(lockedPeriod)}` : confirmation[action].title} pending={busy} message={message}
-      retrySeconds={retry.secondsRemaining} onClose={() => { if (!operation.current) { setAction(null); setMessage(''); } }}
+      google={usuario.tienePassword === false} retrySeconds={retry.secondsRemaining} onClose={() => { if (!operation.current) { setAction(null); setMessage(''); } }}
       onConfirm={(password) => { void confirm(password); }} />}
   </DashboardLayout>;
 };

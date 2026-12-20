@@ -4,6 +4,8 @@ import { getWorkshopClosure, reauthenticateWorkshopClosure, submitWorkshopClosur
   type WorkshopClosureStatus } from '../api/services/workshopClosure.service';
 import { DiscardChangesDialog } from '../components/DiscardChangesDialog';
 import { PasswordInput } from '../components/PasswordInput';
+import { GoogleReauthField } from '../features/google-auth/GoogleReauthField';
+import type { ReauthSecret } from '../features/google-auth/contract';
 import { btnDanger, btnGhost, btnPrimary, card, inputClass } from '../components/ui';
 import { workshopClosureEnabled } from '../config/workshopClosure';
 import { useRetryAfter } from '../hooks/useRetryAfter';
@@ -19,6 +21,7 @@ import { handOffLoginState } from '../store/loginHandoff';
 
 const failureMessage = (error: unknown) => {
   const failure = error instanceof WorkshopClosureError ? error : null;
+  if (failure?.code === 'GOOGLE_CREDENCIAL_INVALIDA') return 'No pudimos confirmar tu cuenta de Google. Probá de nuevo.';
   if (failure?.code === 'PASSWORD_ACTUAL_INVALIDA') return 'La contraseña actual no es correcta. Volvé a ingresarla.';
   if (failure?.code === 'REAUTENTICACION_INVALIDA') return 'La confirmación ya no es válida. Volvé a ingresar tu contraseña y la frase.';
   if (failure?.code === 'EMAIL_NO_VERIFICADO') return 'Verificá el email de tu cuenta antes de continuar.';
@@ -43,7 +46,9 @@ const ClosureUnavailable = () => {
 
 const AdminWorkshopClosure = () => {
   const navigate = useNavigate();
-  const { taller } = useAccountProfile();
+  const { taller, usuario } = useAccountProfile();
+  const usesGoogle = usuario.tienePassword === false;
+  const [googleCredential, setGoogleCredential] = useState('');
   const [session] = useState(() => sessionKey(authStore.getState().token));
   const [status, setStatus] = useState<WorkshopClosureStatus | null>(null);
   const [reading, setReading] = useState(true);
@@ -60,9 +65,9 @@ const AdminWorkshopClosure = () => {
   const retry = useRetryAfter();
   const startRetryAfter = retry.startRetryAfter;
   const guard = useUnsavedChangesGuard({
-    isOpen: true, isDirty: !!password || !!phrase, isBusy: pending,
+    isOpen: true, isDirty: !!password || !!googleCredential || !!phrase, isBusy: pending,
     onClose: () => navigate('/cuenta'),
-    onNavigationDiscard: () => { setPassword(''); setPhrase(''); },
+    onNavigationDiscard: () => { setPassword(''); setGoogleCredential(''); setPhrase(''); },
     copy: {
       title: 'Salir de la confirmación',
       message: pending
@@ -115,29 +120,30 @@ const AdminWorkshopClosure = () => {
   const restricted = status?.estado === 'RESTRINGIDO';
   const allowed = status && (restricted ? status.puedeRestaurar : status.puedeSolicitar);
   const expectedPhrase = restricted ? 'RESTAURAR MI TALLER' : 'CERRAR MI TALLER';
-  const passwordOk = !!password.trim() && password.length <= 100;
+  const passwordOk = usesGoogle ? !!googleCredential : !!password.trim() && password.length <= 100;
+  const secretName = usesGoogle ? 'confirmá con Google' : 'escribí tu contraseña actual';
   const phraseOk = phrase === expectedPhrase;
   // What is still missing to enable the confirm button, in plain words.
   const missingReason = passwordOk && phraseOk ? ''
-    : !passwordOk && !phraseOk ? `Para continuar, escribí tu contraseña actual y la frase ${expectedPhrase}.`
-      : !passwordOk ? (password.length > 100 ? 'La contraseña no puede tener más de 100 caracteres.' : 'Para continuar, escribí tu contraseña actual.')
+    : !passwordOk && !phraseOk ? `Para continuar, ${secretName} y ${usesGoogle ? 'escribí ' : ''}la frase ${expectedPhrase}.`
+      : !passwordOk ? (!usesGoogle && password.length > 100 ? 'La contraseña no puede tener más de 100 caracteres.' : `Para continuar, ${secretName}.`)
         : `Para continuar, escribí la frase ${expectedPhrase} tal como aparece.`;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (operation.current || reading || retry.isCoolingDown || guard.isSuspended || !status || !allowed) return;
-    if (!password.trim() || password.length > 100 || phrase !== expectedPhrase) {
-      setMessage(`Ingresá tu contraseña actual y escribí ${expectedPhrase} exactamente.`);
+    if (!passwordOk || phrase !== expectedPhrase) {
+      setMessage(usesGoogle ? `Confirmá con Google y escribí ${expectedPhrase} exactamente.` : `Ingresá tu contraseña actual y escribí ${expectedPhrase} exactamente.`);
       return;
     }
     operation.current = true;
     setPending(true); setMessage('');
-    let enteredPassword = password;
+    let enteredPassword: ReauthSecret = usesGoogle ? { credencialGoogle: googleCredential } : password;
     let proof = '';
     let commandSent = false;
     let refreshAfter = false;
     const previous = status;
-    setPassword(''); setPhrase('');
+    setPassword(''); setGoogleCredential(''); setPhrase('');
     try {
       // Capability and current reference come from a fresh server read, never the browser clock.
       const controller = new AbortController();
@@ -168,11 +174,11 @@ const AdminWorkshopClosure = () => {
     } catch (error) {
       if (!isCurrentSession()) return;
       const failure = error instanceof WorkshopClosureError ? error : null;
-      if (commandSent && (failure?.status == null || failure.status === 401 || failure.status >= 500)) {
+      if (commandSent && (failure?.status == null || (failure.status === 401 && failure.code !== 'GOOGLE_CREDENCIAL_INVALIDA') || failure.status >= 500)) {
         returnToLogin('UNKNOWN');
         return;
       }
-      if (failure?.status === 401) { returnToLogin(); return; }
+      if (failure?.status === 401 && failure.code !== 'GOOGLE_CREDENCIAL_INVALIDA') { returnToLogin(); return; }
       startRetryAfter(error);
       setMessage(failureMessage(error));
       refreshAfter = failure?.status === 409 || failure?.status === 423;
@@ -180,7 +186,7 @@ const AdminWorkshopClosure = () => {
       enteredPassword = ''; proof = '';
       operation.current = false;
       if (isCurrentSession()) {
-        setPassword(''); setPhrase(''); setPending(false);
+        setPassword(''); setGoogleCredential(''); setPhrase(''); setPending(false);
         if (refreshAfter) void refreshStatus();
       }
     }
@@ -228,12 +234,14 @@ const AdminWorkshopClosure = () => {
         </section>
         {allowed ? <form onSubmit={(event) => void submit(event)} className={`${card} space-y-4 p-4 sm:p-5`} aria-labelledby="closure-confirm-title" noValidate>
           <h2 id="closure-confirm-title" className="text-[16px] font-extrabold">{restricted ? 'Restaurar el acceso al taller' : 'Confirmar el cierre del taller'}</h2>
-          <p className="text-sm leading-6 text-text-2">Para continuar, ingresá tu contraseña actual y la frase de confirmación. Después tendrás que iniciar sesión nuevamente para consultar el resultado.</p>
-          <div>
-            <label htmlFor="closure-password" className="mb-2 block text-sm font-bold">Contraseña actual</label>
-            <PasswordInput id="closure-password" value={password} onChange={(event) => setPassword(event.target.value)} maxLength={100}
-              autoComplete="current-password" disabled={pending || guard.isSuspended} aria-describedby={message ? 'closure-error' : undefined} />
-          </div>
+          <p className="text-sm leading-6 text-text-2">Para continuar, {usesGoogle ? 'confirmá con Google y escribí' : 'ingresá tu contraseña actual y'} la frase de confirmación. Después tendrás que iniciar sesión nuevamente para consultar el resultado.</p>
+          {usesGoogle
+            ? <GoogleReauthField confirmed={!!googleCredential} onCredential={setGoogleCredential} disabled={pending || guard.isSuspended} />
+            : <div>
+          <label htmlFor="closure-password" className="mb-2 block text-sm font-bold">Contraseña actual</label>
+          <PasswordInput id="closure-password" value={password} onChange={(event) => setPassword(event.target.value)} maxLength={100}
+            autoComplete="current-password" disabled={pending || guard.isSuspended} aria-describedby={message ? 'closure-error' : undefined} />
+        </div>}
           <div>
             <label htmlFor="closure-phrase" className="mb-2 block text-sm font-bold">Escribí {expectedPhrase}</label>
             <input id="closure-phrase" type="text" value={phrase} onChange={(event) => setPhrase(event.target.value)}

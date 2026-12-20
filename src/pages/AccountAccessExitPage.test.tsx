@@ -21,6 +21,7 @@ vi.mock('../layouts/DashboardLayout', () => ({
 }));
 
 import { AccountAccessExitPage } from './AccountAccessExitPage';
+import { installFakeGoogle, uninstallFakeGoogle } from '../test/fakeGoogleIdentity';
 
 const profile: Perfil = {
   usuario: { id: 8, username: 'Ana Técnica', email: 'ana@taller.com', role: 'USER', emailVerificado: true },
@@ -249,5 +250,32 @@ describe('AccountAccessExitPage — motivo del botón bloqueado', () => {
     renderPage();
     await userEvent.setup().click(screen.getByRole('checkbox', { name: confirmation }));
     expect(screen.getByText('Para continuar, escribí tu contraseña actual.')).toBeVisible();
+  });
+});
+
+describe('AccountAccessExitPage — cuenta que entra con Google', () => {
+  beforeEach(() => { installFakeGoogle(); mocks.profile.mockReturnValue({ ...profile, usuario: { ...profile.usuario, tienePassword: false } }); });
+  afterEach(uninstallFakeGoogle);
+
+  it('confirma con Google y manda la credencial en lugar de la contraseña', async () => {
+    mocks.deactivate.mockResolvedValue(undefined);
+    renderPage();
+    expect(screen.queryByLabelText('Contraseña actual', { exact: true })).not.toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('checkbox', { name: confirmation }));
+    expect(screen.getByText('Para continuar, confirmá con Google.')).toBeVisible();
+    await user.click(await screen.findByRole('button', { name: 'Continuar con Google' }));
+    await user.click(await screen.findByRole('button', { name: action }));
+    await waitFor(() => expect(mocks.deactivate).toHaveBeenCalledWith({ credencialGoogle: 'credencial-google-1' }, expect.any(AbortSignal)));
+  });
+
+  it('explica una credencial de Google rechazada aunque llegue con 401', async () => {
+    mocks.deactivate.mockRejectedValue(failure(401, 'GOOGLE_CREDENCIAL_INVALIDA'));
+    renderPage();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('checkbox', { name: confirmation }));
+    await user.click(await screen.findByRole('button', { name: 'Continuar con Google' }));
+    await user.click(await screen.findByRole('button', { name: action }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos confirmar tu cuenta de Google. Probá de nuevo.');
   });
 });

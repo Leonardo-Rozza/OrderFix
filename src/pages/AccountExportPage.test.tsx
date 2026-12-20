@@ -8,11 +8,12 @@ import { server, API } from '../test/server';
 import { authStore } from '../store/auth.store';
 import { queryClient } from '../api/queryClient';
 import { AccountExportPage } from './AccountExportPage';
+import { installFakeGoogle, uninstallFakeGoogle } from '../test/fakeGoogleIdentity';
 
-const mocks = vi.hoisted(() => ({ role: 'ADMIN', accesoTaller: 'OPERATIVE' }));
+const mocks = vi.hoisted(() => ({ role: 'ADMIN', accesoTaller: 'OPERATIVE', tienePassword: undefined as boolean | undefined }));
 vi.mock('../router/accountProfile', () => ({ useAccountProfile: () => ({
   accesoTaller: mocks.accesoTaller,
-  usuario: { id: 1, role: mocks.role, username: 'Ana', email: 'ana@taller.test', emailVerificado: true },
+  usuario: { id: 1, role: mocks.role, username: 'Ana', email: 'ana@taller.test', emailVerificado: true, tienePassword: mocks.tienePassword },
   taller: { id: 1, nombre: 'Taller del Centro', telefono: null },
 }) }));
 vi.mock('../layouts/DashboardLayout', () => ({ DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</> }));
@@ -32,7 +33,7 @@ const fillConfirmation = async () => {
 };
 
 beforeEach(() => {
-  vi.restoreAllMocks(); mocks.role = 'ADMIN'; mocks.accesoTaller = 'OPERATIVE'; login(); queryClient.clear();
+  vi.restoreAllMocks(); mocks.role = 'ADMIN'; mocks.accesoTaller = 'OPERATIVE'; mocks.tienePassword = undefined; login(); queryClient.clear();
   Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:export-test') });
   Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() });
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
@@ -343,5 +344,32 @@ describe('AccountExportPage', () => {
     await received;
     await act(async () => { login('sesion-nueva'); finish(); await response; });
     expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+});
+
+describe('AccountExportPage — cuenta que entra con Google', () => {
+  beforeEach(() => { installFakeGoogle(); mocks.tienePassword = false; });
+  afterEach(uninstallFakeGoogle);
+
+  it('confirma la solicitud con Google: sin campo de contraseña y con credencialGoogle en el body', async () => {
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      http.post(`${API}/cuenta/reauthenticaciones`, async ({ request }) => {
+        const body = await request.json() as Record<string, unknown>;
+        bodies.push(body);
+        return HttpResponse.json({ reauthToken: proof, proposito: body.proposito, expiresAt: status.expiresAt });
+      }),
+      http.post(`${API}/exportaciones`, () => HttpResponse.json({ ...status, estado: 'QUEUED' }, { status: 202 })),
+    );
+    setup();
+    await userEvent.click(await screen.findByRole('button', { name: /Solicitar.*respaldo/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByLabelText('Contraseña actual', { exact: false })).not.toBeInTheDocument();
+    const confirm = within(dialog).getByRole('button', { name: 'Confirmar solicitud' });
+    expect(confirm).toBeDisabled();
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Continuar con Google' }));
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await userEvent.click(confirm);
+    await waitFor(() => expect(bodies).toEqual([{ credencialGoogle: 'credencial-google-1', proposito: 'EXPORTAR' }]));
   });
 });

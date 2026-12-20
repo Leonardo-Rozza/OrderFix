@@ -50,6 +50,8 @@ export interface Perfil {
     email: string;
     role: Rol;
     emailVerificado: boolean;
+    /** false: the account signs in with Google only. Absent in older backends (= has a password). */
+    tienePassword?: boolean;
   };
   taller: {
     id: number;

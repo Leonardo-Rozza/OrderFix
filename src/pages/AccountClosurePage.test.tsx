@@ -17,6 +17,7 @@ vi.mock('../api/services/workshopClosure.service', async (original) => ({
   getWorkshopClosure: mocks.get, reauthenticateWorkshopClosure: mocks.reauth, submitWorkshopClosure: mocks.submit,
 }));
 import AccountClosurePage from './AccountClosurePage';
+import { installFakeGoogle, uninstallFakeGoogle } from '../test/fakeGoogleIdentity';
 
 const reference = '12345678-1234-4234-8234-123456789abc';
 const newId = '98765432-1234-4234-8234-123456789abc';
@@ -268,5 +269,27 @@ describe('AccountClosurePage — motivo del botón bloqueado', () => {
     renderPage();
     fireEvent.change(await screen.findByLabelText('Escribí CERRAR MI TALLER'), { target: { value: 'CERRAR MI TALLER' } });
     expect(screen.getByText('Para continuar, escribí tu contraseña actual.')).toBeVisible();
+  });
+});
+
+describe('AccountClosurePage — cuenta que entra con Google', () => {
+  beforeEach(() => { installFakeGoogle(); mocks.profile.mockReturnValue({ ...profile, usuario: { ...profile.usuario, tienePassword: false } }); });
+  afterEach(uninstallFakeGoogle);
+
+  it('pide confirmar con Google en lugar de la contraseña y manda la credencial', async () => {
+    const sent: unknown[] = [];
+    mocks.reauth.mockImplementation(async (input) => { sent.push(structuredClone(input)); return proof; });
+    renderPage();
+    const button = await screen.findByRole('button', { name: 'Continuar con Google' });
+    expect(screen.queryByLabelText('Contraseña actual', { exact: true })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Escribí CERRAR MI TALLER'), { target: { value: 'CERRAR MI TALLER' } });
+    const confirm = screen.getByRole('button', { name: 'Confirmar cierre del taller' });
+    expect(confirm).toBeDisabled();
+    expect(screen.getByText('Para continuar, confirmá con Google.')).toBeVisible();
+    fireEvent.click(button);
+    expect(await screen.findByText('Listo, confirmaste con tu cuenta de Google.')).toBeVisible();
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await waitFor(() => expect(sent).toEqual([expect.objectContaining({ passwordActual: { credencialGoogle: 'credencial-google-1' } })]));
   });
 });

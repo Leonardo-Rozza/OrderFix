@@ -212,7 +212,7 @@ export const DatosCobroFormModal = ({ isOpen, onClose, datos }: Props) => {
               OrdenFix solo guarda y muestra estas referencias. No accede a tu cuenta, no consulta saldos y no confirma que un pago se haya acreditado.
             </p>
 
-            <fieldset disabled={isBusy} className="m-0 min-w-0 space-y-4 border-0 p-0">
+            <fieldset disabled={isBusy} className="min-w-0 space-y-4 border-0 p-0">
               <FormField label="Alias" htmlFor="datos-cobro-alias" error={errors.alias?.message}>
                 <input
                   {...aliasRegistration}

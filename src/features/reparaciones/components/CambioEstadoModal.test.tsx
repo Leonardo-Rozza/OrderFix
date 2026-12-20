@@ -56,6 +56,20 @@ const cancelarOrden = async (user: ReturnType<typeof userEvent.setup>, dialog: H
 };
 
 describe('CambioEstadoModal', () => {
+  it('los botones viven en el pie del diálogo, no dentro del cuerpo que se desplaza', async () => {
+    const user = userEvent.setup();
+    const { dialog } = renderModal(completado, { estadoInicial: 'ENTREGADO' });
+
+    for (const nombre of ['Cancelar', 'Entregar']) {
+      expect(within(dialog).getByRole('button', { name: nombre }).closest('[data-modal-body]')).toBeNull();
+    }
+    await user.click(within(dialog).getByRole('button', { name: 'Entregar' }));
+    // La vista de saldo pendiente también deja los botones fuera del cuerpo.
+    for (const nombre of ['Volver', 'Confirmar entrega']) {
+      expect(within(dialog).getByRole('button', { name: nombre }).closest('[data-modal-body]')).toBeNull();
+    }
+  });
+
   it('ofrece sólo los estados permitidos, con su descripción y sin nombres de enum', () => {
     const { dialog } = renderModal(completado);
 

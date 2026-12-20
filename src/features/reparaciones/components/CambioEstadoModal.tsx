@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { FormActions, Modal } from '../../../components/Modal';
 import { FormField } from '../../../components/FormField';
 import { MoneyInput } from '../../../components/MoneyInput';
@@ -67,22 +67,13 @@ interface Props {
  * Cambio de estado: sólo ofrece los estados permitidos, cada uno con su descripción. Al
  * entregar pide el precio final si falta y avisa si queda saldo pendiente de cobro.
  */
-export const CambioEstadoModal = ({ reparacion, ...props }: Props) => (
-  <Modal
-    isOpen={reparacion !== null}
-    onClose={props.onClose}
-    title="Cambiar estado"
-    size="sm"
-    preventClose={props.pending}
-    restoreFocusOnClose={props.restoreFocusOnClose}
-  >
-    {reparacion && <CambioEstadoForm key={reparacion.id} reparacion={reparacion} {...props} />}
-  </Modal>
-);
+export const CambioEstadoModal = ({ reparacion, ...props }: Props) =>
+  reparacion ? <CambioEstadoForm key={reparacion.id} reparacion={reparacion} {...props} /> : null;
 
 const CambioEstadoForm = ({
-  reparacion, estadoInicial, controlaCobros, pending, onClose, onConfirm,
+  reparacion, estadoInicial, controlaCobros, pending, onClose, onConfirm, restoreFocusOnClose,
 }: Props & { reparacion: Reparacion }) => {
+  const formId = useId();
   const destinos = transicionesDe(reparacion);
   const prefijo = useId();
   const [estado, setEstado] = useState<EstadoReparacion | undefined>(() =>
@@ -147,33 +138,48 @@ const CambioEstadoForm = ({
     confirmar();
   };
 
+  // Los botones van en el pie del diálogo, como en el resto: dentro del cuerpo que se desplaza quedaban pegados a la última opción.
+  const modal = (cuerpo: ReactNode, pie: ReactNode) => (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title="Cambiar estado"
+      size="sm"
+      preventClose={pending}
+      restoreFocusOnClose={restoreFocusOnClose}
+      footer={<FormActions>{pie}</FormActions>}
+    >
+      {cuerpo}
+    </Modal>
+  );
+
   if (confirmandoSaldo !== null) {
-    return (
-      <form onSubmit={enviar} className="space-y-4">
+    return modal(
+      <form id={formId} onSubmit={enviar} className="space-y-4">
         <p role="alert" className="rounded-lg bg-warning-soft px-3 py-2.5 text-[14px] font-semibold text-warning">
           Se entrega con {formatMoney(confirmandoSaldo)} pendiente de cobro. ¿Confirmás la entrega?
         </p>
         <p className="text-[13px] text-text-2">
           Lo pendiente queda registrado y se puede cobrar después, aunque la reparación ya esté entregada.
         </p>
-        <FormActions>
-          <button type="button" className={btnGhost} onClick={() => setConfirmandoSaldo(null)} disabled={pending}>Volver</button>
-          <button type="button" className={btnPrimary} onClick={confirmar} disabled={pending}>
-            {pending ? 'Guardando…' : 'Confirmar entrega'}
-          </button>
-        </FormActions>
-      </form>
+      </form>,
+      <>
+        <button type="button" className={btnGhost} onClick={() => setConfirmandoSaldo(null)} disabled={pending}>Volver</button>
+        <button type="button" className={btnPrimary} onClick={confirmar} disabled={pending}>
+          {pending ? 'Guardando…' : 'Confirmar entrega'}
+        </button>
+      </>,
     );
   }
 
-  return (
-    <form onSubmit={enviar} className="space-y-4" noValidate>
+  return modal(
+    <form id={formId} onSubmit={enviar} className="space-y-4" noValidate>
       <p className="break-words text-[13px] text-text-2">
         {ordenLabel(reparacion)} · {equipoLabel(reparacion)}
         <br />
         Estado actual: {getEstadoMeta(reparacion.estado).label}
       </p>
-      <fieldset className="m-0 min-w-0 space-y-2 border-0 p-0" disabled={pending}>
+      <fieldset className="min-w-0 space-y-2 border-0 p-0" disabled={pending}>
         <legend className="mb-1.5 block text-[13px] font-bold">Nuevo estado</legend>
         {destinos.map((destino) => {
           const meta = getEstadoMeta(destino);
@@ -276,13 +282,13 @@ const CambioEstadoForm = ({
           )}
         </section>
       )}
-      <FormActions>
-        {/* Al cancelar la orden, "Cancelar" para cerrar se confundiría con "Cancelar orden". */}
-        <button type="button" className={btnGhost} onClick={onClose} disabled={pending}>{cancela || abandona ? 'Volver' : 'Cancelar'}</button>
-        <button type="submit" className={cancela || abandona ? btnDanger : btnPrimary} disabled={pending || !estado || cargandoRepuestos}>
-          {pending ? 'Guardando…' : entrega ? 'Entregar' : cancela ? 'Cancelar reparación' : abandona ? 'Marcar como abandonada' : 'Guardar estado'}
-        </button>
-      </FormActions>
-    </form>
+    </form>,
+    <>
+      {/* Al cancelar la orden, "Cancelar" para cerrar se confundiría con "Cancelar orden". */}
+      <button type="button" className={btnGhost} onClick={onClose} disabled={pending}>{cancela || abandona ? 'Volver' : 'Cancelar'}</button>
+      <button type="submit" form={formId} className={cancela || abandona ? btnDanger : btnPrimary} disabled={pending || !estado || cargandoRepuestos}>
+        {pending ? 'Guardando…' : entrega ? 'Entregar' : cancela ? 'Cancelar reparación' : abandona ? 'Marcar como abandonada' : 'Guardar estado'}
+      </button>
+    </>,
   );
 };

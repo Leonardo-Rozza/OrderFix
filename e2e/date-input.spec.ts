@@ -118,7 +118,10 @@ test('Cobros: el calendario no pasa de hoy, se maneja con teclado y Escape no ap
   await page.keyboard.press('Enter');
   const panel = periodo(page);
   await expect(panel).toBeVisible();
-  await expect(day(panel, '19 de septiembre de 2026')).toHaveCount(0);
+  const future = day(panel, '19 de septiembre de 2026');
+  await expect(future).toBeDisabled();
+  await future.click({ force: true });
+  await expect(panel.getByText('6 días: 20 ago – 25 ago 2026')).toBeVisible();
   await expect(day(panel, '18 de septiembre de 2026')).toBeEnabled();
   await expect(panel.getByRole('button', { name: 'Mes siguiente', exact: true })).toHaveAttribute('aria-disabled', 'true');
 
@@ -136,8 +139,10 @@ test('Cobros: un rango de más de 366 días explica el límite y no se puede apl
   await pickerTrigger(page, '1 ene – 10 ene 2025').click();
   const panel = periodo(page);
   await day(panel, 'miércoles, 1 de enero de 2025').click();
-  for (let i = 0; i < 14; i += 1) await panel.getByRole('button', { name: 'Mes siguiente', exact: true }).click();
-  await day(panel, 'viernes, 18 de septiembre de 2026').click();
+  const target = day(panel, 'viernes, 18 de septiembre de 2026');
+  // El calendario abre en enero de 2025: se avanza mes a mes hasta que se ve el último día elegible.
+  for (let i = 0; i < 24 && !(await target.isVisible()); i += 1) await panel.getByRole('button', { name: 'Mes siguiente', exact: true }).click();
+  await target.click();
   await expect(panel.getByRole('alert')).toContainText('El máximo es 366');
   await expect(panel.getByRole('button', { name: 'Aplicar', exact: true })).toBeDisabled();
 });

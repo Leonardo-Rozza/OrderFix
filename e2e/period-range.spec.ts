@@ -46,7 +46,10 @@ test('ganancias: elige un rango en el calendario de dos meses y vuelve al mes', 
   await expect(panel).toBeVisible();
   // Noviembre y diciembre lado a lado; hoy es el último día elegible.
   await expect(panel.getByRole('grid')).toHaveCount(2);
-  await expect(panel.getByRole('button', { name: /20 de diciembre de 2026/ })).toHaveCount(0);
+  const future = panel.getByRole('button', { name: /20 de diciembre de 2026/ });
+  await expect(future).toBeDisabled();
+  await future.click({ force: true });
+  await expect(panel.getByText('Elegí el día inicial y el final.')).toBeVisible();
 
   await panel.getByRole('button', { name: /^martes, 3 de noviembre de 2026/ }).click();
   await expect(panel.getByText('Elegí el día final')).toBeVisible();

@@ -1107,6 +1107,9 @@ test('ganancias: el calendario de rango se abre como hoja de un mes, sin overflo
   const panel = page.getByRole('dialog', { name: 'Período', exact: true });
   await expect(panel).toBeVisible();
   await expect(panel.getByRole('grid')).toHaveCount(1);
+  // Una hoja de un mes abre en diciembre (hoy): se retrocede a noviembre para elegir los días.
+  await panel.getByRole('button', { name: 'Mes anterior', exact: true }).click();
+  await expect(panel.getByRole('grid', { name: 'noviembre 2026' })).toBeVisible();
   await expectNoHorizontalOverflow(page);
   const panelBox = await panel.boundingBox();
   expect(panelBox && viewport && panelBox.x >= 0 && panelBox.x + panelBox.width <= viewport.width).toBe(true);

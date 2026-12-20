@@ -35,10 +35,11 @@ describe('avisos al cliente — mutaciones', () => {
       return HttpResponse.json(registrado, { status: 201 });
     }));
     const { result, invalidatedKeys } = setup(useRegistrarAvisoMutation);
+    const ventana = { location: { href: '' }, close: vi.fn() } as unknown as Window;
 
     let respuesta: unknown;
     await act(async () => {
-      respuesta = await result.current.mutateAsync({ reparacionId: 7, canal: 'WHATSAPP' });
+      respuesta = await result.current.mutateAsync({ reparacionId: 7, canal: 'WHATSAPP', ventana });
     });
 
     expect(body).toEqual({ canal: 'WHATSAPP' });
@@ -48,6 +49,46 @@ describe('avisos al cliente — mutaciones', () => {
       ['dashboard'],
       ['reparacion', 7],
     ]));
+  });
+
+  it('abre WhatsApp en la pestaña apenas llega la URL, sin esperar los refrescos', async () => {
+    server.use(http.post(`${API}/reparaciones/7/avisos`, () => HttpResponse.json(registrado, { status: 201 })));
+    const ventana = { location: { href: '' }, close: vi.fn() } as unknown as Window;
+    const { result } = setup(useRegistrarAvisoMutation);
+
+    await act(async () => {
+      await result.current.mutateAsync({ reparacionId: 7, canal: 'WHATSAPP', ventana });
+    });
+
+    expect(ventana.location.href).toBe(registrado.whatsapp.url);
+    expect(ventana.close).not.toHaveBeenCalled();
+  });
+
+  it('cierra la pestaña vacía si no se pudo registrar', async () => {
+    server.use(http.post(`${API}/reparaciones/7/avisos`, () =>
+      HttpResponse.json({ status: 500, code: 'ERROR_INTERNO', message: 'x' }, { status: 500 })));
+    const ventana = { location: { href: '' }, close: vi.fn() } as unknown as Window;
+    const { result } = setup(useRegistrarAvisoMutation);
+
+    await act(async () => {
+      await expect(result.current.mutateAsync({ reparacionId: 7, canal: 'WHATSAPP', ventana })).rejects.toBeTruthy();
+    });
+
+    expect(ventana.close).toHaveBeenCalled();
+    expect(ventana.location.href).toBe('');
+  });
+
+  it('a mano no abre nada', async () => {
+    server.use(http.post(`${API}/reparaciones/7/avisos`, () =>
+      HttpResponse.json({ aviso: { ...registrado.aviso, canal: 'MANUAL' }, whatsapp: null }, { status: 201 })));
+    const ventana = { location: { href: '' }, close: vi.fn() } as unknown as Window;
+    const { result } = setup(useRegistrarAvisoMutation);
+
+    await act(async () => {
+      await result.current.mutateAsync({ reparacionId: 7, canal: 'MANUAL', ventana });
+    });
+
+    expect(ventana.location.href).toBe('');
   });
 
   it('deshace con DELETE y refresca lo mismo', async () => {
@@ -76,7 +117,7 @@ describe('avisos al cliente — mutaciones', () => {
     const { result, invalidatedKeys } = setup(useRegistrarAvisoMutation);
 
     await act(async () => {
-      await expect(result.current.mutateAsync({ reparacionId: 7, canal: 'WHATSAPP' })).rejects.toBeTruthy();
+      await expect(result.current.mutateAsync({ reparacionId: 7, canal: 'MANUAL' })).rejects.toBeTruthy();
     });
 
     expect(showError).toHaveBeenCalledWith(expect.stringContaining('no tiene teléfono'));

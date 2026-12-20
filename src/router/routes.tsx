@@ -40,6 +40,8 @@ const protectedRoutes: RouteObject[] = [
   { path: '/clientes', lazy: page(pages.clientes, 'ClientesPage') },
   { path: '/equipos', lazy: page(pages.equipos, 'EquiposPage') },
   { path: '/reparaciones', lazy: page(pages.reparaciones, 'ReparacionesPage') },
+  // Antes de `:id`: "por-avisar" no es el id de una reparación.
+  { path: '/reparaciones/por-avisar', lazy: page(pages.avisosPendientes, 'AvisosPendientesPage') },
   { path: '/reparaciones/:id', lazy: page(pages.reparacionDetalle, 'ReparacionDetallePage') },
   { path: '/reparaciones/:id/resumen', lazy: page(pages.resumenDigital, 'ResumenDigitalPage') },
   { path: '/reparaciones/:id/recibo', element: <ReciboCompatRedirect /> },

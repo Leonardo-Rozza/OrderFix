@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import type { Aviso } from '../types';
 import { EstadoOrdenCard } from './EstadoOrdenCard';
 
-const renderCard = (clienteTelefono: string | null) =>
+const renderCard = (clienteTelefono: string | null, extra: Partial<React.ComponentProps<typeof EstadoOrdenCard>> = {}) =>
   render(
     <EstadoOrdenCard
       descripcion="Se está reparando."
@@ -13,6 +15,7 @@ const renderCard = (clienteTelefono: string | null) =>
       onAvanzar={vi.fn()}
       onCambiar={vi.fn()}
       onAvisar={vi.fn()}
+      {...extra}
     />,
   );
 
@@ -31,5 +34,65 @@ describe('EstadoOrdenCard — avisar al cliente', () => {
 
     expect(screen.getByRole('button', { name: 'Avisar al cliente' })).toBeEnabled();
     expect(screen.queryByText(/no tiene teléfono cargado/)).not.toBeInTheDocument();
+  });
+});
+
+const aviso = (parcial: Partial<Aviso> = {}): Aviso => ({
+  id: 5,
+  estado: 'COMPLETADO',
+  canal: 'WHATSAPP',
+  fecha: '2026-12-19T14:30:00',
+  usuario: 'Juan Pérez',
+  ...parcial,
+});
+
+describe('EstadoOrdenCard — último aviso', () => {
+  it('shows nothing when there is no notice, or the backend does not send the field', () => {
+    const { rerender } = renderCard('1122334455', { ultimoAviso: null });
+    expect(screen.queryByText(/Avisado/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Deshacer aviso' })).not.toBeInTheDocument();
+    rerender(<EstadoOrdenCard descripcion="x" conTransiciones siguiente={null} pending={false} clienteTelefono="1" onAvanzar={vi.fn()} onCambiar={vi.fn()} onAvisar={vi.fn()} />);
+    expect(screen.queryByText(/Avisado/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['WHATSAPP', 'Avisado por WhatsApp el 19/12 a las 14:30 · Juan Pérez'],
+    ['MANUAL', 'Avisado a mano el 19/12 a las 14:30 · Juan Pérez'],
+  ] as const)('shows %s with when and by whom, and lets it be undone', async (canal, texto) => {
+    const onDeshacer = vi.fn();
+    renderCard('1122334455', { ultimoAviso: aviso({ canal }), onDeshacerAviso: onDeshacer });
+
+    expect(screen.getByText(texto)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer aviso' }));
+    expect(onDeshacer).toHaveBeenCalledWith(5);
+  });
+
+  it('an email notice has no undo', () => {
+    renderCard('1122334455', { ultimoAviso: aviso({ canal: 'EMAIL', usuario: null }) });
+
+    expect(screen.getByText('Avisado por email el 19/12 a las 14:30')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Deshacer aviso' })).not.toBeInTheDocument();
+  });
+
+  it('says the message may not have gone out right after opening WhatsApp', () => {
+    renderCard('1122334455', { ultimoAviso: aviso(), avisoReciente: true });
+    expect(screen.getByText('Si no mandaste el mensaje, deshacelo.')).toBeVisible();
+  });
+
+  it('does not repeat that note on an old notice', () => {
+    renderCard('1122334455', { ultimoAviso: aviso() });
+    expect(screen.queryByText('Si no mandaste el mensaje, deshacelo.')).not.toBeInTheDocument();
+  });
+
+  it('blocks the notice button while recording so it cannot be sent twice', () => {
+    renderCard('1122334455', { avisando: true });
+    const boton = screen.getByRole('button', { name: 'Avisar al cliente' });
+    expect(boton).toBeDisabled();
+    expect(boton).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('disables undo while it runs', () => {
+    renderCard('1122334455', { ultimoAviso: aviso(), deshaciendo: true, onDeshacerAviso: vi.fn() });
+    expect(screen.getByRole('button', { name: 'Deshacer aviso' })).toBeDisabled();
   });
 });

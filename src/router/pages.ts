@@ -14,6 +14,7 @@ export const pages = {
   clientes: () => import('../features/clientes/pages/ClientesPage'),
   equipos: () => import('../features/equipos/pages/EquiposPage'),
   reparaciones: () => import('../features/reparaciones/pages/ReparacionesPage'),
+  avisosPendientes: () => import('../features/reparaciones/pages/AvisosPendientesPage'),
   reparacionDetalle: () => import('../features/reparaciones/pages/ReparacionDetallePage'),
   resumenDigital: () => import('../pages/ResumenDigitalPage'),
   repuestos: () => import('../pages/RepuestosPage'),

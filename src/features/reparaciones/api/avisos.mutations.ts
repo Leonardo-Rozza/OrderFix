@@ -2,12 +2,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../../api/axios';
 import { reconcileAvisoChanged } from '../../../api/cacheConsistency';
 import { getErrorMessage, showError } from '../../../utils/toast';
+import { irAWhatsapp } from './whatsapp';
 import type { AvisoRegistrado, CanalAviso } from '../types';
 
 interface RegistrarAviso {
   reparacionId: number;
   /** El email lo registra el backend: desde acá sólo WhatsApp o a mano. */
   canal: Exclude<CanalAviso, 'EMAIL'>;
+  /** Pestaña abierta en el click para WhatsApp: se redirige apenas llega la URL, o se cierra si falla. */
+  ventana?: Window | null;
 }
 
 interface DeshacerAviso {
@@ -16,9 +19,15 @@ interface DeshacerAviso {
 }
 
 // Un solo llamado registra el aviso y arma el mensaje: los dos hablan del mismo estado.
-const registrarAviso = async ({ reparacionId, canal }: RegistrarAviso): Promise<AvisoRegistrado> => {
-  const { data } = await apiClient.post<AvisoRegistrado>(`/reparaciones/${reparacionId}/avisos`, { canal });
-  return data;
+const registrarAviso = async ({ reparacionId, canal, ventana }: RegistrarAviso): Promise<AvisoRegistrado> => {
+  try {
+    const { data } = await apiClient.post<AvisoRegistrado>(`/reparaciones/${reparacionId}/avisos`, { canal });
+    if (canal === 'WHATSAPP') irAWhatsapp(ventana, data.whatsapp?.url);
+    return data;
+  } catch (error) {
+    ventana?.close();
+    throw error;
+  }
 };
 
 const deshacerAviso = async ({ reparacionId, avisoId }: DeshacerAviso): Promise<void> => {

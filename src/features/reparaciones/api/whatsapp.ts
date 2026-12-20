@@ -1,19 +1,15 @@
-import { apiClient } from '../../../api/axios';
-import type { WhatsappLink } from '../types';
-
 /**
- * El backend arma el mensaje y el link de seguimiento. La pestaña se abre en
- * el click (gesto del usuario) y se redirige cuando llega la URL.
+ * WhatsApp se abre en una pestaña que se crea en el click (gesto del usuario, si no el navegador
+ * la bloquea) y se redirige cuando el backend devuelve la URL.
  */
-export const avisarPorWhatsapp = async (reparacionId: number): Promise<void> => {
-  const win = window.open('', '_blank');
-  try {
-    const { data } = await apiClient.get<WhatsappLink>(`/reparaciones/${reparacionId}/whatsapp`);
-    if (win) win.location.href = data.url;
-    else window.location.href = data.url;
-  } catch {
-    // El interceptor de axios ya mostró el toast del error (es un GET);
-    // acá solo cerramos la pestaña vacía que habíamos abierto.
-    win?.close();
+export const abrirPestanaVacia = (): Window | null => window.open('', '_blank');
+
+/** Redirige la pestaña; sin pestaña (popup bloqueado) navega esta misma; sin URL la cierra. */
+export const irAWhatsapp = (ventana: Window | null | undefined, url: string | undefined): void => {
+  if (!url) {
+    ventana?.close();
+    return;
   }
+  if (ventana) ventana.location.href = url;
+  else window.location.href = url;
 };

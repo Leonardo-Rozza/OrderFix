@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, matchRoutes, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { routes } from './routes';
@@ -103,5 +103,13 @@ describe('configuración real de rutas', () => {
       expect(route.lazy, route.path).toBeTypeOf('function');
       expect(route.element, route.path).toBeUndefined();
     }
+  });
+});
+
+describe('clientes por avisar', () => {
+  it('/reparaciones/por-avisar tiene su propia ruta y no se confunde con el detalle de una reparación', () => {
+    const matches = matchRoutes(routes, '/reparaciones/por-avisar');
+    expect(matches?.at(-1)?.route.path).toBe('/reparaciones/por-avisar');
+    expect(matchRoutes(routes, '/reparaciones/12')?.at(-1)?.route.path).toBe('/reparaciones/:id');
   });
 });

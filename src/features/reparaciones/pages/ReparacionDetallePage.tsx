@@ -22,7 +22,7 @@ import { useAuth } from '../../../store/auth.store';
 import type { Cobro, Repuesto } from '../../../types';
 import { useReparacionQuery } from '../api/reparaciones.queries';
 import { useDeleteReparacionMutation } from '../api/reparaciones.mutations';
-import { avisarPorWhatsapp } from '../api/whatsapp';
+import { useDeshacerAvisoMutation } from '../api/avisos.mutations';
 import { AccionesOrden } from '../components/AccionesOrden';
 import { CambioEstadoModal } from '../components/CambioEstadoModal';
 import { ClientePreciosCard } from '../components/ClientePreciosCard';
@@ -38,6 +38,7 @@ import { PresupuestosSection } from '../components/PresupuestosSection';
 import { ReparacionFormModal } from '../components/ReparacionFormModal';
 import { RepuestosSection } from '../components/RepuestosSection';
 import { SeguimientoCard } from '../components/SeguimientoCard';
+import { useAvisarCliente } from '../hooks/useAvisarCliente';
 import { useCambiarEstadoSeguro } from '../hooks/useCambiarEstadoSeguro';
 import { useCobroPendiente } from '../hooks/useCobroPendiente';
 import { useRepuestoDialogs } from '../hooks/useRepuestoDialogs';
@@ -81,6 +82,10 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
   const deleteMutation = useDeleteReparacionMutation();
   const deleteRepuesto = useDeleteRepuestoMutation();
   const repuestoDialogs = useRepuestoDialogs();
+  const avisarCliente = useAvisarCliente();
+  const deshacerAviso = useDeshacerAvisoMutation();
+  // Aviso por WhatsApp registrado hace un momento: se aclara que no sabemos si el mensaje salió.
+  const [avisoRecienId, setAvisoRecienId] = useState<number | null>(null);
 
   const [editOpen, setEditOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -140,6 +145,10 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
   const puedeCancelar = transiciones.includes('CANCELADO');
   // Una orden cerrada no se puede cancelar: no se le sugiere.
   const motivoNoEliminable = puedeCancelar ? MOTIVO_NO_ELIMINABLE : MOTIVO_NO_ELIMINABLE_CERRADA;
+  const avisar = async () => {
+    const resultado = await avisarCliente.registrar(rep.id, 'WHATSAPP');
+    if (resultado) setAvisoRecienId(resultado.aviso.id);
+  };
   const siguiente = meta.next && transiciones.includes(meta.next) ? meta.next : null;
 
   // Entregar pide precio final y confirmar saldo, y cancelar pide el cargo por revisión: pasan siempre por el diálogo de cambio de estado.
@@ -220,7 +229,12 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
               clienteTelefono={rep.clienteTelefono ?? null}
               onAvanzar={avanzar}
               onCambiar={() => setCambioEstado({})}
-              onAvisar={() => void avisarPorWhatsapp(rep.id)}
+              onAvisar={() => void avisar()}
+              avisando={avisarCliente.pending}
+              ultimoAviso={rep.ultimoAviso}
+              avisoReciente={rep.ultimoAviso?.id === avisoRecienId}
+              deshaciendo={deshacerAviso.isPending}
+              onDeshacerAviso={(avisoId) => deshacerAviso.mutate({ reparacionId: rep.id, avisoId })}
             />
             <RepairEmailStatusCard repairId={rep.id} repairState={rep.estado} />
             <GarantiaCard reparacion={rep} onReclamo={() => setReclamoOpen(true)} />

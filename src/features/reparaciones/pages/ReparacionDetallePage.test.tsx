@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Cobro, CobrosReparacion } from '../../../types';
 import type { Reparacion } from '../types';
 
@@ -23,6 +23,8 @@ const mocks = vi.hoisted(() => ({
   loading: false,
   override: null as Reparacion | null,
   tallerTelefono: '1145678900' as string | null,
+  registrarAviso: vi.fn(),
+  deshacerAviso: vi.fn(),
 }));
 
 const reparacion: Reparacion = {
@@ -94,6 +96,11 @@ vi.mock('../../../api/mutations/presupuestos.mutations', () => ({
 vi.mock('../api/reparaciones.mutations', () => ({
   useCambiarEstadoMutation: () => ({ isPending: false, mutate: mocks.cambiarEstado }),
   useDeleteReparacionMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
+}));
+
+vi.mock('../api/avisos.mutations', () => ({
+  useRegistrarAvisoMutation: () => ({ isPending: false, mutateAsync: mocks.registrarAviso }),
+  useDeshacerAvisoMutation: () => ({ isPending: false, mutate: mocks.deshacerAviso, mutateAsync: mocks.deshacerAviso }),
 }));
 
 vi.mock('../../../api/mutations/repuestos.mutations', () => ({
@@ -205,6 +212,8 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     mocks.refetchPresupuestos.mockReset();
     mocks.refetchCobros.mockReset();
     mocks.cambiarEstado.mockReset();
+    mocks.registrarAviso.mockReset();
+    mocks.deshacerAviso.mockReset();
     mocks.useRepuestosQuery.mockReturnValue(pendingResult(mocks.refetchRepuestos));
     mocks.usePresupuestosQuery.mockReturnValue(pendingResult(mocks.refetchPresupuestos));
     mocks.useCobrosQuery.mockReturnValue(pendingResult(mocks.refetchCobros));
@@ -216,6 +225,77 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     mocks.tallerTelefono = '1145678900';
     sessionStorage.clear();
     authStore.getState().logout();
+  });
+
+  describe('avisar al cliente', () => {
+    const ultimoAviso = {
+      id: 5, estado: 'INGRESADO' as const, canal: 'WHATSAPP' as const, fecha: '2026-12-19T14:30:00', usuario: 'Juan Pérez',
+    };
+    const ventana = { location: { href: '' }, close: vi.fn() };
+
+    beforeEach(() => {
+      ventana.close.mockReset();
+      vi.stubGlobal('open', vi.fn(() => ventana));
+      mocks.registrarAviso.mockResolvedValue({ aviso: ultimoAviso, whatsapp: null });
+      mocks.deshacerAviso.mockResolvedValue(undefined);
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('records a WhatsApp notice with the tab opened in the click', async () => {
+      renderPage();
+      await userEvent.click(screen.getByRole('button', { name: 'Avisar al cliente' }));
+
+      expect(window.open).toHaveBeenCalledTimes(1);
+      expect(mocks.registrarAviso).toHaveBeenCalledWith({ reparacionId: 7, canal: 'WHATSAPP', ventana });
+    });
+
+    it('does not record twice on a double click', async () => {
+      let terminar: (valor: unknown) => void = () => undefined;
+      mocks.registrarAviso.mockReturnValue(new Promise((resolve) => { terminar = resolve; }));
+      renderPage();
+
+      await userEvent.dblClick(screen.getByRole('button', { name: 'Avisar al cliente' }));
+
+      expect(mocks.registrarAviso).toHaveBeenCalledTimes(1);
+      expect(window.open).toHaveBeenCalledTimes(1);
+      await act(async () => { terminar({ aviso: ultimoAviso, whatsapp: null }); });
+    });
+
+    it('survives a failed record: the error is shown by the mutation, nothing else changes', async () => {
+      mocks.registrarAviso.mockRejectedValue(new Error('boom'));
+      renderPage();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Avisar al cliente' }));
+
+      expect(screen.queryByText(/Avisado/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Avisar al cliente' })).toBeEnabled();
+    });
+
+    it('shows the last notice and undoes it', async () => {
+      mocks.override = { ...reparacion, ultimoAviso };
+      renderPage();
+
+      expect(screen.getByText('Avisado por WhatsApp el 19/12 a las 14:30 · Juan Pérez')).toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Deshacer aviso' }));
+
+      expect(mocks.deshacerAviso).toHaveBeenCalledWith({ reparacionId: 7, avisoId: 5 });
+    });
+
+    it('right after opening WhatsApp it says the message may not have gone out', async () => {
+      mocks.override = { ...reparacion, ultimoAviso };
+      renderPage();
+      expect(screen.queryByText('Si no mandaste el mensaje, deshacelo.')).not.toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Avisar al cliente' }));
+
+      expect(await screen.findByText('Si no mandaste el mensaje, deshacelo.')).toBeVisible();
+    });
+
+    it('shows nothing when the repair has no notice yet', () => {
+      mocks.override = { ...reparacion, ultimoAviso: null };
+      renderPage();
+      expect(screen.queryByText(/Avisado/)).not.toBeInTheDocument();
+    });
   });
 
   it('keeps an independent email panel below WhatsApp even without a phone', () => {

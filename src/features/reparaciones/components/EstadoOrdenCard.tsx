@@ -1,7 +1,8 @@
 import { btnGhost, card } from '../../../components/ui';
 import { getEstadoMeta } from '../../../config/estados';
 import { ORDEN_CERRADA_SIN_CAMBIOS } from '../../../config/reparacionReglas';
-import type { EstadoReparacion } from '../types';
+import { avisoLabel } from '../avisos';
+import type { Aviso, EstadoReparacion } from '../types';
 
 interface Props {
   /** Descripción del estado actual. */
@@ -14,6 +15,14 @@ interface Props {
   onAvanzar: (destino: EstadoReparacion) => void;
   onCambiar: () => void;
   onAvisar: () => void;
+  /** Se está registrando un aviso: el botón no admite otro click. */
+  avisando?: boolean;
+  /** Último aviso por el estado actual; ausente con un backend anterior. */
+  ultimoAviso?: Aviso | null;
+  /** Ese aviso se registró hace un momento por WhatsApp: todavía no sabemos si el mensaje salió. */
+  avisoReciente?: boolean;
+  deshaciendo?: boolean;
+  onDeshacerAviso?: (avisoId: number) => void;
 }
 
 export const EstadoOrdenCard = ({
@@ -25,6 +34,11 @@ export const EstadoOrdenCard = ({
   onAvanzar,
   onCambiar,
   onAvisar,
+  avisando = false,
+  ultimoAviso = null,
+  avisoReciente = false,
+  deshaciendo = false,
+  onDeshacerAviso,
 }: Props) => (
   <div className={`${card} p-5`}>
     <div className="mb-2 text-[12px] font-extrabold uppercase tracking-wide text-text-3">Estado de la reparación</div>
@@ -58,7 +72,8 @@ export const EstadoOrdenCard = ({
     )}
     <button
       onClick={onAvisar}
-      disabled={!clienteTelefono}
+      disabled={!clienteTelefono || avisando}
+      aria-busy={avisando}
       aria-describedby={clienteTelefono ? undefined : 'avisar-motivo'}
       className={`${btnGhost} mt-2.5 w-full`}
     >
@@ -71,6 +86,25 @@ export const EstadoOrdenCard = ({
       <p id="avisar-motivo" className="mt-2 text-[12.5px] text-text-2">
         Este cliente no tiene teléfono cargado. Agregalo en su ficha para avisarle por WhatsApp, o copiá el link de seguimiento y pasáselo.
       </p>
+    )}
+    {ultimoAviso && (
+      <div className="mt-2.5 text-[12.5px] text-text-2">
+        <p className="m-0">{avisoLabel(ultimoAviso)}</p>
+        {avisoReciente && ultimoAviso.canal === 'WHATSAPP' && (
+          <p className="m-0 mt-0.5">Si no mandaste el mensaje, deshacelo.</p>
+        )}
+        {ultimoAviso.canal !== 'EMAIL' && onDeshacerAviso && (
+          <button
+            type="button"
+            aria-label="Deshacer aviso"
+            disabled={deshaciendo}
+            onClick={() => onDeshacerAviso(ultimoAviso.id)}
+            className="-ml-2 min-h-11 rounded-lg px-2 font-bold text-text underline underline-offset-4 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60 sm:min-h-0"
+          >
+            Deshacer
+          </button>
+        )}
+      </div>
     )}
   </div>
 );

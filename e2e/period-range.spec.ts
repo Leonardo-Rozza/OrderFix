@@ -108,3 +108,81 @@ test('ganancias: "¿Qué incluye?" abre la explicación y se cierra con Escape y
   await page.getByRole('heading', { name: 'Noviembre 2026' }).click();
   await expect(note).toBeHidden();
 });
+
+test('ganancias: flecha, mes, flecha y selector de período van en una fila, y la flecha apagada explica por qué', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.goto('/ganancias');
+  await expect(page.getByRole('heading', { name: 'Diciembre 2026' })).toBeVisible();
+
+  const anterior = page.getByRole('button', { name: /^Mes anterior/ });
+  const siguiente = page.getByRole('button', { name: 'Mes siguiente', exact: true });
+  const periodo = page.getByRole('button', { name: /^Período/ });
+  const [a, s, p] = await Promise.all([anterior.boundingBox(), siguiente.boundingBox(), periodo.boundingBox()]);
+  expect(Math.abs(a!.y - s!.y)).toBeLessThan(4);
+  expect(Math.abs(s!.y - p!.y)).toBeLessThan(4);
+  expect(p!.x).toBeGreaterThan(s!.x);
+  expect(p!.x - (s!.x + s!.width)).toBeLessThan(40);
+
+  await expect(siguiente).toBeDisabled();
+  await expect(siguiente).toHaveAccessibleDescription('Diciembre es el mes en curso: todavía no hay un mes siguiente.');
+  await siguiente.locator('..').hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Diciembre es el mes en curso: todavía no hay un mes siguiente.');
+  await expect(page.locator('p', { hasText: 'Diciembre es el mes en curso' })).toHaveCount(0);
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect(periodo).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+});
+
+test('ganancias: pregunta si estimar la inflación pendiente, la usa y se puede dejar de estimar', async ({ page }) => {
+  const pedidos: string[] = [];
+  await mockApi(page, {
+    ganancias: (mes, _rango, estimada) => ({
+      ...BASE,
+      mes,
+      desde: `${mes}-01`,
+      hasta: `${mes}-30`,
+      anterior: null,
+      comparacion: estimada
+        ? {
+          inflacion: 2.3,
+          estimada: true,
+          inflacionDe: '2026-10',
+          total: { anteriorAjustado: 812000, variacionReal: 10.8 },
+          ganancia: { anteriorAjustado: 507500, variacionReal: 16.3 },
+        }
+        : null,
+      sinComparacion: estimada ? null : 'INFLACION_PENDIENTE',
+      estimacionDisponible: estimada ? null : { mes: '2026-10', inflacion: 2.3 },
+    }),
+  });
+  await page.route('**/api/ganancias**', (route) => { pedidos.push(route.request().url()); return route.fallback(); });
+  await page.goto('/ganancias?mes=2026-11');
+  const tarjeta = page.getByRole('region', { name: 'Contra la inflación' });
+  await expect(tarjeta).toContainText('La inflación de noviembre todavía no se publicó. ¿Querés estimarla con la de octubre (2,3 %)?');
+
+  await tarjeta.getByRole('button', { name: 'Usar la de octubre' }).click();
+  await expect(tarjeta).toContainText('Estimado con la inflación de octubre (2,3 %). Se reemplaza cuando se publique la de noviembre.');
+  await expect(tarjeta).toContainText('Le ganaste a la inflación');
+  expect(pedidos.some((url) => url.includes('inflacionEstimada=true'))).toBe(true);
+
+  await page.reload();
+  await expect(tarjeta).toContainText('Estimado con la inflación de octubre');
+
+  await tarjeta.getByRole('button', { name: 'No estimar' }).click();
+  await expect(tarjeta.getByRole('button', { name: 'Usar la de octubre' })).toBeVisible();
+});
+
+test('módulos: cada página tiene su "¿Qué incluye?"', async ({ page }) => {
+  for (const [ruta, titulo] of [
+    ['/dashboard', 'Qué muestra Inicio'],
+    ['/reparaciones', 'Qué muestra Reparaciones'],
+    ['/clientes', 'Qué muestra Clientes'],
+    ['/equipos', 'Qué muestra Equipos'],
+    ['/repuestos', 'Qué muestra Repuestos'],
+  ] as const) {
+    await page.goto(ruta);
+    await page.getByRole('button', { name: '¿Qué incluye?' }).click();
+    await expect(page.getByRole('note', { name: titulo })).toBeVisible();
+  }
+});

@@ -134,7 +134,7 @@ export const DashboardPage = () => {
               <ErrorState onRetry={retryDashboard} message="No pudimos cargar los ingresos recientes." />
             ) : recientes.length === 0 ? (
               <div className="px-[18px] py-7 text-center">
-                <p className="text-[15px] font-extrabold">Todavía no hay reparaciones</p>
+                <p className="text-[14px] font-bold">Todavía no hay reparaciones</p>
                 <p className="mt-1 text-[13px] text-text-3">Cargá la primera para verla acá.</p>
               </div>
             ) : (

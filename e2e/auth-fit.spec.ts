@@ -24,7 +24,7 @@ const overflow = (page: Page) => page.evaluate(() => {
 test.describe('auth screens fit short desktop viewports without scrolling', () => {
   const onlyChromium = (projectName: string) => test.skip(projectName !== 'chromium', 'desktop viewport sizes only');
 
-  for (const size of [{ width: 1280, height: 600 }, { width: 1366, height: 640 }]) {
+  for (const size of [{ width: 1280, height: 600 }, { width: 1366, height: 640 }, { width: 1440, height: 790 }]) {
     for (const path of ['/login', '/register']) {
       test(`${path} at ${size.width}x${size.height} has no vertical scroll`, async ({ page }, testInfo) => {
         onlyChromium(testInfo.project.name);
@@ -41,7 +41,7 @@ test.describe('auth screens fit short desktop viewports without scrolling', () =
   test('a tall desktop viewport keeps the full-size heading', async ({ page }, testInfo) => {
     onlyChromium(testInfo.project.name);
     await prepare(page);
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1920, height: 1050 });
     await page.goto('/login');
     await expect(page.locator('h1')).toHaveCSS('font-size', '34px');
     await page.setViewportSize({ width: 1280, height: 600 });

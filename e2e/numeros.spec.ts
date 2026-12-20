@@ -92,7 +92,7 @@ test('Números: un empleado con la caja del día ve solo Cobros y nunca Ganancia
   void nav;
 });
 
-test('Números: el resumen muestra Cobrado, Total trabajado y Ganancia del período y cada cifra lleva a su pestaña', async ({ page }) => {
+test('Números: las pestañas son tarjetas con Cobrado, Total trabajado y Ganancia, sin repetirlos dentro', async ({ page }) => {
   await mockApi(page, {
     caja: { desde: '2026-12-01', hasta: '2026-12-19', totalCobrado: 125000, cantidad: 2, porMetodo: {}, cobros: [] },
     ganancias: (mes) => ({
@@ -103,13 +103,25 @@ test('Números: el resumen muestra Cobrado, Total trabajado y Ganancia del perí
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/numeros/cobros?externo=1');
 
-  const resumen = page.getByRole('region', { name: 'Resumen de Números' });
-  await expect(resumen.getByRole('link', { name: /^Cobrado/ })).toContainText('125.000');
-  await expect(resumen.getByRole('link', { name: /^Total trabajado/ })).toContainText('300.000');
-  await expect(resumen.getByRole('link', { name: /^Ganancia/ })).toContainText('250.000');
-  await expect(resumen).toContainText('Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no.');
+  await expect(page.getByRole('tablist', { name: 'Secciones de Números' }).getByRole('tab')).toHaveCount(2);
+  const cobros = page.getByRole('tab', { name: 'Cobros' });
+  const ganancias = page.getByRole('tab', { name: 'Ganancias' });
+  await expect(cobros).toHaveAttribute('aria-selected', 'true');
+  await expect(cobros).toContainText('125.000');
+  await expect(ganancias).toContainText('300.000');
+  await expect(ganancias).toContainText('250.000');
+  await expect(page.getByText('Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no.')).toBeVisible();
 
-  await resumen.getByRole('link', { name: /^Ganancia/ }).click();
+  // The totals live only in the cards: the tab body keeps the count, the dates and the detail.
+  await expect(page.getByText('Cobrado en el período')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Resumen de cobros' })).toContainText('2 cobros');
+
+  await ganancias.click();
   await expect(page).toHaveURL(/\/numeros\/ganancias\?externo=1$/);
-  await expect(page.getByRole('tab', { name: 'Ganancias' })).toHaveAttribute('aria-selected', 'true');
+  await expect(ganancias).toHaveAttribute('aria-selected', 'true');
+  const resumen = page.getByRole('region', { name: 'Resumen del mes' });
+  await expect(resumen).toContainText('Trabajos entregados');
+  await expect(resumen).toContainText('Costo de repuestos');
+  await expect(resumen.getByText('Total trabajado')).toHaveCount(0);
+  await expect(resumen.getByText('Ganancia', { exact: true })).toHaveCount(0);
 });

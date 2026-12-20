@@ -135,59 +135,50 @@ describe('NumerosPage', () => {
     expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
   });
 
-  describe('resumen del período', () => {
-    it('un administrador ve Cobrado, Total trabajado y Ganancia del mismo período, cada uno enlazado a su pestaña', async () => {
+  describe('tarjetas con las cifras del período', () => {
+    it('las pestañas muestran Cobrado, Total trabajado y Ganancia del mismo período', async () => {
       server.use(
         http.get(`${API}/caja`, () => HttpResponse.json({ ...caja, totalCobrado: 250000 })),
         http.get(`${API}/ganancias`, () => HttpResponse.json(ganancias)),
       );
       render('/numeros/cobros?mes=2026-11');
 
-      const resumen = await screen.findByRole('region', { name: 'Resumen de Números' });
-      const cobrado = await within(resumen).findByRole('link', { name: /^Cobrado/ });
-      expect(cobrado).toHaveTextContent(/250\.000/);
-      expect(cobrado).toHaveAttribute('href', '/numeros/cobros?mes=2026-11');
-      const total = within(resumen).getByRole('link', { name: /^Total trabajado/ });
-      await waitFor(() => expect(total).toHaveTextContent(/300\.000/));
-      expect(total).toHaveAttribute('href', '/numeros/ganancias?mes=2026-11');
-      const ganancia = within(resumen).getByRole('link', { name: /^Ganancia/ });
-      expect(ganancia).toHaveTextContent(/100\.000/);
-      expect(ganancia).toHaveAttribute('href', '/numeros/ganancias?mes=2026-11');
+      const cobros = screen.getByRole('tab', { name: 'Cobros' });
+      await waitFor(() => expect(cobros).toHaveAccessibleDescription(/Cobrado.*250\.000/));
+      const gan = screen.getByRole('tab', { name: 'Ganancias' });
+      await waitFor(() => expect(gan).toHaveAccessibleDescription(/Total trabajado.*300\.000.*Ganancia.*100\.000/));
+    });
+
+    it('no repite los totales en el cuerpo de la pestaña', async () => {
+      serve();
+      render('/numeros/cobros?mes=2026-11');
+      await screen.findByRole('region', { name: 'Resumen de cobros' });
+      expect(screen.queryByText('Cobrado en el período')).not.toBeInTheDocument();
     });
 
     it('explica la diferencia entre cobrado y trabajado', async () => {
       serve();
       render('/numeros/ganancias');
-      const resumen = await screen.findByRole('region', { name: 'Resumen de Números' });
-      expect(resumen).toHaveTextContent(
+      expect(await screen.findByText(
         'Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no.',
-      );
+      )).toBeVisible();
     });
 
-    it('sigue al período: con un rango los enlaces lo llevan a la otra pestaña y los datos son los de ese rango', async () => {
+    it('con un rango piden los datos de ese rango y al cambiar de tarjeta lo conservan', async () => {
       const pedidos = serve();
-      render('/numeros/ganancias?desde=2026-11-03&hasta=2026-11-20');
-      const resumen = await screen.findByRole('region', { name: 'Resumen de Números' });
-      expect(within(resumen).getByRole('link', { name: /^Cobrado/ })).toHaveAttribute('href', '/numeros/cobros?desde=2026-11-03&hasta=2026-11-20');
+      const { router } = render('/numeros/ganancias?desde=2026-11-03&hasta=2026-11-20');
       await waitFor(() => expect(pedidos.caja).toEqual(['?desde=2026-11-03&hasta=2026-11-20']));
+      await userEvent.setup().click(screen.getByRole('tab', { name: 'Cobros' }));
+      expect(router.state.location.pathname).toBe('/numeros/cobros');
+      expect(router.state.location.search).toBe('?desde=2026-11-03&hasta=2026-11-20');
     });
 
-    it('un enlace del resumen cambia de pestaña conservando el período', async () => {
-      serve();
-      const { router } = render('/numeros/cobros?mes=2026-11');
-      const resumen = await screen.findByRole('region', { name: 'Resumen de Números' });
-      await userEvent.setup().click(within(resumen).getByRole('link', { name: /^Ganancia/ }));
-      expect(router.state.location.pathname).toBe('/numeros/ganancias');
-      expect(router.state.location.search).toBe('?mes=2026-11');
-    });
-
-    it('no pide la caja si el plan no la incluye, y muestra el resto', async () => {
+    it('sin PRO no pide la caja y la tarjeta de Cobros lo dice', async () => {
       mocks.cobros = false;
       const pedidos = serve();
       render('/numeros/ganancias');
-      const resumen = await screen.findByRole('region', { name: 'Resumen de Números' });
-      expect(within(resumen).queryByRole('link', { name: /^Cobrado/ })).not.toBeInTheDocument();
-      expect(await within(resumen).findByRole('link', { name: /^Total trabajado/ })).toBeVisible();
+      expect(screen.getByRole('tab', { name: 'Cobros' })).toHaveAccessibleDescription(/Plan PRO/);
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Ganancias' })).toHaveAccessibleDescription(/300\.000/));
       expect(pedidos.caja).toEqual([]);
     });
 
@@ -197,8 +188,15 @@ describe('NumerosPage', () => {
         http.get(`${API}/ganancias`, () => HttpResponse.json(ganancias)),
       );
       render('/numeros/ganancias');
-      const resumen = await screen.findByRole('region', { name: 'Resumen de Números' });
-      await waitFor(() => expect(within(resumen).getByRole('link', { name: /^Cobrado/ })).toHaveTextContent('—'));
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Cobros' })).toHaveAccessibleDescription(/Cobrado.*—/));
+    });
+
+    it('el título del panel y su "¿Qué incluye?" nombran la pestaña activa', async () => {
+      serve();
+      render('/numeros/ganancias');
+      const panel = screen.getByRole('tabpanel', { name: 'Ganancias' });
+      expect(within(panel).getByRole('heading', { name: 'Ganancias del período' })).toBeVisible();
+      expect(within(panel).getByRole('button', { name: '¿Qué incluye Ganancias?' })).toBeVisible();
     });
   });
 
@@ -248,7 +246,7 @@ describe('NumerosPage', () => {
       serve();
       render('/numeros/cobros');
       await screen.findByText('Cobrado hoy');
-      expect(screen.queryByRole('region', { name: 'Resumen de Números' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     });
 
     it('si abren la ruta de Ganancias vuelven a Cobros', async () => {

@@ -52,9 +52,9 @@ describe('SelectorPeriodo', () => {
     expect(router.state.location.search).toBe('?mes=2026-11');
   });
 
-  it('Hoy elige el día de hoy como rango de un solo día', async () => {
+  it('el botón Hoy (Ver solo hoy) elige el día de hoy como rango de un solo día', async () => {
     const { router } = render('/numeros/cobros?mes=2026-10');
-    await act(async () => { screen.getByRole('button', { name: 'Hoy' }).click(); });
+    await act(async () => { screen.getByRole('button', { name: 'Ver solo hoy' }).click(); });
     expect(router.state.location.search).toBe('?desde=2026-12-19&hasta=2026-12-19');
   });
 

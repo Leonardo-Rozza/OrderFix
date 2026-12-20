@@ -95,9 +95,13 @@ describe('NumerosPage Ganancias', () => {
     expect(await screen.findByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
     const resumen = await screen.findByRole('region', { name: 'Resumen del mes' });
     expect(within(resumen).getByText('Trabajos entregados').parentElement).toHaveTextContent('12');
-    expect(within(resumen).getByText('Total trabajado').parentElement).toHaveTextContent(plata(900000));
     expect(within(resumen).getByText('Costo de repuestos').parentElement).toHaveTextContent(plata(310000));
-    expect(within(resumen).getByText('Ganancia').parentElement).toHaveTextContent(plata(590000));
+    // Total trabajado y Ganancia son la cifra de la pestaña elegida: no se repiten en el cuerpo.
+    expect(within(resumen).queryByText('Total trabajado')).not.toBeInTheDocument();
+    expect(within(resumen).queryByText('Ganancia')).not.toBeInTheDocument();
+    const tarjeta = screen.getByRole('tab', { name: 'Ganancias' });
+    await waitFor(() => expect(tarjeta).toHaveAccessibleDescription(/Total trabajado.*900\.000/));
+    expect(tarjeta).toHaveAccessibleDescription(/Ganancia.*590\.000/);
   });
 
   it('explica lo que cuenta detrás de "¿Qué incluye?" y no en una columna aparte', async () => {
@@ -142,11 +146,13 @@ describe('NumerosPage Ganancias', () => {
   it('muestra pérdida en valor absoluto y con la etiqueta Pérdida', async () => {
     serve((mes) => ({ ...completo, mes, ganancia: -45000, comparacion: null, sinComparacion: 'INFLACION_PENDIENTE' }));
     renderUI();
-    const resumen = await screen.findByRole('region', { name: 'Resumen del mes' });
-    const perdida = within(resumen).getByText('Pérdida').parentElement!;
+    await screen.findByRole('region', { name: 'Resumen del mes' });
+    const tarjeta = screen.getByRole('tab', { name: 'Ganancias' });
+    await waitFor(() => expect(tarjeta).toHaveAccessibleDescription(/Pérdida/));
+    const perdida = within(tarjeta).getByText('Pérdida').parentElement!;
     expect(perdida).toHaveTextContent(`Pérdida${plata(45000)}`);
     expect(perdida).not.toHaveTextContent('-');
-    expect(perdida.className).toMatch(/danger/);
+    expect(perdida.innerHTML).toMatch(/danger/);
   });
 
   it('con reparaciones sin costo aclara cuántas faltan y las lista con enlace', async () => {
@@ -162,7 +168,6 @@ describe('NumerosPage Ganancias', () => {
     renderUI();
     expect(await screen.findByText('Falta el costo en 3 de 12 reparaciones: no están en esta ganancia.')).toBeVisible();
     // La cuenta no cierra contra el total de las 12: la etiqueta dice cuántas entran.
-    expect(screen.getByText('Ganancia de 9 reparaciones')).toBeVisible();
     expect(screen.getByText('Costo de repuestos de 9 reparaciones')).toBeVisible();
     const lista = screen.getByRole('list', { name: 'Reparaciones sin costo' });
     const primera = within(lista).getByRole('link', { name: /ORD-2026-0007/ });
@@ -186,6 +191,8 @@ describe('NumerosPage Ganancias', () => {
     expect(within(resumen).getByText(/Cargá los costos de los repuestos para ver la ganancia/)).toBeVisible();
     expect(within(resumen).queryByText('Costo de repuestos')).not.toBeInTheDocument();
     expect(within(resumen).getByText('Ganancia').parentElement).not.toHaveTextContent('$');
+    const tarjeta = screen.getByRole('tab', { name: 'Ganancias' });
+    await waitFor(() => expect(tarjeta).toHaveAccessibleDescription(/Ganancia.*—/));
   });
 
   describe('comparación con la inflación', () => {

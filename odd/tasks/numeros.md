@@ -39,3 +39,10 @@ each with its own period selector. The owner wants the money modules to feel lik
 - Decisions: Cobros month -> `desde`=1st, `hasta`=min(last day, today) (API rejects future days); the Cobros API error is now inline so RANGO_* codes are explained; a single tab (employees) draws no tablist; employees see the "solo hoy" note instead of a period control; per-tab info buttons are "¿Qué incluye Cobros?" / "¿Qué incluye Ganancias?"; "Hoy" button added to the period control (one-day range).
 - Checks: Vitest 2 shards, tsc and eslint clean; e2e (Docker) numeros, date-input, list-url-state, period-range, navigation-mobile, gating, ui-email-integration, inicio and mobile (-g numeros|ganancias|cobros, 320/390): all green (numeros.spec 5, mobile 10 at 320/390, the rest 41).
 - N4 pending: screens at 1440/320 in both themes, owner hands-on.
+
+### Follow-up: cards are the tabs (2026-12-20)
+- The summary row is gone; `NumerosTabs` now draws two selectable cards (WAI-ARIA tablist, URL driven): Cobros shows Cobrado, Ganancias shows Total trabajado and Ganancia (Pérdida when negative; a dash when unknown or failed). Figures come from `useResumenNumeros` (same query keys as the tabs). Selected card: primary border and soft fill. Explanatory line kept under the cards.
+- Tab bodies no longer repeat the totals: Cobros keeps "N cobros · dates", "Por método" and the list (employees keep "Cobrado hoy"); `ResumenMes` keeps Trabajos entregados and Costo de repuestos.
+- Cards sit side by side on mobile; "Hoy" shares the row of the date picker (aria-label "Ver solo hoy"). Tab panel has a heading plus its "¿Qué incluye?".
+- Checks: Vitest 2 shards, tsc, eslint, Docker e2e (numeros, gating, date-input, list-url-state, period-range, navigation-mobile, ui-email-integration, inicio: 42 green; mobile -g numeros|ganancias|cobros at 320/390/landscape/webkit: 20 green).
+- Not verified: screenshots at 1440/320 in both themes.

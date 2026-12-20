@@ -1,15 +1,27 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router';
 import { renderWithProviders } from '../../../test/renderWithProviders';
+import type { CifraEstado } from '../useResumenNumeros';
+import type { PeriodoControl } from '../usePeriodoNumeros';
+
+const mocks = vi.hoisted(() => ({
+  resumen: {} as {
+    cobrosHabilitado: boolean; cobrado: CifraEstado; trabajado: CifraEstado; ganancia: CifraEstado;
+  },
+}));
+vi.mock('../useResumenNumeros', () => ({ useResumenNumeros: () => mocks.resumen }));
+
 import { NumerosTabs } from './NumerosTabs';
+
+const periodo = {} as PeriodoControl;
 
 const Sitio = ({ tabs }: { tabs: ('cobros' | 'ganancias')[] }) => {
   const { pathname, search } = useLocation();
   return (
     <>
-      <NumerosTabs tabs={tabs} activa={pathname.endsWith('ganancias') ? 'ganancias' : 'cobros'} />
+      <NumerosTabs tabs={tabs} activa={pathname.endsWith('ganancias') ? 'ganancias' : 'cobros'} periodo={periodo} />
       <p data-testid="url">{`${pathname}${search}`}</p>
     </>
   );
@@ -19,6 +31,15 @@ const render = (entry = '/numeros/cobros', tabs: ('cobros' | 'ganancias')[] = ['
   renderWithProviders(<Sitio tabs={tabs} />, { initialEntries: [entry], routePath: '/numeros/:tab' });
 
 describe('NumerosTabs', () => {
+  beforeEach(() => {
+    mocks.resumen = {
+      cobrosHabilitado: true,
+      cobrado: { tipo: 'listo', valor: 250000 },
+      trabajado: { tipo: 'listo', valor: 300000 },
+      ganancia: { tipo: 'listo', valor: 100000 },
+    };
+  });
+
   it('es un tablist con una pestaña por sección y la actual seleccionada', () => {
     render('/numeros/ganancias');
     const tablist = screen.getByRole('tablist', { name: 'Secciones de Números' });
@@ -67,8 +88,47 @@ describe('NumerosTabs', () => {
     expect(screen.getByRole('tab', { name: 'Cobros' })).toHaveFocus();
   });
 
-  it('con una sola sección no dibuja pestañas', () => {
-    render('/numeros/cobros', ['cobros']);
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  it('cada pestaña es una tarjeta con las cifras del período: Cobrado, Total trabajado y Ganancia', () => {
+    render();
+    const cobros = screen.getByRole('tab', { name: 'Cobros' });
+    expect(cobros).toHaveAccessibleDescription(/Cobrado.*250\.000/);
+    const ganancias = screen.getByRole('tab', { name: 'Ganancias' });
+    expect(ganancias).toHaveAccessibleDescription(/Total trabajado.*300\.000.*Ganancia.*100\.000/);
+  });
+
+  it('la tarjeta elegida se distingue con el borde de acento y la otra no', () => {
+    render('/numeros/ganancias');
+    expect(screen.getByRole('tab', { name: 'Ganancias' })).toHaveClass('border-primary', 'bg-primary-soft');
+    expect(screen.getByRole('tab', { name: 'Cobros' })).not.toHaveClass('border-primary');
+  });
+
+  it('una pérdida se rotula Pérdida; sin costos la ganancia es un guion, nunca un importe inventado', () => {
+    mocks.resumen.ganancia = { tipo: 'listo', valor: -5000 };
+    const { unmount } = render();
+    expect(screen.getByRole('tab', { name: 'Ganancias' })).toHaveAccessibleDescription(/Pérdida.*5\.000/);
+    unmount();
+    mocks.resumen.ganancia = { tipo: 'listo', valor: null };
+    render();
+    expect(screen.getByRole('tab', { name: 'Ganancias' })).toHaveAccessibleDescription(/Ganancia.*—/);
+  });
+
+  it('sin PRO la tarjeta de Cobros no muestra importe y lo dice', () => {
+    mocks.resumen.cobrosHabilitado = false;
+    render();
+    const cobros = screen.getByRole('tab', { name: 'Cobros' });
+    expect(cobros).toHaveAccessibleDescription(/Plan PRO/);
+    expect(cobros).not.toHaveTextContent('$');
+  });
+
+  it('mientras llegan los datos no muestra importes', () => {
+    mocks.resumen.cobrado = { tipo: 'cargando' };
+    mocks.resumen.trabajado = { tipo: 'cargando' };
+    render();
+    expect(screen.getByRole('tab', { name: 'Cobros' })).not.toHaveTextContent(/\d/);
+  });
+
+  it('explica la diferencia entre cobrado y trabajado debajo de las tarjetas', () => {
+    render();
+    expect(screen.getByText('Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no.')).toBeVisible();
   });
 });

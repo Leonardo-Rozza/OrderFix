@@ -6,9 +6,8 @@ import { CobrosTab } from '../features/numeros/components/CobrosTab';
 import { GananciasTab } from '../features/numeros/components/GananciasTab';
 import { InfoCobros, InfoGanancias } from '../features/numeros/components/InfoTabs';
 import { NumerosTabs } from '../features/numeros/components/NumerosTabs';
-import { ResumenNumeros } from '../features/numeros/components/ResumenNumeros';
 import { SelectorPeriodo } from '../features/numeros/components/SelectorPeriodo';
-import { esTab, panelId, rutaDeTab, tabId, TABS, type NumerosTab } from '../features/numeros/tabs';
+import { esTab, ETIQUETAS, panelId, rutaDeTab, TABS, type NumerosTab } from '../features/numeros/tabs';
 import { useAccesoNumeros } from '../features/numeros/useAccesoNumeros';
 import { usePeriodoNumeros } from '../features/numeros/usePeriodoNumeros';
 
@@ -37,16 +36,18 @@ export const NumerosPage = () => {
           {isAdmin && <SelectorPeriodo periodo={periodo} />}
         </PageToolbar>
 
-        {isAdmin && <ResumenNumeros periodo={periodo} />}
-
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-          <NumerosTabs tabs={tabs} activa={tab} />
-          {tab === 'cobros' ? <InfoCobros soloHoy={soloHoy} /> : <InfoGanancias />}
-        </div>
+        {conTabs && <NumerosTabs tabs={tabs} activa={tab} periodo={periodo} />}
 
         <div
-          {...(conTabs ? { role: 'tabpanel', id: panelId(tab), 'aria-labelledby': tabId(tab) } : {})}
+          {...(conTabs ? { role: 'tabpanel', id: panelId(tab), 'aria-label': ETIQUETAS[tab] } : {})}
+          className="space-y-3"
         >
+          <div className="flex items-center gap-1">
+            <h2 className="text-[16px] font-extrabold text-text">
+              {tab === 'cobros' ? (soloHoy ? 'Cobros de hoy' : 'Cobros del período') : 'Ganancias del período'}
+            </h2>
+            {tab === 'cobros' ? <InfoCobros soloHoy={soloHoy} /> : <InfoGanancias />}
+          </div>
           {tab === 'cobros' ? <CobrosTab periodo={periodo} /> : <GananciasTab periodo={periodo} />}
         </div>
       </div>

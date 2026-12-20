@@ -87,7 +87,10 @@ describe('NumerosPage Cobros — rango de fechas', () => {
     expect(alcance).toHaveTextContent(/egresos, gastos ni comisiones/i);
     expect(alcance).toHaveTextContent(/efectivo.*registre el taller/i);
     const resumen = screen.getByRole('region', { name: 'Resumen de cobros' });
-    expect(await within(resumen).findByText('Cobrado en el período')).toBeVisible();
+    // El total del período es la cifra de la tarjeta Cobros: el cuerpo trae solo la cantidad, las fechas y el detalle.
+    expect(await within(resumen).findByText(/^0 cobros · /)).toBeVisible();
+    expect(within(resumen).getByText('Por método')).toBeVisible();
+    expect(screen.queryByText('Cobrado en el período')).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Cobros registrados' })).toBeVisible();
   });
 

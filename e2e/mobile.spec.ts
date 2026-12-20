@@ -1154,6 +1154,18 @@ test('números: las pestañas y el período caben en la pantalla, se tocan bien 
   await expect(page.getByRole('tab', { name: 'Cobros' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'Diciembre 2026' })).toBeVisible();
   await expectNoHorizontalOverflow(page);
+
+  // The cards are the tabs: side by side, close to the period control and in view without scrolling.
+  const cobrosBox = await page.getByRole('tab', { name: 'Cobros' }).boundingBox();
+  const gananciasBox = await page.getByRole('tab', { name: 'Ganancias' }).boundingBox();
+  expect(cobrosBox && gananciasBox).toBeTruthy();
+  expect(Math.abs(cobrosBox!.y - gananciasBox!.y)).toBeLessThan(2);
+  expect(gananciasBox!.x).toBeGreaterThan(cobrosBox!.x + cobrosBox!.width - 1);
+  expect(gananciasBox!.y + gananciasBox!.height).toBeLessThan(page.viewportSize()!.height);
+  // "Hoy" shares the row of the date picker.
+  const periodoBox = await page.getByRole('button', { name: /^Período/ }).boundingBox();
+  const hoyBox = await page.getByRole('button', { name: 'Ver solo hoy' }).boundingBox();
+  expect(Math.abs(periodoBox!.y - hoyBox!.y)).toBeLessThan(6);
   for (const control of await editableMetrics(page, 'main button, main a[href]')) expectTouchSized(control);
 
   await page.getByRole('button', { name: /Mes anterior/ }).click();

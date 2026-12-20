@@ -41,7 +41,7 @@ test('solo lectura: Cobros muestra la caja con el aviso y los datos de cobro sin
 
   await expect(page.getByRole('heading', { name: /cobros es una función pro/i })).toHaveCount(0);
   await expect(page.getByRole('note').filter({ hasText: 'Cobros es PRO. Podés ver lo cargado' })).toBeVisible();
-  await expect(page.getByText('Cobrado en el período', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Resumen de cobros' }).getByText('Por método')).toBeVisible();
   await expect(page.getByRole('link', { name: /ver planes pro/i })).toBeVisible();
 });
 
@@ -54,6 +54,6 @@ test('gating TRIAL: habilita la experiencia PRO aunque el plan nominal sea FREE'
   await expect(page.getByRole('heading', { name: /inventario es una función pro/i })).toHaveCount(0);
 
   await page.goto('/numeros/cobros');
-  await expect(page.getByText('Cobrado en el período', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Resumen de cobros' }).getByText('Por método')).toBeVisible();
   await expect(page.getByRole('heading', { name: /cobros es una función pro/i })).toHaveCount(0);
 });

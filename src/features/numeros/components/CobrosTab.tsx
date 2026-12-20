@@ -35,6 +35,10 @@ export const CobrosTab = ({ periodo }: { periodo: PeriodoControl }) => {
   // A period the API rejects (too long, in the future) is explained: retrying it would fail the same way.
   const mensajePeriodo = !soloHoy && isError && mensajeDeCodigo(getApiErrorBody(error)?.code);
 
+  const conteo = data
+    ? `${data.cantidad} cobro${data.cantidad === 1 ? '' : 's'} · ${formatDate(data.desde)}${data.hasta !== data.desde ? ` → ${formatDate(data.hasta)}` : ''}`
+    : '';
+
   if (!cobrosHabilitado) {
     return (
       <FeatureLocked
@@ -114,18 +118,19 @@ export const CobrosTab = ({ periodo }: { periodo: PeriodoControl }) => {
                     )}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                    <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-                      <div className="text-[13px] font-bold text-text-2">{soloHoy ? 'Cobrado hoy' : 'Cobrado en el período'}</div>
-                      <div className="mt-1 font-mono text-[30px] font-extrabold tracking-tight text-success">{formatMoney(data.totalCobrado)}</div>
-                      <div className="mt-1 text-[12.5px] text-text-3">
-                        {data.cantidad} cobro{data.cantidad === 1 ? '' : 's'} · {formatDate(data.desde)}
-                        {data.hasta !== data.desde ? ` → ${formatDate(data.hasta)}` : ''}
+                  <div className={`grid grid-cols-1 gap-3.5 ${soloHoy ? 'sm:grid-cols-2' : ''}`}>
+                    {/* The administrator's total is already in the Cobros card above; only an employee has no card. */}
+                    {soloHoy && (
+                      <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
+                        <div className="text-[13px] font-bold text-text-2">Cobrado hoy</div>
+                        <div className="mt-1 font-mono text-[30px] font-extrabold tracking-tight text-success">{formatMoney(data.totalCobrado)}</div>
+                        <div className="mt-1 text-[12.5px] text-text-3">{conteo}</div>
                       </div>
-                    </div>
+                    )}
                     <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm">
-                      <div className="mb-2 text-[13px] font-bold text-text-2">Por método</div>
-                      <div className="space-y-1.5">
+                      <div className="text-[13px] font-bold text-text-2">Por método</div>
+                      {!soloHoy && <div className="mb-2 mt-0.5 text-[12.5px] text-text-3">{conteo}</div>}
+                      <div className={`space-y-1.5 ${soloHoy ? 'mt-2' : ''}`}>
                         {METODOS.map((metodo) => (
                           <div key={metodo.key} className="flex justify-between text-[13.5px]">
                             <span className="text-text-2">{metodo.label}</span>

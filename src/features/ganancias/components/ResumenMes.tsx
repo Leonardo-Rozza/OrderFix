@@ -20,7 +20,7 @@ export const ResumenMes = ({ datos }: { datos: GananciasMes }) => {
     : '';
 
   return (
-    <section aria-label="Resumen del mes" className={`${card} p-5`}>
+    <section aria-label={datos.mes === null ? 'Resumen del período' : 'Resumen del mes'} className={`${card} p-5`}>
       <dl className={`grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 ${ganancia === null ? 'xl:grid-cols-3' : 'xl:grid-cols-4'}`}>
         <div className={celda}>
           <dt className={etiqueta}>Trabajos entregados</dt>

@@ -32,11 +32,16 @@ export interface ComparacionInflacion {
   ganancia: VariacionReal | null;
 }
 
-export type MotivoSinComparacion = 'MES_EN_CURSO' | 'SIN_MES_ANTERIOR' | 'INFLACION_PENDIENTE';
+export type MotivoSinComparacion = 'MES_EN_CURSO' | 'SIN_MES_ANTERIOR' | 'INFLACION_PENDIENTE' | 'RANGO';
 
-/** Respuesta de GET /ganancias?mes=YYYY-MM (solo administradores). */
+/** Respuesta de GET /ganancias, por `mes=YYYY-MM` o por `desde` y `hasta` (solo administradores). */
 export interface GananciasMes {
-  mes: string;
+  /** null cuando se pidió un rango de días. */
+  mes: string | null;
+  /** Primer día cubierto (YYYY-MM-DD); en un mes, el 1. */
+  desde: string;
+  /** Último día cubierto; en un mes, el último día del mes. */
+  hasta: string;
   enCurso: boolean;
   reparaciones: number;
   total: number;

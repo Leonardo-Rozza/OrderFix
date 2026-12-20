@@ -1,4 +1,5 @@
 import { card } from '../../../components/ui';
+import { formatPeriod } from '../../../utils/formatPeriod';
 import { PRIMER_MES, etiquetaMes, mesAnterior, mesSiguiente, nombreMes, nombreMesCapitalizado } from '../mes';
 
 interface Props {
@@ -6,6 +7,8 @@ interface Props {
   actual: string;
   onAnterior: () => void;
   onSiguiente: () => void;
+  /** Rango de días elegido: pasa a ser el título y `mes` es el mes donde termina. */
+  rango?: { desde: string; hasta: string };
 }
 
 const boton = 'grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-md border border-border-strong bg-surface text-text transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-surface';
@@ -17,11 +20,13 @@ const Chevron = ({ direccion }: { direccion: 'izquierda' | 'derecha' }) => (
 );
 
 /** Mes visible con botones a los lados. El motivo de un botón apagado se lee en pantalla. */
-export const SelectorMes = ({ mes, actual, onAnterior, onSiguiente }: Props) => {
+export const SelectorMes = ({ mes, actual, onAnterior, onSiguiente, rango }: Props) => {
   const sinAnterior = mes <= PRIMER_MES;
   const sinSiguiente = mes >= actual;
   const motivo = sinSiguiente
-    ? `${nombreMesCapitalizado(mes)} es el mes en curso: todavía no hay un mes siguiente.`
+    ? rango
+      ? 'El período termina en el mes en curso: todavía no hay un mes siguiente.'
+      : `${nombreMesCapitalizado(mes)} es el mes en curso: todavía no hay un mes siguiente.`
     : sinAnterior
       ? 'Los datos empiezan en enero de 2020.'
       : null;
@@ -40,8 +45,8 @@ export const SelectorMes = ({ mes, actual, onAnterior, onSiguiente }: Props) => 
         >
           <Chevron direccion="izquierda" />
         </button>
-        <h2 aria-live="polite" className="min-w-0 text-center text-[18px] font-extrabold tracking-tight text-text lg:w-[170px]">
-          {etiquetaMes(mes)}
+        <h2 aria-live="polite" className={`min-w-0 text-center text-[18px] font-extrabold tracking-tight text-text ${rango ? 'lg:min-w-[170px]' : 'lg:w-[170px]'}`}>
+          {rango ? formatPeriod(rango.desde, rango.hasta) : etiquetaMes(mes)}
         </h2>
         <button
           type="button"

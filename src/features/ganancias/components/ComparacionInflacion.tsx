@@ -4,6 +4,7 @@ import { mesAnterior, nombreMes, nombreMesCapitalizado } from '../mes';
 import {
   direccionVariacion,
   formatPorcentaje,
+  MENSAJE_COMPARACION_RANGO,
   mensajeSinComparacion,
   mensajeVariacion,
   type DireccionVariacion,
@@ -43,19 +44,19 @@ const Fila = ({ titulo, linea, variacion, mesComparado, sinResultado }: {
 };
 
 /** Por qué no se puede comparar la ganancia: falta un costo este mes, el anterior, o ambos. */
-const FaltaParaGanancia = ({ datos, onIrAlMes }: Props) => {
-  const anterior = mesAnterior(datos.mes);
+const FaltaParaGanancia = ({ datos, mes, onIrAlMes }: Props & { mes: string }) => {
+  const anterior = mesAnterior(mes);
   const faltaEste = datos.sinCosto.length > 0 || datos.ganancia === null;
   const faltanAnterior = datos.anterior?.sinCosto ?? 0;
   const faltaAnterior = faltanAnterior > 0 || datos.anterior?.ganancia == null;
 
   if (!faltaEste && !faltaAnterior) {
-    return <p className="text-[13.5px] text-text-2">No se puede comparar la ganancia de {nombreMes(datos.mes)} con la de {nombreMes(anterior)}.</p>;
+    return <p className="text-[13.5px] text-text-2">No se puede comparar la ganancia de {nombreMes(mes)} con la de {nombreMes(anterior)}.</p>;
   }
   return (
     <div className="flex flex-col gap-2 text-[13.5px] text-text-2">
       {faltaEste && (
-        <p>Para comparar la ganancia, cargá los costos que faltan en {nombreMes(datos.mes)}.</p>
+        <p>Para comparar la ganancia, cargá los costos que faltan en {nombreMes(mes)}.</p>
       )}
       {faltaAnterior && (
         <>
@@ -76,9 +77,8 @@ const FaltaParaGanancia = ({ datos, onIrAlMes }: Props) => {
   );
 };
 
-/** Compara el mes con el anterior llevado a precios de este mes (sumándole la inflación). */
-export const ComparacionInflacion = ({ datos, onIrAlMes }: Props) => {
-  const { comparacion, sinComparacion, mes } = datos;
+const ComparacionMensual = ({ datos, mes, onIrAlMes }: Props & { mes: string }) => {
+  const { comparacion, sinComparacion } = datos;
   const anterior = mesAnterior(mes);
   const mesTexto = nombreMes(mes);
   const anteriorTexto = nombreMes(anterior);
@@ -117,7 +117,7 @@ export const ComparacionInflacion = ({ datos, onIrAlMes }: Props) => {
                 />
               </dl>
             ) : (
-              <FaltaParaGanancia datos={datos} onIrAlMes={onIrAlMes} />
+              <FaltaParaGanancia datos={datos} mes={mes} onIrAlMes={onIrAlMes} />
             )}
           </div>
           <p className="mt-4 border-t border-border pt-3 text-[12px] text-text-3">
@@ -125,6 +125,18 @@ export const ComparacionInflacion = ({ datos, onIrAlMes }: Props) => {
           </p>
         </>
       )}
+    </section>
+  );
+};
+
+/** Compara el mes con el anterior llevado a precios de este mes (sumándole la inflación). */
+export const ComparacionInflacion = ({ datos, onIrAlMes }: Props) => {
+  if (datos.mes !== null) return <ComparacionMensual datos={datos} mes={datos.mes} onIrAlMes={onIrAlMes} />;
+  // Un rango de días no tiene mes anterior ni inflación propia: se explica cómo verla.
+  return (
+    <section aria-labelledby="inflacion-titulo" className={`${card} p-5`}>
+      <h2 id="inflacion-titulo" className="text-[15px] font-extrabold text-text">Contra la inflación</h2>
+      <p className="mt-2 text-[13.5px] text-text-2">{MENSAJE_COMPARACION_RANGO}</p>
     </section>
   );
 };

@@ -3,12 +3,14 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { PageToolbar } from '../components/PageToolbar';
+import { DateRangePicker, type PeriodRange } from '../components/DateRangePicker';
 import { InfoPopover } from '../components/InfoPopover';
 import { card } from '../components/ui';
 import { useGananciasQuery } from '../api/queries/ganancias.queries';
+import { getApiErrorBody, mensajeDeCodigo } from '../api/errors';
 import { useAuth } from '../store/auth.store';
 import { useUrlSearchParams } from '../hooks/useUrlSearchParams';
-import { setCanonicalSearchParam } from '../lib/urlSearchParams';
+import { isIsoDate, setCanonicalSearchParam } from '../lib/urlSearchParams';
 import { mesActual, mesAnterior, mesSiguiente, nombreMes, normalizarMes } from '../features/ganancias/mes';
 import { SelectorMes } from '../features/ganancias/components/SelectorMes';
 import { ResumenMes } from '../features/ganancias/components/ResumenMes';
@@ -38,15 +40,30 @@ const Esqueleto = () => (
 
 export const GananciasPage = () => {
   const { isAdmin } = useAuth();
-  // El mes en curso se fija al abrir la pantalla: la URL y los botones comparten la misma referencia.
+  // El mes en curso y el día de hoy se fijan al abrir la pantalla: la URL, los botones y el calendario comparten la misma referencia.
   const [actual] = useState(() => mesActual());
   const normalize = useMemo(() => (params: URLSearchParams) => {
+    const desde = params.getAll('desde')[0];
+    const hasta = params.getAll('hasta')[0];
+    // Un rango completo manda sobre el mes; los límites (futuro, largo) los valida el backend.
+    if (desde !== undefined && hasta !== undefined && isIsoDate(desde) && isIsoDate(hasta)) {
+      params.set('desde', desde);
+      params.set('hasta', hasta);
+      params.delete('mes');
+      return;
+    }
+    params.delete('desde');
+    params.delete('hasta');
     const mes = normalizarMes(params.getAll('mes')[0], actual);
     // El mes en curso es el valor por defecto y no se escribe en la URL.
     setCanonicalSearchParam(params, 'mes', mes, actual);
   }, [actual]);
   const { searchParams, updateSearchParams } = useUrlSearchParams(normalize);
-  const mes = searchParams.get('mes') ?? actual;
+  const desde = searchParams.get('desde');
+  const hasta = searchParams.get('hasta');
+  const rango = desde !== null && hasta !== null ? { desde, hasta } : undefined;
+  // En modo rango, el "mes" de referencia de las flechas es donde termina el rango.
+  const mes = rango ? normalizarMes(rango.hasta.slice(0, 7), actual) : (searchParams.get('mes') ?? actual);
 
   // Último mes pedido: un segundo toque rápido llega antes de que se pinte el primero y debe partir de ahí.
   const ultimoPedido = useRef(mes);
@@ -54,12 +71,25 @@ export const GananciasPage = () => {
 
   const irAlMes = useCallback((destino: string) => {
     ultimoPedido.current = normalizarMes(destino, actual);
-    updateSearchParams((next) => setCanonicalSearchParam(next, 'mes', destino, actual));
+    updateSearchParams((next) => {
+      next.delete('desde');
+      next.delete('hasta');
+      setCanonicalSearchParam(next, 'mes', destino, actual);
+    });
   }, [actual, updateSearchParams]);
   const irAlAnterior = useCallback(() => irAlMes(mesAnterior(ultimoPedido.current)), [irAlMes]);
   const irAlSiguiente = useCallback(() => irAlMes(mesSiguiente(ultimoPedido.current)), [irAlMes]);
+  const elegirRango = useCallback((elegido: PeriodRange) => {
+    updateSearchParams((next) => {
+      next.delete('mes');
+      next.set('desde', elegido.desde);
+      next.set('hasta', elegido.hasta);
+    });
+  }, [updateSearchParams]);
 
-  const { data, isLoading, isError, refetch } = useGananciasQuery(mes, isAdmin);
+  const { data, isLoading, isError, error, refetch } = useGananciasQuery(rango ?? { mes }, isAdmin);
+  // Un período que el backend rechaza (ilegible, muy largo, futuro) se explica; no sirve reintentarlo igual.
+  const mensajeRango = rango && isError && mensajeDeCodigo(getApiErrorBody(error)?.code);
 
   if (!isAdmin) {
     return (
@@ -84,7 +114,23 @@ export const GananciasPage = () => {
             Tampoco se restan gastos fijos como alquiler y sueldos.
           </InfoPopover>
         )}>
-          <SelectorMes mes={mes} actual={actual} onAnterior={irAlAnterior} onSiguiente={irAlSiguiente} />
+          <SelectorMes mes={mes} actual={actual} rango={rango} onAnterior={irAlAnterior} onSiguiente={irAlSiguiente} />
+          <DateRangePicker
+            label="Período"
+            value={rango ?? { desde: '', hasta: '' }}
+            onApply={elegirRango}
+            onClear={() => irAlMes(mes)}
+            className="w-full sm:w-auto"
+          />
+          {rango && (
+            <button
+              type="button"
+              onClick={() => irAlMes(mes)}
+              className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md px-3 text-[13px] font-bold text-primary transition hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:w-auto"
+            >
+              Volver al mes
+            </button>
+          )}
         </PageToolbar>
 
         <div>
@@ -93,12 +139,16 @@ export const GananciasPage = () => {
               <Esqueleto />
             ) : isError || !data ? (
               <div className={`${card} overflow-hidden`}>
-                <ErrorState onRetry={() => void refetch()} message="No pudimos cargar las ganancias." />
+                {mensajeRango ? (
+                  <ErrorState title="No se puede mostrar ese período" message={mensajeRango} />
+                ) : (
+                  <ErrorState onRetry={() => void refetch()} message="No pudimos cargar las ganancias." />
+                )}
               </div>
             ) : data.reparaciones === 0 ? (
               <div className={card}>
                 <EmptyState
-                  title={`No entregaste reparaciones en ${nombreMes(mes)}.`}
+                  title={rango ? 'No entregaste reparaciones en este período.' : `No entregaste reparaciones en ${nombreMes(mes)}.`}
                   hint="Cuando entregues una, aparece acá."
                 />
               </div>

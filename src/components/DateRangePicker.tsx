@@ -32,6 +32,8 @@ interface Props {
   /** Longest range, in days. */
   maxDays?: number;
   id?: string;
+  /** Extra classes for the trigger, e.g. to make it full width on a phone. */
+  className?: string;
 }
 
 const dayLabel = new Intl.DateTimeFormat('es-AR', { dateStyle: 'full' });
@@ -49,7 +51,7 @@ const monthStart = (date: Date) => {
   return first;
 };
 
-export function DateRangePicker({ label, value, onApply, onClear, max, maxDays = 366, id: providedId }: Props) {
+export function DateRangePicker({ label, value, onApply, onClear, max, maxDays = 366, id: providedId, className = '' }: Props) {
   const generatedId = useId();
   const id = providedId ?? generatedId;
   const dialogId = `${id}-dialog`;
@@ -181,7 +183,7 @@ export function DateRangePicker({ label, value, onApply, onClear, max, maxDays =
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? dialogId : undefined}
-        className="inline-flex min-h-11 touch-manipulation items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-[13.5px] font-semibold text-text transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]"
+        className={`inline-flex min-h-11 touch-manipulation items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-[13.5px] font-semibold text-text transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${className}`}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-text-2">
           <path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />

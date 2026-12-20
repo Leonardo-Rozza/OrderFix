@@ -3,16 +3,22 @@ import { apiClient } from '../axios';
 import { queryKeys } from '../queryKeys';
 import type { GananciasMes } from '../../features/ganancias/types';
 
-const fetchGanancias = async (mes: string, errorMode?: 'inline'): Promise<GananciasMes> => {
-  const { data } = await apiClient.get<GananciasMes>('/ganancias', { params: { mes }, errorMode });
+/** Un mes entero (`YYYY-MM`) o un rango de días (`YYYY-MM-DD`, ambos extremos incluidos). */
+export type PeriodoGanancias = { mes: string } | { desde: string; hasta: string };
+
+const fetchGanancias = async (periodo: PeriodoGanancias, errorMode?: 'inline'): Promise<GananciasMes> => {
+  const { data } = await apiClient.get<GananciasMes>('/ganancias', { params: periodo, errorMode });
   return data;
 };
 
-/** Definición única del mes; la página y la precarga comparten la misma clave. */
-export const gananciasQueryOptions = (mes: string, errorMode?: 'inline') => queryOptions({
-  queryKey: queryKeys.ganancias.mes(mes),
-  queryFn: () => fetchGanancias(mes, errorMode),
-});
+/** Definición única del período; la página y la precarga comparten la misma clave. */
+export const gananciasQueryOptions = (periodo: PeriodoGanancias | string, errorMode?: 'inline') => {
+  const pedido: PeriodoGanancias = typeof periodo === 'string' ? { mes: periodo } : periodo;
+  return queryOptions({
+    queryKey: 'mes' in pedido ? queryKeys.ganancias.mes(pedido.mes) : queryKeys.ganancias.rango(pedido.desde, pedido.hasta),
+    queryFn: () => fetchGanancias(pedido, errorMode),
+  });
+};
 
-export const useGananciasQuery = (mes: string, enabled = true) =>
-  useQuery({ ...gananciasQueryOptions(mes, 'inline'), enabled });
+export const useGananciasQuery = (periodo: PeriodoGanancias | string, enabled = true) =>
+  useQuery({ ...gananciasQueryOptions(periodo, 'inline'), enabled });

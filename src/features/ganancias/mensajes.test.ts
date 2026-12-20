@@ -40,6 +40,8 @@ describe('mensajeSinComparacion', () => {
       .toBe('No entregaste reparaciones en octubre, así que no hay con qué comparar.');
     expect(mensajeSinComparacion('INFLACION_PENDIENTE', '2026-11'))
       .toBe('Todavía no se publicó la inflación de noviembre. Suele salir a mediados de diciembre.');
+    expect(mensajeSinComparacion('RANGO', '2026-11'))
+      .toBe('La comparación con el mes anterior y la inflación se ve eligiendo un mes entero.');
   });
 });
 

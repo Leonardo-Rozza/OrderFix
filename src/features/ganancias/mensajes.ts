@@ -23,8 +23,12 @@ export const mensajeVariacion = (variacion: number, mesComparado: string): strin
   }
 };
 
+export const MENSAJE_COMPARACION_RANGO = 'La comparación con el mes anterior y la inflación se ve eligiendo un mes entero.';
+
 export const mensajeSinComparacion = (motivo: MotivoSinComparacion, mes: string): string => {
   switch (motivo) {
+    case 'RANGO':
+      return MENSAJE_COMPARACION_RANGO;
     case 'MES_EN_CURSO':
       return `${nombreMesCapitalizado(mes)} todavía no terminó. Lo comparamos con la inflación cuando cierre el mes.`;
     case 'SIN_MES_ANTERIOR':

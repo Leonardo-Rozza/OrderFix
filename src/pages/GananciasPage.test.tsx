@@ -53,6 +53,29 @@ const serve = (cuerpo: (mes: string) => Record<string, unknown> = (mes) => ({ ..
   return pedidos;
 };
 
+const delRango = {
+  ...completo,
+  mes: null,
+  desde: '2026-11-03',
+  hasta: '2026-11-20',
+  enCurso: false,
+  anterior: null,
+  comparacion: null,
+  sinComparacion: 'RANGO',
+};
+
+/** Responde a los pedidos por rango y guarda la query string de cada uno. */
+const serveRango = (cuerpo: Record<string, unknown> | (() => Response) = delRango) => {
+  const pedidos: string[] = [];
+  server.use(http.get(`${API}/ganancias`, ({ request }) => {
+    const url = new URL(request.url);
+    pedidos.push(url.search);
+    if (typeof cuerpo === 'function') return cuerpo();
+    return HttpResponse.json(cuerpo);
+  }));
+  return pedidos;
+};
+
 const renderUI = (url = '/ganancias?mes=2026-11') => renderWithProviders(<GananciasPage />, { initialEntries: [url] });
 
 describe('GananciasPage', () => {
@@ -338,6 +361,119 @@ describe('GananciasPage', () => {
       expect(screen.getByText('Las ganancias las ve solo un administrador.')).toBeVisible();
       await new Promise((resolve) => setTimeout(resolve, 30));
       await waitFor(() => expect(pedidos).toEqual([]));
+    });
+  });
+
+  describe('rango de días', () => {
+    it('pide por desde y hasta, muestra el rango como título y explica por qué no compara', async () => {
+      const pedidos = serveRango();
+      renderUI('/ganancias?desde=2026-11-03&hasta=2026-11-20');
+
+      expect(await screen.findByRole('heading', { name: '3 nov – 20 nov 2026' })).toBeVisible();
+      const resumen = await screen.findByRole('region', { name: 'Resumen del período' });
+      expect(within(resumen).getByText('Trabajos entregados').parentElement).toHaveTextContent('12');
+      const comparacion = screen.getByRole('region', { name: 'Contra la inflación' });
+      expect(comparacion).toHaveTextContent('La comparación con el mes anterior y la inflación se ve eligiendo un mes entero.');
+      expect(comparacion).not.toHaveTextContent('Fuente');
+      expect(pedidos).toEqual(['?desde=2026-11-03&hasta=2026-11-20']);
+      expect(screen.getByRole('button', { name: 'Volver al mes' })).toBeVisible();
+    });
+
+    it('en modo mes no ofrece volver al mes y el selector de fechas invita a elegir', async () => {
+      serve();
+      renderUI('/ganancias?mes=2026-11');
+      await screen.findByRole('heading', { name: 'Noviembre 2026' });
+      expect(screen.queryByRole('button', { name: 'Volver al mes' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Período: Elegí las fechas' })).toBeVisible();
+    });
+
+    it('elegir un rango en el calendario lo pide y lo deja en la URL en lugar del mes', async () => {
+      serve();
+      const user = userEvent.setup();
+      const { router } = renderUI('/ganancias?mes=2026-10');
+      await screen.findByRole('heading', { name: 'Octubre 2026' });
+      const pedidos = serveRango();
+
+      await user.click(screen.getByRole('button', { name: 'Período: Elegí las fechas' }));
+      await user.click(screen.getByRole('button', { name: /^martes, 3 de noviembre de 2026/ }));
+      expect(screen.getByText('Elegí el día final')).toBeVisible();
+      await user.click(screen.getByRole('button', { name: /^viernes, 20 de noviembre de 2026/ }));
+      await user.click(screen.getByRole('button', { name: 'Aplicar' }));
+
+      expect(await screen.findByRole('heading', { name: '3 nov – 20 nov 2026' })).toBeVisible();
+      expect(router.state.location.search).toBe('?desde=2026-11-03&hasta=2026-11-20');
+      expect(pedidos).toEqual(['?desde=2026-11-03&hasta=2026-11-20']);
+    });
+
+    it('Limpiar en el calendario vuelve al mes donde termina el rango', async () => {
+      serveRango();
+      const user = userEvent.setup();
+      const { router } = renderUI('/ganancias?desde=2026-11-03&hasta=2026-11-20');
+      await screen.findByRole('heading', { name: '3 nov – 20 nov 2026' });
+      serve();
+      await user.click(screen.getByRole('button', { name: /Período: 3 nov – 20 nov 2026/ }));
+      await user.click(screen.getByRole('button', { name: 'Limpiar' }));
+      expect(await screen.findByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
+      expect(router.state.location.search).toBe('?mes=2026-11');
+    });
+
+    it('las flechas vuelven al modo mes, relativas al mes donde termina el rango', async () => {
+      serveRango({ ...delRango, desde: '2026-09-10', hasta: '2026-10-05' });
+      const user = userEvent.setup();
+      const { router } = renderUI('/ganancias?desde=2026-09-10&hasta=2026-10-05');
+      await screen.findByRole('heading', { name: '10 sep – 5 oct 2026' });
+      expect(screen.getByRole('button', { name: 'Mes anterior: septiembre' })).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Mes siguiente: noviembre' })).toBeVisible();
+
+      serve();
+      await user.click(screen.getByRole('button', { name: 'Mes siguiente: noviembre' }));
+      expect(await screen.findByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
+      expect(router.state.location.search).toBe('?mes=2026-11');
+    });
+
+    it('si el rango termina en el mes en curso no hay mes siguiente', async () => {
+      serveRango({ ...delRango, desde: '2026-12-01', hasta: '2026-12-19' });
+      renderUI('/ganancias?desde=2026-12-01&hasta=2026-12-19');
+      await screen.findByRole('heading', { name: '1 dic – 19 dic 2026' });
+      expect(screen.getByRole('button', { name: /Mes siguiente/ })).toBeDisabled();
+    });
+
+    it('Volver al mes vuelve al mes donde termina el rango y lo deja en la URL', async () => {
+      serveRango();
+      const user = userEvent.setup();
+      const { router } = renderUI('/ganancias?desde=2026-11-03&hasta=2026-11-20');
+      await screen.findByRole('heading', { name: '3 nov – 20 nov 2026' });
+      serve();
+      await user.click(screen.getByRole('button', { name: 'Volver al mes' }));
+      expect(await screen.findByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
+      expect(router.state.location.search).toBe('?mes=2026-11');
+      expect(screen.queryByRole('button', { name: 'Volver al mes' })).not.toBeInTheDocument();
+    });
+
+    it('un rango a medias o ilegible en la URL se descarta y se muestra el mes', async () => {
+      const pedidos = serve();
+      renderUI('/ganancias?desde=2026-11-03&hasta=basura');
+      await screen.findByRole('heading', { name: 'Diciembre 2026' });
+      expect(pedidos).toEqual(['2026-12']);
+    });
+
+    it('sin reparaciones en el rango lo dice sin inventar un mes', async () => {
+      serveRango({ ...delRango, reparaciones: 0, total: 0, costoRepuestos: 0, ganancia: null });
+      renderUI('/ganancias?desde=2026-11-03&hasta=2026-11-20');
+      expect(await screen.findByText('No entregaste reparaciones en este período.')).toBeVisible();
+    });
+
+    it.each([
+      ['RANGO_INVALIDO', 'Las fechas no son válidas. Elegí un día de inicio que no sea posterior al día final.'],
+      ['RANGO_MUY_LARGO', 'El período puede tener hasta 366 días (un año). Elegí uno más corto.'],
+      ['RANGO_FUTURO', 'El período no puede incluir días que todavía no llegaron. Elegí fechas hasta hoy.'],
+    ])('un 400 %s se explica en español y sin reintentar', async (code, texto) => {
+      serveRango(() => HttpResponse.json({ code, message: 'x' }, { status: 400 }) as unknown as Response);
+      renderUI('/ganancias?desde=2025-01-01&hasta=2026-11-20');
+      expect(await screen.findByText(texto)).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+      // El selector sigue ahí para corregir el período.
+      expect(screen.getByRole('button', { name: /Período:/ })).toBeVisible();
     });
   });
 });

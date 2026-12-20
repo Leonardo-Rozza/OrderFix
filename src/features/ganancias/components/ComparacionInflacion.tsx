@@ -14,7 +14,11 @@ import type { GananciasMes, VariacionReal } from '../types';
 interface Props {
   datos: GananciasMes;
   onIrAlMes: (mes: string) => void;
+  /** Elige (true) o deja de elegir (false) estimar la inflación del mes con la del anterior. */
+  onEstimar: (estimar: boolean) => void;
 }
+
+const botonSecundario = 'inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-[13px] font-bold text-text transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:w-auto sm:self-start';
 
 const estilo: Record<DireccionVariacion, { color: string; simbolo: string }> = {
   sube: { color: 'text-success', simbolo: '↑' },
@@ -44,7 +48,7 @@ const Fila = ({ titulo, linea, variacion, mesComparado, sinResultado }: {
 };
 
 /** Por qué no se puede comparar la ganancia: falta un costo este mes, el anterior, o ambos. */
-const FaltaParaGanancia = ({ datos, mes, onIrAlMes }: Props & { mes: string }) => {
+const FaltaParaGanancia = ({ datos, mes, onIrAlMes }: Omit<Props, 'onEstimar'> & { mes: string }) => {
   const anterior = mesAnterior(mes);
   const faltaEste = datos.sinCosto.length > 0 || datos.ganancia === null;
   const faltanAnterior = datos.anterior?.sinCosto ?? 0;
@@ -77,7 +81,7 @@ const FaltaParaGanancia = ({ datos, mes, onIrAlMes }: Props & { mes: string }) =
   );
 };
 
-const ComparacionMensual = ({ datos, mes, onIrAlMes }: Props & { mes: string }) => {
+const ComparacionMensual = ({ datos, mes, onIrAlMes, onEstimar }: Props & { mes: string }) => {
   const { comparacion, sinComparacion } = datos;
   const anterior = mesAnterior(mes);
   const mesTexto = nombreMes(mes);
@@ -87,7 +91,14 @@ const ComparacionMensual = ({ datos, mes, onIrAlMes }: Props & { mes: string }) 
     <section aria-labelledby="inflacion-titulo" className={`${card} p-5`}>
       <h2 id="inflacion-titulo" className="text-[15px] font-extrabold text-text">Contra la inflación</h2>
 
-      {comparacion === null ? (
+      {comparacion === null && datos.estimacionDisponible ? (
+        <div className="mt-2 flex flex-col gap-3 text-[13.5px] text-text-2">
+          <p>
+            La inflación de {mesTexto} todavía no se publicó. ¿Querés estimarla con la de {anteriorTexto} ({formatPorcentaje(datos.estimacionDisponible.inflacion)})?
+          </p>
+          <button type="button" onClick={() => onEstimar(true)} className={botonSecundario}>Usar la de {anteriorTexto}</button>
+        </div>
+      ) : comparacion === null ? (
         <p className="mt-2 text-[13.5px] text-text-2">
           {sinComparacion ? mensajeSinComparacion(sinComparacion, mes) : 'Todavía no se puede comparar este mes.'}
         </p>
@@ -120,9 +131,19 @@ const ComparacionMensual = ({ datos, mes, onIrAlMes }: Props & { mes: string }) 
               <FaltaParaGanancia datos={datos} mes={mes} onIrAlMes={onIrAlMes} />
             )}
           </div>
-          <p className="mt-4 border-t border-border pt-3 text-[12px] text-text-3">
-            Inflación de {mesTexto}: {formatPorcentaje(comparacion.inflacion)}. Fuente: Banco Central.
-          </p>
+          {comparacion.estimada ? (
+            <div className="mt-4 flex flex-col gap-3 border-t border-border pt-3 text-[12.5px] text-text-2">
+              <p>
+                Estimado con la inflación de {nombreMes(comparacion.inflacionDe ?? anterior)} ({formatPorcentaje(comparacion.inflacion)}).
+                {' '}Se reemplaza cuando se publique la de {mesTexto}.
+              </p>
+              <button type="button" onClick={() => onEstimar(false)} className={botonSecundario}>No estimar</button>
+            </div>
+          ) : (
+            <p className="mt-4 border-t border-border pt-3 text-[12px] text-text-3">
+              Inflación de {mesTexto}: {formatPorcentaje(comparacion.inflacion)}. Fuente: Banco Central.
+            </p>
+          )}
         </>
       )}
     </section>
@@ -130,8 +151,8 @@ const ComparacionMensual = ({ datos, mes, onIrAlMes }: Props & { mes: string }) 
 };
 
 /** Compara el mes con el anterior llevado a precios de este mes (sumándole la inflación). */
-export const ComparacionInflacion = ({ datos, onIrAlMes }: Props) => {
-  if (datos.mes !== null) return <ComparacionMensual datos={datos} mes={datos.mes} onIrAlMes={onIrAlMes} />;
+export const ComparacionInflacion = ({ datos, onIrAlMes, onEstimar }: Props) => {
+  if (datos.mes !== null) return <ComparacionMensual datos={datos} mes={datos.mes} onIrAlMes={onIrAlMes} onEstimar={onEstimar} />;
   // Un rango de días no tiene mes anterior ni inflación propia: se explica cómo verla.
   return (
     <section aria-labelledby="inflacion-titulo" className={`${card} p-5`}>

@@ -4,10 +4,12 @@ import { queryKeys } from '../queryKeys';
 import type { GananciasMes } from '../../features/ganancias/types';
 
 /** Un mes entero (`YYYY-MM`) o un rango de días (`YYYY-MM-DD`, ambos extremos incluidos). */
-export type PeriodoGanancias = { mes: string } | { desde: string; hasta: string };
+export type PeriodoGanancias = { mes: string; inflacionEstimada?: boolean } | { desde: string; hasta: string };
 
 const fetchGanancias = async (periodo: PeriodoGanancias, errorMode?: 'inline'): Promise<GananciasMes> => {
-  const { data } = await apiClient.get<GananciasMes>('/ganancias', { params: periodo, errorMode });
+  // `inflacionEstimada` viaja solo cuando es true: apagado es lo mismo que no mandarlo.
+  const params = 'mes' in periodo && !periodo.inflacionEstimada ? { mes: periodo.mes } : periodo;
+  const { data } = await apiClient.get<GananciasMes>('/ganancias', { params, errorMode });
   return data;
 };
 
@@ -15,7 +17,7 @@ const fetchGanancias = async (periodo: PeriodoGanancias, errorMode?: 'inline'): 
 export const gananciasQueryOptions = (periodo: PeriodoGanancias | string, errorMode?: 'inline') => {
   const pedido: PeriodoGanancias = typeof periodo === 'string' ? { mes: periodo } : periodo;
   return queryOptions({
-    queryKey: 'mes' in pedido ? queryKeys.ganancias.mes(pedido.mes) : queryKeys.ganancias.rango(pedido.desde, pedido.hasta),
+    queryKey: 'mes' in pedido ? queryKeys.ganancias.mes(pedido.mes, pedido.inflacionEstimada === true) : queryKeys.ganancias.rango(pedido.desde, pedido.hasta),
     queryFn: () => fetchGanancias(pedido, errorMode),
   });
 };

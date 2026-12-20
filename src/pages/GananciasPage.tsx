@@ -12,6 +12,7 @@ import { useAuth } from '../store/auth.store';
 import { useUrlSearchParams } from '../hooks/useUrlSearchParams';
 import { isIsoDate, setCanonicalSearchParam } from '../lib/urlSearchParams';
 import { mesActual, mesAnterior, mesSiguiente, nombreMes, normalizarMes } from '../features/ganancias/mes';
+import { useInflacionEstimada } from '../features/ganancias/estimacion';
 import { SelectorMes } from '../features/ganancias/components/SelectorMes';
 import { ResumenMes } from '../features/ganancias/components/ResumenMes';
 import { SinCostoLista } from '../features/ganancias/components/SinCostoLista';
@@ -87,7 +88,8 @@ export const GananciasPage = () => {
     });
   }, [updateSearchParams]);
 
-  const { data, isLoading, isError, error, refetch } = useGananciasQuery(rango ?? { mes }, isAdmin);
+  const [estimar, setEstimar] = useInflacionEstimada();
+  const { data, isLoading, isError, error, refetch } = useGananciasQuery(rango ?? { mes, inflacionEstimada: estimar }, isAdmin);
   // Un período que el backend rechaza (ilegible, muy largo, futuro) se explica; no sirve reintentarlo igual.
   const mensajeRango = rango && isError && mensajeDeCodigo(getApiErrorBody(error)?.code);
 
@@ -159,7 +161,7 @@ export const GananciasPage = () => {
               <>
                 <ResumenMes datos={data} />
                 {data.sinCosto.length > 0 && <SinCostoLista reparaciones={data.sinCosto} />}
-                <ComparacionInflacion datos={data} onIrAlMes={irAlMes} />
+                <ComparacionInflacion datos={data} onIrAlMes={irAlMes} onEstimar={setEstimar} />
               </>
             )}
           </div>

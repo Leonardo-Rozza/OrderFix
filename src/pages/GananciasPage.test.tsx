@@ -276,6 +276,83 @@ describe('GananciasPage', () => {
     });
   });
 
+  describe('inflación estimada', () => {
+    const pendiente = {
+      ...completo,
+      mes: '2026-11',
+      comparacion: null,
+      sinComparacion: 'INFLACION_PENDIENTE',
+      estimacionDisponible: { mes: '2026-10', inflacion: 2.3 },
+    };
+    const estimada = {
+      ...completo,
+      mes: '2026-11',
+      comparacion: { ...completo.comparacion, inflacion: 2.3, estimada: true, inflacionDe: '2026-10' },
+      sinComparacion: null,
+      estimacionDisponible: null,
+    };
+    /** Responde según `inflacionEstimada` y guarda las query strings. */
+    const serveEstimacion = () => {
+      const pedidos: string[] = [];
+      server.use(http.get(`${API}/ganancias`, ({ request }) => {
+        const url = new URL(request.url);
+        pedidos.push(url.search);
+        return HttpResponse.json(url.searchParams.get('inflacionEstimada') === 'true' ? estimada : pendiente);
+      }));
+      return pedidos;
+    };
+
+    it('no pide la estimación si no la elegiste, y pregunta si querés usarla', async () => {
+      const pedidos = serveEstimacion();
+      renderUI('/ganancias?mes=2026-11');
+      const tarjeta = await screen.findByRole('region', { name: 'Contra la inflación' });
+      expect(pedidos).toEqual(['?mes=2026-11']);
+      expect(tarjeta).toHaveTextContent('La inflación de noviembre todavía no se publicó. ¿Querés estimarla con la de octubre (2,3 %)?');
+      expect(within(tarjeta).getByRole('button', { name: 'Usar la de octubre' })).toBeVisible();
+    });
+
+    it('al aceptar pide inflacionEstimada=true, muestra la comparación con su etiqueta y lo recuerda', async () => {
+      const pedidos = serveEstimacion();
+      const user = userEvent.setup();
+      renderUI('/ganancias?mes=2026-11');
+      await user.click(await screen.findByRole('button', { name: 'Usar la de octubre' }));
+      const tarjeta = await screen.findByText(/Estimado con la inflación de octubre \(2,3 %\)/);
+      expect(pedidos.at(-1)).toContain('inflacionEstimada=true');
+      expect(tarjeta).toHaveTextContent('Se reemplaza cuando se publique la de noviembre.');
+      const region = screen.getByRole('region', { name: 'Contra la inflación' });
+      expect(region).toHaveTextContent('Le ganaste a la inflación');
+      expect(region).not.toHaveTextContent('Fuente: Banco Central');
+      expect(localStorage.getItem('ordenfix-ganancias-inflacion-estimada')).toBe('true');
+    });
+
+    it('con la preferencia guardada pide la estimación desde el primer pedido', async () => {
+      localStorage.setItem('ordenfix-ganancias-inflacion-estimada', 'true');
+      const pedidos = serveEstimacion();
+      renderUI('/ganancias?mes=2026-11');
+      await screen.findByText(/Estimado con la inflación de octubre/);
+      expect(pedidos).toEqual(['?mes=2026-11&inflacionEstimada=true']);
+    });
+
+    it('"No estimar" apaga la preferencia y vuelve a preguntar', async () => {
+      localStorage.setItem('ordenfix-ganancias-inflacion-estimada', 'true');
+      const pedidos = serveEstimacion();
+      const user = userEvent.setup();
+      renderUI('/ganancias?mes=2026-11');
+      await user.click(await screen.findByRole('button', { name: 'No estimar' }));
+      expect(await screen.findByRole('button', { name: 'Usar la de octubre' })).toBeVisible();
+      expect(pedidos.at(-1)).toBe('?mes=2026-11');
+      expect(localStorage.getItem('ordenfix-ganancias-inflacion-estimada')).toBeNull();
+    });
+
+    it('no pide la estimación en un rango de días', async () => {
+      localStorage.setItem('ordenfix-ganancias-inflacion-estimada', 'true');
+      const pedidos = serveRango();
+      renderUI('/ganancias?desde=2026-11-03&hasta=2026-11-20');
+      await screen.findByRole('region', { name: 'Contra la inflación' });
+      expect(pedidos[0]).not.toContain('inflacionEstimada');
+    });
+  });
+
   describe('selector de mes', () => {
     it('va al mes anterior y al siguiente, y lo deja en la URL', async () => {
       const pedidos = serve();

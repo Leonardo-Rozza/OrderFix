@@ -30,6 +30,17 @@ export interface ComparacionInflacion {
   total: VariacionReal;
   /** null si a alguno de los dos meses le falta algún costo. */
   ganancia: VariacionReal | null;
+  /** true si `inflacion` es la del mes anterior, usada porque la del mes todavía no se publicó. */
+  estimada: boolean;
+  /** Mes (YYYY-MM) de la inflación usada; null si no es una estimación. */
+  inflacionDe: string | null;
+}
+
+/** Estimación posible pero no pedida: qué mes y qué inflación se usarían. */
+export interface EstimacionDisponible {
+  mes: string;
+  /** En porcentaje. */
+  inflacion: number;
 }
 
 export type MotivoSinComparacion = 'MES_EN_CURSO' | 'SIN_MES_ANTERIOR' | 'INFLACION_PENDIENTE' | 'RANGO';
@@ -53,4 +64,6 @@ export interface GananciasMes {
   anterior: MesAnterior | null;
   comparacion: ComparacionInflacion | null;
   sinComparacion: MotivoSinComparacion | null;
+  /** Solo en un mes cerrado sin inflación publicada, cuando no se pidió estimarla; null en el resto. */
+  estimacionDisponible: EstimacionDisponible | null;
 }

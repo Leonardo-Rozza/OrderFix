@@ -145,7 +145,7 @@ export const queryKeys = {
   },
   ganancias: {
     all: ['ganancias'] as const,
-    mes: (mes: string) => ['ganancias', mes] as const,
+    mes: (mes: string, estimada = false) => (estimada ? ['ganancias', mes, 'estimada'] as const : ['ganancias', mes] as const),
     rango: (desde: string, hasta: string) => ['ganancias', 'rango', desde, hasta] as const,
   },
   legal: {

@@ -1061,11 +1061,11 @@ test('ganancias: cambia de mes sin overflow, con objetivos táctiles y el motivo
 
   for (const control of await editableMetrics(page, 'main button, main a[href]')) expectTouchSized(control);
 
-  // Pasar al mes en curso apaga "siguiente" y dice por qué en pantalla.
+  // Pasar al mes en curso apaga "siguiente" y dice por qué (descripción accesible, sin texto largo al lado).
   await page.getByRole('button', { name: /Mes siguiente/ }).click();
   await expect(page.getByRole('heading', { name: 'Diciembre 2026' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Mes siguiente' })).toBeDisabled();
-  await expect(page.getByText('Diciembre es el mes en curso: todavía no hay un mes siguiente.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Mes siguiente' })).toHaveAccessibleDescription('Diciembre es el mes en curso: todavía no hay un mes siguiente.');
   await expect(page.getByText('Diciembre todavía no terminó.')).toBeVisible();
   await expectNoHorizontalOverflow(page);
 

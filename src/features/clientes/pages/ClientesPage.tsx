@@ -104,7 +104,7 @@ export const ClientesPage = () => {
             </button>
           )}
         >
-          <SearchField label="Buscar clientes" placeholder="Buscar por nombre, apellido o teléfono…" value={q} onChange={onSearch} />
+          <SearchField label="Buscar clientes" placeholder="Buscar por nombre o teléfono…" value={q} onChange={onSearch} />
           <SortSelect
             value={sort}
             onChange={setSort}

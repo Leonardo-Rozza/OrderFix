@@ -10,7 +10,7 @@ import { SortSelect } from '../../../components/SortSelect';
 import { Select } from '../../../components/Select';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
-import { btnPrimary } from '../../../components/ui';
+import { btnPrimary, inputClass } from '../../../components/ui';
 import { BotonConMotivo, MotivoVisible } from '../../../components/BotonConMotivo';
 import { iniciales } from '../../../utils/format';
 import { useListParams, type UseListParamsOptions } from '../../../hooks/useListParams';
@@ -96,11 +96,12 @@ export const EquiposPage = () => {
             </button>
           )}
         >
-          <SearchField label="Buscar equipos" placeholder="Buscar por modelo, serie / IMEI o cliente…" value={q} onChange={onSearch} />
+          <SearchField label="Buscar equipos" placeholder="Buscar modelo, serie, IMEI o cliente…" value={q} onChange={onSearch} />
           <Select
             aria-label="Filtrar por tipo de equipo"
             value={tipo ?? ''}
             containerClassName="w-full sm:w-[190px]"
+            className={`${inputClass()} h-11`}
             onChange={(event) => updateSearchParams((next) => {
               setCanonicalSearchParam(next, 'tipo', event.target.value, '');
               next.delete('page');

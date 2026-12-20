@@ -51,7 +51,7 @@ export const ReparacionesToolbar = ({ vista, onVista, q, onSearch, sort, onSort,
       )}
     </Link>
 
-    <SearchField label="Buscar reparaciones" placeholder="Buscar equipo, cliente o problema…" value={q} onChange={onSearch} />
+    <SearchField label="Buscar reparaciones" placeholder="Buscar equipo, cliente o falla…" value={q} onChange={onSearch} />
 
     {vista === 'list' && (
       <SortSelect

@@ -55,7 +55,9 @@ describe('vercel.json security headers', () => {
       }),
     );
     expect(directives['default-src']).toBe("'self'");
-    expect(directives['script-src']).toBe("'self'");
+    expect(directives['script-src']).toBe("'self' https://accounts.google.com/gsi/client");
+    expect(directives['frame-src']).toBe('https://accounts.google.com/gsi/');
+    expect(directives['style-src']).toContain('https://accounts.google.com/gsi/style');
     expect(directives['object-src']).toBe("'none'");
     expect(directives['frame-ancestors']).toBe("'none'");
     expect(directives['base-uri']).toBe("'self'");
@@ -66,5 +68,6 @@ describe('vercel.json security headers', () => {
     expect(directives['connect-src']).toContain("'self'");
     expect(directives).toHaveProperty('upgrade-insecure-requests');
     expect(csp).not.toMatch(/script-src[^;]*unsafe/);
+    expect(directives['script-src']).not.toContain('*');
   });
 });

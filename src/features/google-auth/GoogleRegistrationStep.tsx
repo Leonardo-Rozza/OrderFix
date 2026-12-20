@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { authButton, authError, authEyebrow, authField, authLabel, authNotice, authTitle } from '../../components/auth/authClasses';
+import { authButton, authError, authEyebrow, authField, authFormStack, authLabel, authLead, authNotice, authStack, authTitle } from '../../components/auth/authClasses';
 import { LegalFooterLinks } from '../../components/LegalLinks';
 import { useGoogleAuthMutation } from '../../api/mutations/googleAuth.mutations';
 import { getApiErrorBody, hasApiErrorCode, mensajeDeCodigo } from '../../api/errors';
@@ -98,14 +98,14 @@ export const GoogleRegistrationStep = ({ pending, onSession, onCancel }: Props) 
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={authStack}>
       <div className="flex flex-col gap-1.5">
         <span className={authEyebrow}>REGISTRO</span>
         <h1 className={authTitle}>Terminá de crear tu cuenta</h1>
-        <p className="m-0 text-[15px] text-text-2">Entraste con Google. Faltan unos datos para armar tu taller.</p>
+        <p className={authLead}>Entraste con Google. Faltan unos datos para armar tu taller.</p>
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5" aria-busy={busy}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className={authFormStack} aria-busy={busy}>
         <div>
           <label htmlFor="google-email" className={authLabel}>Cuenta de Google</label>
           <input id="google-email" type="email" readOnly value={pending.email} className={`${authField} opacity-80`} />
@@ -116,7 +116,7 @@ export const GoogleRegistrationStep = ({ pending, onSession, onCancel }: Props) 
             className={authField} aria-invalid={!!errors.nombreTaller} aria-describedby={errors.nombreTaller ? 'google-taller-error' : undefined} />
           {errors.nombreTaller && <p id="google-taller-error" role="alert" className={authError}>{errors.nombreTaller.message}</p>}
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 short:gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="google-nombre" className={authLabel}>Tu nombre</label>
             <input id="google-nombre" disabled={busy} autoComplete="name" {...register('nombreAdmin')} className={authField}

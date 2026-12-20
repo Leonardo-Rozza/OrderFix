@@ -9,7 +9,7 @@ import { clearLoginHandoff, peekLoginHandoff } from '../store/loginHandoff';
 import { clearLoginNotice, peekLoginNotice } from '../store/loginNotice';
 import { hasApiErrorCode, MENSAJE_SOLO_TITULAR } from '../api/errors';
 import { AuthLayout } from '../components/auth/AuthLayout';
-import { authButton, authError, authEyebrow, authField, authLabel, authNotice, authTitle } from '../components/auth/authClasses';
+import { authButton, authError, authEyebrow, authField, authLabel, authLead, authNotice, authStack, authTitle } from '../components/auth/authClasses';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 import { LegalFooterLinks } from '../components/LegalLinks';
@@ -103,11 +103,11 @@ export const LoginPage = () => {
 
   return (
     <AuthLayout title="Iniciá sesión" variant="split">
-      <div className="flex flex-col gap-5">
+      <div className={authStack}>
         <div className="flex flex-col gap-1.5">
           <span className={authEyebrow}>ACCESO</span>
           <h1 className={authTitle}>Iniciá sesión</h1>
-          <p className="m-0 text-[15px] text-text-2">Ingresá con tu cuenta del taller.</p>
+          <p className={authLead}>Ingresá con tu cuenta del taller.</p>
         </div>
 
         {notice && <p role="status" className={authNotice}>{notice}</p>}
@@ -117,7 +117,7 @@ export const LoginPage = () => {
           Tu acceso fue desactivado. Tus sesiones anteriores ya no permiten ingresar.
         </p>}
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className={authStack}>
           <div>
             <label htmlFor="login-email" className={authLabel}>Email</label>
             <input

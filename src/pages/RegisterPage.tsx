@@ -6,7 +6,7 @@ import { Link, useNavigate } from 'react-router';
 import { useRegisterMutation } from '../api/mutations/auth.mutations';
 import { useAuth } from '../store/auth.store';
 import { AuthLayout } from '../components/auth/AuthLayout';
-import { authButton, authError, authEyebrow, authField, authLabel, authTitle } from '../components/auth/authClasses';
+import { authButton, authError, authEyebrow, authField, authFormStack, authLabel, authLead, authStack, authTitle } from '../components/auth/authClasses';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
 import { hasApiErrorCode } from '../api/errors';
@@ -110,24 +110,24 @@ export const RegisterPage = () => {
 
   return (
     <AuthLayout title="Creá tu taller" variant="split">
-      <div className="flex flex-col gap-5">
+      <div className={authStack}>
         <div className="flex flex-col gap-1.5">
           <span className={authEyebrow}>REGISTRO</span>
           <h1 className={authTitle}>Creá tu taller</h1>
-          <p className="m-0 text-[15px] text-text-2">Empezá gratis. 14 días de prueba, sin tarjeta.</p>
+          <p className={authLead}>Empezá gratis. 14 días de prueba, sin tarjeta.</p>
         </div>
 
           <GoogleSignInSection placement="before" onCredential={(c) => void google.submitCredential(c)}
             busy={google.busy || busy} notice={google.notice} />
 
-          <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className={authFormStack}>
             <div>
               <label htmlFor="registro-taller" className={labelClass}>Nombre del taller</label>
               <input disabled={busy} id="registro-taller" placeholder="CelExpress" {...register('nombreTaller')} className={fieldClass} aria-invalid={!!errors.nombreTaller} aria-describedby={errors.nombreTaller ? 'registro-taller-error' : undefined} />
               {errors.nombreTaller && <p id="registro-taller-error" role="alert" className={errClass}>{errors.nombreTaller.message}</p>}
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 short:gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="registro-nombre" className={labelClass}>Tu nombre</label>
                 <input disabled={busy} id="registro-nombre" placeholder="Juan" {...register('nombreAdmin')} className={fieldClass} aria-invalid={!!errors.nombreAdmin} aria-describedby={errors.nombreAdmin ? 'registro-nombre-error' : undefined} />
@@ -140,6 +140,7 @@ export const RegisterPage = () => {
               </div>
             </div>
 
+            <div className="space-y-5 short:grid short:grid-cols-2 short:gap-3 short:space-y-0">
             <div>
               <label htmlFor="registro-email" className={labelClass}>Email</label>
               <input disabled={busy} id="registro-email" type="email" autoComplete="email" placeholder="juan@celexpress.com" {...register('email')} className={fieldClass} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'registro-email-error' : undefined} />
@@ -150,6 +151,7 @@ export const RegisterPage = () => {
               <label htmlFor="registro-password" className={labelClass}>Contraseña</label>
               <PasswordInput disabled={busy} id="registro-password" autoComplete="new-password" placeholder="Mínimo 6 caracteres" {...register('password')} className={fieldClass} aria-invalid={!!errors.password} aria-describedby={errors.password ? 'registro-password-error' : undefined} />
               {errors.password && <p id="registro-password-error" role="alert" className={errClass}>{errors.password.message}</p>}
+            </div>
             </div>
 
             {legal.isPending && <p role="status" className="text-[13px] text-text-3">Cargando condiciones…</p>}

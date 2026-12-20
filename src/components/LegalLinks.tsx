@@ -8,7 +8,7 @@ export const LegalFooterLinks = () => {
   const { data } = useLegalDocumentsQuery();
   if (!data?.length) return null;
   return (
-    <nav aria-label="Documentos legales" className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[12.5px] text-text-3">
+    <nav aria-label="Documentos legales" className="mt-3 short:mt-0 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[12.5px] text-text-3">
       {data.map((document) => (
         // New tab so a half-filled form is never lost.
         <a key={document.id} href={legalPath(document.tipo)} target="_blank" rel="noopener noreferrer" className={linkClass}>

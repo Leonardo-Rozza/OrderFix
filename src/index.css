@@ -1,4 +1,7 @@
 @import "tailwindcss";
+
+/* Short desktop viewports (720p laptops): the auth screens compact themselves instead of scrolling. */
+@custom-variant short (@media (max-height: 760px) and (min-width: 1024px));
 @config "../tailwind.config.ts";
 
 /* ============================================================

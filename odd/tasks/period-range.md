@@ -24,7 +24,21 @@ Owner feedback 2026-12-20 on Cobros and Ganancias:
 
 ## Tasks
 - [ ] R1 backend: range query on /api/ganancias with tests and API docs.
-- [ ] R2 frontend: "¿Qué incluye?" popovers, smaller empty states, DateRangePicker on Ganancias and Cobros, tests.
+- [x] R2 frontend: "¿Qué incluye?" popovers, smaller empty states, DateRangePicker on Ganancias and Cobros, tests.
 - [ ] R3 checks: full Vitest, tsc, eslint, Docker e2e, `./mvnw test`, hands-on with the owner.
 
 ## Progress
+
+### R2 frontend (2026-12-20)
+Commits on `feat/period-range`:
+- 172e347 feat(ui): move module explanations behind a ¿Qué incluye? popover (InfoPopover, `PageToolbar` prop `info`, Cobros and Ganancias asides removed)
+- cd811dd style(ui): make empty-state titles one step smaller (EmptyState and the Dashboard empty block: 14px bold)
+- 2a70a6e feat(ui): add a DateRangePicker with a shaded two-month calendar (phone: Modal sheet, md+: floating dialog)
+- b21a145 feat(ganancias): choose any range of days with the period picker (types, query key, error copy, URL `?desde&hasta`)
+- 90a3815 feat(cobros): pick the period with the range calendar (drafts and typed dates removed; same `desde`/`hasta` params)
+- 5075838 test(e2e): cover the period picker and the ¿Qué incluye? popover (new e2e/period-range.spec.ts, mobile.spec.ts, helpers mockApi range support, Cobros specs moved to the picker)
+
+Decisions: "Volver al mes" and "Limpiar" in Ganancias go to the month where the range ends; ranges over 366 days are accepted by the calendar as a draft but cannot be applied (reason shown); a deep link with a too-long, future or reversed range reaches the backend and shows its 400 message without a retry button; a link carrying only one end in Cobros shows "Desde el ..." / "Hasta el ...".
+
+Checks: `npx vitest run --maxWorkers=2 --shard=1/2` 114 files, 1341 tests passed; `--shard=2/2` 114 files, 1262 tests passed; `npx tsc -b --noEmit` clean; `npx eslint src e2e vite.config.ts` clean. Playwright specs written but not run (the parent runs them). Not checked in a browser: the range shading CSS and the 320px layout.
+

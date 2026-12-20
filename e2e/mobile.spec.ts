@@ -1077,6 +1077,51 @@ test('ganancias: cambia de mes sin overflow, con objetivos táctiles y el motivo
   await expectNoHorizontalOverflow(page);
 });
 
+test('ganancias: el calendario de rango se abre como hoja de un mes, sin overflow, y la explicación entra en pantalla', async ({ page, context }) => {
+  await seedAuth(context);
+  await page.clock.setFixedTime(new Date('2026-12-19T15:00:00Z'));
+  await mockApi(page, {
+    ...SMOKE_DATA,
+    ganancias: (mes, rango) => (rango
+      ? { ...GANANCIAS_NOVIEMBRE, mes: null, ...rango, anterior: null, comparacion: null, sinComparacion: 'RANGO' }
+      : { ...GANANCIAS_NOVIEMBRE, mes, desde: `${mes}-01`, hasta: `${mes}-28` }),
+  });
+
+  await page.goto('/ganancias?mes=2026-11');
+  await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
+
+  const info = page.getByRole('button', { name: '¿Qué incluye?', exact: true });
+  await info.click();
+  const note = page.getByRole('note', { name: 'Qué cuenta Ganancias' });
+  await expect(note).toBeVisible();
+  const noteBox = await note.boundingBox();
+  const viewport = page.viewportSize();
+  expect(noteBox && viewport && noteBox.x >= 0 && noteBox.x + noteBox.width <= viewport.width).toBe(true);
+  await expectNoHorizontalOverflow(page);
+  await page.keyboard.press('Escape');
+  await expect(note).toBeHidden();
+
+  const trigger = page.getByRole('button', { name: 'Período: Elegí las fechas', exact: true });
+  expect(Math.round((await trigger.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  await trigger.click();
+  const panel = page.getByRole('dialog', { name: 'Período', exact: true });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('grid')).toHaveCount(1);
+  await expectNoHorizontalOverflow(page);
+  const panelBox = await panel.boundingBox();
+  expect(panelBox && viewport && panelBox.x >= 0 && panelBox.x + panelBox.width <= viewport.width).toBe(true);
+
+  await panel.getByRole('button', { name: /^martes, 3 de noviembre de 2026/ }).click();
+  await expect(panel.getByText('Elegí el día final')).toBeVisible();
+  await panel.getByRole('button', { name: /^viernes, 20 de noviembre de 2026/ }).click();
+  await panel.getByRole('button', { name: 'Aplicar', exact: true }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole('heading', { name: '3 nov – 20 nov 2026' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Volver al mes', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Contra la inflación' })).toContainText('eligiendo un mes entero');
+  await expectNoHorizontalOverflow(page);
+});
+
 test('ganancias: un empleado ve el aviso y la pantalla no pide datos', async ({ page, context }) => {
   await seedAuth(context, futureToken('ROLE_USER'));
   const pedidos: string[] = [];

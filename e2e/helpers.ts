@@ -287,8 +287,8 @@ export interface MockData {
   caja?: Record<string, unknown>;
   /** Configuración mutable de referencias públicas del taller. */
   datosCobro?: Record<string, unknown>;
-  /** Respuesta de /ganancias según el mes pedido (YYYY-MM). */
-  ganancias?: (mes: string) => Record<string, unknown>;
+  /** Respuesta de /ganancias según el mes pedido (YYYY-MM) o, si se pidió un rango de días, ese rango. */
+  ganancias?: (mes: string, rango?: { desde: string; hasta: string }) => Record<string, unknown>;
   /** Configuración de dólar y recargo (GET /precios/config); el PUT la reemplaza. Por defecto: dólar oficial y recargo 40 %. */
   preciosConfig?: Record<string, unknown>;
   /** Respuesta de GET /inventario/precios-atrasados. */
@@ -586,7 +586,10 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
     // Ganancias del mes (solo administradores)
     if (pathname.endsWith('/api/ganancias') && method === 'GET') {
       const mes = url.searchParams.get('mes') ?? '2026-12';
-      return route.fulfill({ json: data.ganancias ? data.ganancias(mes) : { mes, enCurso: false, reparaciones: 0, total: 0, costoRepuestos: 0, ganancia: null, sinCosto: [], anterior: null, comparacion: null, sinComparacion: 'SIN_MES_ANTERIOR' } });
+      const desde = url.searchParams.get('desde');
+      const hasta = url.searchParams.get('hasta');
+      const rango = desde && hasta ? { desde, hasta } : undefined;
+      return route.fulfill({ json: data.ganancias ? data.ganancias(mes, rango) : { mes: rango ? null : mes, desde: rango?.desde ?? `${mes}-01`, hasta: rango?.hasta ?? `${mes}-28`, enCurso: false, reparaciones: 0, total: 0, costoRepuestos: 0, ganancia: null, sinCosto: [], anterior: null, comparacion: null, sinComparacion: rango ? 'RANGO' : 'SIN_MES_ANTERIOR' } });
     }
 
     // Caja por período

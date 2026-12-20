@@ -1,0 +1,107 @@
+import { expect, test, type Page } from '@playwright/test';
+import { mockApi, seedAuth } from './helpers';
+
+const BASE = {
+  enCurso: false,
+  reparaciones: 12,
+  total: 900_000,
+  costoRepuestos: 310_000,
+  ganancia: 590_000,
+  sinCosto: [],
+};
+
+const ganancias = (mes: string, rango?: { desde: string; hasta: string }) => (rango
+  ? { ...BASE, mes: null, ...rango, anterior: null, comparacion: null, sinComparacion: 'RANGO' }
+  : {
+    ...BASE,
+    mes,
+    desde: `${mes}-01`,
+    hasta: `${mes}-28`,
+    anterior: null,
+    comparacion: null,
+    sinComparacion: 'INFLACION_PENDIENTE',
+  });
+
+const expectNoHorizontalOverflow = async (page: Page) => {
+  const { clientWidth, scrollWidth } = await page.evaluate(() => ({
+    clientWidth: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+};
+
+test.beforeEach(async ({ page, context }) => {
+  await seedAuth(context);
+  // Fecha fija: el último día elegible y los dos meses que abre el calendario no dependen del día en que corra.
+  await page.clock.setFixedTime(new Date('2026-12-19T15:00:00Z'));
+  await mockApi(page, { ganancias });
+});
+
+test('ganancias: elige un rango en el calendario de dos meses y vuelve al mes', async ({ page }) => {
+  await page.goto('/ganancias?mes=2026-11');
+  await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Período: Elegí las fechas', exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'Período', exact: true });
+  await expect(panel).toBeVisible();
+  // Noviembre y diciembre lado a lado; hoy es el último día elegible.
+  await expect(panel.getByRole('grid')).toHaveCount(2);
+  await expect(panel.getByRole('button', { name: /20 de diciembre de 2026/ })).toHaveCount(0);
+
+  await panel.getByRole('button', { name: /^martes, 3 de noviembre de 2026/ }).click();
+  await expect(panel.getByText('Elegí el día final')).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Aplicar', exact: true })).toBeDisabled();
+  await panel.getByRole('button', { name: /^viernes, 20 de noviembre de 2026/ }).click();
+  await expect(panel.getByText('18 días: 3 nov – 20 nov 2026')).toBeVisible();
+
+  const bounds = await panel.boundingBox();
+  const viewport = page.viewportSize();
+  expect(bounds && viewport && bounds.x >= 0 && bounds.x + bounds.width <= viewport.width).toBe(true);
+
+  await panel.getByRole('button', { name: 'Aplicar', exact: true }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole('heading', { name: '3 nov – 20 nov 2026' })).toBeVisible();
+  await expect(page).toHaveURL(/\/ganancias\?desde=2026-11-03&hasta=2026-11-20$/);
+  await expect(page.getByRole('region', { name: 'Contra la inflación' }))
+    .toContainText('La comparación con el mes anterior y la inflación se ve eligiendo un mes entero.');
+  await expectNoHorizontalOverflow(page);
+
+  await page.getByRole('button', { name: 'Volver al mes', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
+  await expect(page).toHaveURL(/\/ganancias\?mes=2026-11$/);
+});
+
+test('ganancias: Escape cierra el calendario sin cambiar el período', async ({ page }) => {
+  await page.goto('/ganancias?mes=2026-11');
+  const trigger = page.getByRole('button', { name: 'Período: Elegí las fechas', exact: true });
+  await trigger.click();
+  const panel = page.getByRole('dialog', { name: 'Período', exact: true });
+  await panel.getByRole('button', { name: /^martes, 3 de noviembre de 2026/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Noviembre 2026' })).toBeVisible();
+  await expect(page).toHaveURL(/\/ganancias\?mes=2026-11$/);
+});
+
+test('ganancias: "¿Qué incluye?" abre la explicación y se cierra con Escape y con un clic afuera', async ({ page }) => {
+  await page.goto('/ganancias?mes=2026-11');
+  await expect(page.getByRole('complementary')).toHaveCount(0);
+  const trigger = page.getByRole('button', { name: '¿Qué incluye?', exact: true });
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+  await trigger.click();
+  const note = page.getByRole('note', { name: 'Qué cuenta Ganancias' });
+  await expect(note).toBeVisible();
+  await expect(note).toContainText('no el dinero cobrado');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+
+  await page.keyboard.press('Escape');
+  await expect(note).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await expect(note).toBeVisible();
+  await page.getByRole('heading', { name: 'Noviembre 2026' }).click();
+  await expect(note).toBeHidden();
+});

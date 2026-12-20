@@ -129,18 +129,20 @@ test('parámetros inválidos se limpian sin borrar parámetros ajenos', async ({
 
   await page.goto('/caja?desde=2026-02-30&hasta=fecha&externo=1');
   await expect.poll(() => paramsOf(page)).toEqual({ externo: '1' });
-  await expect(page.getByRole('textbox', { name: 'Desde', exact: true })).toHaveValue('');
-  await expect(page.getByRole('textbox', { name: 'Hasta', exact: true })).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Período: Elegí las fechas', exact: true })).toBeVisible();
 });
 
 test('Cobros recorre el rango con Back/Forward y Hoy sin cambiar /caja', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-09-19T15:00:00Z'));
   await page.goto('/caja?externo=1');
 
   await expect(page.getByRole('heading', { name: 'Cobros', exact: true })).toBeVisible();
 
-  await page.getByRole('textbox', { name: 'Desde', exact: true }).fill('01/08/2026');
-  await expect.poll(() => paramsOf(page)).toMatchObject({ externo: '1', desde: '2026-08-01' });
-  await page.getByRole('textbox', { name: 'Hasta', exact: true }).fill('15/08/2026');
+  await page.getByRole('button', { name: 'Período: Elegí las fechas', exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'Período', exact: true });
+  await panel.getByRole('button', { name: /^sábado, 1 de agosto de 2026/ }).click();
+  await panel.getByRole('button', { name: /^sábado, 15 de agosto de 2026/ }).click();
+  await panel.getByRole('button', { name: 'Aplicar', exact: true }).click();
   await expect.poll(() => paramsOf(page)).toEqual({
     externo: '1',
     desde: '2026-08-01',
@@ -148,17 +150,15 @@ test('Cobros recorre el rango con Back/Forward y Hoy sin cambiar /caja', async (
   });
 
   await page.goBack();
-  await expect(page.getByRole('textbox', { name: 'Desde', exact: true })).toHaveValue('01/08/2026');
-  await expect(page.getByRole('textbox', { name: 'Hasta', exact: true })).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Período: Elegí las fechas', exact: true })).toBeVisible();
   await page.goForward();
-  await expect(page.getByRole('textbox', { name: 'Hasta', exact: true })).toHaveValue('15/08/2026');
+  await expect(page.getByRole('button', { name: 'Período: 1 ago – 15 ago 2026', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Hoy' }).click();
   await expect.poll(() => paramsOf(page)).toEqual({ externo: '1' });
 
   await page.goBack();
-  await expect(page.getByRole('textbox', { name: 'Desde', exact: true })).toHaveValue('01/08/2026');
-  await expect(page.getByRole('textbox', { name: 'Hasta', exact: true })).toHaveValue('15/08/2026');
+  await expect(page.getByRole('button', { name: 'Período: 1 ago – 15 ago 2026', exact: true })).toBeVisible();
 });
 
 test('alta por nuevo=1 reemplaza la entrada y Atrás no reabre el formulario', async ({ page }) => {

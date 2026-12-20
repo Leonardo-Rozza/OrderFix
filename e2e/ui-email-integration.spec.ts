@@ -96,14 +96,10 @@ for (const width of [1280, 320]) {
     await page.goto('/caja?desde=2026-09-01&hasta=2026-09-19');
     await expectPreviewOnly(page, session.requests, session.token);
     await expect(page.getByRole('button', { name: 'Registrar cobro', exact: true })).toBeDisabled();
-    await expect(page.getByRole('textbox', { name: 'Desde', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('textbox', { name: 'Hasta', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Abrir calendario: Desde', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Período:/ })).toHaveCount(0);
 
     await session.confirmProfile();
-    await expect(page.getByRole('textbox', { name: 'Desde', exact: true })).toHaveValue('01/09/2026');
-    await expect(page.getByRole('textbox', { name: 'Hasta', exact: true })).toHaveValue('19/09/2026');
-    await expect(page.getByRole('button', { name: 'Abrir calendario: Desde', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Período: 1 sep – 19 sep 2026', exact: true })).toBeEnabled();
     await expect(page.getByText('No hay cobros en el período', { exact: true })).toBeVisible();
     const cajaRequests = () => session.requests.filter(({ url }) => url.pathname === '/api/caja');
     await expect.poll(() => cajaRequests().length).toBeGreaterThan(0);

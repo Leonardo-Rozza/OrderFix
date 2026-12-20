@@ -79,94 +79,67 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: `${evidenceDirectory}/${name}${suffix}.png`, animations: 'disabled' });
 }
 
-test('Cobros conserva un borrador inválido sin consultar y confirma el día bisiesto como ISO', async ({ page, context }) => {
+const periodo = (page: Page) => page.getByRole('dialog', { name: 'Período', exact: true });
+const pickerTrigger = (page: Page, text: string) => page.getByRole('button', { name: `Período: ${text}`, exact: true });
+
+test('Cobros: el rango elegido en el calendario viaja como ISO y Atrás lo restaura', async ({ page, context }) => {
   const requests = await prepare(page, context);
-  await page.goto('/caja?desde=2024-02-01&hasta=2024-03-31&externo=1');
-  await expect.poll(() => requests).toEqual([{ desde: '2024-02-01', hasta: '2024-03-31' }]);
-  await expect(input(page, 'Desde')).toHaveValue('01/02/2024');
-  await expect(input(page, 'Hasta')).toHaveValue('31/03/2024');
+  await page.goto('/caja?externo=1');
+  await expect.poll(() => requests).toEqual([{ desde: null, hasta: null }]);
 
-  for (const invalid of ['29/02/2026', '31/04/2024', '29/02/']) {
-    await input(page, 'Desde').fill(invalid);
-    await input(page, 'Desde').press('Tab');
-    await expect(input(page, 'Desde')).toHaveValue(invalid);
-    await expect(input(page, 'Desde')).toHaveAttribute('aria-invalid', 'true');
-    expect(paramsOf(page).get('desde')).toBe('2024-02-01');
-    expect(requests).toHaveLength(1);
-  }
-
-  await input(page, 'Desde').fill('29/02/2024');
-  await expect.poll(() => requests.at(-1)).toEqual({ desde: '2024-02-29', hasta: '2024-03-31' });
-  expect(paramsOf(page).get('desde')).toBe('2024-02-29');
-  expect(paramsOf(page).get('externo')).toBe('1');
-  await expect(input(page, 'Desde')).not.toHaveAttribute('aria-invalid', 'true');
-  await page.goBack();
-  await expect(input(page, 'Desde')).toHaveValue('01/02/2024');
-  await page.goForward();
-  await expect(input(page, 'Desde')).toHaveValue('29/02/2024');
-});
-
-test('Cobros permite corregir un rango invertido y conserva sus límites al elegir con teclado', async ({ page, context }) => {
-  const requests = await prepare(page, context);
-  await page.goto('/caja?desde=2026-08-20&hasta=2026-08-10&externo=1');
-  await expect(input(page, 'Desde')).toHaveValue('20/08/2026');
-  await expect(input(page, 'Hasta')).toHaveValue('10/08/2026');
-  await expect(input(page, 'Hasta')).toHaveAttribute('aria-invalid', 'true');
-  expect(requests).toEqual([]);
-
-  await input(page, 'Hasta').fill('25/08/2026');
-  await expect.poll(() => requests).toEqual([{ desde: '2026-08-20', hasta: '2026-08-25' }]);
-  await trigger(page, 'Hasta').focus();
-  await page.keyboard.press('Enter');
-  const panel = calendar(page, 'Hasta');
+  await pickerTrigger(page, 'Elegí las fechas').click();
+  const panel = periodo(page);
   await expect(panel).toBeVisible();
-  await expect(day(panel, '19 de agosto de 2026')).toBeDisabled();
-  const selectedDay = day(panel, '25 de agosto de 2026');
-  await expect(selectedDay).toBeFocused();
-  await selectedDay.press('ArrowLeft');
-  await expect(day(panel, '24 de agosto de 2026')).toBeFocused();
-  await page.keyboard.press('Enter');
+  await expect(panel.getByRole('grid')).toHaveCount(2);
+  await expect(panel.getByRole('button', { name: 'Aplicar', exact: true })).toBeDisabled();
+  await day(panel, 'sábado, 1 de agosto de 2026').click();
+  await expect(panel.getByText('Elegí el día final')).toBeVisible();
+  await day(panel, 'sábado, 15 de agosto de 2026').click();
+  await expect(panel.getByText('15 días: 1 ago – 15 ago 2026')).toBeVisible();
+  await panel.getByRole('button', { name: 'Aplicar', exact: true }).click();
   await expect(panel).toBeHidden();
-  await expect(trigger(page, 'Hasta')).toBeFocused();
-  await expect(input(page, 'Hasta')).toHaveValue('24/08/2026');
-  await expect.poll(() => requests.at(-1)).toEqual({ desde: '2026-08-20', hasta: '2026-08-24' });
+  await expect(pickerTrigger(page, '1 ago – 15 ago 2026')).toBeFocused();
+  await expect.poll(() => requests.at(-1)).toEqual({ desde: '2026-08-01', hasta: '2026-08-15' });
+  expect(paramsOf(page).get('externo')).toBe('1');
 
-  const startPanel = await openCalendar(page, 'Desde');
-  await expect(day(startPanel, '25 de agosto de 2026')).toBeDisabled();
-  await page.keyboard.press('Escape');
-  await expect(startPanel).toBeHidden();
-  await expect(trigger(page, 'Desde')).toBeFocused();
+  await page.goBack();
+  await expect(pickerTrigger(page, 'Elegí las fechas')).toBeVisible();
+  await page.goForward();
+  await expect(pickerTrigger(page, '1 ago – 15 ago 2026')).toBeVisible();
 });
 
-test('calendario navega por mes y año, limpia y usa el día local en Hoy', async ({ page, context }) => {
+test('Cobros: el calendario no pasa de hoy, se maneja con teclado y Escape no aplica nada', async ({ page, context }) => {
   const requests = await prepare(page, context);
-  await page.goto('/caja?desde=2026-08-01&hasta=2026-09-30&externo=1');
-  await expect.poll(() => requests).toHaveLength(1);
+  await page.goto('/caja?desde=2026-08-20&hasta=2026-08-25&externo=1');
+  await expect.poll(() => requests).toEqual([{ desde: '2026-08-20', hasta: '2026-08-25' }]);
 
-  const panel = await openCalendar(page, 'Desde');
-  await panel.getByRole('button', { name: 'Mes anterior', exact: true }).click();
-  await expect(panel.getByRole('grid')).toHaveAccessibleName(/julio.*2026/i);
-  await panel.getByRole('button', { name: 'Mes siguiente', exact: true }).click();
-  await expect(panel.getByRole('grid')).toHaveAccessibleName(/agosto.*2026/i);
-  await panel.getByRole('combobox', { name: 'Año', exact: true }).selectOption('2024');
-  await panel.getByRole('combobox', { name: 'Mes', exact: true }).selectOption('1');
-  await day(panel, '29 de febrero de 2024').click();
+  const open = pickerTrigger(page, '20 ago – 25 ago 2026');
+  await open.focus();
+  await page.keyboard.press('Enter');
+  const panel = periodo(page);
+  await expect(panel).toBeVisible();
+  await expect(day(panel, '19 de septiembre de 2026')).toHaveCount(0);
+  await expect(day(panel, '18 de septiembre de 2026')).toBeEnabled();
+  await expect(panel.getByRole('button', { name: 'Mes siguiente', exact: true })).toHaveAttribute('aria-disabled', 'true');
+
+  await day(panel, 'viernes, 4 de septiembre de 2026').click();
+  await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
-  await expect(trigger(page, 'Desde')).toBeFocused();
-  await expect(input(page, 'Desde')).toHaveValue('29/02/2024');
-  await expect.poll(() => requests.at(-1)).toEqual({ desde: '2024-02-29', hasta: '2026-09-30' });
+  await expect(open).toBeFocused();
+  expect(requests).toHaveLength(1);
+  expect(paramsOf(page).get('desde')).toBe('2026-08-20');
+});
 
-  const endPanel = await openCalendar(page, 'Hasta');
-  await endPanel.getByRole('button', { name: 'Limpiar fecha', exact: true }).click();
-  await expect(endPanel).toBeHidden();
-  await expect(input(page, 'Hasta')).toHaveValue('');
-  await expect.poll(() => requests.at(-1)).toEqual({ desde: '2024-02-29', hasta: null });
-
-  await openCalendar(page, 'Hasta');
-  await endPanel.getByRole('button', { name: 'Hoy', exact: true }).click();
-  await expect(input(page, 'Hasta')).toHaveValue('18/09/2026');
-  await expect.poll(() => requests.at(-1)).toEqual({ desde: '2024-02-29', hasta: localToday });
-  expect(paramsOf(page).get('externo')).toBe('1');
+test('Cobros: un rango de más de 366 días explica el límite y no se puede aplicar', async ({ page, context }) => {
+  await prepare(page, context);
+  await page.goto('/caja?desde=2025-01-01&hasta=2025-01-10');
+  await pickerTrigger(page, '1 ene – 10 ene 2025').click();
+  const panel = periodo(page);
+  await day(panel, 'miércoles, 1 de enero de 2025').click();
+  for (let i = 0; i < 14; i += 1) await panel.getByRole('button', { name: 'Mes siguiente', exact: true }).click();
+  await day(panel, 'viernes, 18 de septiembre de 2026').click();
+  await expect(panel.getByRole('alert')).toContainText('El máximo es 366');
+  await expect(panel.getByRole('button', { name: 'Aplicar', exact: true })).toBeDisabled();
 });
 
 test('Reparación bloquea una fecha imposible antes del ingreso rápido y envía fechas ISO al corregir', async ({ page, context }) => {
@@ -279,8 +252,10 @@ for (const viewport of [
     await page.getByRole('dialog', { name: '¿Descartar los cambios?', exact: true })
       .getByRole('button', { name: 'Descartar cambios', exact: true }).click();
     await expect(modal).toBeHidden();
-    await page.goto('/caja?desde=2026-09-01&hasta=2026-09-30');
-    const cajaPanel = await openCalendar(page, 'Hasta');
+    await page.goto('/caja?desde=2026-09-01&hasta=2026-09-18');
+    await pickerTrigger(page, '1 sep – 18 sep 2026').click();
+    const cajaPanel = periodo(page);
+    await expect(cajaPanel.getByRole('grid').first()).toBeVisible();
     await expectCalendarWithinViewport(page, cajaPanel);
     await capture(page, `cobros-${viewport.width}-${viewport.theme}-calendario`);
   });

@@ -182,7 +182,6 @@ body {
 
 #root { min-height: 100vh; min-height: 100dvh; }
 
-button,
 input,
 select,
 textarea { font: inherit; }
@@ -195,6 +194,9 @@ button,
 /* En @layer base para que las utilidades de color de Tailwind (text-*) puedan
    sobreescribir el color por defecto de los links (si no, pisa a NavLink, etc.). */
 @layer base {
+  /* Inside the layer, so the text-* and font-* utilities of each button win. */
+  button { font: inherit; }
+
   a { color: var(--primary); text-decoration: none; }
   a:hover { color: var(--primary-hover); }
 }

@@ -5,7 +5,7 @@ import { Select } from './Select';
 import './date-calendar.css';
 
 const CalendarDropdown = ({ options, ...props }: DropdownProps) => (
-  <Select {...props} className="h-11 rounded-md border border-border bg-surface-2 px-2 text-[13px] font-semibold text-text outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]">
+  <Select {...props} className="h-11 rounded-md border border-border bg-surface-2 px-2 text-base font-semibold sm:text-[13px] text-text outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]">
     {options?.map((option) => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
   </Select>
 );

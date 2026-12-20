@@ -51,6 +51,8 @@ const MENSAJES_POR_CODIGO: Record<string, string> = {
   SUSCRIPCION_NO_VIGENTE: 'Tu suscripción venció. Activá PRO de nuevo para volver a usar estas funciones.',
   PLAN_SIN_SUSCRIPCION: 'Tu taller no tiene una suscripción activa.',
   PLAN_FREE_SOLO_TITULAR: MENSAJE_SOLO_TITULAR,
+  GOOGLE_CREDENCIAL_INVALIDA: 'No pudimos confirmar tu cuenta de Google. Probá de nuevo.',
+  INVITACION_PENDIENTE: 'Tenés una invitación pendiente. Aceptala desde el email que te enviamos para poder entrar.',
   CLIENTE_CON_EQUIPOS: MOTIVO_CLIENTE_CON_EQUIPOS,
   EQUIPO_CON_REPARACIONES: MOTIVO_EQUIPO_CON_REPARACIONES,
   ARTICULO_EN_USO: MOTIVO_ARTICULO_EN_USO,

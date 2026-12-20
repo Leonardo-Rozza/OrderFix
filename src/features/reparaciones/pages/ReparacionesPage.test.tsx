@@ -63,6 +63,7 @@ const mocks = vi.hoisted(() => ({
   countsError: false,
   refetchCounts: vi.fn(),
   dashboardCounts: {} as Record<EstadoReparacion, number>,
+  avisosPendientes: undefined as number | undefined,
 }));
 
 const stateCounts = (overrides: Partial<Record<EstadoReparacion, number>> = {}): Record<EstadoReparacion, number> => ({
@@ -220,6 +221,7 @@ vi.mock('../../../api/queries/dashboard.queries', () => ({
     data: {
       reparacionesPorEstado: mocks.dashboardCounts,
       totalReparaciones: Object.values(mocks.dashboardCounts).reduce((total, count) => total + count, 0),
+      taller: { avisosPendientes: mocks.avisosPendientes },
     },
     isLoading: false,
     isFetching: false,
@@ -342,10 +344,18 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     mocks.countsError = false;
     mocks.refetchCounts.mockReset();
     mocks.dashboardCounts = stateCounts({ INGRESADO: 1 });
+    mocks.avisosPendientes = undefined;
     reparacion.saldo = 50000;
     reparacion.excedente = 0;
     reparacion.requiereRevision = false;
     reparacion.estadoPago = 'SIN_COBRAR';
+  });
+
+  it('muestra "Por avisar" con la cantidad que informa el tablero de Inicio', () => {
+    mocks.avisosPendientes = 4;
+    renderPage();
+
+    expect(screen.getByRole('link', { name: /Por avisar/ })).toHaveTextContent('4');
   });
 
   it('separa abrir, avanzar y cambiar estado en etapas y permite abrir por teclado', async () => {

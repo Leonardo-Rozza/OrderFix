@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { SortSelect } from '../../../components/SortSelect';
 import { btnPrimary } from '../../../components/ui';
 import { REPARACION_SORT_OPTIONS, REPARACION_VISTAS, type Vista } from '../reparacionesParams';
@@ -10,10 +11,12 @@ interface Props {
   sort: string | undefined;
   onSort: (sort: string) => void;
   onNueva: () => void;
+  /** Clientes por avisar (del tablero de Inicio). Desconocido o 0: la entrada queda, sin número. */
+  avisosPendientes?: number;
 }
 
 /** Vista (etapas o lista), búsqueda, orden (sólo en lista) y alta de una reparación nueva. */
-export const ReparacionesToolbar = ({ vista, onVista, q, onSearch, sort, onSort, onNueva }: Props) => (
+export const ReparacionesToolbar = ({ vista, onVista, q, onSearch, sort, onSort, onNueva, avisosPendientes }: Props) => (
   <div className="flex flex-wrap items-center gap-3">
     <div className="flex rounded-lg bg-surface-3 p-1">
       {REPARACION_VISTAS.map((v) => (
@@ -30,6 +33,16 @@ export const ReparacionesToolbar = ({ vista, onVista, q, onSearch, sort, onSort,
         </button>
       ))}
     </div>
+
+    <Link
+      to="/reparaciones/por-avisar"
+      className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-border-strong bg-surface px-3.5 text-[13px] font-bold text-text transition hover:bg-surface-2 hover:text-text focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]"
+    >
+      Por avisar
+      {avisosPendientes !== undefined && avisosPendientes > 0 && (
+        <span className="rounded-full bg-primary px-2 py-0.5 text-[12px] font-extrabold leading-none text-primary-fg">{avisosPendientes}</span>
+      )}
+    </Link>
 
     <div className="relative w-full sm:ml-auto sm:w-auto sm:min-w-[180px] sm:max-w-[320px] sm:flex-1">
       <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="var(--text-3)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2">

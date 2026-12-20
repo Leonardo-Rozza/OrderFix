@@ -6,3 +6,4 @@ export * from './api/reparacionesCounts.queries';
 export * from './api/reparacion-options.queries';
 export * from './reparacion';
 export { PrecioReparacion } from './components/PrecioReparacion';
+export { AvisosPendientesStrip } from './components/AvisosPendientesStrip';

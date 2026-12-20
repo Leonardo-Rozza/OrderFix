@@ -3,7 +3,7 @@ import { EstadoBadge } from '../components/EstadoBadge';
 import { DashboardRepairSummary } from '../components/DashboardRepairSummary';
 import { ErrorState } from '../components/ErrorState';
 import { KpiSkeleton, CajaSection, TallerSection, TecnicosSection } from '../components/DashboardKpis';
-import { equipoLabel, clienteLabel, ordenLabel, PrecioReparacion } from '../features/reparaciones';
+import { AvisosPendientesStrip, equipoLabel, clienteLabel, ordenLabel, PrecioReparacion } from '../features/reparaciones';
 import { PagoChip } from '../components/PagoChip';
 import { ExportExcelButton } from '../components/ExportExcelButton';
 import { useDashboardQuery } from '../api/queries/dashboard.queries';
@@ -91,6 +91,8 @@ export const DashboardPage = () => {
             <ExportExcelButton />
           </div>
         </div>
+
+        <AvisosPendientesStrip cantidad={taller?.avisosPendientes ?? 0} />
 
         <section aria-label="Indicadores del taller" aria-busy={kpisLoading} className="space-y-5">
           {kpisLoading ? (

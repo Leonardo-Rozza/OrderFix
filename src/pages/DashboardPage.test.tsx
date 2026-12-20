@@ -135,6 +135,7 @@ const renderPage = () => render(
     <Routes>
       <Route path="/dashboard" element={<DashboardPage />} />
       <Route path="/reparaciones" element={<RepairsDestination />} />
+      <Route path="/reparaciones/por-avisar" element={<div>Pantalla por avisar</div>} />
       <Route path="/reparaciones/7" element={<div>Detalle de la reparación 7</div>} />
     </Routes>
   </MemoryRouter>,
@@ -165,6 +166,40 @@ describe('DashboardPage — consistencia de indicadores', () => {
     dashboardData.ultimasReparaciones[0].requiereRevision = false;
     dashboardData.ultimasReparaciones[0].estadoPago = 'PARCIAL';
     dashboardData.ultimasReparaciones[0].estado = 'EN_PROCESO';
+  });
+
+  describe('clientes por avisar', () => {
+    const conAvisos = (avisosPendientes?: number) => {
+      mocks.dashboard.data = { ...dashboardData, taller: { ...tallerData, avisosPendientes } };
+    };
+
+    it.each([
+      [3, '3 clientes por avisar'],
+      [1, '1 cliente por avisar'],
+    ])('con %i pendiente(s) muestra el aviso y lleva a la lista', async (cantidad, texto) => {
+      conAvisos(cantidad);
+      renderPage();
+
+      const link = screen.getByRole('link', { name: new RegExp(texto) });
+      expect(link).toHaveAttribute('href', '/reparaciones/por-avisar');
+      await userEvent.click(link);
+      expect(screen.getByText('Pantalla por avisar')).toBeVisible();
+    });
+
+    it('queda arriba de los indicadores', () => {
+      conAvisos(2);
+      renderPage();
+
+      const link = screen.getByRole('link', { name: /por avisar/ });
+      const kpis = screen.getByRole('region', { name: 'Indicadores del taller' });
+      expect(link.compareDocumentPosition(kpis) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it.each([[0], [undefined]])('con %s pendientes (o un backend anterior) no muestra nada', (cantidad) => {
+      conAvisos(cantidad);
+      renderPage();
+      expect(screen.queryByRole('link', { name: /por avisar/ })).not.toBeInTheDocument();
+    });
   });
 
   it('saluda con el username remoto y ubica la actividad en el taller', () => {

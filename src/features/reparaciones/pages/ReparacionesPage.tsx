@@ -119,6 +119,7 @@ export const ReparacionesPage = () => {
           sort={sort}
           onSort={setSort}
           onNueva={() => setLocalOpen(true)}
+          avisosPendientes={dashboard.isError ? undefined : dashboard.data?.taller?.avisosPendientes}
         />
 
         {transitionNotice && (

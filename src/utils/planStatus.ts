@@ -1,6 +1,6 @@
 import type { Suscripcion } from '../types';
 import { LIMITE_REPARACIONES_FREE } from '../config/planReglas';
-import { formatCalendarDay, paidAccessLabel } from './subscriptionPresentation';
+import { formatCalendarDate, formatCalendarDay, paidAccessLabel } from './subscriptionPresentation';
 
 /** Una fila de la comparativa. value: texto, true (incluido) o false (no incluido). */
 export interface Feature {
@@ -35,6 +35,12 @@ export const trialLine = (suscripcion: Suscripcion): string | null => {
     return fin ? `${quedan} de prueba PRO · termina el ${fin}` : `${quedan} de prueba PRO`;
   }
   return fin ? `Tu prueba PRO termina el ${fin}` : null;
+};
+
+/** "PRO de cortesía hasta 30/06/2027" while a courtesy lasts, else null. */
+export const courtesyLabel = (suscripcion: Suscripcion): string | null => {
+  const hasta = formatCalendarDate(suscripcion.cortesiaProHasta);
+  return hasta ? `PRO de cortesía hasta ${hasta}` : null;
 };
 
 /** Cupo mensual del plan gratis: null si no aplica o si todavía sobra de a poco. */
@@ -114,6 +120,15 @@ export const getStatus = (suscripcion: Suscripcion) => {
       title: 'Prueba PRO activa',
       detail: `${linea ? `${linea}. ` : ''}${detalleCapacidad} ${FIN_DE_PRUEBA}`,
       className: 'border-primary/35 bg-primary-soft text-primary-soft-fg',
+    };
+  }
+
+  const cortesia = courtesyLabel(suscripcion);
+  if (cortesia && suscripcion.plan === 'PRO' && suscripcion.estado === 'ACTIVA') {
+    return {
+      title: cortesia,
+      detail: detalleCapacidad,
+      className: 'border-success/35 bg-success-soft text-success',
     };
   }
 

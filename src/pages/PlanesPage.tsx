@@ -1,5 +1,5 @@
 import { cancellationMessage } from '../utils/subscriptionPresentation';
-import { buildFeatures, getStatus } from '../utils/planStatus';
+import { buildFeatures, courtesyLabel, getStatus } from '../utils/planStatus';
 import { useState } from 'react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { PageHeader } from '../components/PageHeader';
@@ -84,6 +84,7 @@ export const PlanesPage = () => {
   const esTrial = sus.estado === 'TRIAL';
   const proActivo = plan === 'PRO' && sus.estado === 'ACTIVA';
   const proSuspendido = plan === 'PRO' && (sus.estado === 'VENCIDA' || sus.estado === 'CANCELADA');
+  const cortesia = proActivo ? courtesyLabel(sus) : null;
   const features = buildFeatures(sus);
   const status = getStatus(sus);
   const oferta = getOfertaPro(sus);
@@ -176,7 +177,9 @@ export const PlanesPage = () => {
             </div>
             <div className="mt-0.5 text-[13px] text-text-3">Todo lo que tu taller necesita</div>
             <div className="my-4">
-              {precioPro ? (
+              {cortesia ? (
+                <div className="text-[18px] font-extrabold leading-tight text-success">{cortesia}</div>
+              ) : precioPro ? (
                 <>
                   <div className="break-words text-[30px] font-extrabold leading-tight tracking-tight">{precioPro}</div>
                   <div className="mt-1 text-[13px] font-semibold text-text-3">por mes</div>
@@ -201,7 +204,7 @@ export const PlanesPage = () => {
                 <button type="button" disabled className="w-full rounded-xl bg-surface-3 py-3 text-[14px] font-bold text-text-2">
                   Tu plan actual
                 </button>
-                {isAdmin && sus.renovacionCancelada !== true && (
+                {isAdmin && !cortesia && sus.renovacionCancelada !== true && (
                   <button
                     type="button"
                     onClick={() => setConfirmCancel(true)}

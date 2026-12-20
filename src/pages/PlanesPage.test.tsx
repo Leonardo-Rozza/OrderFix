@@ -324,6 +324,16 @@ describe('PlanesPage', () => {
     expect(screen.getByText('Precio y contratación no disponibles')).toBeVisible();
   });
 
+  it('shows the courtesy end date and no payment or cancellation prompt while it lasts', async () => {
+    server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...proActiva, cortesiaProHasta: '2027-06-30' })));
+    renderPage();
+
+    expect((await screen.findAllByText('PRO de cortesía hasta 30/06/2027')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /suscribirme|activar pro|contratar pro/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancelar renovación' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/31\.234/)).not.toBeInTheDocument();
+  });
+
   it('el ADMIN inicia una sola contratación confirmada y bloquea la acción mientras espera', async () => {
     let checkouts = 0;
     let release!: () => void;

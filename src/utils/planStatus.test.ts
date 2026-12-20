@@ -82,3 +82,18 @@ describe('quotaWarning', () => {
     expect(quotaWarning(undefined)).toBeNull();
   });
 });
+
+describe('courtesy PRO', () => {
+  const courtesy: Suscripcion = {
+    ...base, plan: 'PRO', estado: 'ACTIVA', diasRestantesPrueba: null, fechaFinTrial: null, soloLectura: false,
+    cortesiaProHasta: '2027-06-30',
+  };
+  it('names the courtesy with its end date instead of a paid PRO', () => {
+    const status = getStatus(courtesy);
+    expect(status.title).toBe('PRO de cortesía hasta 30/06/2027');
+    expect(status.detail).toContain('Reparaciones ilimitadas');
+  });
+  it('keeps the regular PRO status when there is no courtesy', () => {
+    expect(getStatus({ ...courtesy, cortesiaProHasta: null }).title).toBe('Plan PRO activo');
+  });
+});

@@ -135,6 +135,8 @@ export interface Suscripcion {
   diasRestantesPrueba?: number | null;
   /** Sin acceso PRO: inventario y cobros se pueden ver pero no modificar. */
   soloLectura?: boolean;
+  /** Last day of a PRO courtesy granted by the owner (YYYY-MM-DD); null/absent when none or expired. */
+  cortesiaProHasta?: string | null;
   /** Opcional durante el despliegue de un backend anterior; ausencia = contratación no disponible. */
   ofertaPro?: OfertaPro | null;
 }

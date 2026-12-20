@@ -33,6 +33,7 @@ export const BottomNav = ({ accountMode = false, restricted = false, previewMode
             key={item.key}
             to={item.path}
             {...prefetchHandlers(item.path)}
+            viewTransition
             className={({ isActive }) =>
               `flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1 font-bold transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] ${
                 isActive ? 'text-text' : 'text-text-3'

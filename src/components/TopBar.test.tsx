@@ -2,7 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router';
-import { createTestQueryClient } from '../test/renderWithProviders';
+import { createTestQueryClient, renderWithProviders } from '../test/renderWithProviders';
+import { stubViewTransition } from '../test/viewTransition';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { prefetchSection } from '../router/prefetch';
 import type { Suscripcion } from '../types';
@@ -137,6 +138,15 @@ describe('TopBar', () => {
     expect(screen.getByRole('banner').firstElementChild).toHaveClass(...pageFrame.split(' '));
   });
 
+  it('marks the active section with its own element, so the mark can slide to the next one', () => {
+    renderTopBar('/clientes');
+    const marks = nav().querySelectorAll('[data-nav-mark]');
+    expect(marks).toHaveLength(1);
+    expect(marks[0]).toHaveAttribute('aria-hidden', 'true');
+    expect(marks[0]).toHaveClass('[view-transition-name:nav-active]');
+    expect(within(nav()).getByRole('link', { name: 'Clientes' })).toContainElement(marks[0] as HTMLElement);
+  });
+
   it('never wraps: nowrap row that scrolls horizontally', () => {
     renderTopBar();
     expect(nav()).toHaveClass('flex-nowrap', 'overflow-x-auto');
@@ -244,5 +254,34 @@ describe('TopBar', () => {
   it('has no retry button when the profile loaded', () => {
     renderTopBar();
     expect(screen.queryByRole('button', { name: 'Reintentar perfil' })).not.toBeInTheDocument();
+  });
+
+  describe('section change', () => {
+    const goToClientes = async () => {
+      renderWithProviders(<TopBar />, {
+        initialEntries: ['/dashboard'],
+        routePath: '/dashboard',
+        // Same shape as the app: the next page arrives as a lazy route.
+        additionalRoutes: [{ path: '/clientes', lazy: async () => ({ Component: () => <><TopBar /><p>CLIENTES</p></> }) }],
+      });
+      await userEvent.click(screen.getByRole('link', { name: 'Clientes' }));
+      expect(await screen.findByText('CLIENTES')).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Clientes' })).toHaveAttribute('aria-current', 'page');
+    };
+
+    it('runs as a view transition, also into a lazy route', async () => {
+      const { start, restore } = stubViewTransition();
+      try {
+        await goToClientes();
+        expect(start).toHaveBeenCalledOnce();
+      } finally {
+        restore();
+      }
+    });
+
+    it('still navigates when the browser has no view transitions', async () => {
+      expect('startViewTransition' in document).toBe(false);
+      await goToClientes();
+    });
   });
 });

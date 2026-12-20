@@ -56,15 +56,26 @@ export const TopBar = ({ accountMode = false, restricted = false, previewMode = 
               key={item.key}
               to={item.path}
               {...prefetchHandlers(item.path)}
+              viewTransition
               className={({ isActive }) =>
-                `inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-2.5 text-[15px] font-medium transition-colors ${focusRing} ${
-                  isActive
-                    ? 'border-primary text-text hover:text-text'
-                    : 'border-transparent text-text-2 hover:text-text'
+                `relative inline-flex min-h-11 items-center whitespace-nowrap px-2.5 pb-0.5 text-[15px] font-medium transition-colors ${focusRing} ${
+                  isActive ? 'text-text hover:text-text' : 'text-text-2 hover:text-text'
                 }`
               }
             >
-              {item.mobileLabel ?? item.label}
+              {({ isActive }) => (
+                <>
+                  {item.mobileLabel ?? item.label}
+                  {/* Its own element, with a name of its own, so it slides to the next section (index.css). */}
+                  {isActive && (
+                    <span
+                      data-nav-mark
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-0.5 bg-primary [view-transition-name:nav-active]"
+                    />
+                  )}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>

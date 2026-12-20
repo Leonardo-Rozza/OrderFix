@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router';
-import { createTestQueryClient } from '../test/renderWithProviders';
+import { createTestQueryClient, renderWithProviders } from '../test/renderWithProviders';
+import { stubViewTransition } from '../test/viewTransition';
 import { BottomNav } from './BottomNav';
 import { prefetchSection } from '../router/prefetch';
 
@@ -277,5 +278,34 @@ describe('BottomNav', () => {
   it('un empleado no ve Dólar y precios en Más', async () => {
     const { dialog } = await openMore();
     expect(within(dialog).queryByRole('button', { name: 'Dólar y precios' })).not.toBeInTheDocument();
+  });
+
+  describe('section change', () => {
+    const goToClientes = async () => {
+      renderWithProviders(<BottomNav />, {
+        initialEntries: ['/dashboard'],
+        routePath: '/dashboard',
+        // Same shape as the app: the next page arrives as a lazy route.
+        additionalRoutes: [{ path: '/clientes', lazy: async () => ({ Component: () => <><BottomNav /><p>CLIENTES</p></> }) }],
+      });
+      await userEvent.click(screen.getByRole('link', { name: 'Clientes' }));
+      expect(await screen.findByText('CLIENTES')).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Clientes' })).toHaveAttribute('aria-current', 'page');
+    };
+
+    it('runs as a view transition, also into a lazy route', async () => {
+      const { start, restore } = stubViewTransition();
+      try {
+        await goToClientes();
+        expect(start).toHaveBeenCalledOnce();
+      } finally {
+        restore();
+      }
+    });
+
+    it('still navigates when the browser has no view transitions', async () => {
+      expect('startViewTransition' in document).toBe(false);
+      await goToClientes();
+    });
   });
 });

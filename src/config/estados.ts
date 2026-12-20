@@ -211,16 +211,18 @@ export const ESTADOS_CERRADOS: EstadoReparacion[] = ['ENTREGADO', 'ABANDONADO', 
 export interface FaseMeta {
   key: string;
   label: string;
+  /** Una línea en lenguaje del taller: qué hay en esta etapa. */
+  descripcion: string;
   estados: EstadoReparacion[];
 }
 
 export const FASES: FaseMeta[] = [
-  { key: 'INGRESO', label: 'Ingreso', estados: ['INGRESADO'] },
-  { key: 'DIAGNOSTICO', label: 'Diagnóstico', estados: ['EN_DIAGNOSTICO'] },
-  { key: 'APROBACION', label: 'Aprobación', estados: ['PRESUPUESTADO', 'ESPERANDO_ADICIONAL'] },
-  { key: 'EN_TRABAJO', label: 'En trabajo', estados: ['EN_PROCESO', 'ESPERANDO_REPUESTO', 'NO_REPARABLE'] },
-  { key: 'LISTO', label: 'Listo', estados: ['COMPLETADO', 'LISTO_SIN_REPARAR'] },
-  { key: 'CERRADAS', label: 'Cerradas', estados: ['ENTREGADO', 'ABANDONADO', 'CANCELADO'] },
+  { key: 'INGRESO', label: 'Ingreso', descripcion: 'Llegaron al taller y todavía no se revisaron.', estados: ['INGRESADO'] },
+  { key: 'DIAGNOSTICO', label: 'Diagnóstico', descripcion: 'Se están revisando para saber qué les pasa.', estados: ['EN_DIAGNOSTICO'] },
+  { key: 'APROBACION', label: 'Aprobación', descripcion: 'El cliente tiene el precio y falta que responda.', estados: ['PRESUPUESTADO', 'ESPERANDO_ADICIONAL'] },
+  { key: 'EN_TRABAJO', label: 'En trabajo', descripcion: 'Se están reparando o están frenados por un repuesto.', estados: ['EN_PROCESO', 'ESPERANDO_REPUESTO', 'NO_REPARABLE'] },
+  { key: 'LISTO', label: 'Listo', descripcion: 'Están listos para que el cliente los retire.', estados: ['COMPLETADO', 'LISTO_SIN_REPARAR'] },
+  { key: 'CERRADAS', label: 'Cerradas', descripcion: 'Entregadas, abandonadas o canceladas. Ya no se editan.', estados: ['ENTREGADO', 'ABANDONADO', 'CANCELADO'] },
 ];
 
 /**

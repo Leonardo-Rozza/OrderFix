@@ -79,6 +79,27 @@ describe('CambioEstadoModal', () => {
     expect(dialog).not.toHaveTextContent(/[A-Z]{2,}_[A-Z_]+/);
   });
 
+  it('marca con una etiqueta el estado que sigue en el camino normal, sin tocar el nombre del radio', () => {
+    const { dialog } = renderModal({
+      ...completado, estado: 'INGRESADO', transicionesPermitidas: ['EN_DIAGNOSTICO', 'PRESUPUESTADO', 'CANCELADO'],
+    });
+
+    const sigue = within(dialog).getByRole('radio', { name: 'En diagnóstico' });
+    expect(sigue).toHaveAccessibleDescription(/Lo que sigue/);
+    expect(within(dialog).getAllByText('Lo que sigue')).toHaveLength(1);
+    expect(within(dialog).getByRole('radio', { name: 'Presupuestado' })).not.toHaveAccessibleDescription(/Lo que sigue/);
+  });
+
+  it('no etiqueta nada si el siguiente natural no está permitido', () => {
+    const { dialog } = renderModal({ ...completado, estado: 'INGRESADO', transicionesPermitidas: ['CANCELADO', 'EN_PROCESO'] });
+    expect(within(dialog).queryByText('Lo que sigue')).not.toBeInTheDocument();
+  });
+
+  it('avisa que sólo se ofrecen los estados a los que puede pasar', () => {
+    const { dialog } = renderModal(completado);
+    expect(within(dialog).getByText('Solo aparecen los estados a los que puede pasar desde acá.')).toBeVisible();
+  });
+
   it('desde Completado, volver a En proceso se explica como una falla encontrada antes de entregar', () => {
     const { dialog } = renderModal(completado);
 

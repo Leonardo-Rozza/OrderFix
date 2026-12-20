@@ -75,6 +75,7 @@ const CambioEstadoForm = ({
 }: Props & { reparacion: Reparacion }) => {
   const formId = useId();
   const destinos = transicionesDe(reparacion);
+  const siguiente = getEstadoMeta(reparacion.estado).next;
   const prefijo = useId();
   const [estado, setEstado] = useState<EstadoReparacion | undefined>(() =>
     primeroPermitido(destinos, estadoInicial, getEstadoMeta(reparacion.estado).next));
@@ -184,6 +185,7 @@ const CambioEstadoForm = ({
         {destinos.map((destino) => {
           const meta = getEstadoMeta(destino);
           const elegido = estado === destino;
+          const loQueSigue = destino === siguiente;
           return (
             <label
               key={destino}
@@ -198,17 +200,23 @@ const CambioEstadoForm = ({
                 checked={elegido}
                 onChange={() => { setEstado(destino); setErrorPrecio(undefined); setErrorCargo(undefined); }}
                 aria-labelledby={`${prefijo}-${destino}-nombre`}
-                aria-describedby={`${prefijo}-${destino}-descripcion`}
+                aria-describedby={`${loQueSigue ? `${prefijo}-${destino}-sigue ` : ''}${prefijo}-${destino}-descripcion`}
                 className="mt-1 h-4 w-4 shrink-0 accent-[var(--primary)]"
               />
               <span className="min-w-0">
-                <span id={`${prefijo}-${destino}-nombre`} className="block text-[14px] font-bold">{meta.label}</span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <span id={`${prefijo}-${destino}-nombre`} className="text-[14px] font-bold">{meta.label}</span>
+                  {loQueSigue && (
+                    <span id={`${prefijo}-${destino}-sigue`} className="rounded-full bg-primary-soft px-2 py-0.5 text-[11.5px] font-bold text-primary-soft-fg">Lo que sigue</span>
+                  )}
+                </span>
                 <span id={`${prefijo}-${destino}-descripcion`} className="block text-[12.5px] text-text-2">{reparacion.estado === 'COMPLETADO' && destino === 'EN_PROCESO' ? DESCRIPCION_VOLVER_A_REPARAR : meta.descripcion}</span>
               </span>
             </label>
           );
         })}
       </fieldset>
+      <p className="text-[12.5px] text-text-3">Solo aparecen los estados a los que puede pasar desde acá.</p>
       {muestraPrecio && (
         <FormField label="Precio final" required error={errorPrecio} htmlFor="entrega-precio-final">
           {(accessibility) => (

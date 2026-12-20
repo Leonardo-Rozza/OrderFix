@@ -387,6 +387,33 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     expect(screen.getByText('Detalle de reparación')).toBeInTheDocument();
   });
 
+  it('dice qué significa la etapa elegida y abre la guía de cómo avanza una reparación', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.getByText('Llegaron al taller y todavía no se revisaron.')).toBeVisible();
+    expect(screen.queryByText('Reparaciones agrupadas por estado')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '¿Cómo avanza una reparación?' }));
+    const guia = screen.getByRole('dialog', { name: 'Cómo avanza una reparación' });
+    const etapas = within(guia).getAllByRole('listitem').filter((item) => item.querySelector('h4'));
+    expect(etapas.map((item) => item.querySelector('h4')!.textContent)).toEqual([
+      'Ingreso', 'Diagnóstico', 'Aprobación', 'En trabajo', 'Listo', 'Cerradas',
+    ]);
+    expect(within(guia).getByText('También puede pasar a: Presupuestado, En proceso, Cancelado')).toBeVisible();
+    expect(within(guia).getAllByText('Termina acá.')).toHaveLength(3);
+
+    await user.click(within(guia).getByRole('button', { name: 'Entendido' }));
+    expect(screen.queryByRole('dialog', { name: 'Cómo avanza una reparación' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '¿Cómo avanza una reparación?' })).toHaveFocus();
+  });
+
+  it('al buscar, la línea de la etapa muestra los resultados y no su descripción', () => {
+    renderPage(['/reparaciones?q=iphone']);
+    expect(screen.getByText('Resultados para “iphone”')).toBeVisible();
+    expect(screen.queryByText('Llegaron al taller y todavía no se revisaron.')).not.toBeInTheDocument();
+  });
+
   it('marca en la tira la etapa a la que lleva el botón mientras se lo apunta', async () => {
     const user = userEvent.setup();
     renderPage();

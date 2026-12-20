@@ -113,3 +113,34 @@ test('etapas en móvil: vista explícita, sin scroll horizontal, carga increment
     finalDocumentWidth.clientWidth + 1,
   );
 });
+
+test('guía de etapas en móvil: se abre a 320 px, se lee entera y no desborda', async ({ page, context }) => {
+  await seedAuth(context);
+  await mockApi(page, { reparaciones: reparacionesIngresadas.slice(0, 2) });
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/reparaciones?vista=board');
+
+  await expect(page.getByText('Llegaron al taller y todavía no se revisaron.')).toBeVisible();
+  const open = page.getByRole('button', { name: '¿Cómo avanza una reparación?', exact: true });
+  await expect(open).toBeVisible();
+  expect((await open.boundingBox())!.height, 'touch target of at least 44 px').toBeGreaterThanOrEqual(44);
+  await open.click();
+
+  const guide = page.getByRole('dialog', { name: 'Cómo avanza una reparación', exact: true });
+  await expect(guide.getByRole('heading', { level: 4 })).toHaveCount(6);
+  await expect(guide.getByText('Sigue: En diagnóstico')).toBeVisible();
+
+  const overflow = await guide.evaluate((dialog) => {
+    const body = dialog.querySelector('[data-modal-body]')!;
+    return { client: body.clientWidth, scroll: body.scrollWidth };
+  });
+  expect(overflow.scroll, 'la guía no necesita scroll horizontal').toBeLessThanOrEqual(overflow.client + 1);
+  const page320 = await page.evaluate(() => ({
+    client: document.documentElement.clientWidth,
+    scroll: document.documentElement.scrollWidth,
+  }));
+  expect(page320.scroll).toBeLessThanOrEqual(page320.client + 1);
+
+  await guide.getByRole('button', { name: 'Entendido', exact: true }).click();
+  await expect(guide).toBeHidden();
+});

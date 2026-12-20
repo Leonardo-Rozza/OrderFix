@@ -85,6 +85,20 @@ test('etapas: cambia el estado por modal y permite abrir el destino sin cambiar 
   await expect(page.getByTestId('col-INGRESADO')).toHaveCount(0);
 });
 
+test('etapas: la guía explica el camino de una reparación y se cierra con Entendido', async ({ page, context }) => {
+  await seedAuth(context);
+  await mockApi(page, { reparaciones: [{ ...reparacion }] });
+  await page.goto('/reparaciones');
+
+  await page.getByRole('button', { name: '¿Cómo avanza una reparación?', exact: true }).click();
+  const guide = page.getByRole('dialog', { name: 'Cómo avanza una reparación', exact: true });
+  await expect(guide.getByText('Sigue: En diagnóstico')).toBeVisible();
+  await expect(guide.getByText('También puede pasar a: Presupuestado, En proceso, Cancelado')).toBeVisible();
+  await expect(guide.getByText('Termina acá.')).toHaveCount(3);
+  await guide.getByRole('button', { name: 'Entendido', exact: true }).click();
+  await expect(guide).toBeHidden();
+});
+
 test('kanban: carga sólo la página siguiente del estado elegido, conserva el foco y permite abrirla', async ({
   page,
   context,

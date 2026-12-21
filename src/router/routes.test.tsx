@@ -55,8 +55,25 @@ describe('la raíz /', () => {
   });
 });
 
+describe('public pages', () => {
+  it.each(['/funciones', '/precios'])('%s is readable without a session, without a lazy chunk', (path) => {
+    const router = open(path);
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(path);
+  });
+
+  it.each(['/funciones', '/precios'])('%s stays readable with a session, instead of redirecting', (path) => {
+    authStore.getState().login(tokenVigente(), 'a@a.com', true);
+    const router = open(path);
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(path);
+  });
+});
+
 /** Moved routes: they keep answering, redirecting to the new one. */
 const LEGACY_PATHS = ['/caja', '/ganancias'];
+/** Prerendered public pages: imported statically so the HTML never waits for a chunk. */
+const STATIC_PUBLIC = ['/', '/funciones', '/precios'];
 
 describe('configuración real de rutas', () => {
   it('una visita sin sesión a /dashboard termina en el login', async () => {
@@ -100,7 +117,7 @@ describe('configuración real de rutas', () => {
 
   it('cada página se carga bajo demanda: ninguna ruta de página trae su componente de forma estática', () => {
     const flatten = (list: typeof routes): typeof routes => list.flatMap((r) => [r, ...flatten((r.children ?? []) as typeof routes)]);
-    const pageRoutes = flatten(routes).filter((r) => r.path && r.path !== '*' && r.path !== '/' && !r.path.endsWith('/recibo') && !LEGACY_PATHS.includes(r.path));
+    const pageRoutes = flatten(routes).filter((r) => r.path && r.path !== '*' && !STATIC_PUBLIC.includes(r.path) && !r.path.endsWith('/recibo') && !LEGACY_PATHS.includes(r.path));
     expect(pageRoutes.length).toBeGreaterThan(15);
     for (const route of pageRoutes) {
       expect(route.lazy, route.path).toBeTypeOf('function');

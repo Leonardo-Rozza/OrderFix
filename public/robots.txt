@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /funciones
+Allow: /precios
 Allow: /register
 Allow: /login
 Allow: /terminos

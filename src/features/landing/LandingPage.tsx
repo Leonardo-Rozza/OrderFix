@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { AuthMark } from '../../components/auth/AuthMark';
-import { useAuthPageChrome } from '../../components/auth/useAuthPageChrome';
-import { usePageTitle } from '../../hooks/usePageTitle';
+import { PUBLIC_PAGES } from '../../landing/pageMeta';
+import { PublicPage } from '../public-site/PublicPage';
 import { RepairOrderMock } from './RepairOrderMock';
 import { useLandingEntrance } from './useLandingEntrance';
 import {
@@ -17,10 +16,6 @@ import {
   TRIAL_TEXT,
   type Plan,
 } from './landingContent';
-import '../../components/auth/auth.css';
-import './landing.css';
-
-const TITLE = 'OrdenFix — Gestión de taller de reparaciones';
 
 const btnBase =
   'inline-flex min-h-[52px] items-center justify-center rounded-xl px-6 text-base font-bold tracking-[0.02em] transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]';
@@ -67,24 +62,10 @@ const PlanCard = ({ plan, children }: { plan: Plan; children?: ReactNode }) => (
 
 /** Public landing at `/`. Prerendered at build time, so it must stay renderable without a browser. */
 export const LandingPage = () => {
-  usePageTitle(TITLE, { brand: false });
-  useAuthPageChrome();
   const scope = useLandingEntrance();
-  const year = new Date().getFullYear();
 
   return (
-    <div ref={scope} className="auth-a landing-a relative">
-      <a href="#contenido" className="landing-skip">Saltar al contenido</a>
-
-      <header className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-3 px-5 py-5 sm:px-8">
-        <AuthMark />
-        <nav aria-label="Acceso" className="flex items-center gap-2 sm:gap-3">
-          <Link to="/login" className="inline-flex min-h-11 items-center rounded-xl px-3 whitespace-nowrap text-[15px] font-semibold text-text hover:text-primary sm:px-4">Entrar</Link>
-          <Link to="/register" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-primary px-3 text-[15px] sm:px-4 font-bold text-primary-fg hover:bg-primary-hover hover:text-primary-fg">Probar gratis</Link>
-        </nav>
-      </header>
-
-      <main id="contenido" tabIndex={-1} className="outline-none">
+    <PublicPage title={PUBLIC_PAGES.landing.title} ref={scope}>
         <div className="mx-auto grid w-full max-w-[1120px] items-center gap-10 px-5 pb-14 pt-8 sm:px-8 sm:pb-20 sm:pt-14 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
           <div className="flex flex-col gap-6">
             <span data-landing-enter className={`${eyebrow} mb-0`}>Para talleres de reparación</span>
@@ -142,7 +123,7 @@ export const LandingPage = () => {
               <details key={faq.question} className="rounded-2xl border border-border bg-surface">
                 <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-4 px-5 py-3 text-[17px] font-semibold">
                   <span>{faq.question}</span>
-                  <svg className="landing-chevron shrink-0 text-text-2" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg className="public-chevron shrink-0 text-text-2" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </summary>
@@ -160,17 +141,6 @@ export const LandingPage = () => {
             <p className="auth-mono m-0 text-xs uppercase tracking-[0.1em] text-text-2">{TRIAL_NOTE}</p>
           </div>
         </section>
-      </main>
-
-      <footer className="border-t border-border">
-        <div className="mx-auto flex w-full max-w-[1120px] flex-col gap-4 px-5 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p className="auth-mono m-0 text-xs uppercase tracking-[0.1em] text-text-2">© {year} OrdenFix</p>
-          <nav aria-label="Legales" className="flex gap-5 text-[15px]">
-            <Link to="/terminos" className="inline-flex min-h-11 items-center text-text-2 underline hover:text-text">Términos</Link>
-            <Link to="/privacidad" className="inline-flex min-h-11 items-center text-text-2 underline hover:text-text">Privacidad</Link>
-          </nav>
-        </div>
-      </footer>
-    </div>
+    </PublicPage>
   );
 };

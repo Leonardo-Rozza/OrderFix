@@ -125,7 +125,14 @@ describe('vercel.json app shell', () => {
   const vercel = JSON.parse(read('vercel.json'));
 
   it('rewrites every unknown path to the app shell, never to the prerendered landing', () => {
-    expect(vercel.rewrites).toEqual([{ source: '/(.*)', destination: '/app.html' }]);
+    expect(vercel.rewrites.at(-1)).toEqual({ source: '/(.*)', destination: '/app.html' });
+  });
+
+  it('serves each prerendered public page before the catch-all', () => {
+    expect(vercel.rewrites.slice(0, -1)).toEqual([
+      { source: '/funciones', destination: '/funciones.html' },
+      { source: '/precios', destination: '/precios.html' },
+    ]);
   });
 
   it('keeps the security and token-page header blocks', () => {
@@ -140,7 +147,7 @@ describe('crawler files', () => {
   it('robots.txt allows the public pages, blocks the app and points at the sitemap', () => {
     const lines = read('public/robots.txt').split('\n').map((l) => l.trim());
     expect(lines).toContain('User-agent: *');
-    for (const path of ['/', '/register', '/login', '/terminos', '/privacidad', '/legales/']) {
+    for (const path of ['/', '/funciones', '/precios', '/register', '/login', '/terminos', '/privacidad', '/legales/']) {
       expect(lines).toContain(`Allow: ${path}`);
     }
     for (const path of ['/dashboard', '/clientes', '/equipos', '/reparaciones', '/repuestos', '/inventario', '/caja', '/ganancias', '/numeros', '/usuarios', '/planes', '/cuenta', '/suscripcion', '/seguimiento/', '/reset-password', '/invitacion', '/verificar-email']) {
@@ -154,6 +161,8 @@ describe('crawler files', () => {
     const urls = Array.from(xml.querySelectorAll('url > loc')).map((n) => n.textContent);
     expect(urls).toEqual([
       'https://www.orden-fix.com.ar/',
+      'https://www.orden-fix.com.ar/funciones',
+      'https://www.orden-fix.com.ar/precios',
       'https://www.orden-fix.com.ar/register',
       'https://www.orden-fix.com.ar/login',
       'https://www.orden-fix.com.ar/terminos',

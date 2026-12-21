@@ -134,7 +134,9 @@ describe('page frame', () => {
   ])('%s leaves the outer width to the layout and does not enter with an animation', (file) => {
     const classes = readFileSync(resolve(process.cwd(), 'src', `${file}.tsx`), 'utf8').match(/className="[^"]*"/g) ?? [];
     // `max-w-md` is the small centered state ("Solo para administradores"), not a page width.
-    const containers = classes.filter((name) => !name.includes('max-w-md'));
+    // The two exit forms are a single narrow column, centred so they do not hug the left edge.
+    const narrowForm = /Account(Closure|AccessExit)Page$/.test(file);
+    const containers = classes.filter((name) => !name.includes('max-w-md') && !(narrowForm && name.includes('mx-auto w-full max-w-3xl')));
     expect(containers.filter((name) => /mx-auto.*max-w-/.test(name))).toEqual([]);
     expect(containers.filter((name) => name.includes('ofx-in'))).toEqual([]);
   });

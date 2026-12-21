@@ -82,13 +82,13 @@ describe('AccountExportPage', () => {
     expect(reads).toBe(0);
   });
   describe('distribución', () => {
-    it('centra la pantalla y pone los dos respaldos a la par', async () => {
+    it('usa todo el ancho de la página y pone los dos respaldos a la par', async () => {
       setup();
       const zip = await screen.findByRole('region', { name: 'Respaldo ZIP' });
       const excel = screen.getByRole('region', { name: 'Reporte Excel' });
       expect(zip.parentElement).toBe(excel.parentElement);
       expect(zip.parentElement).toHaveClass('grid', 'lg:grid-cols-2');
-      expect(zip.parentElement!.parentElement).toHaveClass('mx-auto', 'w-full', 'max-w-6xl');
+      expect(zip.parentElement!.parentElement!.className).not.toMatch(/max-w-/);
     });
     it('cada respaldo dice cuándo usarlo y qué incluye, sin antetítulos', async () => {
       setup();

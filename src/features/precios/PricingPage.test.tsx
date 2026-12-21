@@ -58,6 +58,28 @@ describe('PricingPage', () => {
     expect(screen.getByText('+15 que no entran en el plan gratis')).toBeInTheDocument();
   });
 
+  it('keeps the question and its answer in one block, apart from the headline', () => {
+    render(ui);
+    const chooser = within(screen.getByTestId('chooser'));
+    expect(chooser.getByRole('slider')).toBeInTheDocument();
+    expect(chooser.getAllByRole('article')).toHaveLength(2);
+    expect(chooser.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+  });
+
+  it('shows the announced result under the rail', () => {
+    render(ui);
+    expect(announcement()).not.toHaveClass('sr-only');
+    expect(announcement()).toHaveTextContent('Con esa cantidad te alcanza el plan gratis.');
+  });
+
+  it('hangs one extra tag in the pile for each device past the limit', () => {
+    const { container } = render(ui);
+    expect(container.querySelectorAll('[data-extra-tag]')).toHaveLength(0);
+    slide(40);
+    expect(container.querySelectorAll('[data-extra-tag]')).toHaveLength(15);
+    expect(container.querySelectorAll('[data-slot]')).toHaveLength(25);
+  });
+
   it('announces only when the recommended plan changes', () => {
     render(ui);
     const region = announcement();
@@ -107,7 +129,7 @@ describe('PricingPage', () => {
     slide(20);
     expect(Array.from(fromTo.mock.calls[0][0] as ArrayLike<Element>)).toHaveLength(2);
     slide(30);
-    expect(to).toHaveBeenCalledWith(screen.getByRole('article', { name: 'PRO' }), expect.objectContaining({ y: -10 }));
+    expect(to).toHaveBeenCalledWith(screen.getByRole('article', { name: 'PRO' }), expect.objectContaining({ y: -14 }));
   });
 
   it('server-renders the default answer', () => {

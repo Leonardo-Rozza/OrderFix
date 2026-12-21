@@ -17,14 +17,15 @@ export const PlanPanels = ({ recommended }: { recommended: PlanKey }) => {
       const root = scope.current;
       if (!root || !motionAllowed()) return;
       root.querySelectorAll<HTMLElement>('[data-plan]').forEach((panel) => {
-        gsap.to(panel, { y: panel.dataset.plan === recommended ? -10 : 0, duration: 0.5, ease: 'back.out(2)' });
+        const fits = panel.dataset.plan === recommended;
+        gsap.to(panel, { y: fits ? -14 : 0, scale: fits ? 1.02 : 0.98, duration: 0.6, ease: 'back.out(2.4)' });
       });
     },
     { scope, dependencies: [recommended] },
   );
 
   return (
-    <div ref={scope} className="mt-10 grid gap-5 pt-3 md:grid-cols-2">
+    <div ref={scope} className="grid content-start gap-4 pt-4 sm:grid-cols-2">
       {PLAN_SUMMARIES.map((plan) => {
         const fits = plan.key === recommended;
         return (
@@ -33,7 +34,7 @@ export const PlanPanels = ({ recommended }: { recommended: PlanKey }) => {
             aria-labelledby={`plan-${plan.key}`}
             data-plan={plan.key}
             data-recommended={fits ? '' : undefined}
-            className={`flex flex-col items-start gap-3 rounded-2xl border-2 bg-surface p-6 ${fits ? 'border-primary' : 'border-border-strong'}`}
+            className={`flex flex-col items-start gap-3 rounded-2xl border-2 bg-surface p-5 ${fits ? 'border-primary' : 'border-border-strong'}`}
           >
             <p className="m-0 min-h-6 text-[15px] font-bold text-primary">{fits ? 'Te conviene' : ''}</p>
             <h2 id={`plan-${plan.key}`} className="auth-display m-0 text-[32px] uppercase">{plan.name}</h2>

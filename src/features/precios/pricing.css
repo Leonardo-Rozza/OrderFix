@@ -3,17 +3,29 @@
 .public-a .usage-range {
   display: block;
   width: 100%;
-  max-width: 720px;
   height: 44px;
-  margin: 8px 0 24px;
-  accent-color: var(--primary);
+  margin: 8px 0 16px;
+  appearance: none;
+  background: transparent;
   cursor: pointer;
 }
+.public-a .usage-range::-webkit-slider-runnable-track { height: 8px; border-radius: 999px; background: var(--border-strong); }
+.public-a .usage-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  margin-top: -11px;
+  border: 3px solid var(--text);
+  border-radius: 50%;
+  background: var(--primary);
+}
+.public-a .usage-range::-moz-range-track { height: 8px; border-radius: 999px; background: var(--border-strong); }
+.public-a .usage-range::-moz-range-thumb { width: 24px; height: 24px; border: 3px solid var(--text); border-radius: 50%; background: var(--primary); }
 
-/* 25 hooks in one row; on phones, three rows with their own line. */
+/* The 25 tags of the free month: three rows on phones, two from there up. */
 .usage-rail { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); row-gap: 8px; }
-@media (min-width: 768px) {
-  .usage-rail { grid-template-columns: repeat(25, minmax(0, 1fr)); }
+@media (min-width: 640px) {
+  .usage-rail { grid-template-columns: repeat(13, minmax(0, 1fr)); }
 }
 .usage-slot {
   display: flex;
@@ -21,13 +33,18 @@
   padding: 12px 2px 0;
   border-top: 3px solid var(--border-strong);
 }
-.usage-slot .rail-tag { flex: none; width: 100%; max-width: 30px; height: 46px; }
-.usage-slot:not([data-on]) .rail-tag { visibility: hidden; }
+.usage-slot .rail-tag { width: 100%; max-width: 26px; height: 42px; border: 1.5px solid var(--text-3); background: transparent; }
+.usage-slot[data-on] .rail-tag { border-color: var(--primary); background: var(--primary); }
 
-.usage-overflow {
-  margin: 12px 0 0;
-  min-height: 28px;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--primary);
+/* What does not fit piles up below, in the danger colour and in words. */
+.usage-overflow { margin-top: 12px; min-height: 66px; }
+.usage-pile { display: flex; flex-wrap: wrap; row-gap: 3px; padding-left: 8px; }
+.usage-pile span {
+  width: 15px;
+  height: 26px;
+  margin-left: -8px;
+  border: 1px solid var(--bg);
+  border-radius: 4px 4px 2px 2px;
+  background: var(--danger);
 }
+.usage-overflow p { margin: 6px 0 0; font-size: 18px; font-weight: 700; color: var(--danger-fg); }

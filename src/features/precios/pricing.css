@@ -1,0 +1,33 @@
+/* Pricing-only styles, scoped under the public shell. */
+
+.public-a .usage-range {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: 44px;
+  margin: 8px 0 24px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+/* 25 hooks in one row; on phones, three rows with their own line. */
+.usage-rail { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); row-gap: 8px; }
+@media (min-width: 768px) {
+  .usage-rail { grid-template-columns: repeat(25, minmax(0, 1fr)); }
+}
+.usage-slot {
+  display: flex;
+  justify-content: center;
+  padding: 12px 2px 0;
+  border-top: 3px solid var(--border-strong);
+}
+.usage-slot .rail-tag { flex: none; width: 100%; max-width: 30px; height: 46px; }
+.usage-slot:not([data-on]) .rail-tag { visibility: hidden; }
+
+.usage-overflow {
+  margin: 12px 0 0;
+  min-height: 28px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--primary);
+}

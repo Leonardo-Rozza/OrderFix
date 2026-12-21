@@ -17,9 +17,11 @@ import { exportPeriodLabel, exportPeriodOptions, type ExportPeriod } from '../ut
 import { isGoogleRejection } from '../features/google-auth/contract';
 
 type Action = 'request' | 'zip' | 'excel';
+const cardTitle = 'text-[18px] font-extrabold';
+const includes = 'list-disc space-y-1 pl-5 text-sm leading-6 text-text-2';
 const statusCopy: Record<AccountExportStatus['estado'], { title: string; detail: string }> = {
-  QUEUED: { title: 'Solicitud recibida', detail: 'Tu respaldo está en espera. Podés volver a esta pantalla para consultar el avance.' },
-  RUNNING: { title: 'Preparando tu respaldo', detail: 'Estamos reuniendo los datos y archivos disponibles. El estado se actualiza mientras esta pantalla está visible.' },
+  QUEUED: { title: 'Solicitud recibida', detail: 'Lo estamos preparando: suele estar listo en unos segundos. Esta página se actualiza sola.' },
+  RUNNING: { title: 'Preparando tu respaldo', detail: 'Estamos preparando la copia con los datos y archivos disponibles. Esta página se actualiza sola.' },
   READY: { title: 'Tu respaldo está listo', detail: 'Descargalo antes del vencimiento. Para protegerlo, te pediremos tu contraseña actual.' },
   FAILED: { title: 'No se pudo preparar el respaldo', detail: 'Podés solicitar otro archivo. Los datos de tu taller se conservan.' },
   EXPIRED: { title: 'El respaldo venció', detail: 'Solicitá uno nuevo para obtener una copia actualizada de tus datos.' },
@@ -132,7 +134,7 @@ const AdminExportPage = () => {
   const waiting = !restricted && (state === 'QUEUED' || state === 'RUNNING');
   useEffect(() => {
     if (!status || !waiting || !visible || busy || readMessage || retry.isCoolingDown) return;
-    const timer = window.setInterval(() => void refresh(status.id), 15_000);
+    const timer = window.setInterval(() => void refresh(status.id), 5_000);
     return () => window.clearInterval(timer);
   }, [status, waiting, visible, busy, readMessage, retry.isCoolingDown, refresh]);
   useEffect(() => {
@@ -214,7 +216,7 @@ const AdminExportPage = () => {
     ? { title: statusCopy[state].title, detail: 'Durante el cierre solo podés descargar un respaldo que ya estuviera listo y siga vigente. No se preparan archivos nuevos.' }
     : statusCopy[state] : null;
   return <DashboardLayout accountMode ownHeading title="Exportar datos">
-    <div className="max-w-3xl space-y-4">
+    <div className="mx-auto w-full max-w-6xl space-y-4">
       <PageHeader
         title="Exportar datos"
         back={{ to: '/cuenta', label: 'Volver a Cuenta' }}
@@ -227,70 +229,85 @@ const AdminExportPage = () => {
         El taller tiene acceso restringido. Podés descargar un respaldo previo que siga disponible; el cierre no amplía su vencimiento. No se pueden solicitar nuevos respaldos ni reportes Excel.
       </p>}
 
-      <section aria-labelledby="export-zip-title" className={`${card} space-y-4 p-4 sm:p-5`}>
-        <div>
-          <span className="text-[12px] font-bold uppercase tracking-wide text-text-3">Respaldo del taller · ZIP</span>
-          <h2 id="export-zip-title" className="mt-1 text-[18px] font-extrabold">Exportación integral</h2>
-          <p className="mt-2 text-sm leading-6 text-text-2">Datos del taller, tus constancias legales y los archivos disponibles y autorizados, en un único respaldo.</p>
-        </div>
-        <details className="group rounded-xl border border-border bg-surface-2 px-3 py-2">
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-md text-sm font-bold focus-visible:outline focus-visible:outline-primary">
-            Contenido y exclusiones
-            <svg aria-hidden="true" viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2}
-              className="shrink-0 transition group-open:rotate-180"><path d="m6 9 6 6 6-6" /></svg>
-          </summary>
-          <div className="space-y-2 pb-2 text-sm leading-6 text-text-2">
-            <p>Incluye información del taller, empleados, clientes, equipos, reparaciones, inventario, presupuestos, cobros manuales y suscripción. Los datos se entregan en JSON, con tus documentos legales, QR y fotos privadas cuando corresponde.</p>
-            <p>No incluye contraseñas, PIN o patrones, tokens, códigos o enlaces de seguimiento ni aceptaciones personales de empleados. Las fotos vencidas, eliminadas o de origen no acreditado conservan su referencia, sin el archivo de imagen.</p>
-            <p>El índice del ZIP detalla su contenido y las exclusiones.</p>
+      {/* The two exports are equals: side by side from lg, with their actions at the bottom of each card. */}
+      <div className={`grid gap-4 ${restricted ? '' : 'lg:grid-cols-2'}`}>
+        <section aria-labelledby="export-zip-title" className={`${card} flex flex-col gap-4 p-4 sm:p-5`}>
+          <div>
+            <h2 id="export-zip-title" className={cardTitle}>Respaldo ZIP</h2>
+            <p className="mt-2 text-sm leading-6 text-text-2">Una copia completa para guardar.</p>
           </div>
-        </details>
+          <ul className={includes}>
+            <li>Datos del taller, empleados, clientes, equipos y reparaciones</li>
+            <li>Inventario, presupuestos, cobros y suscripción</li>
+            <li>Tus constancias legales y los QR y fotos disponibles</li>
+          </ul>
+          <details className="group rounded-xl border border-border bg-surface-2 px-3 py-2">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-md text-sm font-bold focus-visible:outline focus-visible:outline-primary">
+              Contenido y exclusiones
+              <svg aria-hidden="true" viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2}
+                className="shrink-0 transition group-open:rotate-180"><path d="m6 9 6 6 6-6" /></svg>
+            </summary>
+            <div className="space-y-2 pb-2 text-sm leading-6 text-text-2">
+              <p>Incluye información del taller, empleados, clientes, equipos, reparaciones, inventario, presupuestos, cobros manuales y suscripción. Los datos se entregan en JSON, con tus documentos legales, QR y fotos privadas cuando corresponde.</p>
+              <p>No incluye contraseñas, PIN o patrones, tokens, códigos o enlaces de seguimiento ni aceptaciones personales de empleados. Las fotos vencidas, eliminadas o de origen no acreditado conservan su referencia, sin el archivo de imagen.</p>
+              <p>El índice del ZIP detalla su contenido y las exclusiones.</p>
+            </div>
+          </details>
 
-        <div className="rounded-xl border border-border bg-surface-2 p-4" aria-busy={reading}>
-          {copy ? <>
-            <p className={`text-[15px] font-extrabold ${state === 'READY' ? 'text-success' : 'text-text'}`}>{copy.title}</p>
-            <p className="mt-1 text-sm leading-6 text-text-2">{copy.detail}</p>
-            {status && <p className="mt-2 text-[12.5px] text-text-3">Vencimiento: {formatDateTime(status.expiresAt)} · hora local</p>}
-          </> : reading && !current ? <p role="status" className="text-sm text-text-2">Consultando exportaciones…</p>
-            : current && <p className="text-sm text-text-2">Todavía no hay un respaldo para esta cuenta.</p>}
-          {current?.habilitada === false && <p className="mt-2 text-sm leading-6 text-text-2">{restricted
-            ? 'La descarga de respaldos no está disponible en este momento.'
-            : 'La preparación de respaldos ZIP todavía no está habilitada. El reporte Excel se gestiona por separado más abajo.'}</p>}
-          {readMessage && <p role="alert" className="mt-2 text-sm leading-6 text-danger-fg">{readMessage}</p>}
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {canRequest && <button type="button" className={btnPrimary} disabled={blocked} onClick={() => openConfirmation('request')}>
-              {state ? 'Solicitar nuevo respaldo ZIP' : 'Solicitar respaldo ZIP'}
-            </button>}
-            {canDownload && <button type="button" className={btnPrimary} disabled={blocked || reading} onClick={() => openConfirmation('zip')}>Descargar respaldo ZIP</button>}
-            <button type="button" className={btnGhost} disabled={busy || reading || retry.isCoolingDown} onClick={() => void refresh()}>
-              {reading ? 'Consultando…' : retry.isCoolingDown ? `Reintentá en ${retry.secondsRemaining} s` : 'Consultar estado'}
-            </button>
+          <div className="mt-auto border-t border-border pt-4" aria-busy={reading}>
+            {copy ? <>
+              <p className={`text-[15px] font-extrabold ${state === 'READY' ? 'text-success' : 'text-text'}`}>{copy.title}</p>
+              <p className="mt-1 text-sm leading-6 text-text-2">{copy.detail}</p>
+              {status && <p className="mt-2 text-[12.5px] text-text-3">Vencimiento: {formatDateTime(status.expiresAt)} · hora local</p>}
+            </> : reading && !current ? <p role="status" className="text-sm text-text-2">Consultando exportaciones…</p>
+              : current && <p className="text-sm text-text-2">Todavía no hay un respaldo para esta cuenta.</p>}
+            {current?.habilitada === false && <p className="mt-2 text-sm leading-6 text-text-2">{restricted
+              ? 'La descarga de respaldos no está disponible en este momento.'
+              : 'La preparación de respaldos ZIP todavía no está habilitada. El reporte Excel se gestiona por separado.'}</p>}
+            {readMessage && <p role="alert" className="mt-2 text-sm leading-6 text-danger-fg">{readMessage}</p>}
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              {canRequest && <button type="button" className={btnPrimary} disabled={blocked} onClick={() => openConfirmation('request')}>
+                {state ? 'Solicitar nuevo respaldo ZIP' : 'Solicitar respaldo ZIP'}
+              </button>}
+              {canDownload && <button type="button" className={btnPrimary} disabled={blocked || reading} onClick={() => openConfirmation('zip')}>Descargar respaldo ZIP</button>}
+              <button type="button" className={btnGhost} disabled={busy || reading || retry.isCoolingDown} onClick={() => void refresh()}>
+                {reading ? 'Consultando…' : retry.isCoolingDown ? `Reintentá en ${retry.secondsRemaining} s` : 'Consultar estado'}
+              </button>
+            </div>
+            {blockReason && restricted && canDownload && <p role="status" className="mt-2 text-[12.5px] text-text-2">{blockReason}</p>}
           </div>
-          {blockReason && restricted && canDownload && <p role="status" className="mt-2 text-[12.5px] text-text-2">{blockReason}</p>}
-        </div>
-      </section>
+        </section>
 
-      {!restricted && <section id="excel" aria-labelledby="export-excel-title" className={`${card} space-y-3 p-4 sm:p-5 scroll-mt-20`}>
-        <div>
-          <span className="text-[12px] font-bold uppercase tracking-wide text-text-3">Reporte operativo · Excel</span>
-          <h2 id="export-excel-title" className="mt-1 text-[18px] font-extrabold">Un resumen para trabajar</h2>
-          <p className="mt-2 text-sm leading-6 text-text-2">Clientes, órdenes, cobros manuales y presupuestos en un archivo con filtros y formato de lectura. Este reporte no reemplaza al respaldo integral.</p>
-        </div>
-        <fieldset role="radiogroup" aria-label="Período del reporte" aria-describedby="export-excel-contents" className="space-y-1" disabled={busy}>
-          <legend className="text-sm font-bold">Período del reporte</legend>
-          {periodOptions.map((option) => <label key={option.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-1 text-sm">
-            <input type="radio" name="periodo-excel" value={option.value} checked={excelPeriod === option.value}
-              onChange={() => setExcelPeriod(option.value)} className="size-4 accent-primary" />
-            {option.label}
-          </label>)}
-        </fieldset>
-        <p id="export-excel-contents" className="text-sm leading-6 text-text-2">
-          Incluye la lista completa de clientes y las órdenes, cobros y presupuestos del período elegido. Las órdenes canceladas o abandonadas aparecen, pero no se suman en los totales; los cobros anulados tampoco.
-        </p>
-        <button type="button" className={btnGhost} disabled={blocked} aria-describedby={blockReason ? 'export-excel-reason' : undefined}
-          onClick={() => openConfirmation('excel')}>Descargar reporte Excel</button>
-        {blockReason && <p id="export-excel-reason" role="status" className="text-[12.5px] text-text-2">{blockReason}</p>}
-      </section>}
+        {!restricted && <section id="excel" aria-labelledby="export-excel-title" className={`${card} flex scroll-mt-20 flex-col gap-4 p-4 sm:p-5`}>
+          <div>
+            <h2 id="export-excel-title" className={cardTitle}>Reporte Excel</h2>
+            <p className="mt-2 text-sm leading-6 text-text-2">Para leer, filtrar o mandarle al contador.</p>
+          </div>
+          <div id="export-excel-contents" className="space-y-2">
+            <ul className={includes}>
+              <li>La lista completa de clientes</li>
+              <li>Órdenes, cobros manuales y presupuestos del período elegido</li>
+              <li>Una hoja para cada cosa, con filtros</li>
+            </ul>
+            <p className="text-[12.5px] leading-5 text-text-3">
+              Las órdenes canceladas o abandonadas aparecen, pero no se suman en los totales; los cobros anulados tampoco. No reemplaza al respaldo ZIP.
+            </p>
+          </div>
+          <div className="mt-auto space-y-3 border-t border-border pt-4">
+          <fieldset role="radiogroup" aria-label="Período del reporte" aria-describedby="export-excel-contents" className="space-y-1" disabled={busy}>
+            <legend className="text-sm font-bold">Período del reporte</legend>
+            {periodOptions.map((option) => <label key={option.value} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-1 text-sm">
+              <input type="radio" name="periodo-excel" value={option.value} checked={excelPeriod === option.value}
+                onChange={() => setExcelPeriod(option.value)} className="size-4 accent-primary" />
+              {option.label}
+            </label>)}
+          </fieldset>
+            <button type="button" className={btnPrimary} disabled={blocked} aria-describedby={blockReason ? 'export-excel-reason' : undefined}
+              onClick={() => openConfirmation('excel')}>Descargar reporte Excel</button>
+            {blockReason && <p id="export-excel-reason" role="status" className="text-[12.5px] text-text-2">{blockReason}</p>}
+          </div>
+        </section>}
+      </div>
       <p className="text-[12.5px] leading-6 text-text-3">Los cobros reflejan lo registrado por el taller. OrdenFix no procesa pagos de tus clientes ni emite comprobantes fiscales.</p>
       {notice && <p role="status" className="rounded-xl border border-success/30 bg-success-soft p-4 text-sm font-semibold text-success">{notice}</p>}
     </div>

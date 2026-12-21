@@ -39,7 +39,7 @@ const ClosureUnavailable = () => {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
   return <DashboardLayout accountMode ownHeading title="Cierre del taller">
-  <div className="max-w-3xl space-y-4">
+  <div className="mx-auto w-full max-w-3xl space-y-4">
     <PageHeader title="Cierre del taller" headingRef={heading} description="El cierre y la restauración no están disponibles en este entorno." />
     <Link to="/cuenta" className={`${btnGhost} min-h-11 sm:min-h-11`}>Volver a Cuenta</Link>
   </div>
@@ -195,7 +195,7 @@ const AdminWorkshopClosure = () => {
   };
 
   return <DashboardLayout accountMode ownHeading title="Cierre del taller">
-    <div className="max-w-3xl space-y-4 [overflow-wrap:anywhere]">
+    <div className="mx-auto w-full max-w-3xl space-y-4 [overflow-wrap:anywhere]">
       <PageHeader
         title="Cierre del taller"
         headingRef={heading}

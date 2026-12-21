@@ -70,7 +70,7 @@ for (const width of [1280, 320]) {
     await dialog.getByLabel('Contraseña actual', { exact: false }).fill(password);
     await dialog.getByRole('button', { name: 'Confirmar solicitud' }).click();
     await expect(page.getByText('Solicitud recibida', { exact: true })).toBeVisible();
-    await page.clock.runFor(15_100);
+    await page.clock.runFor(5_100);
     await expect(page.getByText('Tu respaldo está listo', { exact: true })).toBeVisible();
     await expect(page.getByText('Solicitud recibida. Podés consultar el avance en esta pantalla.', { exact: true })).toHaveCount(0);
     expect(polls).toBe(1);
@@ -170,7 +170,7 @@ test('exportación: polling sólo visible y pendiente; un fallo detiene los rein
     Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await page.clock.runFor(15_100);
+  await page.clock.runFor(5_100);
   await expect(page.getByRole('alert')).toContainText('La exportación no está disponible');
   expect(polls).toBe(1);
   await page.clock.runFor(60_000);

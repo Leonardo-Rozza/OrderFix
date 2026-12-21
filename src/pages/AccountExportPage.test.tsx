@@ -81,6 +81,43 @@ describe('AccountExportPage', () => {
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
     expect(reads).toBe(0);
   });
+  describe('distribución', () => {
+    it('centra la pantalla y pone los dos respaldos a la par', async () => {
+      setup();
+      const zip = await screen.findByRole('region', { name: 'Respaldo ZIP' });
+      const excel = screen.getByRole('region', { name: 'Reporte Excel' });
+      expect(zip.parentElement).toBe(excel.parentElement);
+      expect(zip.parentElement).toHaveClass('grid', 'lg:grid-cols-2');
+      expect(zip.parentElement!.parentElement).toHaveClass('mx-auto', 'w-full', 'max-w-6xl');
+    });
+    it('cada respaldo dice cuándo usarlo y qué incluye, sin antetítulos', async () => {
+      setup();
+      const zip = within(await screen.findByRole('region', { name: 'Respaldo ZIP' }));
+      const excel = within(screen.getByRole('region', { name: 'Reporte Excel' }));
+      expect(zip.getByText('Una copia completa para guardar.')).toBeVisible();
+      expect(excel.getByText('Para leer, filtrar o mandarle al contador.')).toBeVisible();
+      for (const card of [zip, excel]) expect(card.getAllByRole('listitem').length).toBeGreaterThanOrEqual(3);
+      expect(screen.queryByText(/· ZIP|· Excel/)).not.toBeInTheDocument();
+    });
+  });
+  it('mientras se prepara consulta cada 5 segundos y dice que la página se actualiza sola', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let polls = 0;
+    server.use(
+      http.get(`${API}/exportaciones/actual`, () => HttpResponse.json({ habilitada: true, exportacion: { ...status, estado: 'QUEUED' } })),
+      http.get(`${API}/exportaciones/${id}`, () => HttpResponse.json({ ...status, estado: ++polls < 2 ? 'RUNNING' : 'READY' })),
+    );
+    setup();
+    expect(await screen.findByText(/preparando.*se actualiza sola/i, { selector: 'p' })).toBeVisible();
+    await act(async () => { await vi.advanceTimersByTimeAsync(3_000); });
+    expect(polls).toBe(0);
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_500); });
+    await waitFor(() => expect(polls).toBe(1));
+    expect(await screen.findByText('Preparando tu respaldo')).toBeVisible();
+    await act(async () => { await vi.advanceTimersByTimeAsync(5_500); });
+    expect(await screen.findByText('Tu respaldo está listo')).toBeVisible();
+    expect(polls).toBe(2);
+  });
   it('ZIP apagado conserva Excel protegido y no ofrece solicitar ZIP', async () => {
     server.use(http.get(`${API}/exportaciones/actual`, () => HttpResponse.json({ habilitada: false, exportacion: null })));
     setup();

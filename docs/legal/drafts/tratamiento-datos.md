@@ -251,7 +251,7 @@ El Taller podrá solicitar información razonable sobre cumplimiento. Las audito
 
 ## 18. Exportación, devolución y eliminación
 
-El Administrador puede solicitar una exportación según las funciones disponibles. Antes de publicar, OrdenFix debe definir de forma versionada formatos, categorías incluidas, tratamiento de fotos y vencimiento de la descarga. La exportación excluye contraseñas, hashes, tokens, PIN, patrón, secretos de proveedores y datos internos cuya entrega genere un riesgo.
+El Administrador titular puede descargar los datos del Taller como respaldo ZIP completo o como reporte Excel. La Política de Privacidad describe el contenido, las exclusiones, el tratamiento de las fotos y el vencimiento de cada descarga. La exportación excluye contraseñas, hashes, tokens, PIN, patrón, secretos de proveedores y datos internos cuya entrega genere un riesgo.
 
 Al cerrar el Taller:
 

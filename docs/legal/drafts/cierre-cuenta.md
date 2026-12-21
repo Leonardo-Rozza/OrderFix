@@ -57,7 +57,7 @@ La versión final debe explicar qué datos personales del Empleado se eliminan, 
 
 OrdenFix ofrece al Administrador la posibilidad de solicitar una exportación antes del cierre. Exportar es recomendable, pero no obligatorio.
 
-La versión publicada y la interfaz deben describir exactamente formatos, categorías, fotos incluidas o excluidas y vencimiento. Este borrador propone como alcance a confirmar:
+El respaldo ZIP reúne la información del Taller y queda disponible hasta 24 horas desde que se solicita. También puede descargarse un reporte Excel con clientes, órdenes, cobros y presupuestos. El ZIP incluye:
 
 - clientes;
 - equipos;
@@ -66,7 +66,8 @@ La versión publicada y la interfaz deben describir exactamente formatos, catego
 - presupuestos;
 - cobros registrados manualmente;
 - empleados y estados;
-- otra información operativa documentada.
+- suscripción, QR de cobro y las aceptaciones legales propias;
+- fotos privadas vigentes.
 
 La exportación excluye:
 
@@ -76,7 +77,7 @@ La exportación excluye:
 - secretos de proveedores;
 - información interna de seguridad cuya entrega genere riesgo.
 
-Las fotos pueden requerir un mecanismo separado. Este alcance no puede publicarse mientras siga indeterminado: debe explicar si están incluidas, cómo se entregan y durante cuánto tiempo queda disponible la descarga.
+Las fotos vencidas o eliminadas figuran en el índice del ZIP, sin la imagen.
 
 Un error de exportación no inicia automáticamente el cierre. El Administrador decide si reintenta o continúa sin descargarla.
 

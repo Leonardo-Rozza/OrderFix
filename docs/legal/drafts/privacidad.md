@@ -12,6 +12,16 @@
 - **Contacto de privacidad:** [EMAIL PRIVACIDAD]
 - **Contacto legal:** [EMAIL LEGAL]
 
+## En pocas palabras
+
+- Usamos los datos para que el Taller pueda trabajar: registrar clientes, equipos y reparaciones, avisar cómo avanza cada una y llevar sus cobros y su stock.
+- No vendemos esos datos ni los usamos para publicidad.
+- La información es del Taller. El Administrador puede descargarla cuando quiera: un respaldo completo en ZIP o un reporte en Excel.
+- Las fotos, el PIN y el patrón del equipo son opcionales. El PIN y el patrón se borran cuando el equipo se marca como entregado.
+- OrdenFix no recibe ni guarda los datos completos de una tarjeta.
+
+Este resumen ayuda a leer la Política, pero no la reemplaza.
+
 ## 1. Alcance
 
 Esta Política explica cómo OrdenFix trata datos personales cuando una persona:
@@ -130,7 +140,19 @@ No debe mostrar PIN, patrón, fotos privadas, notas internas ni datos de otros c
 
 OrdenFix puede utilizar almacenamiento local, cookies estrictamente necesarias u otras tecnologías técnicas para mantener la sesión, recordar preferencias, proteger el servicio y diagnosticar errores.
 
-Antes de publicar esta Política se debe identificar cada tecnología real, su duración, finalidad y si interviene un tercero. Cualquier uso publicitario o analítico no esencial debe evaluarse y comunicarse por separado.
+En el navegador guardamos únicamente:
+
+| Qué se guarda | Para qué | Hasta cuándo |
+|---|---|---|
+| Sesión: credencial temporal de acceso, email y si está verificado | Mantener abierta la sesión | Hasta cerrar la sesión o borrar los datos del navegador |
+| Tema claro, oscuro o el del dispositivo | Recordar la preferencia | Hasta borrar los datos del navegador |
+| Mostrar o no la inflación estimada en Ganancias | Recordar la preferencia | Hasta borrar los datos del navegador |
+| Diferencia entre el reloj del dispositivo y el del servidor | Calcular bien los vencimientos | Hasta borrar los datos del navegador |
+| Avisos de ingreso y control de recarga después de una actualización | Mostrar un aviso y evitar recargas repetidas | Hasta cerrar la pestaña |
+
+No usamos cookies publicitarias ni herramientas de analítica de terceros. Si una persona usa el ingreso con Google, Google puede utilizar sus propias cookies según su política. La tipografía de la página se carga desde Google Fonts, que recibe la dirección IP y los datos básicos del navegador.
+
+Cualquier uso publicitario o analítico no esencial que se incorpore deberá evaluarse y comunicarse antes por separado. Este inventario debe volver a contrastarse con la versión que se publique.
 
 ## 5. De dónde obtenemos los datos
 
@@ -183,6 +205,24 @@ Podemos permitir acceso limitado a:
 - autoridades o terceros cuando exista una obligación o solicitud válida;
 - una parte que continúe el servicio en una reorganización legítima, con las salvaguardas y avisos que correspondan.
 
+Estos son los proveedores que utiliza la Plataforma:
+
+| Proveedor | Para qué | Qué datos intervienen |
+|---|---|---|
+| Railway | Servidor y base de datos | Todos los datos del servicio, salvo los archivos de las fotos |
+| Vercel | Publicación de la página y de la aplicación | Dirección IP y datos técnicos de la conexión |
+| Cloudinary | Almacenamiento de las fotos privadas de los equipos | Fotos cargadas por el Taller |
+| Resend | Envío de emails de cuenta, invitaciones y avisos de reparación | Email de destino y contenido del mensaje |
+| MercadoPago | Pago de la suscripción PRO | Datos de la suscripción y los que la persona ingrese en MercadoPago |
+| Google | Ingreso opcional con Google y tipografía de la página | Nombre, email e identificador de cuenta al ingresar con Google; dirección IP al cargar la tipografía |
+| Sentry | Diagnóstico de errores, sólo si está activado | Datos técnicos del error y email de la sesión |
+
+La cotización del dólar y la inflación se consultan al Banco Central. Esa consulta no incluye datos del Taller ni de sus clientes.
+
+WhatsApp se abre desde el dispositivo de quien envía el mensaje. OrdenFix prepara el texto, pero no lo envía ni recibe la conversación.
+
+Antes de publicar se debe confirmar con cada contrato el rol, el país o la región de tratamiento y el mecanismo de transferencia, y si Sentry está activado en producción.
+
 **La versión publicada deberá contener o enlazar un registro canónico y versionado con cada proveedor, actividad, categorías de datos, rol, ubicación, mecanismo aplicable y enlace de privacidad cuando corresponda. Este borrador no puede publicarse con esa información pendiente.**
 
 ## 9. Transferencias internacionales
@@ -225,6 +265,12 @@ La versión publicada debe incluir una matriz canónica y concreta que identifiq
 - exportaciones;
 - copias de respaldo.
 
+Plazos que hoy aplica la Plataforma y que deben confirmarse en esa matriz:
+
+- **Fotos privadas:** hasta 5 años, salvo que se eliminen antes.
+- **Respaldo ZIP preparado para descargar:** hasta 24 horas desde que se solicita.
+- **PIN y patrón:** hasta que el equipo se marca como entregado.
+
 El PIN y el patrón dejan de estar disponibles cuando el equipo se marca como entregado, según la política informada. Las fotos no deben seguir automáticamente el mismo plazo: su conservación requiere una regla propia.
 
 Cuando el Administrador solicita cerrar el Taller existe una ventana de recuperación de 7 días. Después comienza la eliminación o anonimización, que debe completarse dentro de 30 días desde el punto de inicio informado en la Política de Cierre de Cuenta, salvo las retenciones justificadas que allí se describan.
@@ -238,6 +284,24 @@ Podés solicitar información, acceso, actualización, rectificación o supresi�
 Para ejercer un derecho, escribí a [EMAIL PRIVACIDAD]. La solicitud debe permitir identificarte y explicar qué necesitás. OrdenFix sólo puede pedir verificaciones razonables para proteger tus datos y evitar solicitudes fraudulentas.
 
 La respuesta se dará dentro de los plazos aplicables. Los plazos exactos, requisitos y vías de reclamo deben validarse profesionalmente antes de publicar esta Política.
+
+### 12.1. Cómo descargar los datos del Taller
+
+El Administrador titular, con su email verificado, puede descargar la información del Taller desde **Cuenta → Exportación**, sin pedirle nada a OrdenFix. Para proteger los datos, la Plataforma pide confirmar la contraseña o volver a ingresar con Google.
+
+| | Respaldo ZIP | Reporte Excel |
+|---|---|---|
+| Para qué sirve | Guardar una copia completa | Leer, filtrar o compartir con el contador |
+| Qué incluye | Taller, empleados, clientes, equipos, reparaciones, inventario, presupuestos, cobros, suscripción, QR de cobro, fotos privadas vigentes y las aceptaciones legales propias | Clientes, órdenes, cobros y presupuestos |
+| Período | Todo lo registrado | Un período o el historial completo; la lista de clientes siempre va completa |
+| Formato | Archivos JSON, imágenes y un índice del contenido | Un archivo de Excel con una hoja por tema |
+| Disponibilidad | Se prepara y queda disponible hasta 24 horas desde que se solicita | Se descarga en el momento |
+
+Ninguno incluye contraseñas, PIN, patrones ni claves de acceso. El ZIP tampoco incluye los códigos de seguimiento ni las aceptaciones legales personales de los Empleados; las fotos vencidas o eliminadas figuran en el índice sin la imagen.
+
+Los archivos descargados contienen datos de clientes. Desde ese momento, el Taller es responsable de guardarlos en un lugar seguro.
+
+Los Empleados y los Clientes del Taller pueden pedir acceso a sus propios datos por los canales de esta sección.
 
 Si la respuesta no resulta satisfactoria, la versión final debe informar las vías disponibles ante la Agencia de Acceso a la Información Pública y cualquier otra autoridad competente.
 

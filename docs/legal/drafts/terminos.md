@@ -18,6 +18,8 @@ OrdenFix es una plataforma de software para que talleres de reparación organice
 
 OrdenFix no presta el servicio técnico al cliente del taller, no recibe el equipo para repararlo y no decide el diagnóstico, el presupuesto, la garantía ni las condiciones comerciales de cada reparación. Esas decisiones corresponden al taller.
 
+Los importes de cobros, ganancias y comparación con la inflación se calculan con lo que carga el Taller y con índices públicos. Son una ayuda para la gestión: no reemplazan la contabilidad ni el asesoramiento de un profesional.
+
 Los resúmenes digitales generados por OrdenFix son constancias operativas. No son facturas, recibos fiscales ni comprobantes legalmente equivalentes. El taller y el prestador de OrdenFix deben emitir los comprobantes fiscales que les correspondan por sus propias operaciones.
 
 ## 2. Definiciones básicas
@@ -158,6 +160,15 @@ OrdenFix y sus componentes, marca, diseño, código y documentación pertenecen 
 El Taller conserva los derechos que correspondan sobre su Contenido. Autoriza a OrdenFix a alojarlo, procesarlo, copiarlo técnicamente y transmitirlo sólo en la medida necesaria para prestar, respaldar y proteger el servicio.
 
 OrdenFix no adquiere por esa autorización el derecho a vender el Contenido del Taller ni a utilizar los datos de sus clientes para marketing propio.
+
+### 13.1. Descarga de la información del Taller
+
+La información operativa pertenece al Taller. El Administrador titular, con su email verificado, puede descargarla desde **Cuenta → Exportación** en dos formatos:
+
+- **Respaldo ZIP:** una copia completa de los datos del Taller y de sus fotos privadas vigentes. Se prepara a pedido y queda disponible hasta 24 horas desde la solicitud.
+- **Reporte Excel:** clientes, órdenes, cobros y presupuestos, de un período o de todo el historial.
+
+El detalle de lo que incluye y excluye cada uno está en la Política de Privacidad. Se recomienda descargar un respaldo antes de cerrar la cuenta. Una vez descargados, el Taller es responsable de conservar y proteger los archivos.
 
 ## 14. Suspensión y terminación
 

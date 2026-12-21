@@ -1,4 +1,4 @@
-import { container, h2Class } from './styles';
+import { container, h2Class, section } from './styles';
 
 interface Props {
   title: string;
@@ -6,7 +6,7 @@ interface Props {
 }
 
 export const Faq = ({ title, questions }: Props) => (
-  <section aria-labelledby="preguntas-title" className={`${container} grid gap-8 py-16 lg:grid-cols-[1fr_1.7fr]`}>
+  <section aria-labelledby="preguntas-title" className={`${container} grid gap-8 ${section} lg:grid-cols-[1fr_1.7fr]`}>
     <h2 id="preguntas-title" className={h2Class}>{title}</h2>
     <div className="border-b border-border-strong">
       {questions.map((faq) => (

@@ -52,24 +52,37 @@
   .public-chevron { transition: none; }
 }
 
-/* The workshop rail: a line with repair tags hanging from it. */
+/* The workshop rail: a line with repair tags hanging from it, one group per stage. */
 .rail {
   display: flex;
-  gap: 3px;
+  justify-content: space-between;
+  gap: 6px;
   border-top: 3px solid var(--border-strong);
   padding-top: 12px;
 }
+.rail-group { display: flex; gap: 3px; }
 .rail-tag {
   position: relative;
-  flex: 1 1 0;
-  max-width: 34px;
-  height: 58px;
+  flex: none;
+  width: 28px;
+  height: 48px;
   border-radius: 7px 7px 3px 3px;
   background: var(--color);
   rotate: var(--tilt, 0deg);
   transform-origin: 50% -12px;
 }
-.rail-tag-gap { margin-left: clamp(4px, 5vw, 64px); }
+/* Phones hang fewer tags so that each keeps its proportions and all five colours fit. */
+@media (max-width: 639px) {
+  .rail .rail-tag[data-wide] { display: none; }
+}
+@media (min-width: 640px) {
+  .rail-group { gap: 4px; }
+  .rail .rail-tag { width: 32px; height: 56px; }
+}
+@media (min-width: 1024px) {
+  .rail-group { gap: 8px; }
+  .rail .rail-tag { width: 48px; height: 80px; border-radius: 10px 10px 4px 4px; }
+}
 /* String and hole. */
 .rail-tag::before {
   content: "";
@@ -84,9 +97,9 @@
   position: absolute;
   top: 7px;
   left: 50%;
-  width: 7px;
-  height: 7px;
-  margin-left: -3.5px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
   border-radius: 50%;
   background: var(--bg);
 }
@@ -108,3 +121,11 @@
   background: var(--surface-2);
 }
 .shot-mobile { width: 100%; max-width: 270px; border-radius: 26px; }
+
+/* On phones a tall capture is cropped to its top, where the information is. */
+@media (max-width: 639px) {
+  .public-a .shot-responsive { max-width: 300px; margin-inline: auto; border-radius: 26px; }
+  .public-a .shot-responsive::before { display: none; }
+  .public-a .shot-responsive img,
+  .public-a .shot-mobile img { aspect-ratio: 390 / 560; object-fit: cover; object-position: top; }
+}

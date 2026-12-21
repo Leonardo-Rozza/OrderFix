@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { LIMITE_REPARACIONES_FREE } from '../../config/planReglas';
-import { container, ctaGhost, h2Class } from '../public-site/styles';
+import { container, ctaGhost, h2Class, section } from '../public-site/styles';
 
 const PLANS = [
   { name: 'Plan gratis', text: `Hasta ${LIMITE_REPARACIONES_FREE} reparaciones por mes y un usuario, con clientes, presupuestos y seguimiento.` },
@@ -8,7 +8,7 @@ const PLANS = [
 ];
 
 export const PlansTeaser = () => (
-  <section aria-labelledby="planes-title" className={`${container} py-16`}>
+  <section aria-labelledby="planes-title" className={`${container} ${section}`}>
     <h2 id="planes-title" className={h2Class}>Empezá sin pagar</h2>
     <dl className="m-0 mt-8 border-b border-border-strong">
       {PLANS.map((plan) => (

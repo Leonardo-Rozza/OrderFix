@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { CAPTURES } from '../public-site/captures';
 import { Shot } from '../public-site/Shot';
-import { body, container, h2Class, lead } from '../public-site/styles';
+import { body, container, h2Class, lead, section } from '../public-site/styles';
 import { useCountUp } from './useCountUp';
 
 /* November of the example shop, as shown in the capture. No amounts: the release guard forbids them in the build. */
@@ -16,12 +16,12 @@ export const Numbers = () => {
   useCountUp(summary);
 
   return (
-    <section aria-labelledby="numeros-title" className={`${container} py-16`}>
+    <section aria-labelledby="numeros-title" className={`${container} ${section}`}>
       <h2 id="numeros-title" className={h2Class}>Cuánto te quedó</h2>
       <p className={`${lead} mt-3`}>
         Lo que cobraste, lo que costaron los repuestos, lo que ganaste y si le ganaste a la inflación, con el dato del Banco Central.
       </p>
-      <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] lg:items-start">
+      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.2fr)] lg:items-start">
         <div>
           <dl ref={summary} className="m-0 flex flex-col gap-6">
             {FIGURES.map((figure) => (

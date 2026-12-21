@@ -9,5 +9,7 @@ export const h1Class =
   'auth-display auth-display-tight m-0 text-[clamp(36px,7vw,72px)] uppercase leading-[0.95] tracking-[-0.01em]';
 export const h2Class = 'auth-display auth-display-tight m-0 text-[clamp(30px,5vw,50px)] uppercase leading-[0.98]';
 export const lead = 'm-0 max-w-[52ch] text-[17px] leading-relaxed text-text-2 sm:text-[19px]';
+/** Vertical rhythm shared by the sections of a public page. */
+export const section = 'py-10 sm:py-12';
 export const body = 'm-0 max-w-[62ch] text-[16px] leading-relaxed text-text-2';
 export const textLink = 'inline-flex min-h-11 items-center font-semibold text-text underline underline-offset-4 hover:text-primary';

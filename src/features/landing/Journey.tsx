@@ -1,6 +1,6 @@
 import { useRef, type CSSProperties } from 'react';
 import { Shot } from '../public-site/Shot';
-import { container, h2Class, lead } from '../public-site/styles';
+import { container, h2Class, lead, section } from '../public-site/styles';
 import { STAGES } from './journeyContent';
 import { useJourney } from './useJourney';
 
@@ -11,7 +11,7 @@ export const Journey = () => {
 
   return (
     <section ref={scope} aria-labelledby="recorrido-title" className="journey">
-      <div data-journey-pin="" className={`${container} journey-pin py-16`}>
+      <div data-journey-pin="" className={`${container} journey-pin ${section}`}>
         <h2 id="recorrido-title" className={h2Class}>El recorrido de un equipo</h2>
         <p className={`${lead} mt-3`}>Lo que hacés en el taller y lo que ve tu cliente en cada paso.</p>
 
@@ -33,9 +33,16 @@ export const Journey = () => {
             >
               <h3>{stage.title}</h3>
               <p>{stage.text}</p>
-              <figure>
-                <Shot capture={stage.capture} sizes="(min-width: 1024px) 660px, 100vw" />
-              </figure>
+              <div className="journey-media">
+                <figure className="journey-shop">
+                  <figcaption>Tu taller</figcaption>
+                  <Shot capture={stage.shop} sizes="(min-width: 1024px) 640px, 100vw" />
+                </figure>
+                <figure className="journey-client">
+                  <figcaption>Tu cliente</figcaption>
+                  <Shot capture={stage.client} />
+                </figure>
+              </div>
             </li>
           ))}
         </ol>

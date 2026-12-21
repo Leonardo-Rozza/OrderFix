@@ -37,7 +37,32 @@ describe('LandingPage', () => {
     const list = journey.querySelector('ol') as HTMLElement;
     expect(list.querySelectorAll(':scope > li')).toHaveLength(5);
     expect(within(list).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(STAGE_TITLES);
-    expect(within(list).getAllByRole('img')).toHaveLength(5);
+  });
+
+  it('shows the shop and the customer side of every stage, each with its caption', () => {
+    render(ui);
+    const journey = screen.getByRole('region', { name: 'El recorrido de un equipo' });
+    const stages = Array.from(journey.querySelectorAll<HTMLElement>('ol > li'));
+    const files = ['ingreso', 'diagnostico', 'aprobacion', 'trabajo', 'listo'];
+    stages.forEach((stage, i) => {
+      const [shop, client] = Array.from(stage.querySelectorAll('figure'));
+      expect(shop).toHaveClass('journey-shop');
+      expect(shop).toHaveTextContent('Tu taller');
+      expect(shop.querySelector('img')).toHaveAttribute('src', `/landing/taller-${files[i]}-960.webp`);
+      expect(client).toHaveClass('journey-client');
+      expect(client).toHaveTextContent('Tu cliente');
+      expect(client.querySelector('img')).toHaveAttribute('src', `/landing/cliente-${files[i]}.webp`);
+    });
+  });
+
+  it('gives every desktop capture outside the journey a phone version under 640px', () => {
+    render(ui);
+    for (const [name, phone] of [['inicio', 'm-inicio'], ['ganancias', 'm-ganancias']]) {
+      const picture = screen.getByRole('main').querySelector(`img[src="/landing/${phone}.webp"]`)!.closest('picture')!;
+      const source = picture.querySelector('source')!;
+      expect(source).toHaveAttribute('media', '(min-width: 640px)');
+      expect(source.getAttribute('srcset')).toContain(`/landing/${name}-1600.webp 1600w`);
+    }
   });
 
   it('summarises the numbers with final values and says they are example data', () => {

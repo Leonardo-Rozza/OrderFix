@@ -28,3 +28,22 @@ test('landing: con sesión, / lleva al dashboard', async ({ page, context }) => 
   await page.goto('/');
   await expect(page).toHaveURL(/\/dashboard$/);
 });
+
+test('landing: el recorrido lista las cinco etapas y lleva a la página de precios', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/');
+
+  const journey = page.getByRole('region', { name: 'El recorrido de un equipo' });
+  await expect(journey.getByRole('heading', { level: 3 })).toHaveText(['Ingreso', 'Diagnóstico', 'Aprobación', 'En trabajo', 'Listo']);
+
+  await page.getByRole('link', { name: 'Ver precios y planes' }).click();
+  await expect(page).toHaveURL(/\/precios$/);
+});
+
+test('landing: sin scroll horizontal en un teléfono angosto', async ({ page }) => {
+  await mockApi(page);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

@@ -1,0 +1,23 @@
+import { Link } from 'react-router';
+import { LIMITE_REPARACIONES_FREE } from '../../config/planReglas';
+import { container, ctaGhost, h2Class } from '../public-site/styles';
+
+const PLANS = [
+  { name: 'Plan gratis', text: `Hasta ${LIMITE_REPARACIONES_FREE} reparaciones por mes y un usuario, con clientes, presupuestos y seguimiento.` },
+  { name: 'PRO', text: 'Reparaciones sin límite, empleados, inventario con stock y registro de cobros.' },
+];
+
+export const PlansTeaser = () => (
+  <section aria-labelledby="planes-title" className={`${container} py-16`}>
+    <h2 id="planes-title" className={h2Class}>Empezá sin pagar</h2>
+    <dl className="m-0 mt-8 border-b border-border-strong">
+      {PLANS.map((plan) => (
+        <div key={plan.name} className="grid gap-1 border-t border-border-strong py-5 sm:grid-cols-[220px_minmax(0,1fr)] sm:items-baseline">
+          <dt className="auth-display text-[26px] uppercase">{plan.name}</dt>
+          <dd className="m-0 max-w-[62ch] text-[17px] text-text-2">{plan.text}</dd>
+        </div>
+      ))}
+    </dl>
+    <Link to="/precios" className={`${ctaGhost} mt-8`}>Ver precios y planes</Link>
+  </section>
+);

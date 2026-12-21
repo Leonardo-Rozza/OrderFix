@@ -1,0 +1,50 @@
+# Public site: landing, features, pricing and legal pages
+
+## Objective
+Give OrdenFix a complete public site that shows the real app and explains it, ready for the January launch.
+
+## Problem and why
+The landing at `/` is text cards plus one illustration. It shows no screenshot of the app, does not mention Números, and the owner wants stronger GSAP motion, a pricing page, an explanations page, and legal pages that say what data is used and how to download it (ZIP and Excel). In production no legal document is published, so `/terminos` and `/privacidad` open with a "not published yet" notice.
+
+## Design thesis
+The memorable element is the workshop rail from the dashboard: coloured repair tags hanging from a line. One tag travels through the five stages while the visitor scrolls, and the pricing page fills the same rail to its free limit. Everything around it stays quiet. No uppercase mono labels above headings, no identical card grids, no fade-up on every section.
+
+## Scope
+- `/`: hero with the rail and the dashboard capture, the journey of one repair, Números, data ownership, plans teaser, FAQ, closing CTA.
+- `/funciones`: each module explained with captures.
+- `/precios`: usage slider on the rail, plan comparison, plan questions.
+- Shared public header and footer.
+- Prerender, metadata, sitemap and rewrites for the two new routes.
+- Legal drafts in the backend repo (`docs/legal/drafts`).
+
+## Constraints
+- Every claim maps to an existing feature.
+- No PRO amount in code: the release guard blocks it and the owner has not confirmed a public price.
+- Captures come from an invented local workshop ("Taller Centro"); no real person or phone.
+- Prerendered text must never blink or depend on JS. With reduced motion or no JS, all content is visible.
+- App copy is Rioplatense Spanish. The word "plata" never appears.
+- CSP: no inline scripts, assets self-hosted.
+- TDD on (project configuration); runner `npx vitest run`. RDD is off in this clone. Delivery: one branch, pushed only with the owner's yes.
+
+## Tasks
+- [x] P0 Captures (inline): seeded workshop, nine screens in `public/landing/`.
+- [ ] P1 Public shell, routes, prerender and SEO (delegated: 2+ non-trivial files).
+- [ ] P2 Landing `/` with the travelling tag (delegated).
+- [ ] P3 `/precios` with the usage rail (delegated).
+- [ ] P4 `/funciones` (delegated).
+- [ ] P5 Legal drafts: data use, providers, ZIP and Excel, Google sign-in (inline, backend repo).
+- [ ] P6 Visual review on desktop and mobile, Vitest, tsc, eslint, build, full Docker e2e.
+
+## Acceptance criteria
+- `dist/index.html`, `dist/precios.html` and `dist/funciones.html` contain their own h1, title, description and canonical.
+- A session on `/precios` or `/funciones` can still read the page; `/` keeps redirecting to the dashboard.
+- No horizontal scroll from 320 to 1920 px. Keyboard focus is visible.
+- Lighthouse-sensitive assets: only the hero capture loads eagerly; the rest are lazy and carry width and height.
+
+## Before publishing (owner)
+- Identity data for the legal documents, plus legal and accounting review.
+- Decide whether the PRO price is public.
+- Confirm in production that Cuenta → Exportación prepares the ZIP: the worker only runs when `exports.jobs.enabled=true` in Railway.
+
+## Next step
+P1.

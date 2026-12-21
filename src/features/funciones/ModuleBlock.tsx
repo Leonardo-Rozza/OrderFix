@@ -4,7 +4,7 @@ import type { ModuleSection } from './funcionesContent';
 
 interface Props {
   module: ModuleSection;
-  /** Puts the captures before the text on wide screens, or the intro beside the list when there is none. */
+  /** Puts a phone capture on the left on wide screens. The title always leads its text. */
   flip: boolean;
 }
 

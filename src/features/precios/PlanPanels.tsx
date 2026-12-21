@@ -25,7 +25,7 @@ export const PlanPanels = ({ recommended }: { recommended: PlanKey }) => {
   );
 
   return (
-    <div ref={scope} className="grid content-start gap-4 pt-4 sm:grid-cols-2">
+    <div ref={scope} className="grid content-start gap-8 pt-4 sm:gap-4 sm:grid-cols-2">
       {PLAN_SUMMARIES.map((plan) => {
         const fits = plan.key === recommended;
         return (

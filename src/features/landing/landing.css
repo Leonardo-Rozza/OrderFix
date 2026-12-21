@@ -49,7 +49,7 @@
 
 /* Pinned: titles stay as a column, only the active stage shows its text and both screens.
    Inactive content is clipped or transparent, never removed from the accessibility tree. */
-.journey[data-journey="pinned"] .journey-pin { padding-block: 20px; min-height: 100vh; background: var(--bg); }
+.journey[data-journey="pinned"] .journey-pin { padding-block: 20px; min-height: 100vh; }
 .journey[data-journey="pinned"] .journey-track {
   display: block;
   margin-top: 16px;
@@ -89,7 +89,7 @@
   align-items: center;
   width: clamp(230px, 34%, 290px);
 }
-.journey[data-journey="pinned"] .journey-client figcaption { padding: 2px 12px; border-radius: 999px; background: var(--bg); }
+.journey[data-journey="pinned"] .journey-client figcaption { align-self: flex-end; } /* clear of the shop capture behind */
 .journey[data-journey="pinned"] .journey-client .shot { flex: 1; width: 100%; max-width: none; min-height: 0; box-shadow: 0 24px 60px rgb(0 0 0 / 0.7); }
 .journey[data-journey="pinned"] .journey-client .shot img { height: 100%; aspect-ratio: auto; }
 .journey[data-journey="pinned"] .journey-stage[data-active] { border-top: 3px solid var(--color); }

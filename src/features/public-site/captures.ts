@@ -18,7 +18,7 @@ export const CAPTURES = {
   },
   etapas: {
     name: 'etapas', kind: 'desktop', phone: 'm-etapas',
-    alt: 'Tablero de reparaciones en la etapa En trabajo, con columnas En proceso, Esperando repuesto y No reparable.',
+    alt: 'Tablero de reparaciones con la cantidad de equipos en cada etapa y las órdenes de la etapa elegida.',
   },
   detalle: {
     name: 'detalle', kind: 'desktop',

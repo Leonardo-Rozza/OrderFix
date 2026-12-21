@@ -1,0 +1,55 @@
+/* Features page: in-page index and alternating module layouts, scoped under the public shell. */
+
+.module-index ul { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; padding: 0; list-style: none; }
+.module-index a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.module-index a:hover { color: var(--primary); }
+@media (min-width: 1024px) {
+  .module-index { position: sticky; top: 24px; align-self: start; }
+  .module-index ul { display: block; border-left: 3px solid var(--border-strong); padding-left: 16px; }
+}
+
+.module {
+  display: grid;
+  gap: 24px 40px;
+  padding: 48px 0;
+  border-top: 1px solid var(--border-strong);
+  scroll-margin-top: 16px;
+}
+.module-points { margin: 0; padding: 0; list-style: none; align-self: start; }
+.module-points li {
+  max-width: 62ch;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.module-media { display: grid; gap: 20px; min-width: 0; }
+.module-media .shot-mobile { margin-inline: auto; }
+
+@media (min-width: 768px) {
+  /* Text only: intro and list side by side. */
+  .module-text { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+  .module-text.module-flip { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .module-text.module-flip .module-head { grid-column: 2; grid-row: 1; }
+  .module-text.module-flip .module-points { grid-column: 1; grid-row: 1; }
+
+  /* A phone capture stands beside the text. */
+  .module-phone { grid-template-columns: minmax(0, 1fr) 270px; }
+  .module-phone .module-media { grid-column: 2; grid-row: 1 / 3; }
+  .module-phone.module-flip { grid-template-columns: 270px minmax(0, 1fr); }
+  .module-phone.module-flip .module-media { grid-column: 1; }
+  .module-phone.module-flip .module-head,
+  .module-phone.module-flip .module-points { grid-column: 2; }
+
+  /* Desktop captures are dense: they get the full column, above or below the text. */
+  .module-shots { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .module-shots .module-media { grid-column: 1 / -1; }
+  .module-shots.module-flip .module-media { grid-row: 1; }
+}

@@ -1,0 +1,122 @@
+import { LIMITE_REPARACIONES_FREE } from '../../config/planReglas';
+import { CAPTURES, type Capture } from '../public-site/captures';
+
+/** Module copy (es-AR), derived from config/moduleInfo.ts and the screens themselves. */
+
+export interface ModuleSection {
+  id: string;
+  title: string;
+  intro: string;
+  points: string[];
+  /** Said in words next to the title. */
+  pro?: boolean;
+  captures?: Capture[];
+}
+
+export const MODULES: ModuleSection[] = [
+  {
+    id: 'inicio',
+    title: 'Inicio',
+    intro: 'Abrís la app y sabés cómo está el taller sin revisar orden por orden.',
+    points: [
+      'Cada equipo cuelga como una etiqueta en la etapa en la que está.',
+      'Arriba de la lista queda lo que conviene resolver: atrasadas, clientes por avisar, equipos sin retirar y presupuestos sin respuesta.',
+      'Las últimas reparaciones que ingresaron, a mano.',
+      'Los importes los ven solo los administradores.',
+    ],
+    captures: [CAPTURES.inicio],
+  },
+  {
+    id: 'reparaciones',
+    title: 'Reparaciones',
+    intro: 'Cada equipo tiene su orden, con su cliente, desde que entra hasta que se lo llevan.',
+    points: [
+      'Las ves por etapas, para moverlas hasta la entrega, o en una lista que podés buscar y ordenar.',
+      'Al ingresarla anotás los accesorios que deja, los riesgos, el técnico y la garantía.',
+      'Los repuestos y sus costos se cargan dentro de cada reparación.',
+      `El plan gratis permite cargar hasta ${LIMITE_REPARACIONES_FREE} por mes.`,
+    ],
+    captures: [CAPTURES.etapas, CAPTURES.detalle],
+  },
+  {
+    id: 'presupuestos',
+    title: 'Presupuestos',
+    intro: 'El precio queda por escrito y la respuesta del cliente también, en lugar de perderse en llamadas y audios.',
+    points: [
+      'Armás el presupuesto por ítems, con cantidad, precio y fecha de validez.',
+      'El cliente lo aprueba o lo rechaza desde su link de seguimiento.',
+      'La orden muestra si respondió y si fue el cliente quien lo hizo.',
+      'Si cambia el precio, volvés a presupuestar sobre la misma reparación.',
+    ],
+  },
+  {
+    id: 'seguimiento',
+    title: 'Seguimiento',
+    intro: 'Tu cliente mira el estado desde su celular, así no tiene que llamarte para preguntar si ya está.',
+    points: [
+      'Le pasás un link: no tiene que crear una cuenta ni instalar nada.',
+      'Ve el estado, la fecha de ingreso, la entrega estimada y el presupuesto.',
+      'Si cargaste el teléfono del taller, te puede escribir o llamar desde ahí.',
+      '«Por avisar» junta a los clientes que esperan noticias: abrís WhatsApp o marcás el aviso a mano.',
+    ],
+    captures: [CAPTURES.mSeguimiento],
+  },
+  {
+    id: 'clientes-y-equipos',
+    title: 'Clientes y equipos',
+    intro: 'Cuando alguien vuelve, ya tenés quién es y qué te trajo antes.',
+    points: [
+      'De cada cliente: nombre, teléfono, última visita y su ficha.',
+      'De cada equipo: marca, modelo, serie o IMEI y de quién es.',
+      'Podés buscar, ordenar, filtrar por tipo y abrir las reparaciones de cada equipo.',
+      'No se puede eliminar un cliente con equipos ni un equipo con reparaciones.',
+    ],
+  },
+  {
+    id: 'numeros',
+    title: 'Números',
+    intro: 'Cuánto entró y cuánto dejaron las reparaciones, de un mes o de las fechas que elijas.',
+    points: [
+      'Ganancias cuenta las reparaciones entregadas, con el costo de sus repuestos, y la compara con el mes anterior sumándole la inflación del Banco Central.',
+      'Cobros son los pagos que registraste, separados por método, con tus datos para cobrar y un resumen digital para el cliente. Registrar cobros está incluido en PRO.',
+      'No se restan gastos como alquiler o sueldos. No es un balance contable ni confirma acreditaciones.',
+    ],
+    captures: [CAPTURES.ganancias, CAPTURES.cobros],
+  },
+  {
+    id: 'inventario',
+    title: 'Inventario',
+    intro: 'Sabés qué repuestos tenés antes de prometer una fecha.',
+    pro: true,
+    points: [
+      'Stock de cada artículo, con aviso cuando llega al mínimo.',
+      'Si comprás en dólares, usás el oficial del Banco Central o el que te cobra tu proveedor.',
+      'Con un recargo cargado, la app sugiere el precio y junta los que quedaron atrasados.',
+      'Lo que ya usaste en una reparación se archiva y sigue en su historial.',
+    ],
+    captures: [CAPTURES.inventario],
+  },
+  {
+    id: 'usuarios',
+    title: 'Usuarios',
+    intro: 'Cada persona del taller entra con su cuenta, sin compartir la contraseña del titular.',
+    pro: true,
+    points: [
+      'El titular invita a un empleado y este crea su contraseña desde el email.',
+      'Podés desactivar a quien ya no trabaja con vos.',
+      'Cada reparación puede tener un técnico asignado.',
+      'Las ganancias las ven solo los administradores.',
+    ],
+  },
+  {
+    id: 'exportacion',
+    title: 'Exportación',
+    intro: 'Tu información sale de la app cuando la necesitás, para guardarla o para trabajarla.',
+    points: [
+      'Respaldo ZIP con los datos del taller: lo solicitás, se prepara y lo descargás antes de que venza.',
+      'Reporte Excel con las hojas Clientes, Órdenes, Cobros y Presupuestos, del mes actual, del anterior o de todo.',
+      'Solo el titular con el email verificado puede pedirlos, confirmando que es él.',
+      'No incluyen contraseñas, PIN ni patrones de desbloqueo.',
+    ],
+  },
+];

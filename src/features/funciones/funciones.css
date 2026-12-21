@@ -10,6 +10,7 @@
   color: var(--text-2);
 }
 .module-index a:hover { color: var(--primary); }
+.module-index a[aria-current] { color: var(--primary); text-decoration: underline; text-underline-offset: 6px; }
 @media (min-width: 1024px) {
   .module-index { position: sticky; top: 24px; align-self: start; }
   .module-index ul { display: block; border-left: 3px solid var(--border-strong); padding-left: 16px; }
@@ -30,7 +31,9 @@
   line-height: 1.55;
   color: var(--text-2);
 }
-.module-media { display: grid; gap: 20px; min-width: 0; }
+.module-media { display: grid; gap: 40px; align-content: start; min-width: 0; }
+.module-media figure { margin: 0; min-width: 0; }
+.module-media figcaption { margin-top: 10px; font-size: 15px; color: var(--text-2); }
 .module-media .shot-mobile { margin-inline: auto; }
 
 @media (min-width: 768px) {
@@ -48,8 +51,7 @@
   .module-phone.module-flip .module-head,
   .module-phone.module-flip .module-points { grid-column: 2; }
 
-  /* Desktop captures are dense: they get the full column, above or below the text. */
+  /* Desktop captures are dense: they get the full column, always below the title and summary. */
   .module-shots { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .module-shots .module-media { grid-column: 1 / -1; }
-  .module-shots.module-flip .module-media { grid-row: 1; }
 }

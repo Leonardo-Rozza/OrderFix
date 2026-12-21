@@ -11,6 +11,8 @@ export interface ModuleSection {
   /** Said in words next to the title. */
   pro?: boolean;
   captures?: Capture[];
+  /** One short line per capture, for modules that show two. */
+  captions?: string[];
 }
 
 export const MODULES: ModuleSection[] = [
@@ -37,6 +39,7 @@ export const MODULES: ModuleSection[] = [
       `El plan gratis permite cargar hasta ${LIMITE_REPARACIONES_FREE} por mes.`,
     ],
     captures: [CAPTURES.etapas, CAPTURES.detalle],
+    captions: ['El tablero por etapas.', 'La ficha de una reparación.'],
   },
   {
     id: 'presupuestos',
@@ -82,6 +85,7 @@ export const MODULES: ModuleSection[] = [
       'No se restan gastos como alquiler o sueldos. No es un balance contable ni confirma acreditaciones.',
     ],
     captures: [CAPTURES.ganancias, CAPTURES.cobros],
+    captions: ['Ganancias de un mes.', 'Cobros del mes por método de pago.'],
   },
   {
     id: 'inventario',
@@ -97,8 +101,8 @@ export const MODULES: ModuleSection[] = [
     captures: [CAPTURES.inventario],
   },
   {
-    id: 'usuarios',
-    title: 'Usuarios',
+    id: 'empleados',
+    title: 'Empleados',
     intro: 'Cada persona del taller entra con su cuenta, sin compartir la contraseña del titular.',
     pro: true,
     points: [

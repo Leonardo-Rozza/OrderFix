@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FuncionesPage } from './FuncionesPage';
 
 const ui = (
@@ -12,7 +12,7 @@ const ui = (
 
 const MODULES = [
   'Inicio', 'Reparaciones', 'Presupuestos', 'Seguimiento', 'Clientes y equipos',
-  'Números', 'Inventario', 'Usuarios', 'Exportación',
+  'Números', 'Inventario', 'Empleados', 'Exportación',
 ];
 
 describe('FuncionesPage', () => {
@@ -35,7 +35,7 @@ describe('FuncionesPage', () => {
 
   it('marks in words what needs PRO', () => {
     render(ui);
-    for (const name of ['Inventario', 'Usuarios']) {
+    for (const name of ['Inventario', 'Empleados']) {
       expect(within(screen.getByRole('region', { name })).getByText('Incluido en PRO')).toBeInTheDocument();
     }
     expect(screen.getByRole('region', { name: 'Números' })).toHaveTextContent(/Cobros.*incluido en PRO/i);
@@ -54,6 +54,56 @@ describe('FuncionesPage', () => {
       expect(img).toHaveAttribute('width');
       expect(img).toHaveAttribute('height');
     }
+  });
+
+  it('puts the title and summary of every module before its captures, captioned when there are two', () => {
+    render(ui);
+    for (const name of MODULES) {
+      const section = screen.getByRole('region', { name });
+      const heading = within(section).getByRole('heading', { level: 2 });
+      for (const img of within(section).queryAllByRole('img')) {
+        expect(heading.compareDocumentPosition(img) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      }
+    }
+    for (const name of ['Reparaciones', 'Números']) {
+      const figures = screen.getByRole('region', { name }).querySelectorAll('figure');
+      expect(figures).toHaveLength(2);
+      for (const figure of figures) expect(figure.querySelector('figcaption')?.textContent).toBeTruthy();
+    }
+  });
+
+  it('keeps a desktop capture without a phone version off narrow screens', () => {
+    render(ui);
+    const detail = document.querySelector('img[src="/landing/detalle-960.webp"]')!.closest('figure');
+    expect(detail).toHaveClass('max-sm:hidden');
+  });
+
+  describe('page index', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('marks the module on screen as the current one', () => {
+      let notify!: IntersectionObserverCallback;
+      const disconnect = vi.fn();
+      vi.stubGlobal('IntersectionObserver', class {
+        constructor(callback: IntersectionObserverCallback) { notify = callback; }
+        observe = vi.fn();
+        disconnect = disconnect;
+      });
+      const { unmount } = render(ui);
+      const index = within(screen.getByRole('navigation', { name: 'En esta página' }));
+      const seen = (name: string, isIntersecting: boolean) => act(() => notify(
+        [{ target: screen.getByRole('region', { name }), isIntersecting } as unknown as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      ));
+      seen('Presupuestos', true);
+      expect(index.getByRole('link', { name: 'Presupuestos' })).toHaveAttribute('aria-current', 'location');
+      seen('Seguimiento', true);
+      seen('Presupuestos', false);
+      expect(index.getByRole('link', { name: 'Seguimiento' })).toHaveAttribute('aria-current', 'location');
+      expect(index.getByRole('link', { name: 'Presupuestos' })).not.toHaveAttribute('aria-current');
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+    });
   });
 
   it('server-renders every module', () => {

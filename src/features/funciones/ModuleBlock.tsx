@@ -9,7 +9,7 @@ interface Props {
 }
 
 export const ModuleBlock = ({ module, flip }: Props) => {
-  const { id, title, intro, points, pro, captures } = module;
+  const { id, title, intro, points, pro, captures, captions } = module;
   const phone = captures?.every((capture) => capture.kind === 'mobile');
 
   return (
@@ -28,8 +28,12 @@ export const ModuleBlock = ({ module, flip }: Props) => {
       </ul>
       {captures ? (
         <div className="module-media">
-          {captures.map((capture) => (
-            <Shot key={capture.name} capture={capture} sizes="(min-width: 1024px) 820px, 100vw" />
+          {captures.map((capture, i) => (
+            // A desktop screen with no phone version would be unreadable there, so it is left out.
+            <figure key={capture.name} className={capture.kind === 'desktop' && !capture.phone ? 'max-sm:hidden' : undefined}>
+              <Shot capture={capture} sizes="(min-width: 1024px) 820px, 100vw" />
+              {captions?.[i] ? <figcaption>{captions[i]}</figcaption> : null}
+            </figure>
           ))}
         </div>
       ) : null}

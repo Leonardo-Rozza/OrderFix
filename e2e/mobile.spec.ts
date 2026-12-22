@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test';
-import { futureToken, inicioHeading, mockApi, seedAuth, themeToggle } from './helpers';
+import { defaultPerfil, futureToken, inicioHeading, mockApi, seedAuth, themeToggle } from './helpers';
 
 const PRO_SUSCRIPCION = {
   plan: 'PRO',
@@ -1401,4 +1401,76 @@ test('por avisar: sin nadie pendiente no hay fila en Inicio y la lista lo dice',
   await page.goto('/reparaciones/por-avisar');
   await expect(page.getByText('No hay clientes por avisar')).toBeVisible();
   await expectNoHorizontalOverflow(page);
+});
+
+test('fotos del equipo a 320 px: se ve la sección, se agrega una foto y se abre en grande', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await seedAuth(context);
+  await mockApi(page, {
+    perfil: { ...defaultPerfil, fotosHabilitadas: true },
+    reparacionDetalle: { estado: 'EN_PROCESO', fechaEntrega: null },
+  });
+  // La imagen la genera el propio navegador: así seguro la puede volver a decodificar.
+  let png = Buffer.alloc(0);
+  const id = '00000000-0000-4000-8000-000000000001';
+  const intent = { id, expiresAt: '2099-01-01T00:00:00Z' };
+  const contentPath = `/api/reparaciones/1/cargas-foto/${id}/contenido`;
+  const saved: Record<string, unknown>[] = [];
+  let payload: { sha256: string; bytes: number; momento: string } | undefined;
+  await page.route(
+    (url) => url.origin === 'http://localhost:8080' && /\/api\/reparaciones\/1\/(fotos|requisitos-fotos|cargas-foto)/.test(url.pathname),
+    async (route) => {
+      const request = route.request();
+      const { pathname } = new URL(request.url());
+      if (pathname.endsWith('/requisitos-fotos')) {
+        return route.fulfill({ json: {
+          atestacionTexto: 'Confirmo que el cliente autorizó registrar fotos de su equipo.',
+          limites: { maxBytes: 8_000_000, mimeTypes: ['image/jpeg', 'image/png'], maxFotos: 100 },
+        } });
+      }
+      if (pathname.endsWith('/fotos')) return route.fulfill({ json: saved });
+      if (pathname.endsWith(`/fotos/${id}/contenido`)) return route.fulfill({ body: png, contentType: 'image/png' });
+      if (pathname.endsWith('/cargas-foto')) {
+        payload = request.postDataJSON();
+        return route.fulfill({ json: { ...intent, estado: 'AUTORIZADA', upload: { method: 'PUT', url: contentPath } } });
+      }
+      if (pathname === contentPath) return route.fulfill({ json: { ...intent, estado: 'SUBIDA', upload: null } });
+      const photo = {
+        id, momento: payload!.momento, mimeType: 'image/jpeg', bytes: payload!.bytes, sha256: payload!.sha256,
+        createdAt: '2026-09-09T12:00:00Z',
+      };
+      saved.push(photo);
+      return route.fulfill({ json: photo });
+    },
+  );
+
+  await page.goto('/reparaciones/1');
+
+  const section = page.getByRole('region', { name: 'Fotos del equipo' });
+  await expect(section.getByText('Solo las ve tu taller.')).toBeVisible();
+  const arrival = section.getByRole('region', { name: 'Cómo llegó' });
+  await expect(arrival.getByText('Todavía no hay fotos de cómo llegó.')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+
+  png = Buffer.from(await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2400;
+    canvas.height = 1200;
+    canvas.getContext('2d')!.fillRect(0, 0, 1200, 1200);
+    return canvas.toDataURL('image/png').split(',')[1];
+  }), 'base64');
+  await arrival.locator('input[multiple]').setInputFiles({ name: 'equipo.png', mimeType: 'image/png', buffer: png });
+  const dialog = page.getByRole('dialog', { name: 'Agregar fotos de cómo llegó' });
+  await expect(dialog.getByAltText('Foto local 1')).toBeVisible();
+  await dialog.getByRole('checkbox').check();
+  await expectNoHorizontalOverflow(page);
+  await dialog.getByRole('button', { name: 'Confirmar y guardar fotos' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(payload?.momento).toBe('INGRESO');
+
+  await arrival.getByRole('button', { name: /Ver foto 1 de cómo llegó/ }).click();
+  const viewer = page.getByRole('dialog', { name: 'Cómo llegó · foto 1 de 1' });
+  await expect(viewer.getByAltText('Foto de cómo llegó')).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectDialogButtons(viewer);
 });

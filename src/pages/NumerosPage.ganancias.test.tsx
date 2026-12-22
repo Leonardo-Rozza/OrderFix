@@ -208,6 +208,23 @@ describe('NumerosPage Ganancias', () => {
       expect(comparacion).toHaveTextContent('Inflación de noviembre: 1,5 %. Fuente: Banco Central.');
     });
 
+    it('los montos ajustados son una estimación: van en pesos enteros', async () => {
+      serve((mes) => ({
+        ...completo,
+        mes,
+        comparacion: {
+          inflacion: 1.5,
+          total: { anteriorAjustado: 812345.67, variacionReal: 10.8 },
+          ganancia: { anteriorAjustado: 507500.49, variacionReal: 16.3 },
+        },
+      }));
+      renderUI();
+      const comparacion = await screen.findByRole('region', { name: 'Contra la inflación' });
+      expect(comparacion).toHaveTextContent(`Octubre, a precios de noviembre: ${plata(812346)}`);
+      expect(comparacion).toHaveTextContent(`Ganancia de octubre, a precios de noviembre: ${plata(507500)}`);
+      expect(comparacion).not.toHaveTextContent(',67');
+    });
+
     it('lo que baja se dice con palabras y no solo con color', async () => {
       serve((mes) => ({
         ...completo,

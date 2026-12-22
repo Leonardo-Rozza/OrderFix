@@ -18,6 +18,9 @@ interface Props {
   onEstimar: (estimar: boolean) => void;
 }
 
+/** El mes anterior llevado a precios de hoy es una estimación: los centavos no dicen nada. */
+const montoEstimado = (monto: number) => formatMoney(Math.round(monto));
+
 const botonSecundario = 'inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-[13px] font-bold text-text transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:w-auto sm:self-start';
 
 const estilo: Record<DireccionVariacion, { color: string; simbolo: string }> = {
@@ -110,7 +113,7 @@ const ComparacionMensual = ({ datos, mes, onIrAlMes, onEstimar }: Props & { mes:
           <dl className="mt-4 flex flex-col gap-4">
             <Fila
               titulo="Total trabajado"
-              linea={`${nombreMesCapitalizado(anterior)}, a precios de ${mesTexto}: ${formatMoney(comparacion.total.anteriorAjustado)}`}
+              linea={`${nombreMesCapitalizado(anterior)}, a precios de ${mesTexto}: ${montoEstimado(comparacion.total.anteriorAjustado)}`}
               variacion={comparacion.total}
               mesComparado={anteriorTexto}
               sinResultado={`No hay con qué comparar el total de ${anteriorTexto}.`}
@@ -121,7 +124,7 @@ const ComparacionMensual = ({ datos, mes, onIrAlMes, onEstimar }: Props & { mes:
               <dl>
                 <Fila
                   titulo="Ganancia"
-                  linea={`Ganancia de ${anteriorTexto}, a precios de ${mesTexto}: ${formatMoney(comparacion.ganancia.anteriorAjustado)}`}
+                  linea={`Ganancia de ${anteriorTexto}, a precios de ${mesTexto}: ${montoEstimado(comparacion.ganancia.anteriorAjustado)}`}
                   variacion={comparacion.ganancia}
                   mesComparado={anteriorTexto}
                   sinResultado={`No hay con qué comparar la ganancia de ${anteriorTexto}.`}

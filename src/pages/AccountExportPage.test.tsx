@@ -94,7 +94,7 @@ describe('AccountExportPage', () => {
       setup();
       const zip = within(await screen.findByRole('region', { name: 'Respaldo ZIP' }));
       const excel = within(screen.getByRole('region', { name: 'Reporte Excel' }));
-      expect(zip.getByText('Una copia completa para guardar.')).toBeVisible();
+      expect(zip.getByText('Una copia completa de tus datos, en un Excel.')).toBeVisible();
       expect(excel.getByText('Para leer, filtrar o mandarle al contador.')).toBeVisible();
       for (const card of [zip, excel]) expect(card.getAllByRole('listitem').length).toBeGreaterThanOrEqual(3);
       expect(screen.queryByText(/· ZIP|· Excel/)).not.toBeInTheDocument();

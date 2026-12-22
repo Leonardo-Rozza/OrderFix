@@ -235,7 +235,7 @@ const AdminExportPage = () => {
         <section aria-labelledby="export-zip-title" className={`${card} flex flex-col gap-4 p-4 sm:p-5`}>
           <div>
             <h2 id="export-zip-title" className={cardTitle}>Respaldo ZIP</h2>
-            <p className="mt-2 text-sm leading-6 text-text-2">Una copia completa para guardar.</p>
+            <p className="mt-2 text-sm leading-6 text-text-2">Una copia completa de tus datos, en un Excel.</p>
           </div>
           <ul className={includes}>
             <li>Datos del taller, empleados, clientes, equipos y reparaciones</li>

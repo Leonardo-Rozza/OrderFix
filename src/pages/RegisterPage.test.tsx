@@ -70,7 +70,8 @@ describe('registro', () => {
     const bodies = captureRegister();
     renderPage();
     const user = await fill();
-    const checkbox = await screen.findByRole('checkbox', { name: /Acepto los Términos y Condiciones y la Política de Privacidad/ });
+    // jsdom drops the space that starts the second document; browsers keep it.
+    const checkbox = await screen.findByRole('checkbox', { name: /Acepto los Términos y Condiciones ?y la Política de Privacidad/ });
     expect(checkbox).not.toBeChecked();
     const field = checkbox.parentElement!;
     const terms = within(field).getByRole('link', { name: 'Términos y Condiciones' });

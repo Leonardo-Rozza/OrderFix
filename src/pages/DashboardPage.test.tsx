@@ -141,6 +141,9 @@ const renderPage = () => render(
   </MemoryRouter>,
 );
 
+// Browsers read "Ingresado 1"; jsdom has no layout and joins the label and the figure.
+const stateLink = (label: string, count: number) => new RegExp(`^${label}\\s?${count}$`);
+
 describe('DashboardPage — consistencia de indicadores', () => {
   beforeEach(() => {
     mocks.dashboard.data = dashboardData;
@@ -377,7 +380,7 @@ describe('DashboardPage — consistencia de indicadores', () => {
     expect(details).toBeVisible();
     expect(within(details!).getAllByRole('link')).toHaveLength(12);
     for (const { key, label, count } of stateCounts) {
-      const link = within(details!).getByRole('link', { name: new RegExp(`^${label}\\b`) });
+      const link = within(details!).getByRole('link', { name: stateLink(label, count) });
       expect(link).toHaveAttribute('href', `/reparaciones?vista=list&estado=${key}`);
       expect(within(link).getByText(String(count), { exact: true })).toBeVisible();
     }
@@ -399,7 +402,7 @@ describe('DashboardPage — consistencia de indicadores', () => {
     renderPage();
     const panel = screen.getByRole('region', { name: 'Reparaciones por estado' });
     await user.click(within(panel).getByRole('button', { name: 'Ver todos los estados' }));
-    const link = within(panel).getByRole('link', { name: new RegExp(`^${label}\\b`) });
+    const link = within(panel).getByRole('link', { name: stateLink(label, count) });
     expect(within(link).getByText(String(count), { exact: true })).toBeVisible();
     await user.click(link);
     expect(screen.getByLabelText('Destino de reparaciones')).toHaveTextContent(`/reparaciones?vista=list&estado=${key}`);

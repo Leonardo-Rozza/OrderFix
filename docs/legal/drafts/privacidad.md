@@ -294,10 +294,10 @@ El Administrador titular, con su email verificado, puede descargar la informaci�
 | Para qué sirve | Guardar una copia completa | Leer, filtrar o compartir con el contador |
 | Qué incluye | Taller, empleados, clientes, equipos, reparaciones, inventario, presupuestos, cobros, suscripción, QR de cobro, fotos privadas vigentes y las aceptaciones legales propias | Clientes, órdenes, cobros y presupuestos |
 | Período | Todo lo registrado | Un período o el historial completo; la lista de clientes siempre va completa |
-| Formato | Archivos JSON, imágenes y un índice del contenido | Un archivo de Excel con una hoja por tema |
+| Formato | Un archivo de Excel con una hoja por tema, imágenes y un índice técnico | Un archivo de Excel con una hoja por tema |
 | Disponibilidad | Se prepara y queda disponible hasta 24 horas desde que se solicita | Se descarga en el momento |
 
-Ninguno incluye contraseñas, PIN, patrones ni claves de acceso. El ZIP tampoco incluye los códigos de seguimiento ni las aceptaciones legales personales de los Empleados; las fotos vencidas o eliminadas figuran en el índice sin la imagen.
+Ninguno incluye contraseñas, PIN, patrones ni claves de acceso. El ZIP tampoco incluye los códigos de seguimiento ni las aceptaciones legales personales de los Empleados; las fotos vencidas o eliminadas figuran en el Excel sin la imagen.
 
 Los archivos descargados contienen datos de clientes. Desde ese momento, el Taller es responsable de guardarlos en un lugar seguro.
 

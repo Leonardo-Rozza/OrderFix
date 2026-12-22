@@ -944,8 +944,8 @@ Parte canónica de ResumenDigitalOrden (se omiten aquí los campos planos de com
 ### 4.14 Exportar datos — ADMIN (`/cuenta/exportacion`)
 
 Actualizado en exportación integral D, 2026-09-12. El Excel es un reporte operativo
-con **Clientes, Órdenes, Cobros y Presupuestos**, sin validez fiscal. El ZIP incluye
-las categorías/archivos declarados por su manifiesto, fotos elegibles y constancia
+con **Clientes, Órdenes, Cobros y Presupuestos**, sin validez fiscal. El ZIP trae los
+datos en `datos-del-taller.xlsx`, con una hoja por categoría, los archivos declarados por su manifiesto, fotos elegibles y constancia
 legal propia. Excluye PIN/patrón, credenciales, tokens, código de seguimiento, URLs
 legacy y aceptaciones personales de empleados. No restaura archivos vencidos.
 
@@ -986,7 +986,8 @@ ApiError JSON incluso si Axios lo recibe como Blob, sin conservar el error Axios
 
 Códigos: PASSWORD_ACTUAL_INVALIDA / REAUTENTICACION_INVALIDA / SOLICITUD_INVALIDA
 (400), EXPORTACION_NO_PERMITIDA (403), EXPORTACION_NO_ENCONTRADA (404),
-EXPORTACION_NO_DISPONIBLE (409/503) y EXPORTACION_LIMITE (429 con Retry-After).
+EXPORTACION_NO_DISPONIBLE (409/503), EXPORTACION_DEMASIADO_GRANDE (422: el Excel no entra;
+esperar no ayuda) y EXPORTACION_LIMITE (429 con Retry-After).
 Una contraseña incorrecta no cierra la sesión. Exceso de cuerpo da 413, tipo no
 admitido 415 y método incorrecto 405. No mostrar diagnósticos o mensajes arbitrarios.
 

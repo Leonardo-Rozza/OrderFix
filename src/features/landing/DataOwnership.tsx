@@ -14,7 +14,7 @@ export const DataOwnership = () => (
         <div>
           <h3 className={h3}>Respaldo ZIP</h3>
           <p className={`${body} mt-3`}>
-            Información del taller, empleados, clientes, equipos, reparaciones, inventario, presupuestos, cobros y suscripción, en formato JSON, con tus documentos legales y las fotos y códigos QR disponibles.
+            Información del taller, empleados, clientes, equipos, reparaciones, inventario, presupuestos, cobros y suscripción, en un Excel con una hoja por tema, junto con las fotos y el QR de cobro disponibles.
           </p>
           <p className={`${body} mt-3`}>No incluye contraseñas, PIN ni patrones de desbloqueo.</p>
           <p className={`${body} mt-3`}>Lo solicitás, se prepara y lo descargás antes de que venza.</p>

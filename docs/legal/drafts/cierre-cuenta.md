@@ -77,7 +77,7 @@ La exportación excluye:
 - secretos de proveedores;
 - información interna de seguridad cuya entrega genere riesgo.
 
-Las fotos vencidas o eliminadas figuran en el índice del ZIP, sin la imagen.
+Las fotos vencidas o eliminadas figuran en el Excel del ZIP, sin la imagen.
 
 Un error de exportación no inicia automáticamente el cierre. El Administrador decide si reintenta o continúa sin descargarla.
 

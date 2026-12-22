@@ -43,6 +43,7 @@ const errorMessage = (error: unknown) => {
   if (failure?.status === 403) return 'Solo el titular del taller con el email verificado puede exportar. Si ya lo sos, volvé a iniciar sesión e intentá de nuevo.';
   if (failure?.status === 423) return 'El taller está en proceso de cierre: ya no se pueden descargar reportes Excel.';
   if (failure?.status === 401) return 'Tu sesión venció. Volvé a ingresar.';
+  if (failure?.code === 'EXPORTACION_DEMASIADO_GRANDE') return 'El reporte de este período tiene más datos de los que entran en un Excel. Elegí un período más corto o descargá el respaldo ZIP.';
   if (failure?.status === 429) return 'Por ahora no podemos iniciar otra operación. Esperá el tiempo indicado antes de continuar.';
   if (failure?.status === 404 || failure?.status === 409) return 'El archivo ya no está disponible para descargar. Consultá su estado antes de continuar.';
   if (failure?.status === 503) return 'La exportación no está disponible en este momento. Podés volver a intentarlo más tarde.';
@@ -248,9 +249,9 @@ const AdminExportPage = () => {
                 className="shrink-0 transition group-open:rotate-180"><path d="m6 9 6 6 6-6" /></svg>
             </summary>
             <div className="space-y-2 pb-2 text-sm leading-6 text-text-2">
-              <p>Incluye información del taller, empleados, clientes, equipos, reparaciones, inventario, presupuestos, cobros manuales y suscripción. Los datos se entregan en JSON, con tus documentos legales, QR y fotos privadas cuando corresponde.</p>
+              <p>Incluye información del taller, empleados, clientes, equipos, reparaciones, inventario, presupuestos, cobros manuales y suscripción. Los datos van en un Excel con una hoja por tema, junto con el QR de cobro y las fotos disponibles.</p>
               <p>No incluye contraseñas, PIN o patrones, tokens, códigos o enlaces de seguimiento ni aceptaciones personales de empleados. Las fotos vencidas, eliminadas o de origen no acreditado conservan su referencia, sin el archivo de imagen.</p>
-              <p>El índice del ZIP detalla su contenido y las exclusiones.</p>
+              <p>El archivo LEEME del ZIP explica qué trae y qué queda afuera.</p>
             </div>
           </details>
 

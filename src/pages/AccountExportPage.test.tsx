@@ -328,6 +328,14 @@ describe('AccountExportPage', () => {
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Reintentá en \d+ s/ })).toBeDisabled();
     expect(calls).toBe(1);
   });
+  it('un reporte demasiado grande dice qué hacer, sin pedir que espere', async () => {
+    server.use(http.post(`${API}/export/excel`, () => HttpResponse.json({ code: 'EXPORTACION_DEMASIADO_GRANDE' }, { status: 422 })));
+    setup(); await screen.findByRole('button', { name: 'Solicitar respaldo ZIP' });
+    await userEvent.click(screen.getByRole('button', { name: 'Descargar reporte Excel' }));
+    await userEvent.click(await fillConfirmation());
+    expect(await screen.findByText(/más datos de los que entran en un Excel. Elegí un período más corto o descargá el respaldo ZIP/)).toBeVisible();
+    expect(screen.queryByText(/Esperá/)).not.toBeInTheDocument();
+  });
   describe('motivo visible de las descargas bloqueadas', () => {
     it('un 403 dice por qué el reporte Excel no se puede descargar', async () => {
       server.use(http.get(`${API}/exportaciones/actual`, () => HttpResponse.json({ code: 'EXPORTACION_NO_PERMITIDA' }, { status: 403 })));

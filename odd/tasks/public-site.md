@@ -15,7 +15,7 @@ The memorable element is the workshop rail from the dashboard: coloured repair t
 - `/precios`: usage slider on the rail, plan comparison, plan questions.
 - Shared public header and footer.
 - Prerender, metadata, sitemap and rewrites for the two new routes.
-- Legal drafts in the backend repo (`docs/legal/drafts`).
+- Legal drafts (`docs/legal/drafts`).
 
 ## Constraints
 - Every claim maps to an existing feature.
@@ -28,12 +28,20 @@ The memorable element is the workshop rail from the dashboard: coloured repair t
 
 ## Tasks
 - [x] P0 Captures (inline): seeded workshop, nine screens in `public/landing/`.
-- [ ] P1 Public shell, routes, prerender and SEO (delegated: 2+ non-trivial files).
-- [ ] P2 Landing `/` with the travelling tag (delegated).
-- [ ] P3 `/precios` with the usage rail (delegated).
-- [ ] P4 `/funciones` (delegated).
-- [ ] P5 Legal drafts: data use, providers, ZIP and Excel, Google sign-in (inline, backend repo).
-- [ ] P6 Visual review on desktop and mobile, Vitest, tsc, eslint, build, full Docker e2e.
+- [x] P1 Public shell, routes, prerender and SEO (delegated: 2+ non-trivial files).
+- [x] P2 Landing `/` with the travelling tag (delegated).
+- [x] P3 `/precios` with the usage rail (delegated).
+- [x] P4 `/funciones` (delegated).
+- [x] P5 Legal drafts: data use, providers, ZIP and Excel, Google sign-in (inline).
+- [x] P6 Visual review on desktop and mobile, Vitest, tsc, eslint, build, full Docker e2e.
+- [x] P7 Export screen: both backups side by side on the shared page width (delegated, then corrected inline).
+
+## Evidence (2026-12-21)
+- P1 `14dd6a4`, P2 `e050bb7`, P3 `94a15a3`, P4 `d4a035f`, P5 `cf7640c`. Second design pass: `80951ac`, `32517db`, `f5bac83`; details `afc28f0`.
+- P7 `03f9cdd`, `1d79b08`. The shared page-width rule failed on the first version; the export screen now follows it. Closure and access exit are centred narrow forms, the only two exceptions.
+- Real browser at 1366x768 and 390x844: no page errors, no horizontal overflow. The ZIP was requested and downloaded from the screen (ready after 5.5 s).
+- Vitest 2762 passed, tsc, eslint, build and release-guard tests clean, Docker e2e 270 passed.
+- Not checked: Lighthouse, Safari on a real iPhone, 320 and 1920 px on the public pages.
 
 ## Acceptance criteria
 - `dist/index.html`, `dist/precios.html` and `dist/funciones.html` contain their own h1, title, description and canonical.
@@ -47,4 +55,4 @@ The memorable element is the workshop rail from the dashboard: coloured repair t
 - Confirm in production that Cuenta → Exportación prepares the ZIP: the worker only runs when `exports.jobs.enabled=true` in Railway.
 
 ## Next step
-P1.
+Owner approves publishing: backend first, then the four Railway variables, then the frontend.

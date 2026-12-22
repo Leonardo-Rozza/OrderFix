@@ -65,4 +65,33 @@ describe('theme store', () => {
     useThemeStore.getState().syncSystemTheme();
     expect(useThemeStore.getState().theme).toBe('light');
   });
+
+  it('paints a tracking link with the device theme, not the one chosen in the app', async () => {
+    stubSystemDark(false);
+    localStorage.setItem('ordenfix-theme', 'dark');
+    window.history.replaceState(null, '', '/seguimiento/ABC123');
+    try {
+      const { useThemeStore } = await loadStore();
+      expect(useThemeStore.getState()).toMatchObject({ preference: 'dark', theme: 'light' });
+      expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('follows the device while a customer page is open and returns to the choice afterwards', async () => {
+    stubSystemDark(false);
+    localStorage.setItem('ordenfix-theme', 'dark');
+    const { useThemeStore } = await loadStore();
+    useThemeStore.getState().setFollowsDevice(true);
+    expect(useThemeStore.getState().theme).toBe('light');
+    stubSystemDark(true);
+    useThemeStore.getState().syncSystemTheme();
+    expect(useThemeStore.getState().theme).toBe('dark');
+    stubSystemDark(false);
+    useThemeStore.getState().syncSystemTheme();
+    useThemeStore.getState().setFollowsDevice(false);
+    expect(useThemeStore.getState()).toMatchObject({ preference: 'dark', theme: 'dark' });
+    expect(localStorage.getItem('ordenfix-theme')).toBe('dark');
+  });
 });

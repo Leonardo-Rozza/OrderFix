@@ -10,6 +10,7 @@ import { NOTA_SEGUIMIENTO, PASOS_SEGUIMIENTO, PASO_LABEL_POR_ESTADO, PASO_SEGUIM
 import { calidadLabel } from '../config/presupuestos';
 import { formatMoney, formatDate, formatDayAndTime } from '../utils/format';
 import { ContactoTaller } from '../components/seguimiento/ContactoTaller';
+import { useDeviceTheme } from '../hooks/useDeviceTheme';
 import { useNoIndex } from '../hooks/useNoIndex';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useSeguimientoQuery } from '../api/queries/seguimiento.queries';
@@ -33,6 +34,7 @@ const Shell = ({ children }: { children: ReactNode }) => (
 
 export const SeguimientoPage = () => {
   const { codigo } = useParams();
+  useDeviceTheme();
   return <SeguimientoContent key={codigo} codigo={codigo} />;
 };
 

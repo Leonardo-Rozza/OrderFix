@@ -31,6 +31,10 @@ export const getSystemTheme = (): Theme => {
 export const resolveTheme = (preference: ThemePreference): Theme =>
   preference === 'system' ? getSystemTheme() : preference;
 
+/** Pages the workshop's customers open: they never take the theme chosen in the app. */
+const isCustomerPage = () =>
+  typeof window !== 'undefined' && window.location.pathname.startsWith('/seguimiento/');
+
 const persistPreference = (preference: ThemePreference) => {
   if (typeof window !== 'undefined') {
     localStorage.setItem(THEME_STORAGE_KEY, preference);
@@ -41,20 +45,33 @@ interface ThemeState {
   preference: ThemePreference;
   /** Effective theme, resolved from the preference and the OS. */
   theme: Theme;
+  /** While a customer page is open the theme is the device's; the preference stays stored. */
+  followsDevice: boolean;
+  setFollowsDevice: (followsDevice: boolean) => void;
   setPreference: (preference: ThemePreference) => void;
   cyclePreference: () => void;
-  /** Re-reads the OS; only changes the effective theme while preference is 'system'. */
+  /** Re-reads the OS; only changes the effective theme while it follows the device. */
   syncSystemTheme: () => void;
 }
 
+const effectiveTheme = (preference: ThemePreference, followsDevice: boolean): Theme =>
+  resolveTheme(followsDevice ? 'system' : preference);
+
 const initialPreference = getStoredPreference();
+const initialFollowsDevice = isCustomerPage();
 
 export const useThemeStore = create<ThemeState>((set, get) => ({
   preference: initialPreference,
-  theme: resolveTheme(initialPreference),
+  theme: effectiveTheme(initialPreference, initialFollowsDevice),
+  followsDevice: initialFollowsDevice,
+  setFollowsDevice: (followsDevice) => {
+    const theme = effectiveTheme(get().preference, followsDevice);
+    set({ followsDevice, theme });
+    applyTheme(theme);
+  },
   setPreference: (preference) => {
     persistPreference(preference);
-    const theme = resolveTheme(preference);
+    const theme = effectiveTheme(preference, get().followsDevice);
     set({ preference, theme });
     applyTheme(theme);
   },
@@ -63,7 +80,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     get().setPreference(next);
   },
   syncSystemTheme: () => {
-    if (get().preference !== 'system') return;
+    if (get().preference !== 'system' && !get().followsDevice) return;
     const theme = getSystemTheme();
     if (theme === get().theme) return;
     set({ theme });

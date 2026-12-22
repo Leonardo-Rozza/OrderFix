@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { formatMoney } from '../utils/format';
 import { queryKeys } from '../api/queryKeys';
 import { authStore } from '../store/auth.store';
+import { useThemeStore } from '../store/theme.store';
 import { API, server } from '../test/server';
 import type { Perfil, SeguimientoActivo } from '../types';
 import { SeguimientoPage } from './SeguimientoPage';
@@ -40,6 +41,18 @@ const renderPage = (perfil?: Perfil) => {
   );
   return { ...view, client };
 };
+
+describe('SeguimientoPage — tema', () => {
+  it('usa el tema del dispositivo del cliente y no el elegido en el panel', () => {
+    act(() => useThemeStore.getState().setPreference('dark'));
+    server.use(http.get(`${API}/seguimiento/ABC123`, () => HttpResponse.json(tracking())));
+    const { unmount } = renderPage();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    unmount();
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    act(() => useThemeStore.getState().setPreference('system'));
+  });
+});
 
 describe('SeguimientoPage — identidad pública', () => {
   afterEach(() => authStore.getState().logout());

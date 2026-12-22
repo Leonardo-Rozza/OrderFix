@@ -17,6 +17,9 @@ vi.mock('../../../api/repairPhotos', async (original) => ({
 }));
 import { getPhotoRequirements, preparePhotoAttempt, uploadPhotoAttempt, type PhotoAttempt, type PhotoRequirements, type PrivatePhoto } from '../../../api/repairPhotos';
 
+vi.mock('../../../utils/photoCanvas', () => ({ decodePhoto: vi.fn(), encodeJpeg: vi.fn() }));
+import { decodePhoto, encodeJpeg } from '../../../utils/photoCanvas';
+
 import { ReparacionFormModal } from './ReparacionFormModal';
 import { LimitePlanModal } from '../../../components/LimitePlanModal';
 import { authStore } from '../../../store/auth.store';
@@ -819,6 +822,8 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
     URL.createObjectURL = vi.fn(() => 'blob:local-photo');
     URL.revokeObjectURL = vi.fn();
     vi.mocked(getPhotoRequirements).mockReset().mockResolvedValue(requirements);
+    vi.mocked(decodePhoto).mockReset().mockResolvedValue({ width: 10, height: 10, source: {} as CanvasImageSource, close: () => undefined });
+    vi.mocked(encodeJpeg).mockReset().mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
     vi.mocked(preparePhotoAttempt).mockReset();
     vi.mocked(uploadPhotoAttempt).mockReset();
   });
@@ -864,6 +869,7 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
     fireEvent.change(container.querySelector('#fotosIngreso')!, { target: { files: [selectedFile] } });
     expect(getPhotoRequirements).not.toHaveBeenCalled();
     expect(preparePhotoAttempt).not.toHaveBeenCalled();
+    await screen.findByAltText('Foto local 1');
     await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
     await screen.findByRole('heading', { name: 'Fotos de la reparación guardada' });
     expect(creations).toBe(1);

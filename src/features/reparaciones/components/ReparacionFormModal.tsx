@@ -58,6 +58,7 @@ export const ReparacionFormModal = ({
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [photoTarget, setPhotoTarget] = useState<PhotoTarget | null>(null);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
+  const [preparingPhotos, setPreparingPhotos] = useState(false);
   const detallesRef = useRef<HTMLDetailsElement>(null);
   const formKeyRef = useRef<string | null>(null);
   const { isAdmin, token } = useAuth();
@@ -181,7 +182,7 @@ export const ReparacionFormModal = ({
   return (
     <UnsavedChangesGuard
       isOpen={isOpen}
-      isDirty={isDirty || Boolean(photoTarget) || fotosIngreso.length > 0 || fotosPost.length > 0}
+      isDirty={isDirty || preparingPhotos || Boolean(photoTarget) || fotosIngreso.length > 0 || fotosPost.length > 0}
       isBusy={blocking}
       onClose={onClose}
       onNavigationDiscard={onNavigationDiscard}
@@ -205,8 +206,10 @@ export const ReparacionFormModal = ({
                   Crear reparación
                 </BotonConMotivo>
               )}
-              {!photoTarget && !motivoCupo && <button type="submit" form="reparacion-form" className={btnPrimary} disabled={blocking}>
-                {uploadingPhotos
+              {!photoTarget && !motivoCupo && <button type="submit" form="reparacion-form" className={btnPrimary} disabled={blocking || preparingPhotos}>
+                {preparingPhotos
+                  ? 'Preparando foto…'
+                  : uploadingPhotos
                   ? 'Subiendo fotos…'
                   : saving
                     ? 'Guardando…'
@@ -230,7 +233,7 @@ export const ReparacionFormModal = ({
             }}
           /> : <form
             id="reparacion-form"
-            onSubmit={handleSubmit((data) => guardar(data, guard.commitAndClose), onInvalid)}
+            onSubmit={handleSubmit((data) => (preparingPhotos ? undefined : guardar(data, guard.commitAndClose)), onInvalid)}
             noValidate
           >
             {cupo && (
@@ -314,6 +317,7 @@ export const ReparacionFormModal = ({
                   fotosPost={fotosPost}
                   onFotosIngresoChange={setFotosIngreso}
                   onFotosPostChange={setFotosPost}
+                  onPreparingPhotosChange={setPreparingPhotos}
                   saving={saving}
                   conFotosPrevias={Boolean(editing?.fotos?.length)}
                 />

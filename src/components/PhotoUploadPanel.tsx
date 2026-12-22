@@ -108,7 +108,7 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
       } else if (code === 'FOTO_LIMITE_ALCANZADO') {
         setError('Esta reparación alcanzó el límite de fotos. Cerrá esta selección y eliminá una foto que ya no necesites antes de volver a cargar. La reparación se conserva.');
       } else if (code === 'FOTO_INVALIDA') {
-        setError('No pudimos validar la imagen. La reparación se conserva; cerrá y elegí otra foto JPEG o PNG, de hasta 8 MB, 25 megapíxeles y 12.000 píxeles por lado.');
+        setError('No pudimos validar la imagen. La reparación se conserva; cerrá y elegí otra foto.');
       } else if (code === 'IDEMPOTENCY_KEY_REUTILIZADA') {
         setError('No se pudo reutilizar este intento. La reparación se conserva; cerrá y seleccioná las fotos nuevamente.');
       } else {

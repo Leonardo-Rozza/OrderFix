@@ -31,6 +31,7 @@ interface Props {
   fotosPost: File[];
   onFotosIngresoChange: (files: File[]) => void;
   onFotosPostChange: (files: File[]) => void;
+  onPreparingPhotosChange: (busy: boolean) => void;
   saving: boolean;
   /** La orden que se edita ya tiene fotos guardadas. */
   conFotosPrevias: boolean;
@@ -51,6 +52,7 @@ export const ReparacionFormDetallesIngreso = ({
   fotosPost,
   onFotosIngresoChange,
   onFotosPostChange,
+  onPreparingPhotosChange,
   saving,
   conFotosPrevias,
 }: Props) => (
@@ -130,10 +132,10 @@ export const ReparacionFormDetallesIngreso = ({
       </div>
 
       <FormField label="Fotos del ingreso" htmlFor="fotosIngreso">
-        <FotoUploader id="fotosIngreso" value={fotosIngreso} onChange={onFotosIngresoChange} disabled={saving} />
+        <FotoUploader id="fotosIngreso" value={fotosIngreso} onChange={onFotosIngresoChange} disabled={saving} onBusyChange={onPreparingPhotosChange} />
       </FormField>
       <FormField label="Fotos post-reparación" htmlFor="fotosPost">
-        <FotoUploader id="fotosPost" value={fotosPost} onChange={onFotosPostChange} disabled={saving} />
+        <FotoUploader id="fotosPost" value={fotosPost} onChange={onFotosPostChange} disabled={saving} onBusyChange={onPreparingPhotosChange} />
       </FormField>
       {conFotosPrevias && <p className="text-sm text-text-3">Las fotos anteriores se conservan y pueden consultarse en el detalle de la reparación.</p>}
     </div>

@@ -28,6 +28,14 @@ Vercel's free plan is non-commercial, and the owner wants an extra protection la
 - [ ] C4 API at a subdomain through Cloudflare: Railway custom domain, `VITE_API_BASE_URL`, trusted proxies, and closing the direct Railway address.
 - [ ] C5 Redirect from the bare domain to `www`, Vercel off after a quiet period.
 
+## DNS inventory (read from ns1.vercel-dns.com, 2026-12-21)
+Registrar: NIC Argentina. DNSSEC off, so the nameservers can change without an earlier step. Records to carry over, all "DNS only":
+- `send.cuenta` MX 10 `feedback-smtp.sa-east-1.amazonses.com`
+- `send.cuenta` TXT `v=spf1 include:amazonses.com ~all`
+- `resend._domainkey.cuenta` TXT, the Resend DKIM key (copy it from the Resend panel, never by hand)
+- `_dmarc` TXT, the current DMARC policy
+- The bare domain and `www` keep pointing to Vercel until the Worker takes them. Vercel answers any subdomain with a wildcard; nothing else is in use as far as DNS shows.
+
 ## Constraints
 - TDD (runner: `npx vitest run`). Conventional commits, no attribution. Push, DNS and account changes need the owner.
 - Keep Cloudflare features that inject scripts (Web Analytics, email obfuscation, JavaScript detections) off: the CSP forbids them.

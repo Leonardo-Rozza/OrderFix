@@ -125,6 +125,10 @@ export interface Suscripcion {
   accesoProHasta?: string | null;
   /** True only after confirmed renewal cancellation, independent of paid access. */
   renovacionCancelada?: boolean;
+  /** The latest monthly charge was rejected and the renewal is still on. */
+  cobroRechazado?: boolean;
+  /** End of the extra days PRO lasts while a renewal charge is pending or rejected; null otherwise. */
+  margenHasta?: string | null;
   plan: Plan;
   estado: EstadoSuscripcion;
   fechaInicio: string | null;

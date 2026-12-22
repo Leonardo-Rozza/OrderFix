@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  paidAccessDeadline, paidAccessLabel, cancellationMessage, formatCalendarDate, formatCalendarDay,
+  accessCheckDeadline, marginLabel, paidAccessDeadline, paidAccessLabel, cancellationMessage, formatCalendarDate, formatCalendarDay,
 } from './subscriptionPresentation';
 import type { Suscripcion } from '../types';
 const paid: Suscripcion = {
@@ -35,5 +35,27 @@ describe('calendar dates', () => {
     expect(formatCalendarDay('2026-12-24')).toBe('24/12');
     expect(formatCalendarDate(null)).toBeNull();
     expect(formatCalendarDate('garbage')).toBeNull();
+  });
+});
+
+describe('margen de renovación', () => {
+  const conMargen: Suscripcion = {
+    ...paid, renovacionCancelada: false, accesoProHasta: '2030-11-08T13:45:00Z', margenHasta: '2030-11-11T13:45:00Z',
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it('con margen, el próximo control del acceso es el fin del margen', () => {
+    expect(accessCheckDeadline(conMargen)).toBe(Date.parse('2030-11-11T13:45:00Z'));
+    expect(accessCheckDeadline({ ...conMargen, margenHasta: null })).toBe(Date.parse('2030-11-08T13:45:00Z'));
+    expect(marginLabel(conMargen)).toBe('11/11/2030');
+    expect(marginLabel({ ...conMargen, margenHasta: null })).toBeNull();
+  });
+  it('cancelar con el período pago ya terminado avisa que PRO termina en el momento', () => {
+    vi.useFakeTimers({ now: new Date('2030-11-09T12:00:00Z') });
+    expect(cancellationMessage(conMargen)).toBe('El período que pagaste terminó el 08/11/2030. Si cancelás la renovación, el taller pasa al plan gratis ahora. No se te vuelve a cobrar. ¿Querés continuar?');
+  });
+  it('cancelar con el cobro rechazado y el período vigente mantiene la fecha paga', () => {
+    vi.useFakeTimers({ now: new Date('2030-11-07T12:00:00Z') });
+    expect(cancellationMessage(conMargen)).toContain('Seguís con PRO hasta el 08/11/2030');
   });
 });

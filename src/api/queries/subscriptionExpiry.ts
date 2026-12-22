@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { Suscripcion } from '../../types';
-import { paidAccessDeadline } from '../../utils/subscriptionPresentation';
+import { accessCheckDeadline } from '../../utils/subscriptionPresentation';
 import { queryKeys } from '../queryKeys';
 import { captureSubscriptionSession, isSubscriptionSessionCurrent } from '../subscriptionSession';
 
@@ -24,7 +24,7 @@ export const observeSubscriptionExpiry = (client: QueryClient): (() => void) => 
     if (!isSubscriptionSessionCurrent(session)) { clear(); return; }
     const query = client.getQueryCache().find({ queryKey: queryKeys.suscripcion.all, exact: true });
     const data = query?.state.data as Suscripcion | undefined;
-    const deadline = data?.plan === 'PRO' && data.estado === 'ACTIVA' ? paidAccessDeadline(data) : null;
+    const deadline = data?.plan === 'PRO' && data.estado === 'ACTIVA' ? accessCheckDeadline(data) : null;
     if (!query?.isActive() || deadline === null || deadline === attempted) { clear(); return; }
     if (timer !== undefined && scheduled === deadline) return;
     clear(); scheduled = deadline;

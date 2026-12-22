@@ -97,3 +97,28 @@ describe('courtesy PRO', () => {
     expect(getStatus({ ...courtesy, cortesiaProHasta: null }).title).toBe('Plan PRO activo');
   });
 });
+
+describe('getStatus con el cobro de PRO en problemas', () => {
+  const pro = {
+    plan: 'PRO', estado: 'ACTIVA', fechaInicio: null, fechaFinTrial: null, proximoCobro: null,
+    reparacionesEsteMes: 3, limiteReparacionesMes: null, renovacionCancelada: false,
+    funciones: { inventario: true, cobros: true, empleadosMultiples: true },
+    accesoProHasta: '2030-11-08T13:45:00Z', margenHasta: '2030-11-11T13:45:00Z',
+  } as Suscripcion;
+
+  it('avisa el rechazo, hasta cuándo sigue PRO y qué hacer', () => {
+    const status = getStatus({ ...pro, cobroRechazado: true });
+    expect(status.title).toBe('No pudimos cobrar tu PRO');
+    expect(status.detail).toBe('Mercado Pago rechazó el último cobro. El taller sigue con PRO hasta el 11/11/2030. Hay que revisar el medio de pago en Mercado Pago: el cobro se vuelve a intentar solo.');
+    expect(status.className).toContain('warning');
+  });
+  it('si el cobro todavía no llegó, explica la espera sin alarmar', () => {
+    const status = getStatus({ ...pro, cobroRechazado: false });
+    expect(status.title).toBe('Plan PRO activo');
+    expect(status.detail).toContain('Estamos esperando la confirmación del pago de este mes. El taller sigue con PRO hasta el 11/11/2030.');
+  });
+  it('sin margen informado no cambia nada', () => {
+    expect(getStatus({ ...pro, margenHasta: undefined }).title).toBe('Plan PRO activo');
+    expect(getStatus({ ...pro, margenHasta: null }).detail).not.toContain('esperando');
+  });
+});

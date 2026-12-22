@@ -1,6 +1,6 @@
 import type { Suscripcion } from '../types';
 import { LIMITE_REPARACIONES_FREE } from '../config/planReglas';
-import { formatCalendarDate, formatCalendarDay, paidAccessLabel } from './subscriptionPresentation';
+import { formatCalendarDate, formatCalendarDay, marginLabel, paidAccessLabel } from './subscriptionPresentation';
 
 /** Una fila de la comparativa. value: texto, true (incluido) o false (no incluido). */
 export interface Feature {
@@ -134,6 +134,21 @@ export const getStatus = (suscripcion: Suscripcion) => {
 
   if (suscripcion.plan === 'PRO' && suscripcion.estado === 'ACTIVA') {
     const hasta = paidAccessLabel(suscripcion);
+    const margen = marginLabel(suscripcion);
+    if (margen && suscripcion.cobroRechazado === true) {
+      return {
+        title: 'No pudimos cobrar tu PRO',
+        detail: `Mercado Pago rechazó el último cobro. El taller sigue con PRO hasta el ${margen}. Hay que revisar el medio de pago en Mercado Pago: el cobro se vuelve a intentar solo.`,
+        className: 'border-warning/40 bg-warning-soft text-warning',
+      };
+    }
+    if (margen) {
+      return {
+        title: 'Plan PRO activo',
+        detail: `Estamos esperando la confirmación del pago de este mes. El taller sigue con PRO hasta el ${margen}.`,
+        className: 'border-success/35 bg-success-soft text-success',
+      };
+    }
     return {
       title: 'Plan PRO activo',
       detail: suscripcion.renovacionCancelada === true

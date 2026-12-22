@@ -284,6 +284,15 @@ describe('server revalidation at the paid deadline', () => {
     await advance(1001); expect(reads).toBe(0); expect(client.getQueryData(SUSCRIPCION_KEY)).toEqual(extended);
     await advance(2000); expect(reads).toBe(1);
   });
+  it('during the renewal margin it reads again when the margin ends', async () => {
+    let reads = 0;
+    server.use(http.get(`${API}/suscripcion`, () => { reads++; return HttpResponse.json(free); }));
+    const { client, wrapper } = prepare();
+    renderHook(() => useSuscripcionQuery(), { wrapper });
+    act(() => client.setQueryData(SUSCRIPCION_KEY, { ...paid, renovacionCancelada: false, margenHasta: '2030-11-08T13:45:02Z' }));
+    await advance(1001); expect(reads).toBe(0);
+    await advance(2000); expect(reads).toBe(1);
+  });
   it('stops an obsolete account timer when session data is cleared', async () => {
     let reads = 0;
     server.use(http.get(`${API}/suscripcion`, () => { reads++; return HttpResponse.json(free); }));

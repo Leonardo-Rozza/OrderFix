@@ -9,7 +9,7 @@ interface Props {
   credenciales: ReparacionCredenciales;
 }
 
-/** Datos de ingreso de la orden: riesgos, accesos, condiciones, observaciones y fotos del ingreso. */
+/** Detalles del ingreso: riesgos, técnico, accesos, condiciones, observaciones y fotos viejas guardadas como enlace. */
 export const OrdenTrabajoCard = ({ reparacion: rep, credenciales }: Props) => {
   const flagsRiesgo = [
     rep.mojado && 'Mojado / cayó al agua',
@@ -21,20 +21,23 @@ export const OrdenTrabajoCard = ({ reparacion: rep, credenciales }: Props) => {
       `Cuenta ${cuentaLabel(rep.tieneCuentaVinculada)} ${rep.clienteConoceCredenciales ? '(con credenciales)' : '(sin credenciales)'}`,
   ].filter(Boolean) as string[];
 
-  if (!(credenciales.patronDesbloqueo ||
-    credenciales.pinDesbloqueo ||
-    rep.accesorios ||
-    rep.condicionesIngreso ||
-    rep.observaciones ||
-    rep.tecnicoNombre ||
-    flagsRiesgo.length > 0 ||
-    (rep.fotos?.length ?? 0) > 0)) return null;
+  const datos = [
+    { label: 'Técnico', value: rep.tecnicoNombre },
+    { label: 'Patrón de desbloqueo', value: credenciales.patronDesbloqueo, mono: true },
+    { label: 'PIN / contraseña', value: credenciales.pinDesbloqueo, mono: true },
+    { label: 'Accesorios', value: rep.accesorios },
+    { label: 'Condiciones de ingreso', value: rep.condicionesIngreso, wide: true },
+    { label: 'Observaciones internas', value: rep.observaciones, wide: true },
+  ].filter((dato) => Boolean(dato.value));
+  const fotosViejas = (rep.fotos?.length ?? 0) > 0;
+
+  if (datos.length === 0 && flagsRiesgo.length === 0 && !fotosViejas) return null;
 
   return (
-    <div className={`${card} p-5`}>
-      <div className="mb-3.5 text-[15px] font-extrabold">Orden de trabajo</div>
+    <div className={`${card} min-w-0 space-y-3.5 p-5`}>
+      <h2 className="text-[15px] font-extrabold">Detalles del ingreso</h2>
       {flagsRiesgo.length > 0 && (
-        <div className="mb-3.5 flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {flagsRiesgo.map((f) => (
             <span key={f} className="inline-flex items-center rounded-full bg-warning-soft px-2.5 py-1 text-[11.5px] font-extrabold text-warning">
               {f}
@@ -42,43 +45,15 @@ export const OrdenTrabajoCard = ({ reparacion: rep, credenciales }: Props) => {
           ))}
         </div>
       )}
-      <div className="grid grid-cols-1 gap-x-8 gap-y-3 text-[13.5px] sm:grid-cols-2">
-        {rep.tecnicoNombre && (
-          <div>
-            <span className="text-text-3">Técnico: </span>
-            <span className="font-semibold">{rep.tecnicoNombre}</span>
-          </div>
-        )}
-        {credenciales.patronDesbloqueo && (
-          <div>
-            <span className="text-text-3">Patrón: </span>
-            <span className="font-mono font-semibold">{credenciales.patronDesbloqueo}</span>
-          </div>
-        )}
-        {credenciales.pinDesbloqueo && (
-          <div>
-            <span className="text-text-3">PIN: </span>
-            <span className="font-mono font-semibold">{credenciales.pinDesbloqueo}</span>
-          </div>
-        )}
-        {rep.accesorios && (
-          <div>
-            <span className="text-text-3">Accesorios: </span>
-            <span className="font-semibold">{rep.accesorios}</span>
-          </div>
-        )}
-      </div>
-      {rep.condicionesIngreso && (
-        <div className="mt-3.5 border-t border-border pt-3.5">
-          <div className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-text-3">Condiciones de ingreso</div>
-          <div className="text-[13.5px] leading-relaxed">{rep.condicionesIngreso}</div>
-        </div>
-      )}
-      {rep.observaciones && (
-        <div className="mt-3.5 border-t border-border pt-3.5">
-          <div className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-text-3">Observaciones (privado)</div>
-          <div className="text-[13.5px] leading-relaxed text-text-2">{rep.observaciones}</div>
-        </div>
+      {datos.length > 0 && (
+        <dl className="grid grid-cols-1 gap-x-8 gap-y-3 text-[13.5px] sm:grid-cols-2">
+          {datos.map(({ label, value, mono, wide }) => (
+            <div key={label} className={`min-w-0 ${wide ? 'sm:col-span-2' : ''}`}>
+              <dt className="text-[12px] font-extrabold uppercase tracking-wide text-text-3">{label}</dt>
+              <dd className={`m-0 whitespace-pre-line break-words font-semibold leading-relaxed ${mono ? 'font-mono' : ''}`}>{value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
       {(rep.fotos?.length ?? 0) > 0 &&
         (
@@ -90,7 +65,7 @@ export const OrdenTrabajoCard = ({ reparacion: rep, credenciales }: Props) => {
           const fotos = fotosPorMomento(rep.fotos, momento);
           if (fotos.length === 0) return null;
           return (
-            <div key={momento} className="mt-3.5 border-t border-border pt-3.5">
+            <div key={momento}>
               <div className="mb-2 text-[12px] font-extrabold uppercase tracking-wide text-text-3">{label}</div>
               <div className="flex flex-wrap gap-2">
                 {fotos.map((url) => (

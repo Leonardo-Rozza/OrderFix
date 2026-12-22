@@ -159,6 +159,33 @@ manifiesto real aprobado y se hayan retirado los bloqueos enumerados en la secci
 Para desarrollo local nada cambia: `.env.local` (gitignoreado) con
 `VITE_API_BASE_URL=http://localhost:8080` sigue funcionando igual.
 
+### Cloudflare Workers (en preparación)
+
+El repo también puede servirse con Workers y assets estáticos; `vercel.json` se mantiene y
+ambos hosts conviven hasta mover el dominio. Plan y estado:
+[cloudflare-hosting](odd/tasks/cloudflare-hosting.md).
+
+- `wrangler.jsonc` define el Worker `ordenfix-web`. Los archivos de `dist/` se sirven sin
+  ejecutar código; `worker/index.ts` corre sólo cuando no hay archivo: responde la app
+  (`app.html`) en las rutas sin extensión y `404` en los archivos inexistentes.
+- Los headers viven en `public/_headers` (archivos) y `worker/headers.ts` (respuestas del
+  Worker). Un test exige que coincidan con `vercel.json`, salvo HSTS, que Vercel agrega solo.
+- Comando de build: `npm run build`. Salida: `dist`. Deploy: `npx wrangler deploy`;
+  en ramas que no son `main`: `npx wrangler versions upload`.
+- Variables de build a copiar desde Vercel (no son variables de runtime del Worker):
+  `VITE_API_BASE_URL`, `VITE_LEGAL_EMAIL`, `VITE_PRIVACY_EMAIL`, `VITE_SUPPORT_EMAIL`,
+  `VITE_GOOGLE_AUTH_ENABLED`, `VITE_GOOGLE_CLIENT_ID`, `VITE_SENTRY_DSN` y, sólo si hoy
+  están definidas, `VITE_API_URL` y `VITE_WORKSHOP_CLOSURE_ENABLED`. También las del guard:
+  `ORDENFIX_LEGAL_PUBLICATION_MANIFEST` y, si corresponde, `ORDENFIX_RELEASE_GUARD`.
+- El release guard trata a `WORKERS_CI_BRANCH=main` como producción y a las demás ramas
+  como preview.
+- Mantener apagadas las funciones de Cloudflare que inyectan o reescriben scripts, porque
+  la CSP las bloquea: inyección de Web Analytics, ofuscación de emails y JavaScript
+  detections.
+- Falta crear en Cloudflare una regla de redirección permanente desde `orden-fix.com.ar`
+  hacia `https://www.orden-fix.com.ar`, conservando ruta y query. Hoy la hace Vercel; no
+  se configura en el repo.
+
 ---
 
 ## 3. Sentry (monitoreo de errores)

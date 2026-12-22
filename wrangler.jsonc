@@ -1,0 +1,13 @@
+// Cloudflare Workers static assets. See DEPLOY.md.
+// No not_found_handling and no run_worker_first: the Worker runs only when no file matches.
+{
+  "name": "ordenfix-web",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  }
+}

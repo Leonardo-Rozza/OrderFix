@@ -4,6 +4,7 @@ import {
   type PhotoAttempt, type PhotoRequirements, type SelectedPhoto,
 } from '../api/repairPhotos';
 import { authStore } from '../store/auth.store';
+import { sessionKey } from '../utils/jwt';
 import { btnGhost, btnPrimary } from './ui';
 
 interface Props {
@@ -14,7 +15,8 @@ interface Props {
 }
 
 export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }: Props) => {
-  const token = authStore((state) => state.token);
+  // La sesión, no el token: una renovación no debe cortar una carga en curso.
+  const session = authStore((state) => sessionKey(state.token));
   const [snapshot, setSnapshot] = useState<PhotoRequirements | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [confirmationLocked, setConfirmationLocked] = useState(false);
@@ -54,7 +56,7 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
       controller.current?.abort();
       currentAttempts.clear();
     };
-  }, [load, token]);
+  }, [load, session]);
   useEffect(() => {
     onBusyChange(busy);
     return () => onBusyChange(false);

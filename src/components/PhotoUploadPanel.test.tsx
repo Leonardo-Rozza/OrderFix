@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PhotoUploadPanel } from './PhotoUploadPanel';
+import { authStore } from '../store/auth.store';
 import {
   getPhotoRequirements, preparePhotoAttempt, uploadPhotoAttempt, PhotoIntentTerminalError,
   type PhotoAttempt, type PhotoRequirements, type PrivatePhoto,
@@ -26,6 +27,8 @@ const attestation = /Confirmo que el cliente autorizó registrar fotos de su equ
 const confirm = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('checkbox', { name: attestation }));
 };
+/** The same session (`sid`) with a different token string, as a renewal leaves it. */
+const sessionToken = (sid: string, iat: number) => `e30.${btoa(JSON.stringify({ sid, auth_time: 1, iat, exp: 4_000_000_000 }))}.firma`;
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getPhotoRequirements).mockResolvedValue(snapshot);
@@ -73,6 +76,22 @@ describe('PhotoUploadPanel', () => {
     await waitFor(() => expect(done).toHaveBeenCalledOnce());
     expect(preparePhotoAttempt).toHaveBeenCalledOnce();
     expect(vi.mocked(uploadPhotoAttempt).mock.calls[0][1]).toBe(vi.mocked(uploadPhotoAttempt).mock.calls[1][1]);
+  });
+  it('renovar el token de la misma sesión no corta la carga ni pide confirmar de nuevo', async () => {
+    const user = userEvent.setup();
+    const done = vi.fn();
+    let finish: (value: PrivatePhoto) => void = () => undefined;
+    vi.mocked(uploadPhotoAttempt).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    authStore.setState({ token: sessionToken('s1', 1) });
+    render(<PhotoUploadPanel repairId={9} photos={photos} onComplete={done} onBusyChange={vi.fn()} />);
+    await confirm(user);
+    await user.click(screen.getByRole('button', { name: 'Confirmar y guardar fotos' }));
+    await waitFor(() => expect(uploadPhotoAttempt).toHaveBeenCalledOnce());
+    act(() => authStore.setState({ token: sessionToken('s1', 2) }));
+    await act(async () => finish(photo));
+    await waitFor(() => expect(done).toHaveBeenCalledOnce());
+    expect(getPhotoRequirements).toHaveBeenCalledOnce();
+    act(() => authStore.setState({ token: null }));
   });
   it('ATESTACION_REQUERIDA refresca el panel y exige nueva confirmación antes de crear otro intento', async () => {
     const user = userEvent.setup();

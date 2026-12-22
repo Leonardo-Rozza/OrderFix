@@ -51,7 +51,7 @@ export const reparacionFormSchema = z
     tieneCuentaVinculada: z.enum(['NINGUNA', 'ICLOUD', 'GOOGLE', 'OTRA']),
     clienteConoceCredenciales: z.boolean(),
     // Garantía (opcional: si no se manda, el backend usa su default al entregar)
-    garantiaDias: z.union([z.number().min(1, 'Mín. 1'), z.nan(), z.literal('')]).optional(),
+    garantiaDias: z.union([z.number().min(1, 'Mín. 1').max(3650, 'Máx. 3650 días (10 años)'), z.nan(), z.literal('')]).optional(),
     garantiaCondiciones: texto(MAX.garantiaCondiciones),
   })
   .superRefine((val, ctx) => {

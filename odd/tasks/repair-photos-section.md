@@ -30,10 +30,15 @@ Route for P1 to P5: delegated, one writer (2+ non-trivial files). TDD: a failing
 
 Observed after `d5716ad`: `npx vitest run --maxWorkers=2 src/features/reparaciones src/components src/pages src/api` 170 files, 1972 tests passed; `npx tsc -b --noEmit` and `npx eslint src e2e` clean.
 
-- [ ] P6 Local run on a phone and a desktop size against the real API, full Vitest and Docker e2e.
+- [x] P6 Local run on a phone and a desktop size against the real API, full Vitest and Docker e2e.
+  - 2026-12-21, files on disk standing in for the storage provider. Checked: create a repair with a photo, add from the gallery, view, delete, deliver from the repair and from the board with the offer, no overflow at 320 px.
+  - A 9.9 MB rotated photo with GPS metadata was stored upright at 1500x2000, under 0.4 MB, without metadata.
+  - Polish after the run (`3005ea6`): readable photos of a batch are kept when one fails, smaller remove mark, shorter dialogs.
+  - Vitest 1465 + 1362 passed, Docker e2e 274 passed, tsc, ESLint, build and release tests (46) pass.
+  - Not checked: a real phone camera, HEIC files, the real storage provider.
 
 ## Constraints
 TDD on (Vitest). Conventional commits without attribution. Disabled actions explain why in visible text. Never the word "plata". Delivery strategy: ask-on-risk; one push after the backend.
 
 ## Next step
-P6.
+Publish after the owner approves, backend first; then R2 storage before enabling photos.

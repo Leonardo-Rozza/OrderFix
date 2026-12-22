@@ -155,7 +155,7 @@ vi.mock('../api/reparaciones.queries', () => ({
   useReparacionesQuery: (params: MockQueryParams) => {
     mocks.queryParams.push({ ...params });
     const { page, size } = params;
-    const content = [reparacion];
+    const content = [perfil.listItem ?? reparacion];
     return {
       data: {
         content,
@@ -245,6 +245,16 @@ vi.mock('../api/reparacionesCounts.queries', () => ({
 
 vi.mock('../../../api/queries/suscripcion.queries', () => ({
   useFunciones: () => ({ cobros: false }),
+}));
+
+const perfil = vi.hoisted(() => ({ fotosHabilitadas: false, listItem: null as unknown as Reparacion | null }));
+vi.mock('../../../api/queries/perfil.queries', () => ({
+  usePerfilQuery: () => ({ data: { fotosHabilitadas: perfil.fotosHabilitadas } }),
+}));
+vi.mock('../components/DeliveryPhotoOffer', () => ({
+  DeliveryPhotoOffer: ({ repairId, onDone }: { repairId: number; onDone: () => void }) => (
+    <div><p>Oferta de foto {repairId}</p><button type="button" onClick={onDone}>Cerrar oferta</button></div>
+  ),
 }));
 
 vi.mock('../api/reparaciones.mutations', () => ({
@@ -918,6 +928,29 @@ describe('ReparacionesPage — semántica de tarjetas y filas', () => {
     expect(await within(dialog).findByText(/Cargá el precio final para entregar/)).toBeVisible();
     expect(mocks.mutate).not.toHaveBeenCalled();
   });
+
+  it.each([['board', true], ['list', true], ['board', false]] as const)(
+    'al entregar desde %s ofrece la foto de entrega sólo con fotos habilitadas: %s', async (vista, habilitadas) => {
+      const user = userEvent.setup();
+      perfil.fotosHabilitadas = habilitadas;
+      mocks.boardStates.set('COMPLETADO', {
+        pages: [boardPage(0, [makeReparacion(11, { estado: 'COMPLETADO', precioFinal: 100 })], 1, 1)],
+        nextAttempts: [],
+      });
+      mocks.counts = stateCounts({ COMPLETADO: 1 });
+      perfil.listItem = makeReparacion(11, { estado: 'COMPLETADO', precioFinal: 100 });
+      renderPage([vista === 'board' ? '/reparaciones?vista=board&etapa=LISTO' : '/reparaciones?vista=list']);
+      await user.click(screen.getAllByRole('button', { name: /^Entregar equipo/ })[0]);
+      await user.click(within(screen.getByRole('dialog', { name: 'Cambiar estado' })).getByRole('button', { name: 'Entregar' }));
+      expect(mocks.mutate).toHaveBeenCalledOnce();
+      expect(screen.queryAllByText(/Oferta de foto/)).toHaveLength(habilitadas ? 1 : 0);
+      if (habilitadas) {
+        await user.click(screen.getByRole('button', { name: 'Cerrar oferta' }));
+        expect(screen.queryByText(/Oferta de foto/)).not.toBeInTheDocument();
+      }
+      perfil.fotosHabilitadas = false;
+      perfil.listItem = null;
+    });
 
   it('cancelar desde el tablero pasa por el diálogo y pide el cargo por revisión antes de enviar', async () => {
     const user = userEvent.setup();

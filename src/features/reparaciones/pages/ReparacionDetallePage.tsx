@@ -28,6 +28,7 @@ import { CambioEstadoModal } from '../components/CambioEstadoModal';
 import { ClientePreciosCard } from '../components/ClientePreciosCard';
 import { CobroRecuperacionCard, CobrosSection } from '../components/CobrosSection';
 import { CostoRepuestoModal } from '../components/CostoRepuestoModal';
+import { DeliveryPhotoOffer } from '../components/DeliveryPhotoOffer';
 import { DetalleCabecera } from '../components/DetalleCabecera';
 import { BackToBoard, DetalleError, DetalleNoEncontrado, DetalleSkeleton } from '../components/DetalleEstados';
 import { EstadoOrdenCard } from '../components/EstadoOrdenCard';
@@ -89,6 +90,8 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
   const [avisoRecienId, setAvisoRecienId] = useState<number | null>(null);
 
   const [editOpen, setEditOpen] = useState(false);
+  const [ofrecerFoto, setOfrecerFoto] = useState(false);
+  const [versionFotos, setVersionFotos] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cambioEstado, setCambioEstado] = useState<{ estadoInicial?: EstadoReparacion } | null>(null);
   const [presupuestoOpen, setPresupuestoOpen] = useState(false);
@@ -110,8 +113,9 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
     reparacion: rep,
     limpiarCredenciales,
     refetchCredenciales,
-    onSuccess: () => {
+    onSuccess: (estado) => {
       setCambioEstado(null);
+      if (estado === 'ENTREGADO') setOfrecerFoto(true);
     },
   });
 
@@ -185,7 +189,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
               })}
             />
             <OrdenTrabajoCard reparacion={rep} credenciales={credenciales} />
-            {perfil?.fotosHabilitadas && <RepairPhotos repairId={rep.id} estado={rep.estado} editable={editable} />}
+            {perfil?.fotosHabilitadas && <RepairPhotos repairId={rep.id} estado={rep.estado} editable={editable} version={versionFotos} />}
             <PresupuestosSection
               presupuestos={presupuestos}
               pending={presupuestosQuery.isPending}
@@ -287,6 +291,13 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
         onClose={() => setCambioEstado(null)}
         onConfirm={cambiarEstadoSeguro}
       />
+
+      {ofrecerFoto && perfil?.fotosHabilitadas && (
+        <DeliveryPhotoOffer repairId={rep.id} onDone={() => {
+          setOfrecerFoto(false);
+          setVersionFotos((version) => version + 1);
+        }} />
+      )}
 
       <RepuestoFormModal
         isOpen={repuestoDialogs.formOpen}

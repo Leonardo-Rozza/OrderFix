@@ -122,6 +122,10 @@ vi.mock('../../../components/RepairPhotos', () => ({
   ),
 }));
 
+vi.mock('../components/DeliveryPhotoOffer', () => ({
+  DeliveryPhotoOffer: ({ repairId }: { repairId: number }) => <div role="dialog" aria-label="Oferta de foto">{repairId}</div>,
+}));
+
 vi.mock('../../../components/RepairEmailStatusCard', () => ({
   RepairEmailStatusCard: ({ repairId }: { repairId: number }) => <section aria-label="Notificación por email">Estado de email {repairId}</section>,
 }));
@@ -892,6 +896,20 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
         { id: 7, estado: 'ENTREGADO', precioFinal: 0 },
         expect.anything(),
       );
+    });
+
+    it.each([true, false])('al confirmarse la entrega ofrece la foto sólo con fotos habilitadas: %s', async (habilitadas) => {
+      const user = userEvent.setup();
+      mocks.fotosHabilitadas = habilitadas;
+      mocks.cobrosEnabled = false;
+      mocks.cambiarEstado.mockImplementation((_vars: unknown, options: { onSuccess: () => void }) => options.onSuccess());
+      mocks.override = { ...reparacion, estado: 'COMPLETADO', precioFinal: 100, editable: true, eliminable: false, transicionesPermitidas: ['ENTREGADO'] };
+      renderPage();
+      expect(screen.queryByRole('dialog', { name: 'Oferta de foto' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /Entregar equipo/i }));
+      await user.click(screen.getByRole('button', { name: 'Entregar' }));
+      expect(mocks.cambiarEstado).toHaveBeenCalledOnce();
+      expect(screen.queryAllByRole('dialog', { name: 'Oferta de foto' })).toHaveLength(habilitadas ? 1 : 0);
     });
   });
 });

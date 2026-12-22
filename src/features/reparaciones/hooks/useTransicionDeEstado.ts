@@ -20,6 +20,8 @@ export const useTransicionDeEstado = () => {
   const [changing, setChanging] = useState<{ reparacion: Reparacion; estadoInicial?: EstadoReparacion } | null>(null);
   const [transitionNotice, setTransitionNotice] = useState<AvisoTransicion | null>(null);
   const noticeRef = useRef<HTMLButtonElement>(null);
+  /** Orden recién entregada: la pantalla puede ofrecer la foto de entrega. */
+  const [entregadaId, setEntregadaId] = useState<number | null>(null);
 
   useEffect(() => {
     // La respuesta puede llegar mientras se completa otro formulario.
@@ -44,6 +46,7 @@ export const useTransicionDeEstado = () => {
       {
         onSuccess: () => {
           setChanging(null);
+          if (estado === 'ENTREGADO') setEntregadaId(reparacion.id);
           const destination = FASES.find((item) => item.estados.includes(estado));
           if (destination) setTransitionNotice({ order: ordenLabel(reparacion), fase: destination, estado });
           volar();
@@ -74,6 +77,8 @@ export const useTransicionDeEstado = () => {
     transitionNotice,
     cerrarAviso: () => setTransitionNotice(null),
     noticeRef,
+    entregadaId,
+    cerrarEntrega: () => setEntregadaId(null),
     transitionPending,
     requestStateChange,
     chooseState,

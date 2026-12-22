@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useCambiarEstadoMutation } from '../api/reparaciones.mutations';
 import type { CambioEstado } from '../components/CambioEstadoModal';
-import type { Reparacion } from '../types';
+import type { EstadoReparacion, Reparacion } from '../types';
 
 interface Options {
   /** Indefinida mientras la orden carga: no hay nada que cambiar. */
@@ -11,7 +11,7 @@ interface Options {
   /** Vuelve a leer el detalle autenticado para restaurar los secretos si la entrega falla. */
   refetchCredenciales: () => Promise<unknown>;
   /** Se ejecuta cuando el backend confirma el cambio. */
-  onSuccess: () => void;
+  onSuccess: (estado: EstadoReparacion) => void;
 }
 
 /**
@@ -49,7 +49,7 @@ export const useCambiarEstadoSeguro = ({
         repuestosSinDevolver,
       },
       {
-        onSuccess,
+        onSuccess: () => onSuccess(estado),
         onError: () => {
           if (!entregando) return;
           // El rollback de secretos nunca usa una snapshot en cache: vuelve a

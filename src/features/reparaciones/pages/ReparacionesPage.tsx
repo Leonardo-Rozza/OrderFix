@@ -4,11 +4,13 @@ import { DashboardLayout } from '../../../layouts/DashboardLayout';
 import { ESTADOS_LIST, FASES } from '../../../config/estados';
 import { useListParams } from '../../../hooks/useListParams';
 import { useDashboardQuery } from '../../../api/queries/dashboard.queries';
+import { usePerfilQuery } from '../../../api/queries/perfil.queries';
 import { useFunciones } from '../../../api/queries/suscripcion.queries';
 import { setCanonicalSearchParam } from '../../../lib/urlSearchParams';
 import { MOBILE_VIEWPORT_QUERY, isMobileViewport } from '../../../lib/viewport';
 import { useReparacionesStateCountsQuery } from '../api/reparacionesCounts.queries';
 import { CambioEstadoModal } from '../components/CambioEstadoModal';
+import { DeliveryPhotoOffer } from '../components/DeliveryPhotoOffer';
 import { ReparacionFormModal } from '../components/ReparacionFormModal';
 import { AvisoCambioEstado, AvisoContadores } from '../components/ReparacionesAvisos';
 import { ReparacionesBoard } from '../components/ReparacionesBoard';
@@ -45,12 +47,15 @@ export const ReparacionesPage = () => {
   } = useListParams(REPARACION_LIST_PARAMS);
   const [localOpen, setLocalOpen] = useState(false);
   const { cobros: cobrosHabilitado } = useFunciones();
+  const { data: perfil } = usePerfilQuery();
   const {
     changing,
     cerrarCambio,
     transitionNotice,
     cerrarAviso,
     noticeRef,
+    entregadaId,
+    cerrarEntrega,
     transitionPending,
     requestStateChange,
     chooseState,
@@ -177,6 +182,10 @@ export const ReparacionesPage = () => {
         onConfirm={(cambio) => changing && requestStateChange(changing.reparacion, cambio)}
         restoreFocusOnClose={transitionNotice === null}
       />
+
+      {entregadaId !== null && perfil?.fotosHabilitadas && (
+        <DeliveryPhotoOffer key={entregadaId} repairId={entregadaId} onDone={cerrarEntrega} />
+      )}
 
       <ReparacionFormModal
         isOpen={formOpen}

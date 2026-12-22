@@ -17,6 +17,11 @@ vi.mock('../../../api/repairPhotos', async (original) => ({
 }));
 import { getPhotoRequirements, preparePhotoAttempt, uploadPhotoAttempt, type PhotoAttempt, type PhotoRequirements, type PrivatePhoto } from '../../../api/repairPhotos';
 
+const perfil = vi.hoisted(() => ({ fotosHabilitadas: false }));
+vi.mock('../../../api/queries/perfil.queries', async (original) => ({
+  ...await original<typeof import('../../../api/queries/perfil.queries')>(),
+  usePerfilQuery: () => ({ data: { fotosHabilitadas: perfil.fotosHabilitadas } }),
+}));
 vi.mock('../../../utils/photoCanvas', () => ({ decodePhoto: vi.fn(), encodeJpeg: vi.fn() }));
 import { decodePhoto, encodeJpeg } from '../../../utils/photoCanvas';
 
@@ -31,6 +36,7 @@ const renderUI = (ui: ReactElement) => renderWithProviders(ui);
 
 beforeEach(() => {
   authStore.getState().logout();
+  perfil.fotosHabilitadas = false;
   // Al crear, el formulario lee el cupo del plan: por defecto, PRO sin tope.
   server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({
     plan: 'PRO', estado: 'ACTIVA', fechaInicio: null, fechaFinTrial: null, proximoCobro: null,
@@ -819,6 +825,7 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
     limites: { maxBytes: 8_000_000, mimeTypes: ['image/jpeg', 'image/png'], maxFotos: 100 },
   };
   beforeEach(() => {
+    perfil.fotosHabilitadas = true;
     URL.createObjectURL = vi.fn(() => 'blob:local-photo');
     URL.revokeObjectURL = vi.fn();
     vi.mocked(getPhotoRequirements).mockReset().mockResolvedValue(requirements);
@@ -865,7 +872,6 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
       await user.click(await screen.findByRole('option', { name: /Samsung A52/i }));
       await user.type(screen.getByLabelText(/problema/i), 'No carga');
     }
-    await user.click(screen.getByText('Detalles de ingreso (opcional)', { exact: true }));
     fireEvent.change(container.querySelector('#fotosIngreso')!, { target: { files: [selectedFile] } });
     expect(getPhotoRequirements).not.toHaveBeenCalled();
     expect(preparePhotoAttempt).not.toHaveBeenCalled();
@@ -890,6 +896,36 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
     expect(updates).toBe(0);
     expect(vi.mocked(uploadPhotoAttempt).mock.calls.map(([id, attempt]) => [id, attempt])).toEqual([[9, retainedAttempt], [9, retainedAttempt]]);
     expect(preparePhotoAttempt).toHaveBeenCalledOnce();
+  });
+
+  it('al crear, las fotos de llegada van después del problema, fuera de los detalles plegados', () => {
+    renderUI(<ReparacionFormModal isOpen editing={null} onClose={vi.fn()} />);
+    const campo = screen.getByRole('group', { name: 'Fotos de cómo llegó (opcional)' });
+    expect(campo).toBeVisible();
+    expect(campo.closest('details')).toBeNull();
+    expect(screen.getByLabelText(/problema/i).compareDocumentPosition(campo)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(within(campo).getByRole('button', { name: 'Agregar fotos' })).toBeEnabled();
+    expect(screen.queryByText(/post-reparación/i)).not.toBeInTheDocument();
+  });
+
+  it('al editar no hay campos de fotos: se manejan desde la reparación', () => {
+    renderUI(<ReparacionFormModal isOpen editing={reparacionEnEdicion} onClose={vi.fn()} />);
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+    expect(screen.queryByText(/foto/i)).not.toBeInTheDocument();
+  });
+
+  it('sin fotos habilitadas el alta no menciona fotos', () => {
+    perfil.fotosHabilitadas = false;
+    renderUI(<ReparacionFormModal isOpen editing={null} onClose={vi.fn()} />);
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+    expect(screen.queryByText(/foto/i)).not.toBeInTheDocument();
+  });
+
+  it('mientras prepara una foto no deja crear y lo dice en el botón', () => {
+    vi.mocked(encodeJpeg).mockImplementation(() => new Promise(() => undefined));
+    const { container } = renderUI(<ReparacionFormModal isOpen editing={null} onClose={vi.fn()} />);
+    fireEvent.change(container.querySelector('#fotosIngreso')!, { target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] } });
+    expect(screen.getByRole('button', { name: 'Preparando foto…' })).toBeDisabled();
   });
 
   it('editar una orden con referencias legacy conserva su lectura sin reenviar URLs', async () => {

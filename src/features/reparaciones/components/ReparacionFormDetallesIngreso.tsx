@@ -1,7 +1,6 @@
 import type { ChangeEvent, RefObject } from 'react';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import { FormField } from '../../../components/FormField';
-import { FotoUploader } from '../../../components/FotoUploader';
 import { Select } from '../../../components/Select';
 import { inputClass } from '../../../components/ui';
 import { AYUDA_ACCESO_EQUIPO, type TipoEquipo } from '../../equipos';
@@ -27,17 +26,9 @@ interface Props {
   onCuentaVinculadaChange: (event: ChangeEvent<HTMLSelectElement>) => void;
   isAdmin: boolean;
   tecnicos: TecnicosAsignables;
-  fotosIngreso: File[];
-  fotosPost: File[];
-  onFotosIngresoChange: (files: File[]) => void;
-  onFotosPostChange: (files: File[]) => void;
-  onPreparingPhotosChange: (busy: boolean) => void;
-  saving: boolean;
-  /** La orden que se edita ya tiene fotos guardadas. */
-  conFotosPrevias: boolean;
 }
 
-/** Bloque plegable "Detalles de ingreso": accesos, riesgos, técnico, garantía y fotos. */
+/** Bloque plegable "Detalles de ingreso": accesos, riesgos, técnico y garantía. */
 export const ReparacionFormDetallesIngreso = ({
   register,
   errors,
@@ -48,13 +39,6 @@ export const ReparacionFormDetallesIngreso = ({
   onCuentaVinculadaChange,
   isAdmin,
   tecnicos,
-  fotosIngreso,
-  fotosPost,
-  onFotosIngresoChange,
-  onFotosPostChange,
-  onPreparingPhotosChange,
-  saving,
-  conFotosPrevias,
 }: Props) => (
   <details ref={detallesRef} className="rounded-xl border border-border bg-surface-2 p-4">
     <summary className="-m-2 flex min-h-11 cursor-pointer touch-manipulation items-center rounded-lg p-2 text-[13px] font-extrabold text-text-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0">
@@ -130,14 +114,6 @@ export const ReparacionFormDetallesIngreso = ({
           />
         </FormField>
       </div>
-
-      <FormField label="Fotos del ingreso" htmlFor="fotosIngreso">
-        <FotoUploader id="fotosIngreso" value={fotosIngreso} onChange={onFotosIngresoChange} disabled={saving} onBusyChange={onPreparingPhotosChange} />
-      </FormField>
-      <FormField label="Fotos post-reparación" htmlFor="fotosPost">
-        <FotoUploader id="fotosPost" value={fotosPost} onChange={onFotosPostChange} disabled={saving} onBusyChange={onPreparingPhotosChange} />
-      </FormField>
-      {conFotosPrevias && <p className="text-sm text-text-3">Las fotos anteriores se conservan y pueden consultarse en el detalle de la reparación.</p>}
     </div>
   </details>
 );

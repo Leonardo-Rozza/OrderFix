@@ -9,6 +9,8 @@ import { quotaWarning } from '../../../utils/planStatus';
 import { motivoCupoAgotado } from '../../../config/planReglas';
 import { UnsavedChangesGuard } from '../../../components/UnsavedChangesGuard';
 import { FormField } from '../../../components/FormField';
+import { FotoUploader } from '../../../components/FotoUploader';
+import { usePerfilQuery } from '../../../api/queries/perfil.queries';
 import { PhotoUploadPanel } from '../../../components/PhotoUploadPanel';
 import { btnGhost, btnPrimary, inputClass } from '../../../components/ui';
 import { ESTADOS, ESTADOS_INICIALES, getEstadoMeta } from '../../../config/estados';
@@ -54,7 +56,6 @@ export const ReparacionFormModal = ({
   onRefetchCredenciales,
 }: Props) => {
   const [fotosIngreso, setFotosIngreso] = useState<File[]>([]);
-  const [fotosPost, setFotosPost] = useState<File[]>([]);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [photoTarget, setPhotoTarget] = useState<PhotoTarget | null>(null);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
@@ -62,6 +63,9 @@ export const ReparacionFormModal = ({
   const detallesRef = useRef<HTMLDetailsElement>(null);
   const formKeyRef = useRef<string | null>(null);
   const { isAdmin, token } = useAuth();
+  const { data: perfil } = usePerfilQuery();
+  // Sólo al crear: en una orden guardada las fotos se manejan desde la reparación.
+  const pideFotos = !editing && Boolean(perfil?.fotosHabilitadas);
   const tecnicos = useTecnicosAsignables(isAdmin, editing);
   // El cupo mensual solo se mira al crear: editar o cambiar el estado de una orden no lo consume.
   const { data: suscripcion } = useSuscripcionQuery(isOpen && !editing);
@@ -87,7 +91,7 @@ export const ReparacionFormModal = ({
     credenciales,
     puedeAsignarTecnico: isAdmin && !tecnicos.pending && !tecnicos.error,
     uploadingPhotos,
-    hayFotos: fotosIngreso.length > 0 || fotosPost.length > 0,
+    hayFotos: fotosIngreso.length > 0,
     photoTarget,
     setPhotoTarget,
     setErrorGeneral,
@@ -131,7 +135,6 @@ export const ReparacionFormModal = ({
       setValue('patronDesbloqueo', '');
       setValue('pinDesbloqueo', '');
       setFotosIngreso([]);
-      setFotosPost([]);
       setPhotoTarget(null);
       formKeyRef.current = null;
       return;
@@ -143,7 +146,6 @@ export const ReparacionFormModal = ({
     if (formKeyRef.current === formKey) return;
     formKeyRef.current = formKey;
     setFotosIngreso([]);
-    setFotosPost([]);
     setPhotoTarget(null);
 
     if (editing) {
@@ -182,7 +184,7 @@ export const ReparacionFormModal = ({
   return (
     <UnsavedChangesGuard
       isOpen={isOpen}
-      isDirty={isDirty || preparingPhotos || Boolean(photoTarget) || fotosIngreso.length > 0 || fotosPost.length > 0}
+      isDirty={isDirty || preparingPhotos || Boolean(photoTarget) || fotosIngreso.length > 0}
       isBusy={blocking}
       onClose={onClose}
       onNavigationDiscard={onNavigationDiscard}
@@ -222,10 +224,7 @@ export const ReparacionFormModal = ({
         >
           {photoTarget ? <PhotoUploadPanel
             repairId={photoTarget.id}
-            photos={[
-              ...fotosIngreso.map((file) => ({ file, momento: 'INGRESO' as const })),
-              ...fotosPost.map((file) => ({ file, momento: 'POST_REPARACION' as const })),
-            ]}
+            photos={fotosIngreso.map((file) => ({ file, momento: 'INGRESO' as const }))}
             onBusyChange={setUploadingPhotos}
             onComplete={() => {
               guard.commitAndClose();
@@ -293,6 +292,14 @@ export const ReparacionFormModal = ({
                 />
               </FormField>
 
+              {pideFotos && (
+                <div role="group" aria-labelledby="fotosIngreso-titulo" className="min-w-0 space-y-1.5">
+                  <p id="fotosIngreso-titulo" className="text-[13px] font-bold text-text">Fotos de cómo llegó (opcional)</p>
+                  <FotoUploader id="fotosIngreso" value={fotosIngreso} onChange={setFotosIngreso}
+                    disabled={saving} onBusyChange={setPreparingPhotos} />
+                </div>
+              )}
+
               <div className="space-y-4">
                 <ReparacionFormEstadoPrecios
                   register={register}
@@ -313,13 +320,6 @@ export const ReparacionFormModal = ({
                   onCuentaVinculadaChange={handleCuentaVinculadaChange}
                   isAdmin={isAdmin}
                   tecnicos={tecnicos}
-                  fotosIngreso={fotosIngreso}
-                  fotosPost={fotosPost}
-                  onFotosIngresoChange={setFotosIngreso}
-                  onFotosPostChange={setFotosPost}
-                  onPreparingPhotosChange={setPreparingPhotos}
-                  saving={saving}
-                  conFotosPrevias={Boolean(editing?.fotos?.length)}
                 />
               </div>
             </fieldset>

@@ -18,7 +18,11 @@ Vercel's free plan is non-commercial, and the owner wants an extra protection la
 - Cloudflare does not add HSTS by itself; Vercel does. It must be set here.
 
 ## Tasks
-- [ ] C1 Worker, `wrangler.jsonc`, `_headers`, parity tests, local run (delegated: 2+ non-trivial files).
+- [x] C1 Worker, `wrangler.jsonc`, `_headers`, parity tests, local run (delegated: 2+ non-trivial files).
+  - Commits: `6448d25` (release guard), `93fd68f` (Worker, configuration, headers, tests, DEPLOY.md).
+  - TDD: red first (Worker module missing; `main` on Workers Builds resolved to `runtime`), then green. Vitest `src/config` + `src/seo` 94/94, release tests 46/46, `tsc -b --noEmit`, ESLint and `npm run build` pass.
+  - Local run with `wrangler dev` 4.176.2: public pages 200 with their title and h1, `/precios/` 307, app and token routes 200 with the shell (token routes `noindex` and `no-referrer`), hashed assets immutable, missing asset 404, POST 405, conditional shell request 304, `/app` `noindex`, `/app.html` 307.
+  - Unchecked: no deploy, so nothing observed on Cloudflare itself (builder variables, edge headers, HTTPS); no browser pass for CSP console errors; Docker e2e not run.
 - [ ] C2 Preview on `workers.dev` (owner: account and GitHub connection). Google sign-in and the API need that origin allowed, or a preview without login.
 - [ ] C3 DNS: copy every Vercel record, including the Resend ones under `cuenta` and DMARC, then change the nameservers at the registrar (owner).
 - [ ] C4 API at a subdomain through Cloudflare: Railway custom domain, `VITE_API_BASE_URL`, trusted proxies, and closing the direct Railway address.
@@ -34,4 +38,4 @@ Vercel's free plan is non-commercial, and the owner wants an extra protection la
 - Emails keep passing SPF and DKIM after C3.
 
 ## Next step
-C1.
+C2 (needs the owner).

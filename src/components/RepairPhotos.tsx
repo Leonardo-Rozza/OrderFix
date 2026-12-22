@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { deletePrivatePhoto, getPrivatePhoto, listPrivatePhotos, type PrivatePhoto } from '../api/repairPhotos';
 import { authStore } from '../store/auth.store';
+import { sessionKey } from '../utils/jwt';
 import { BlobImage } from './BlobImage';
 import { btnGhost, card } from './ui';
 import { MOTIVO_ORDEN_CERRADA } from '../config/reparacionReglas';
@@ -68,9 +69,10 @@ const Photo = ({ repairId, photo, open, editable, onToggle, onDeleted }: {
 
 /** `editable` false: la orden está cerrada y sus fotos no cambian (se pueden seguir viendo). */
 export const RepairPhotos = ({ repairId, editable = true }: { repairId: number; editable?: boolean }) => {
-  const token = authStore((state) => state.token);
+  const session = authStore((state) => sessionKey(state.token));
   // Cambiar reparación o sesión destruye todo el estado privado antes de renderizar la nueva galería.
-  return <RepairPhotosSession key={`${repairId}:${token ?? ''}`} repairId={repairId} editable={editable} />;
+  // Renovar el token no es cambiar de sesión: la galería abierta sigue abierta.
+  return <RepairPhotosSession key={`${repairId}:${session ?? ''}`} repairId={repairId} editable={editable} />;
 };
 
 const RepairPhotosSession = ({ repairId, editable }: { repairId: number; editable: boolean }) => {

@@ -7,6 +7,8 @@ import { deletePrivatePhoto, getPrivatePhoto, listPrivatePhotos } from '../api/r
 vi.mock('../api/repairPhotos', () => ({ deletePrivatePhoto: vi.fn(), getPrivatePhoto: vi.fn(), listPrivatePhotos: vi.fn() }));
 const id = '00000000-0000-4000-8000-000000000001';
 const photo = { id, momento: 'INGRESO' as const, mimeType: 'image/jpeg' as const, bytes: 3, sha256: 'a'.repeat(64), createdAt: '2026-09-09T01:00:00Z' };
+/** The same session (`sid`) with a different token string, as a renewal leaves it. */
+const sessionToken = (sid: string, iat: number) => `e30.${btoa(JSON.stringify({ sid, auth_time: 1, iat, exp: 4_000_000_000 }))}.firma`;
 beforeEach(() => {
   vi.resetAllMocks();
   URL.createObjectURL = vi.fn(() => 'blob:private-photo');
@@ -92,6 +94,21 @@ describe('RepairPhotos', () => {
     expect(listPrivatePhotos).toHaveBeenCalledTimes(1);
     expect(getPrivatePhoto).toHaveBeenCalledTimes(1);
     if (change === 'sesión') act(() => authStore.setState({ token: null }));
+  });
+  it('renovar el token de la misma sesión no cierra la galería ni vuelve a descargar la foto', async () => {
+    const user = userEvent.setup();
+    authStore.setState({ token: sessionToken('s1', 1) });
+    render(<RepairPhotos repairId={9} />);
+    await user.click(screen.getByRole('button', { name: 'Ver fotos privadas' }));
+    await user.click(await screen.findByRole('button', { name: 'Ver foto' }));
+    await screen.findByAltText('Foto privada del ingreso');
+    act(() => authStore.setState({ token: sessionToken('s1', 2) }));
+    expect(screen.getByAltText('Foto privada del ingreso')).toBeVisible();
+    expect(vi.mocked(getPrivatePhoto).mock.calls[0][2].aborted).toBe(false);
+    act(() => authStore.setState({ token: sessionToken('s2', 3) }));
+    expect(screen.queryByAltText('Foto privada del ingreso')).not.toBeInTheDocument();
+    expect(getPrivatePhoto).toHaveBeenCalledTimes(1);
+    act(() => authStore.setState({ token: null }));
   });
 
   it('en una orden cerrada se pueden ver las fotos pero no eliminarlas, y se explica por qué', async () => {

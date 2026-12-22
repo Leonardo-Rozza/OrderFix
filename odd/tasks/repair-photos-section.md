@@ -20,11 +20,20 @@ Photos were hidden in the edit form, shown one at a time without thumbnails, upl
 - Private bytes stay in memory: no query cache, no storage, object URLs revoked, destroyed when the session or repair changes, kept when the token renews.
 
 ## Tasks
-- [ ] P1 to P5 (delegated: one writer, 2+ non-trivial files).
+Route for P1 to P5: delegated, one writer (2+ non-trivial files). TDD: a failing run was observed before each behaviour.
+- [x] P1 `9787756` shrink to 2000 px JPEG 0.82 before uploading; WebP accepted; 60 MB input cap.
+- [x] P2 `cd50caf` section, thumbnails, viewer, add dialog; `fotosHabilitadas` read from the profile.
+- [x] P3 `988e9e3` arrival photos in the new repair form; no photo fields when editing.
+- [x] P4 `59f8231` delivery photo offer from the repair, board and list.
+- [x] P5 `bbc97db` "Detalles del ingreso" card. Legacy URL photos stay visible even with the flag off.
+- [x] Mobile e2e written at `d5716ad` (not run yet; runs in P6).
+
+Observed after `d5716ad`: `npx vitest run --maxWorkers=2 src/features/reparaciones src/components src/pages src/api` 170 files, 1972 tests passed; `npx tsc -b --noEmit` and `npx eslint src e2e` clean.
+
 - [ ] P6 Local run on a phone and a desktop size against the real API, full Vitest and Docker e2e.
 
 ## Constraints
 TDD on (Vitest). Conventional commits without attribution. Disabled actions explain why in visible text. Never the word "plata". Delivery strategy: ask-on-risk; one push after the backend.
 
 ## Next step
-P1.
+P6.

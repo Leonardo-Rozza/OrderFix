@@ -148,8 +148,9 @@ describe('PresupuestoFormModal', () => {
 
   it.each([
     ['cantidad', /^cantidad$/i, '10000', 'La cantidad máxima es 9999'],
+    ['cantidad con decimales', /^cantidad$/i, '1.5', 'La cantidad tiene que ser un número entero'],
     ['validez', /validez/i, '366', 'Máx. 365'],
-  ])('rejects %s above the backend bound', async (_name, label, value, message) => {
+  ])('rejects %s outside what the backend accepts', async (_name, label, value, message) => {
     const user = userEvent.setup();
     renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
 

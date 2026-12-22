@@ -213,6 +213,7 @@ export const RepuestoFormModal = ({
           )}
         >
           <form
+            noValidate
             id="repuesto-form"
             onSubmit={handleSubmit((data) => onSubmit(data, commitAndClose))}
             aria-busy={saving}

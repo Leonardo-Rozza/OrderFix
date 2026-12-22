@@ -205,12 +205,56 @@ describe('MoneyInput', () => {
     });
   });
 
-  it('without cents, a decimal value is not reinterpreted (existing whole-peso behavior)', async () => {
-    const user = userEvent.setup();
-    const onValue = vi.fn();
-    render(<Harness onValue={onValue} />);
-    await user.type(screen.getByRole('textbox'), '40,5');
-    expect(onValue).toHaveBeenLastCalledWith(405);
+  describe('without cents', () => {
+    const NOTICE = 'Este monto va en pesos enteros, sin centavos.';
+    const WholePesos = () => {
+      const [value, setValue] = useState<number | ''>('');
+      return <MoneyInput aria-label="monto" value={value} onChange={setValue} />;
+    };
+
+    it.each(['40,5', '1500,50', '1.500,50'])('never turns the cents of %s into pesos, and says so', async (typed) => {
+      const user = userEvent.setup();
+      render(<WholePesos />);
+      const input = screen.getByRole('textbox');
+      await user.type(input, typed);
+      expect(input).toHaveValue(typed.startsWith('40') ? '40' : '1.500');
+      expect(screen.getByRole('status')).toHaveTextContent(NOTICE);
+    });
+
+    it.each(['1500,50', '1500.50', '$ 1.500,50'])('keeps the whole pesos of a pasted %s', async (pasted) => {
+      const user = userEvent.setup();
+      render(<WholePesos />);
+      const input = screen.getByRole('textbox');
+      await user.click(input);
+      await user.paste(pasted);
+      expect(input).toHaveValue('1.500');
+      expect(screen.getByRole('status')).toHaveTextContent(NOTICE);
+    });
+
+    it('takes a typed thousands separator as such and keeps working after the notice', async () => {
+      const user = userEvent.setup();
+      render(<WholePesos />);
+      const input = screen.getByRole('textbox');
+      await user.type(input, '1.500');
+      expect(input).toHaveValue('1.500');
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+
+      await user.type(input, ',5{Backspace}');
+      expect(input).toHaveValue('150');
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
+      await user.type(input, '9');
+      expect(input).toHaveValue('1.509');
+    });
+
+    it('accepts more digits when the person comes back to the field', async () => {
+      const user = userEvent.setup();
+      render(<WholePesos />);
+      const input = screen.getByRole('textbox');
+      await user.type(input, '40,');
+      await user.tab();
+      await user.type(input, '0');
+      expect(input).toHaveValue('400');
+    });
   });
   describe('currency', () => {
     const UsdHarness = ({ onValue }: { onValue?: (v: number | '') => void }) => {

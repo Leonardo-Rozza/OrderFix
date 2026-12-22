@@ -13,4 +13,8 @@ describe('warranty length', () => {
     expect(warrantyErrors(3651)).toEqual(['Máx. 3650 días (10 años)']);
     expect(warrantyErrors(0)).toEqual(['Mín. 1']);
   });
+
+  it('rejects decimals instead of letting the server cut them', () => {
+    expect(warrantyErrors(30.5)).toEqual(['Ingresá días enteros']);
+  });
 });

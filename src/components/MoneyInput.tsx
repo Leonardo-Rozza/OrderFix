@@ -30,6 +30,11 @@ const parseCents = (raw: string, maxDigits: number): { value: number | ''; draft
   return { value, draft };
 };
 
+const entroJunto = (event: InputEvent) => event.inputType === 'insertFromPaste' || !!event.data?.includes('.');
+const puntoPegadoComoComa = (raw: string) => (/^\d+\.\d{1,2}$/.test(raw.trim()) ? raw.replace('.', ',') : raw);
+
+const AVISO_SIN_CENTAVOS = 'Este monto va en pesos enteros, sin centavos.';
+
 /**
  * El punto del teclado numérico, o un "1234.50" pegado, es la coma decimal. Los demás puntos son
  * separadores de miles que dejó el formato (al borrar un dígito de "1.234" queda "1.34").
@@ -39,8 +44,7 @@ const puntoDecimalComoComa = (raw: string, caret: number, event: InputEvent): st
     return `${raw.slice(0, caret - 1)},${raw.slice(caret)}`;
   }
   // Pegado, dictado o teclado de celular: el texto entra de una vez y trae su propio punto.
-  const entroJunto = event.inputType === 'insertFromPaste' || event.data?.includes('.');
-  return entroJunto && /^\d+\.\d{1,2}$/.test(raw.trim()) ? raw.replace('.', ',') : raw;
+  return entroJunto(event) ? puntoPegadoComoComa(raw) : raw;
 };
 
 const displayValue = (value: number | '' | undefined, cents: boolean) =>
@@ -72,7 +76,7 @@ interface MoneyInputProps extends NativeInputProps {
   className?: string;
   /**
    * Acepta hasta 2 decimales con coma (costos del inventario, 1234,50). Sin esto el campo es de
-   * pesos enteros y una coma se descarta, así que un valor con centavos se corrompería al editarlo.
+   * pesos enteros: lo que sigue a la coma no se toma y se avisa, para que 40,5 no termine en 405.
    */
   cents?: boolean;
   /** Signo que se muestra a la izquierda. En dólares el tope es 9999,99 (4 dígitos enteros) salvo que se indique otro. */
@@ -96,12 +100,16 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
   currency = 'ARS',
   maxDigits,
   'aria-invalid': ariaInvalid,
+  onBlur,
   ...inputProps
 }, forwardedRef) {
   const digitLimit = maxDigits ?? (currency === 'USD' ? 4 : MAX_DIGITOS);
   const inputRef = useRef<HTMLInputElement>(null);
   const requestedCaretRef = useRef<number | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
+  /** Pesos enteros: se escribió una coma, así que los dígitos que siguen son centavos. */
+  const escribiendoCentavosRef = useRef(false);
+  const [avisaSinCentavos, setAvisaSinCentavos] = useState(false);
   // El borrador solo vale mientras siga diciendo lo mismo que el valor (si el form lo resetea, manda el valor).
   const display = cents && draft !== null && parseCents(draft, digitLimit).value === value
     ? draft
@@ -126,45 +134,60 @@ export const MoneyInput = forwardRef<HTMLInputElement, MoneyInputProps>(function
   useLayoutEffect(restoreCaret, [display, cents]);
 
   return (
-    <div className="relative min-w-0">
-      <span
-        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[14px] font-semibold text-text-3"
-        aria-hidden="true"
-      >
-        {currency === 'USD' ? 'US$' : '$'}
-      </span>
-      <input
-        {...inputProps}
-        ref={setInputRef}
-        type="text"
-        inputMode={cents ? 'decimal' : 'numeric'}
-        autoComplete="off"
-        value={display}
-        onChange={(event) => {
-          const typed = event.currentTarget.value;
-          const selectionStart = event.currentTarget.selectionStart ?? typed.length;
-          const raw = cents ? puntoDecimalComoComa(typed, selectionStart, event.nativeEvent as InputEvent) : typed;
-          requestedCaretRef.current = Math.min(
-            raw.slice(0, selectionStart).replace(cents ? /[^\d,]/g : /\D/g, '').length,
-            digitLimit + (cents ? 3 : 0),
-          );
-          if (cents) {
-            const parsed = parseCents(raw, digitLimit);
-            setDraft(parsed.draft);
-            onChange(parsed.value);
-          } else {
-            onChange(parse(raw, digitLimit));
-          }
+    <div className="min-w-0">
+      <div className="relative">
+        <span
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[14px] font-semibold text-text-3"
+          aria-hidden="true"
+        >
+          {currency === 'USD' ? 'US$' : '$'}
+        </span>
+        <input
+          {...inputProps}
+          ref={setInputRef}
+          type="text"
+          onBlur={(event) => {
+            escribiendoCentavosRef.current = false;
+            onBlur?.(event);
+          }}
+          inputMode={cents ? 'decimal' : 'numeric'}
+          autoComplete="off"
+          value={display}
+          onChange={(event) => {
+            const typed = event.currentTarget.value;
+            const selectionStart = event.currentTarget.selectionStart ?? typed.length;
+            const nativeEvent = event.nativeEvent as InputEvent;
+            const raw = cents
+              ? puntoDecimalComoComa(typed, selectionStart, nativeEvent)
+              : nativeEvent.inputType === 'insertFromPaste' ? puntoPegadoComoComa(typed) : typed;
+            requestedCaretRef.current = Math.min(
+              raw.slice(0, selectionStart).replace(cents ? /[^\d,]/g : /\D/g, '').length,
+              digitLimit + (cents ? 3 : 0),
+            );
+            if (cents) {
+              const parsed = parseCents(raw, digitLimit);
+              setDraft(parsed.draft);
+              onChange(parsed.value);
+            } else {
+              const agregaAlFinal = typed.length > display.length && selectionStart === typed.length;
+              const [pesos, ...centavos] = raw.split(',');
+              const sinCentavos = centavos.length > 0 || (escribiendoCentavosRef.current && agregaAlFinal);
+              escribiendoCentavosRef.current = sinCentavos;
+              setAvisaSinCentavos(sinCentavos);
+              onChange(centavos.length === 0 && sinCentavos ? value ?? '' : parse(pesos, digitLimit));
+            }
 
-          // Si el valor numérico no cambió (p. ej. se borró un separador), React
-          // puede no renderizar de nuevo. Restauramos igualmente el caret en el frame.
-          window.requestAnimationFrame(restoreCaret);
-        }}
-        aria-invalid={hasError ? true : ariaInvalid}
-        className={`${inputClass(hasError)} ${currency === 'USD' ? 'pl-12' : 'pl-8'} ${className}`}
-        placeholder={placeholder}
-        disabled={disabled}
-      />
+            // Si el valor numérico no cambió (p. ej. se borró un separador), React
+            // puede no renderizar de nuevo. Restauramos igualmente el caret en el frame.
+            window.requestAnimationFrame(restoreCaret);
+          }}
+          aria-invalid={hasError ? true : ariaInvalid}
+          className={`${inputClass(hasError)} ${currency === 'USD' ? 'pl-12' : 'pl-8'} ${className}`}
+          placeholder={placeholder}
+          disabled={disabled}
+        />
+      </div>
+      {avisaSinCentavos && <p role="status" className="mt-1 text-[12.5px] text-text-3">{AVISO_SIN_CENTAVOS}</p>}
     </div>
   );
 });

@@ -20,7 +20,7 @@ const schema = z.object({
     .array(
       z.object({
         descripcion: z.string().trim().min(1, 'Escribí el detalle del ítem'),
-        cantidad: z.number({ message: 'Cargá la cantidad' }).min(1, 'La cantidad mínima es 1').max(9999, 'La cantidad máxima es 9999'),
+        cantidad: z.number({ message: 'Cargá la cantidad' }).int('La cantidad tiene que ser un número entero').min(1, 'La cantidad mínima es 1').max(9999, 'La cantidad máxima es 9999'),
         precioUnitario: z.number({ message: 'Cargá el precio' }).min(0, 'El precio no puede ser negativo'),
         tipoItem: z.enum(['MANO_DE_OBRA', 'REPUESTO']),
         // '' = sin especificar (el backend la acepta solo en repuestos)
@@ -147,6 +147,7 @@ export const PresupuestoFormModal = ({ isOpen, onClose, reparacionId, hasPending
           )}
         >
           <form
+            noValidate
             id="presupuesto-form"
             onSubmit={handleSubmit((data) => onSubmit(data, commitAndClose), onInvalid)}
           >

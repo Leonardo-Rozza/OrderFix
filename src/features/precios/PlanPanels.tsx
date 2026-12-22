@@ -40,7 +40,7 @@ export const PlanPanels = ({ recommended }: { recommended: PlanKey }) => {
             <h2 id={`plan-${plan.key}`} className="auth-display m-0 text-[32px] uppercase">{plan.name}</h2>
             <p className="m-0 text-[15px] font-semibold">{plan.price}</p>
             <p className="m-0 mb-3 max-w-[46ch] leading-relaxed text-text-2">{plan.text}</p>
-            <Link to="/register" className={`${fits ? ctaPrimary : ctaGhost} mt-auto`}>
+            <Link to="/register" className={`${fits ? ctaPrimary : ctaGhost} mt-auto w-full whitespace-nowrap px-3!`}>
               {plan.key === 'free' ? 'Empezar gratis' : 'Probar PRO 14 días'}
             </Link>
           </article>

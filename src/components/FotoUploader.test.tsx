@@ -80,6 +80,15 @@ describe('FotoUploader — selección local', () => {
     expect(change).not.toHaveBeenCalled();
     expect(screen.getByAltText('Foto local 1')).toBeVisible();
   });
+  it('en pantalla táctil ofrece la cámara y la galería', async () => {
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    const change = vi.fn();
+    const { container } = render(<FotoUploader id="fotos" onChange={change} />);
+    expect(screen.getByRole('button', { name: 'Elegir de la galería' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Sacar foto' })).toBeVisible();
+    fireEvent.change(container.querySelector('input[capture="environment"]')!, { target: { files: [file()] } });
+    await waitFor(() => expect(change).toHaveBeenCalledOnce());
+  });
   it('respeta disabled también ante un evento directo del input', () => {
     const change = vi.fn();
     const { container } = render(<FotoUploader id="fotos" value={[file()]} onChange={change} disabled />);

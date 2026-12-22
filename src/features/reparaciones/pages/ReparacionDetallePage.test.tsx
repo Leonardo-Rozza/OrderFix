@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   loading: false,
   override: null as Reparacion | null,
   tallerTelefono: '1145678900' as string | null,
+  fotosHabilitadas: false,
   registrarAviso: vi.fn(),
   deshacerAviso: vi.fn(),
 }));
@@ -77,7 +78,10 @@ vi.mock('../../../api/queries/presupuestos.queries', () => ({
 }));
 
 vi.mock('../../../api/queries/perfil.queries', () => ({
-  usePerfilQuery: () => ({ data: { taller: { id: 1, nombre: 'Taller', telefono: mocks.tallerTelefono } } }),
+  usePerfilQuery: () => ({ data: {
+    taller: { id: 1, nombre: 'Taller', telefono: mocks.tallerTelefono },
+    fotosHabilitadas: mocks.fotosHabilitadas,
+  } }),
 }));
 
 vi.mock('../../../api/queries/cobros.queries', () => ({
@@ -110,6 +114,12 @@ vi.mock('../../../api/mutations/repuestos.mutations', () => ({
 vi.mock('../../../store/auth.store', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../../store/auth.store')>(),
   useAuth: () => ({ isAdmin: mocks.isAdmin }),
+}));
+
+vi.mock('../../../components/RepairPhotos', () => ({
+  RepairPhotos: ({ repairId, estado }: { repairId: number; estado: string }) => (
+    <section aria-label="Fotos del equipo">{repairId} {estado}</section>
+  ),
 }));
 
 vi.mock('../../../components/RepairEmailStatusCard', () => ({
@@ -223,8 +233,18 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     mocks.loading = false;
     mocks.override = null;
     mocks.tallerTelefono = '1145678900';
+    mocks.fotosHabilitadas = false;
     sessionStorage.clear();
     authStore.getState().logout();
+  });
+
+  it('sin fotos habilitadas no muestra nada de fotos; habilitadas, muestra la sección', () => {
+    const { unmount } = renderPage();
+    expect(screen.queryByRole('region', { name: 'Fotos del equipo' })).not.toBeInTheDocument();
+    unmount();
+    mocks.fotosHabilitadas = true;
+    renderPage();
+    expect(screen.getByRole('region', { name: 'Fotos del equipo' })).toHaveTextContent('7 INGRESADO');
   });
 
   describe('avisar al cliente', () => {

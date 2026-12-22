@@ -12,9 +12,16 @@ interface Props {
   photos: SelectedPhoto[];
   onComplete: () => void;
   onBusyChange: (busy: boolean) => void;
+  /** Se llama al empezar a guardar: desde ahí la selección no debe cambiar. */
+  onStart?: () => void;
+  /** Encabezado; `null` lo oculta. */
+  intro?: string | null;
 }
 
-export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }: Props) => {
+export const PhotoUploadPanel = ({
+  repairId, photos, onComplete, onBusyChange, onStart,
+  intro = 'La reparación ya está guardada. Falta confirmar y cargar las fotos.',
+}: Props) => {
   // La sesión, no el token: una renovación no debe cortar una carga en curso.
   const session = authStore((state) => sessionKey(state.token));
   const [snapshot, setSnapshot] = useState<PhotoRequirements | null>(null);
@@ -70,6 +77,7 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
   const send = async () => {
     if (lock.current || !snapshot || !confirmed || retryAt) return;
     lock.current = true;
+    onStart?.();
     setBusy(true);
     setConfirmationLocked(true);
     setError(null);
@@ -122,7 +130,7 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
 
   return (
     <section aria-label="Confirmar fotos privadas" className="min-w-0 space-y-4">
-      <p className="font-semibold">La reparación ya está guardada. Falta confirmar y cargar las fotos.</p>
+      {intro && <p className="font-semibold">{intro}</p>}
       <p className="text-sm text-text-2">{completed} de {photos.length} fotos guardadas. La confirmación corresponde únicamente a esta reparación.</p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {!snapshot ? (
@@ -137,6 +145,8 @@ export const PhotoUploadPanel = ({ repairId, photos, onComplete, onBusyChange }:
           disabled={busy || Boolean(retryAt) || !confirmed}>
           {busy ? 'Guardando fotos…' : attempted ? 'Reintentar fotos' : 'Confirmar y guardar fotos'}
         </button>
+        {!busy && !confirmed && <p className="text-sm text-text-3">Tildá la confirmación para guardar.</p>}
+        {!busy && confirmed && Boolean(retryAt) && <p className="text-sm text-text-3">Esperá un momento para reintentar.</p>}
       </>}
     </section>
   );

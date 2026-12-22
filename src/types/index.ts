@@ -44,6 +44,8 @@ export interface TokenClaims {
 export interface Perfil {
   /** Ausente sólo en backends anteriores al cierre de taller. Valores desconocidos se rechazan. */
   accesoTaller?: 'OPERATIVE' | 'RESTRICTED';
+  /** El taller tiene fotos privadas. Ausente (= apagado) en backends anteriores. */
+  fotosHabilitadas?: boolean;
   usuario: {
     id: number;
     username: string;

@@ -957,7 +957,7 @@ describe('ReparacionFormModal — nombres accesibles', () => {
     await screen.findByLabelText('Técnico asignado');
 
     const dialog = screen.getByRole('dialog');
-    const controles = Array.from(dialog.querySelectorAll<HTMLElement>('input, select, textarea'));
+    const controles = Array.from(dialog.querySelectorAll<HTMLElement>('input:not([aria-hidden="true"]), select, textarea'));
     expect(controles.length).toBeGreaterThan(20);
     for (const control of controles) {
       const placeholder = control.getAttribute('placeholder');

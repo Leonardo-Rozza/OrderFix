@@ -1,31 +1,60 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RepairPhotos } from './RepairPhotos';
+import { formatDate } from '../utils/format';
 import { authStore } from '../store/auth.store';
-import { deletePrivatePhoto, getPrivatePhoto, listPrivatePhotos } from '../api/repairPhotos';
-vi.mock('../api/repairPhotos', () => ({ deletePrivatePhoto: vi.fn(), getPrivatePhoto: vi.fn(), listPrivatePhotos: vi.fn() }));
+import {
+  deletePrivatePhoto, getPhotoRequirements, getPrivatePhoto, listPrivatePhotos, preparePhotoAttempt, uploadPhotoAttempt,
+  type PhotoAttempt, type PrivatePhoto,
+} from '../api/repairPhotos';
+import { decodePhoto, encodeJpeg } from '../utils/photoCanvas';
+
+vi.mock('../api/repairPhotos', async (original) => ({
+  ...await original<typeof import('../api/repairPhotos')>(),
+  deletePrivatePhoto: vi.fn(), getPrivatePhoto: vi.fn(), listPrivatePhotos: vi.fn(),
+  getPhotoRequirements: vi.fn(), preparePhotoAttempt: vi.fn(), uploadPhotoAttempt: vi.fn(),
+}));
+vi.mock('../utils/photoCanvas', () => ({ decodePhoto: vi.fn(), encodeJpeg: vi.fn() }));
+
 const id = '00000000-0000-4000-8000-000000000001';
-const photo = { id, momento: 'INGRESO' as const, mimeType: 'image/jpeg' as const, bytes: 3, sha256: 'a'.repeat(64), createdAt: '2026-09-09T01:00:00Z' };
+const photo: PrivatePhoto = { id, momento: 'INGRESO', mimeType: 'image/jpeg', bytes: 3, sha256: 'a'.repeat(64), createdAt: '2026-09-09T12:00:00Z' };
+const second: PrivatePhoto = { ...photo, id: '00000000-0000-4000-8000-000000000002', createdAt: '2026-09-10T12:00:00Z' };
+const delivered: PrivatePhoto = { ...photo, id: '00000000-0000-4000-8000-000000000003', momento: 'POST_REPARACION' };
 /** The same session (`sid`) with a different token string, as a renewal leaves it. */
 const sessionToken = (sid: string, iat: number) => `e30.${btoa(JSON.stringify({ sid, auth_time: 1, iat, exp: 4_000_000_000 }))}.firma`;
+
+const llego = () => screen.getByRole('region', { name: 'Cómo llegó' });
+const entrego = () => screen.getByRole('region', { name: 'Cómo se entregó' });
+const thumb = (name: RegExp) => screen.findByRole('button', { name });
+const primera = /Ver foto 1 de cómo llegó/;
+const viewer = () => screen.getByRole('dialog', { name: /Cómo llegó/ });
+
 beforeEach(() => {
   vi.resetAllMocks();
   URL.createObjectURL = vi.fn(() => 'blob:private-photo');
   URL.revokeObjectURL = vi.fn();
   vi.mocked(listPrivatePhotos).mockResolvedValue([photo]);
   vi.mocked(getPrivatePhoto).mockResolvedValue(new Blob(['abc'], { type: 'image/jpeg' }));
+  vi.mocked(decodePhoto).mockResolvedValue({ width: 10, height: 10, source: {} as CanvasImageSource, close: () => undefined });
+  vi.mocked(encodeJpeg).mockResolvedValue(new Blob(['jpeg'], { type: 'image/jpeg' }));
+  vi.mocked(getPhotoRequirements).mockResolvedValue({
+    atestacionTexto: 'Confirmo que el cliente autorizó registrar fotos de su equipo.',
+    limites: { maxBytes: 8_000_000, mimeTypes: ['image/jpeg', 'image/png'], maxFotos: 100 },
+  });
 });
-describe('RepairPhotos', () => {
-  it('lee metadata y Blob autenticado bajo demanda, sin URL de proveedor, y revoca al desmontar', async () => {
-    const user = userEvent.setup();
-    const { container, unmount } = render(<RepairPhotos repairId={9} />);
-    expect(listPrivatePhotos).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Ver fotos privadas' }));
-    await screen.findByText('Foto del ingreso');
-    expect(getPrivatePhoto).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Ver foto' }));
-    expect(await screen.findByAltText('Foto privada del ingreso')).toHaveAttribute('src', 'blob:private-photo');
+afterEach(() => { vi.unstubAllGlobals(); });
+
+const section = (repairId = 9) => <RepairPhotos repairId={repairId} estado="EN_PROCESO" editable />;
+
+describe('RepairPhotos — sección', () => {
+  it('carga la lista sola, separa llegada y entrega, y lee cada miniatura sin URL de proveedor', async () => {
+    const { container, unmount } = render(section());
+    expect(screen.getByRole('heading', { name: 'Fotos del equipo' })).toBeVisible();
+    expect(screen.getByText('Solo las ve tu taller.')).toBeVisible();
+    await thumb(primera);
+    await waitFor(() => expect(within(llego()).getByRole('presentation')).toHaveAttribute('src', 'blob:private-photo'));
+    expect(within(entrego()).getByText('Todavía no hay fotos de cómo se entregó.')).toBeVisible();
     expect(getPrivatePhoto).toHaveBeenCalledWith(9, id, expect.any(AbortSignal));
     expect(container.querySelector('a[href]')).toBeNull();
     expect(localStorage.length).toBe(0);
@@ -33,99 +62,187 @@ describe('RepairPhotos', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:private-photo');
     expect(vi.mocked(getPrivatePhoto).mock.calls[0][2].aborted).toBe(true);
   });
-  it('el borrado fallido mantiene foto/ID y sólo la retira después de confirmación remota', async () => {
+
+  it('con IntersectionObserver sólo pide los bytes cuando la miniatura se acerca a la pantalla', async () => {
+    let intersect: (entries: { isIntersecting: boolean }[]) => void = () => undefined;
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: typeof intersect) { intersect = callback; }
+      observe() {} disconnect() {}
+    });
+    render(section());
+    await thumb(primera);
+    expect(getPrivatePhoto).not.toHaveBeenCalled();
+    act(() => intersect([{ isIntersecting: true }]));
+    expect(getPrivatePhoto).toHaveBeenCalledOnce();
+  });
+
+  it('un fallo de la lista nunca se muestra como vacío y se puede reintentar', async () => {
+    const user = userEvent.setup();
+    vi.mocked(listPrivatePhotos).mockRejectedValueOnce(new Error('503'));
+    render(section());
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar las fotos.');
+    expect(screen.queryByText(/Todavía no hay fotos/)).not.toBeInTheDocument();
+    expect(getPrivatePhoto).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await thumb(primera);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('el visor reutiliza los bytes, recorre sólo su grupo con botones y flechas, y muestra momento y fecha', async () => {
+    const user = userEvent.setup();
+    vi.mocked(listPrivatePhotos).mockResolvedValue([photo, delivered, second]);
+    render(section());
+    await user.click(await thumb(primera));
+    expect(within(viewer()).getByAltText('Foto de cómo llegó')).toHaveAttribute('src', 'blob:private-photo');
+    expect(viewer()).toHaveAccessibleName('Cómo llegó · foto 1 de 2');
+    expect(within(viewer()).getByText(`Cómo llegó · ${formatDate(photo.createdAt)}`)).toBeVisible();
+    await user.click(within(viewer()).getByRole('button', { name: 'Siguiente' }));
+    expect(viewer()).toHaveAccessibleName('Cómo llegó · foto 2 de 2');
+    await user.keyboard('{ArrowRight}');
+    expect(viewer()).toHaveAccessibleName('Cómo llegó · foto 1 de 2');
+    await user.keyboard('{ArrowLeft}');
+    expect(viewer()).toHaveAccessibleName('Cómo llegó · foto 2 de 2');
+    await user.click(within(viewer()).getByRole('button', { name: 'Anterior' }));
+    expect(getPrivatePhoto).toHaveBeenCalledTimes(3);
+  });
+
+  it('si una foto no se pudo leer, el visor lo dice y permite reintentar', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getPrivatePhoto).mockRejectedValueOnce(new Error('red'));
+    render(section());
+    await user.click(await thumb(primera));
+    expect(await within(viewer()).findByRole('alert')).toHaveTextContent('No pudimos leer esta foto.');
+    await user.click(within(viewer()).getByRole('button', { name: 'Reintentar lectura' }));
+    expect(await within(viewer()).findByAltText('Foto de cómo llegó')).toBeVisible();
+  });
+
+  it('el borrado fallido mantiene la foto y sólo la retira después de la confirmación remota', async () => {
     const user = userEvent.setup();
     vi.mocked(deletePrivatePhoto).mockRejectedValueOnce(new Error('provider')).mockResolvedValueOnce(undefined);
-    render(<RepairPhotos repairId={9} />);
-    await user.click(screen.getByRole('button', { name: 'Ver fotos privadas' }));
-    await user.click(await screen.findByRole('button', { name: 'Ver foto' }));
-    await screen.findByAltText('Foto privada del ingreso');
-    await user.click(screen.getByRole('button', { name: 'Eliminar foto' }));
+    render(section());
+    await user.click(await thumb(primera));
+    await user.click(within(viewer()).getByRole('button', { name: 'Eliminar foto' }));
     expect(deletePrivatePhoto).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Confirmar eliminación' }));
+    await user.click(within(viewer()).getByRole('button', { name: 'Sí, eliminar foto' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No se confirmó el borrado');
-    expect(screen.getByAltText('Foto privada del ingreso')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Confirmar eliminación' }));
-    await waitFor(() => expect(screen.queryByAltText('Foto privada del ingreso')).not.toBeInTheDocument());
+    expect(within(viewer()).getByAltText('Foto de cómo llegó')).toBeVisible();
+    await user.click(within(viewer()).getByRole('button', { name: 'Sí, eliminar foto' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: primera })).not.toBeInTheDocument();
     expect(vi.mocked(deletePrivatePhoto).mock.calls.map(([repairId, photoId]) => [repairId, photoId])).toEqual([[9, id], [9, id]]);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:private-photo');
   });
-  it('un fallo de metadata nunca se muestra como una lista vacía ni carga bytes', async () => {
+
+  it.each(['sesión', 'reparación'] as const)('un cambio de %s destruye fotos y visor', async (change) => {
     const user = userEvent.setup();
-    vi.mocked(listPrivatePhotos).mockRejectedValueOnce(new Error('503'));
-    render(<RepairPhotos repairId={9} />);
-    await user.click(screen.getByRole('button', { name: 'Ver fotos privadas' }));
-    await screen.findByRole('alert');
-    expect(screen.queryByText('No hay fotos privadas guardadas.')).not.toBeInTheDocument();
-    expect(getPrivatePhoto).not.toHaveBeenCalled();
-  });
-  it('abre sólo una imagen, revoca la anterior y libera la última al cerrar', async () => {
-    const user = userEvent.setup();
-    const second = { ...photo, id: '00000000-0000-4000-8000-000000000002', momento: 'POST_REPARACION' as const };
-    vi.mocked(listPrivatePhotos).mockResolvedValue([photo, second]);
-    render(<RepairPhotos repairId={9} />);
-    await user.click(screen.getByRole('button', { name: 'Ver fotos privadas' }));
-    await screen.findByText('Foto post-reparación');
-    expect(getPrivatePhoto).not.toHaveBeenCalled();
-    await user.click(screen.getAllByRole('button', { name: 'Ver foto' })[0]);
-    await screen.findByAltText('Foto privada del ingreso');
-    expect(getPrivatePhoto).toHaveBeenCalledTimes(1);
-    await user.click(screen.getByRole('button', { name: 'Ver foto' }));
-    await screen.findByAltText('Foto privada post-reparación');
-    expect(screen.queryByAltText('Foto privada del ingreso')).not.toBeInTheDocument();
-    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(getPrivatePhoto).mock.calls[0][2].aborted).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'Cerrar foto' }));
-    expect(screen.queryByAltText('Foto privada post-reparación')).not.toBeInTheDocument();
-    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
-  });
-  it.each(['sesión', 'reparación'] as const)('un cambio de %s destruye la galería sin descargar para la nueva identidad', async (change) => {
-    const user = userEvent.setup();
-    const { rerender } = render(<RepairPhotos repairId={9} />);
-    await user.click(screen.getByRole('button', { name: 'Ver fotos privadas' }));
-    await user.click(await screen.findByRole('button', { name: 'Ver foto' }));
-    await screen.findByAltText('Foto privada del ingreso');
-    if (change === 'reparación') rerender(<RepairPhotos repairId={10} />);
+    const { rerender } = render(section());
+    await user.click(await thumb(primera));
+    vi.mocked(listPrivatePhotos).mockReturnValue(new Promise(() => undefined));
+    if (change === 'reparación') rerender(section(10));
     else act(() => authStore.setState({ token: 'different-session' }));
-    expect(screen.queryByAltText('Foto privada del ingreso')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Ver foto' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: primera })).not.toBeInTheDocument();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:private-photo');
     expect(vi.mocked(getPrivatePhoto).mock.calls[0][2].aborted).toBe(true);
-    expect(listPrivatePhotos).toHaveBeenCalledTimes(1);
     expect(getPrivatePhoto).toHaveBeenCalledTimes(1);
     if (change === 'sesión') act(() => authStore.setState({ token: null }));
   });
-  it('renovar el token de la misma sesión no cierra la galería ni vuelve a descargar la foto', async () => {
+
+  it('renovar el token de la misma sesión no cierra el visor ni vuelve a descargar', async () => {
     const user = userEvent.setup();
     authStore.setState({ token: sessionToken('s1', 1) });
-    render(<RepairPhotos repairId={9} />);
-    await user.click(screen.getByRole('button', { name: 'Ver fotos privadas' }));
-    await user.click(await screen.findByRole('button', { name: 'Ver foto' }));
-    await screen.findByAltText('Foto privada del ingreso');
+    render(section());
+    await user.click(await thumb(primera));
     act(() => authStore.setState({ token: sessionToken('s1', 2) }));
-    expect(screen.getByAltText('Foto privada del ingreso')).toBeVisible();
+    expect(within(viewer()).getByAltText('Foto de cómo llegó')).toBeVisible();
     expect(vi.mocked(getPrivatePhoto).mock.calls[0][2].aborted).toBe(false);
-    act(() => authStore.setState({ token: sessionToken('s2', 3) }));
-    expect(screen.queryByAltText('Foto privada del ingreso')).not.toBeInTheDocument();
-    expect(getPrivatePhoto).toHaveBeenCalledTimes(1);
+    expect(listPrivatePhotos).toHaveBeenCalledTimes(1);
     act(() => authStore.setState({ token: null }));
   });
 
-  it('en una orden cerrada se pueden ver las fotos pero no eliminarlas, y se explica por qué', async () => {
+  it('entregada: las fotos de llegada no cambian y las de entrega sí', async () => {
     const user = userEvent.setup();
-    render(<RepairPhotos repairId={9} editable={false} />);
-    const motivo = 'Las reparaciones entregadas, canceladas o abandonadas no se editan, para que el historial y lo cobrado queden como estaban.';
-    expect(screen.getByText(new RegExp(motivo))).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Ver fotos privadas' }));
-    await user.click(await screen.findByRole('button', { name: 'Ver foto' }));
-    await screen.findByAltText('Foto privada del ingreso');
-
-    const eliminar = screen.getByRole('button', { name: 'Eliminar foto' });
+    render(<RepairPhotos repairId={9} estado="ENTREGADO" editable={false} />);
+    const motivo = /ya se entregó: las fotos de cómo llegó quedan como están/;
+    expect(within(llego()).getByText(motivo)).toBeVisible();
+    expect(within(llego()).queryByRole('button', { name: 'Agregar fotos' })).not.toBeInTheDocument();
+    expect(within(entrego()).getByRole('button', { name: 'Agregar fotos' })).toBeEnabled();
+    await user.click(await thumb(primera));
+    const eliminar = within(viewer()).getByRole('button', { name: 'Eliminar foto' });
     expect(eliminar).toHaveAttribute('aria-disabled', 'true');
-    expect(eliminar.parentElement).toHaveAttribute('title', motivo);
-    expect(eliminar).toHaveAccessibleDescription(expect.stringContaining(motivo));
+    expect(eliminar).toHaveAccessibleDescription(expect.stringMatching(motivo));
+    expect(within(viewer()).getByText(motivo)).toBeVisible();
     await user.click(eliminar);
-    expect(screen.queryByRole('button', { name: 'Confirmar eliminación' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sí, eliminar foto' })).not.toBeInTheDocument();
     expect(deletePrivatePhoto).not.toHaveBeenCalled();
+  });
+
+  it.each(['CANCELADO', 'ABANDONADO'] as const)('%s: sólo lectura, explicado en cada grupo', (estado) => {
+    render(<RepairPhotos repairId={9} estado={estado} editable={false} />);
+    expect(screen.getAllByText(/está cerrada: las fotos se pueden ver, pero no agregar ni eliminar/)).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Agregar fotos' })).not.toBeInTheDocument();
+  });
+
+  it('en pantalla táctil ofrece sacar la foto o elegirla de la galería', () => {
+    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({
+      matches: query === '(pointer: coarse)', addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    })));
+    render(section());
+    expect(within(llego()).getByRole('button', { name: 'Sacar foto' })).toBeVisible();
+    expect(within(llego()).getByRole('button', { name: 'Elegir de la galería' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Agregar fotos' })).not.toBeInTheDocument();
+    expect(llego().querySelector('input[capture="environment"]')).not.toBeNull();
+    expect(llego().querySelector('input[multiple]')).not.toBeNull();
+  });
+
+  it('elegir fotos abre el diálogo, las guarda en su momento y actualiza el grupo sin recargar', async () => {
+    const user = userEvent.setup();
+    vi.mocked(listPrivatePhotos).mockResolvedValueOnce([photo]).mockResolvedValue([photo, delivered]);
+    vi.mocked(preparePhotoAttempt).mockResolvedValue({ key: 'k' } as PhotoAttempt);
+    vi.mocked(uploadPhotoAttempt).mockResolvedValue(delivered);
+    render(section());
+    await thumb(primera);
+    fireEvent.change(entrego().querySelector('input[multiple]')!, {
+      target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] },
+    });
+    const dialog = screen.getByRole('dialog', { name: 'Agregar fotos de cómo se entregó' });
+    expect(await within(dialog).findByAltText('Foto local 1')).toBeVisible();
+    await user.click(await within(dialog).findByRole('checkbox'));
+    await user.click(within(dialog).getByRole('button', { name: 'Confirmar y guardar fotos' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(vi.mocked(preparePhotoAttempt).mock.calls[0][0].momento).toBe('POST_REPARACION');
+    expect(await thumb(/Ver foto 1 de cómo se entregó/)).toBeVisible();
+    expect(listPrivatePhotos).toHaveBeenCalledTimes(2);
+  });
+
+  it('las fotos elegidas no se descartan sin preguntar y, tras empezar a guardar, la selección queda fija', async () => {
+    const user = userEvent.setup();
+    vi.mocked(preparePhotoAttempt).mockResolvedValue({ key: 'k' } as PhotoAttempt);
+    vi.mocked(uploadPhotoAttempt).mockRejectedValue(new Error('red'));
+    render(section());
+    fireEvent.change(llego().querySelector('input[multiple]')!, {
+      target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] },
+    });
+    await screen.findByAltText('Foto local 1');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: 'Seguir editando' }));
+    await user.click(await screen.findByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Confirmar y guardar fotos' }));
+    await screen.findByText(/No se completó la carga/);
+    expect(screen.getByRole('button', { name: 'Quitar foto 1' })).toBeDisabled();
+    expect(screen.getByText(/para cambiar las fotos, cerrá y elegilas de nuevo/)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await user.click(screen.getByRole('button', { name: 'Descartar fotos' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(listPrivatePhotos).toHaveBeenCalledTimes(2);
+  });
+
+  it('un cambio de versión vuelve a leer la lista sin descartar lo ya cargado', async () => {
+    const { rerender } = render(<RepairPhotos repairId={9} estado="ENTREGADO" editable={false} version={0} />);
+    await thumb(primera);
+    vi.mocked(listPrivatePhotos).mockResolvedValue([photo, delivered]);
+    rerender(<RepairPhotos repairId={9} estado="ENTREGADO" editable={false} version={1} />);
+    expect(await thumb(/Ver foto 1 de cómo se entregó/)).toBeVisible();
+    expect(vi.mocked(getPrivatePhoto).mock.calls.filter((call) => call[1] === id)).toHaveLength(1);
   });
 });

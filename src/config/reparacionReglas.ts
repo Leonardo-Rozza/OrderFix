@@ -16,3 +16,7 @@ export const MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA =
 export const AYUDA_PRECIO_FINAL = 'Usá $0 para garantías o trabajos sin cargo.';
 
 export const ORDEN_CERRADA_SIN_CAMBIOS = 'Reparación cerrada: no cambia más de estado.';
+
+export const MOTIVO_FOTOS_INGRESO_ENTREGADA = 'La reparación ya se entregó: las fotos de cómo llegó quedan como están.';
+
+export const MOTIVO_FOTOS_CERRADA = 'La reparación está cerrada: las fotos se pueden ver, pero no agregar ni eliminar.';

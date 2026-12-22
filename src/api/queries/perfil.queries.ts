@@ -10,6 +10,7 @@ export const PERFIL_KEY = queryKeys.perfil.all;
 
 const profileSchema = z.object({
   accesoTaller: z.enum(['OPERATIVE', 'RESTRICTED']).optional(),
+  fotosHabilitadas: z.boolean().optional(),
   usuario: z.object({
     id: z.number().int().positive(),
     username: z.string().min(1),

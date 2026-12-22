@@ -1,110 +1,196 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { deletePrivatePhoto, getPrivatePhoto, listPrivatePhotos, type PrivatePhoto } from '../api/repairPhotos';
+import { MOTIVO_FOTOS_CERRADA, MOTIVO_FOTOS_INGRESO_ENTREGADA } from '../config/reparacionReglas';
+import type { EstadoReparacion } from '../features/reparaciones';
 import { authStore } from '../store/auth.store';
+import type { MomentoFoto } from '../types';
+import { formatDate } from '../utils/format';
 import { sessionKey } from '../utils/jwt';
+import { AddPhotosDialog } from './AddPhotosDialog';
 import { BlobImage } from './BlobImage';
+import { PhotoSourceButtons } from './PhotoSourceButtons';
+import { PhotoViewer } from './PhotoViewer';
 import { btnGhost, card } from './ui';
-import { MOTIVO_ORDEN_CERRADA } from '../config/reparacionReglas';
 
-/** Sólo existe mientras una foto está abierta: desmontar aborta la lectura y libera el Blob. */
-const PhotoContent = ({ repairId, photo }: { repairId: number; photo: PrivatePhoto }) => {
-  const [blob, setBlob] = useState<Blob | null>(null);
-  const [error, setError] = useState(false);
-  const [reload, setReload] = useState(0);
-  useEffect(() => {
-    const reading = new AbortController();
-    void getPrivatePhoto(repairId, photo.id, reading.signal).then((data) => {
-      if (!reading.signal.aborted) setBlob(data);
-    }).catch(() => { if (!reading.signal.aborted) setError(true); });
-    return () => reading.abort();
-  }, [repairId, photo.id, reload]);
-  return <>
-    {blob && <BlobImage blob={blob} alt={photo.momento === 'INGRESO' ? 'Foto privada del ingreso' : 'Foto privada post-reparación'}
-      className="max-h-96 w-full rounded-lg object-contain" />}
-    {!blob && !error && <p role="status">Cargando foto privada…</p>}
-    {error && <>
-      <p role="alert" className="text-sm text-danger">No pudimos leer esta foto privada.</p>
-      <button type="button" className={btnGhost} onClick={() => { setError(false); setReload((value) => value + 1); }}>Reintentar lectura</button>
-    </>}
-  </>;
+const GROUPS: { momento: MomentoFoto; title: string; verb: string }[] = [
+  { momento: 'INGRESO', title: 'Cómo llegó', verb: 'cómo llegó' },
+  { momento: 'POST_REPARACION', title: 'Cómo se entregó', verb: 'cómo se entregó' },
+];
+type Bytes = Record<string, Blob | 'error'>;
+
+const motivoBloqueo = (momento: MomentoFoto, estado: EstadoReparacion, editable: boolean): string | null => {
+  if (estado === 'ENTREGADO') return momento === 'INGRESO' ? MOTIVO_FOTOS_INGRESO_ENTREGADA : null;
+  return !editable || estado === 'CANCELADO' || estado === 'ABANDONADO' ? MOTIVO_FOTOS_CERRADA : null;
 };
 
-const Photo = ({ repairId, photo, open, editable, onToggle, onDeleted }: {
-  repairId: number; photo: PrivatePhoto; open: boolean; editable: boolean; onToggle: () => void; onDeleted: () => void;
+/** Pide los bytes recién cuando la miniatura está por verse; el tamaño fijo evita saltos. */
+const Thumbnail = ({ photo, bytes, label, onLoad, onOpen }: {
+  photo: PrivatePhoto; bytes: Blob | 'error' | undefined; label: string; onLoad: (id: string) => void; onOpen: () => void;
 }) => {
-  const [error, setError] = useState<string | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const currentDelete = useRef<AbortController | null>(null);
-  useEffect(() => () => currentDelete.current?.abort(), []);
-  const remove = async () => {
-    if (deleting) return;
-    setDeleting(true);
-    setError(null);
-    const request = new AbortController();
-    currentDelete.current = request;
-    try {
-      await deletePrivatePhoto(repairId, photo.id, request.signal);
-      if (!request.signal.aborted) onDeleted();
-    } catch {
-      if (!request.signal.aborted) setError('No se confirmó el borrado. La foto permanece en la lista; podés reintentar eliminarla.');
-    } finally {
-      if (!request.signal.aborted) setDeleting(false);
-    }
-  };
-  return <article className="min-w-0 space-y-2 rounded-lg border border-border p-3">
-    <p className="text-sm font-semibold">{photo.momento === 'INGRESO' ? 'Foto del ingreso' : 'Foto post-reparación'}</p>
-    <button type="button" className={btnGhost} onClick={onToggle}>{open ? 'Cerrar foto' : 'Ver foto'}</button>
-    {open && <PhotoContent repairId={repairId} photo={photo} />}
-    {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-    {confirmDelete ? <div className="space-y-2">
-      <p className="text-sm">¿Eliminar definitivamente esta foto privada?</p>
-      <button type="button" className={btnGhost} disabled={deleting} onClick={() => void remove()}>{deleting ? 'Eliminando…' : 'Confirmar eliminación'}</button>
-      <button type="button" className={btnGhost} disabled={deleting} onClick={() => setConfirmDelete(false)}>Conservar foto</button>
-    </div> : <span title={editable ? undefined : MOTIVO_ORDEN_CERRADA} className="inline-block"><button type="button" className={btnGhost} aria-disabled={!editable || undefined}
-      aria-describedby={editable ? undefined : `fotos-ayuda-${repairId}`}
-      onClick={() => { if (editable) setConfirmDelete(true); }}>Eliminar foto</button></span>}
-  </article>;
-};
-
-/** `editable` false: la orden está cerrada y sus fotos no cambian (se pueden seguir viendo). */
-export const RepairPhotos = ({ repairId, editable = true }: { repairId: number; editable?: boolean }) => {
-  const session = authStore((state) => sessionKey(state.token));
-  // Cambiar reparación o sesión destruye todo el estado privado antes de renderizar la nueva galería.
-  // Renovar el token no es cambiar de sesión: la galería abierta sigue abierta.
-  return <RepairPhotosSession key={`${repairId}:${session ?? ''}`} repairId={repairId} editable={editable} />;
-};
-
-const RepairPhotosSession = ({ repairId, editable }: { repairId: number; editable: boolean }) => {
-  const [open, setOpen] = useState(false);
-  const [photos, setPhotos] = useState<PrivatePhoto[] | null>(null);
-  const [openedId, setOpenedId] = useState<string | null>(null);
-  const [error, setError] = useState(false);
-  const [reload, setReload] = useState(0);
+  const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!open) return;
+    if (typeof IntersectionObserver === 'undefined' || !ref.current) {
+      onLoad(photo.id);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      onLoad(photo.id);
+    }, { rootMargin: '200px' });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [onLoad, photo.id]);
+  return (
+    <button ref={ref} type="button" aria-label={label} onClick={onOpen}
+      className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-lg border border-border bg-surface-2 text-center text-xs text-text-3 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]">
+      {bytes instanceof Blob ? <BlobImage blob={bytes} alt="" className="h-full w-full object-cover" />
+        : bytes === 'error' ? 'No se pudo cargar' : '…'}
+    </button>
+  );
+};
+
+interface Props {
+  repairId: number;
+  estado: EstadoReparacion;
+  /** false: la orden está cerrada. */
+  editable: boolean;
+  /** Cambia cuando se guardaron fotos fuera de la sección: vuelve a leer la lista. */
+  version?: number;
+}
+
+export const RepairPhotos = (props: Props) => {
+  const session = authStore((state) => sessionKey(state.token));
+  // Cambiar reparación o sesión destruye todo el estado privado antes de renderizar las fotos nuevas.
+  // Renovar el token no es cambiar de sesión: lo abierto sigue abierto.
+  return <RepairPhotosSession key={`${props.repairId}:${session ?? ''}`} {...props} />;
+};
+
+const RepairPhotosSession = ({ repairId, estado, editable, version = 0 }: Props) => {
+  const [photos, setPhotos] = useState<PrivatePhoto[] | null>(null);
+  const [listError, setListError] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [bytes, setBytes] = useState<Bytes>({});
+  const [openedId, setOpenedId] = useState<string | null>(null);
+  const [adding, setAdding] = useState<{ momento: MomentoFoto; files: File[] } | null>(null);
+  // Los bytes privados viven sólo acá: un pedido por foto, abortado al desmontar.
+  const requests = useRef(new Map<string, AbortController>());
+
+  useEffect(() => {
     const request = new AbortController();
     void listPrivatePhotos(repairId, request.signal).then((data) => {
-      if (!request.signal.aborted) setPhotos(data);
-    }).catch(() => { if (!request.signal.aborted) setError(true); });
+      if (request.signal.aborted) return;
+      setPhotos(data);
+      setListError(false);
+    }).catch(() => { if (!request.signal.aborted) setListError(true); });
     return () => request.abort();
-  }, [repairId, open, reload]);
-  return <section aria-label="Fotos privadas" className={`${card} min-w-0 space-y-3 p-5`}>
-    <h2 className="font-extrabold">Fotos privadas</h2>
-    <p id={`fotos-ayuda-${repairId}`} className="text-sm text-text-3">
-      Acceso exclusivo del taller. {editable ? 'Para agregar fotos, editá la reparación.' : MOTIVO_ORDEN_CERRADA}
-    </p>
-    <button type="button" className={btnGhost} onClick={() => {
-      setPhotos(null); setOpenedId(null); setError(false); setOpen(true); setReload((value) => value + 1);
-    }}>Ver fotos privadas</button>
-    {open && !photos && !error && <p role="status">Cargando fotos privadas…</p>}
-    {error && <p role="alert">La lectura privada no está disponible. Podés reintentar desde Ver fotos privadas.</p>}
-    {photos?.length === 0 && <p>No hay fotos privadas guardadas.</p>}
-    {photos?.map((photo) => <Photo key={photo.id} repairId={repairId} photo={photo} open={openedId === photo.id} editable={editable}
-      onToggle={() => setOpenedId((current) => current === photo.id ? null : photo.id)}
-      onDeleted={() => {
-        if (openedId === photo.id) setOpenedId(null);
-        setPhotos((current) => current?.filter((item) => item.id !== photo.id) ?? []);
-      }} />)}
-  </section>;
+  }, [repairId, reload, version]);
+
+  useEffect(() => {
+    const current = requests.current;
+    return () => {
+      current.forEach((request) => request.abort());
+      current.clear();
+    };
+  }, []);
+
+  const load = useCallback((photoId: string) => {
+    if (requests.current.has(photoId)) return;
+    const request = new AbortController();
+    requests.current.set(photoId, request);
+    void getPrivatePhoto(repairId, photoId, request.signal).then((data) => {
+      if (!request.signal.aborted) setBytes((value) => ({ ...value, [photoId]: data }));
+    }).catch(() => {
+      if (request.signal.aborted) return;
+      requests.current.delete(photoId);
+      setBytes((value) => ({ ...value, [photoId]: 'error' }));
+    });
+  }, [repairId]);
+
+  // Una lectura fallida se reintenta sólo a pedido, desde el visor.
+  const open = (photoId: string) => {
+    if (bytes[photoId] !== 'error') load(photoId);
+    setOpenedId(photoId);
+  };
+  const forget = (photoId: string) => setBytes((value) => Object.fromEntries(Object.entries(value).filter(([key]) => key !== photoId)));
+  const opened = photos?.find((photo) => photo.id === openedId);
+  const siblings = opened ? photos!.filter((photo) => photo.momento === opened.momento) : [];
+  const openedGroup = GROUPS.find((group) => group.momento === opened?.momento);
+
+  return (
+    <>
+      <section aria-labelledby={`fotos-${repairId}`} className={`${card} min-w-0 space-y-4 p-5`}>
+        <div>
+          <h2 id={`fotos-${repairId}`} className="text-[15px] font-extrabold">Fotos del equipo</h2>
+          <p className="text-sm text-text-3">Solo las ve tu taller.</p>
+        </div>
+        {listError && (
+          <div className="space-y-2">
+            <p role="alert" className="text-sm text-danger">No pudimos cargar las fotos.</p>
+            <button type="button" className={btnGhost} onClick={() => { setListError(false); setReload((value) => value + 1); }}>Reintentar</button>
+          </div>
+        )}
+        {!photos && !listError && <p role="status" className="text-sm text-text-3">Cargando fotos…</p>}
+        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+          {GROUPS.map(({ momento, title, verb }) => {
+            const blocked = motivoBloqueo(momento, estado, editable);
+            const group = photos?.filter((photo) => photo.momento === momento);
+            return (
+              <section key={momento} aria-label={title} className="min-w-0 space-y-2">
+                <h3 className="text-[12px] font-extrabold uppercase tracking-wide text-text-3">{title}</h3>
+                {group && group.length === 0 && <p className="text-sm text-text-2">Todavía no hay fotos de {verb}.</p>}
+                {group && group.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {group.map((photo, index) => (
+                      <Thumbnail key={photo.id} photo={photo} bytes={bytes[photo.id]} onLoad={load}
+                        label={`Ver foto ${index + 1} de ${verb}, ${formatDate(photo.createdAt)}`}
+                        onOpen={() => open(photo.id)} />
+                    ))}
+                  </div>
+                )}
+                {blocked ? <p className="text-sm text-text-3">{blocked}</p>
+                  : <PhotoSourceButtons onFiles={(files) => setAdding({ momento, files })} />}
+              </section>
+            );
+          })}
+        </div>
+      </section>
+
+      {opened && openedGroup && (
+        <PhotoViewer
+          photos={siblings}
+          index={siblings.indexOf(opened)}
+          groupTitle={openedGroup.title}
+          bytes={bytes[opened.id]}
+          blockedReason={motivoBloqueo(opened.momento, estado, editable)}
+          onShow={(index) => open(siblings[index].id)}
+          onRetry={() => { forget(opened.id); load(opened.id); }}
+          onDelete={async (signal) => {
+            await deletePrivatePhoto(repairId, opened.id, signal);
+            if (signal.aborted) return;
+            const index = siblings.indexOf(opened);
+            const next = siblings[index + 1] ?? siblings[index - 1];
+            requests.current.get(opened.id)?.abort();
+            requests.current.delete(opened.id);
+            forget(opened.id);
+            setPhotos((value) => value?.filter((photo) => photo.id !== opened.id) ?? null);
+            if (next) open(next.id);
+            else setOpenedId(null);
+          }}
+          onClose={() => setOpenedId(null)}
+        />
+      )}
+
+      {adding && (
+        <AddPhotosDialog
+          repairId={repairId}
+          momento={adding.momento}
+          title={`Agregar fotos de ${GROUPS.find((group) => group.momento === adding.momento)!.verb}`}
+          initialFiles={adding.files}
+          closeLabel="Cancelar"
+          onClose={() => { setAdding(null); setReload((value) => value + 1); }}
+        />
+      )}
+    </>
+  );
 };

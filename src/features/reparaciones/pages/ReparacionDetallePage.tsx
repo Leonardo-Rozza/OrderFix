@@ -185,7 +185,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
               })}
             />
             <OrdenTrabajoCard reparacion={rep} credenciales={credenciales} />
-            <RepairPhotos key={`photos-${rep.id}-${editOpen}`} repairId={rep.id} editable={editable} />
+            {perfil?.fotosHabilitadas && <RepairPhotos repairId={rep.id} estado={rep.estado} editable={editable} />}
             <PresupuestosSection
               presupuestos={presupuestos}
               pending={presupuestosQuery.isPending}

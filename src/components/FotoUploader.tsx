@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { PHOTO_INPUT_TYPES, PhotoShrinkError, shrinkPhoto } from '../utils/shrinkPhoto';
+import { PhotoShrinkError, shrinkPhoto } from '../utils/shrinkPhoto';
 import { BlobImage } from './BlobImage';
+import { PhotoSourceButtons } from './PhotoSourceButtons';
 
 interface FotoUploaderProps {
   id: string;
@@ -9,11 +10,13 @@ interface FotoUploaderProps {
   disabled?: boolean;
   /** Avisa mientras las fotos elegidas todavía se están preparando. */
   onBusyChange?: (busy: boolean) => void;
+  /** Archivos ya elegidos afuera (cámara o galería), para preparar al montar. */
+  initialFiles?: File[];
 }
 
 /** Seleccionar o quitar archivos sólo afecta memoria local: no transmite metadatos ni bytes. */
-export const FotoUploader = ({ id, value = [], onChange, disabled = false, onBusyChange }: FotoUploaderProps) => {
-  const inputRef = useRef<HTMLInputElement>(null);
+export const FotoUploader = ({ id, value = [], onChange, disabled = false, onBusyChange, initialFiles }: FotoUploaderProps) => {
+  const pending = useRef(initialFiles);
   const [error, setError] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
   // La preparación es asíncrona: agrega sobre la selección vigente, no sobre la del momento de elegir.
@@ -46,7 +49,13 @@ export const FotoUploader = ({ id, value = [], onChange, disabled = false, onBus
       if (alive.current) setPreparing(false);
     }
   };
-  const blocked = disabled || preparing;
+  useEffect(() => {
+    const files = pending.current;
+    pending.current = undefined;
+    if (files) void add(files);
+    // Sólo al montar: la referencia queda vacía después de la primera vez.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="min-w-0 space-y-2">
@@ -59,16 +68,8 @@ export const FotoUploader = ({ id, value = [], onChange, disabled = false, onBus
               onClick={() => onChange(value.filter((_, position) => position !== index))}>×</button>
           </div>
         ))}
-        <button type="button" disabled={blocked} onClick={() => inputRef.current?.click()}
-          aria-label="Agregar fotos" className="h-16 min-w-16 rounded-lg border border-dashed border-border px-2 disabled:opacity-50">+</button>
       </div>
-      <input ref={inputRef} id={id} type="file" accept={PHOTO_INPUT_TYPES.join(',')} multiple disabled={blocked}
-        className="sr-only" tabIndex={-1} onChange={(event) => {
-          if (blocked) return;
-          const files = Array.from(event.target.files ?? []);
-          event.target.value = '';
-          void add(files);
-        }} />
+      <PhotoSourceButtons id={id} disabled={disabled || preparing} onFiles={(files) => void add(files)} />
       {preparing && <p role="status" className="text-sm text-text-2">Preparando foto…</p>}
       <p className="text-xs text-text-3">Las fotos se suben recién cuando confirmás la autorización del cliente.</p>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}

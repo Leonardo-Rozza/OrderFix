@@ -44,6 +44,7 @@ describe('PhotoUploadPanel', () => {
     render(<PhotoUploadPanel repairId={9} photos={photos} onComplete={done} onBusyChange={vi.fn()} />);
     const submit = await screen.findByRole('button', { name: 'Confirmar y guardar fotos' });
     expect(submit).toBeDisabled();
+    expect(screen.getByText('Tildá la confirmación para guardar.')).toBeVisible();
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
     expect(getPhotoRequirements).toHaveBeenCalledWith(9, expect.any(AbortSignal));
     expect(preparePhotoAttempt).not.toHaveBeenCalled();

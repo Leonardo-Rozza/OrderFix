@@ -10,7 +10,7 @@ const dias = (n: number) => n.toLocaleString('es-AR', { maximumFractionDigits: 1
 interface FilaProps { label: string; value: ReactNode; detalle?: string; link?: { to: string; text: string } }
 
 const Fila = ({ label, value, detalle, link }: FilaProps) => (
-  <div data-kpi className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 border-t border-border px-[18px] py-3">
+  <div data-kpi className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-t border-border px-[18px] py-3">
     <dt className="text-[14px] font-semibold">
       <span className="block">{label}</span>
       {detalle && <span className="block text-[13px] font-normal text-text-2">{detalle}</span>}

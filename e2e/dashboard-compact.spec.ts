@@ -77,6 +77,15 @@ async function prepare(page: Page, context: BrowserContext, scenario: Scenario, 
   ] as const) {
     const card = indicators.locator('[data-kpi]').filter({ has: page.getByText(label, { exact: true }) });
     await expect(card.getByText(String(value), { exact: true })).toBeVisible();
+    // The figure sits on the middle line of its row.
+    const offset = await card.evaluate((row) => {
+      const middle = (element: Element) => {
+        const { top, height } = element.getBoundingClientRect();
+        return top + height / 2;
+      };
+      return Math.abs(middle(row.querySelector('dd')!) - middle(row));
+    });
+    expect(offset).toBeLessThanOrEqual(1);
   }
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(data.headline);
   await page.evaluate(() => document.fonts.ready);

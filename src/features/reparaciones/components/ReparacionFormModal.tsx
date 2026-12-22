@@ -296,7 +296,8 @@ export const ReparacionFormModal = ({
                 <div role="group" aria-labelledby="fotosIngreso-titulo" className="min-w-0 space-y-1.5">
                   <p id="fotosIngreso-titulo" className="text-[13px] font-bold text-text">Fotos de cómo llegó (opcional)</p>
                   <FotoUploader id="fotosIngreso" value={fotosIngreso} onChange={setFotosIngreso}
-                    disabled={saving} onBusyChange={setPreparingPhotos} />
+                    disabled={saving} onBusyChange={setPreparingPhotos}
+                    hint="Se suben después de crear la reparación, cuando confirmás que el cliente las autorizó." />
                 </div>
               )}
 

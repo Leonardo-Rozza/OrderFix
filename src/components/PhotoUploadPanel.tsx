@@ -131,13 +131,13 @@ export const PhotoUploadPanel = ({
   return (
     <section aria-label="Confirmar fotos privadas" className="min-w-0 space-y-4">
       {intro && <p className="font-semibold">{intro}</p>}
-      <p className="text-sm text-text-2">{completed} de {photos.length} fotos guardadas. La confirmación corresponde únicamente a esta reparación.</p>
+      {(busy || attempted) && <p role="status" className="text-sm text-text-2">{completed} de {photos.length} fotos guardadas.</p>}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {!snapshot ? (
         <button type="button" className={btnGhost} disabled={busy} onClick={() => void load()}>Reintentar carga de fotos</button>
       ) : <>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" checked={confirmed} disabled={busy || confirmationLocked}
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input type="checkbox" className="h-5 w-5 shrink-0" checked={confirmed} disabled={busy || confirmationLocked}
             onChange={(event) => setConfirmed(event.target.checked)} />
           <span>{snapshot.atestacionTexto}</span>
         </label>

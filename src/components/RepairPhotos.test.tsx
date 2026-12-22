@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RepairPhotos } from './RepairPhotos';
-import { formatDate } from '../utils/format';
+import { formatDateTime } from '../utils/format';
 import { authStore } from '../store/auth.store';
 import {
   deletePrivatePhoto, getPhotoRequirements, getPrivatePhoto, listPrivatePhotos, preparePhotoAttempt, uploadPhotoAttempt,
@@ -95,7 +95,7 @@ describe('RepairPhotos — sección', () => {
     await user.click(await thumb(primera));
     expect(within(viewer()).getByAltText('Foto de cómo llegó')).toHaveAttribute('src', 'blob:private-photo');
     expect(viewer()).toHaveAccessibleName('Cómo llegó · foto 1 de 2');
-    expect(within(viewer()).getByText(`Cómo llegó · ${formatDate(photo.createdAt)}`)).toBeVisible();
+    expect(within(viewer()).getByText(`Guardada el ${formatDateTime(photo.createdAt)}`)).toBeVisible();
     await user.click(within(viewer()).getByRole('button', { name: 'Siguiente' }));
     expect(viewer()).toHaveAccessibleName('Cómo llegó · foto 2 de 2');
     await user.keyboard('{ArrowRight}');

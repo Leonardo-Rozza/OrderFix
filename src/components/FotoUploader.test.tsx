@@ -72,13 +72,16 @@ describe('FotoUploader — selección local', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(change).toHaveBeenCalledOnce();
   });
-  it('rechaza un lote con un archivo que no se puede abrir y mantiene las fotos previas', async () => {
+  it('si una foto del lote no se puede abrir, lo avisa y agrega las demás a las que ya estaban', async () => {
+    const previous = file('previa.jpg');
     const change = vi.fn();
-    const { container } = render(<FotoUploader id="fotos" value={[file()]} onChange={change} />);
-    fireEvent.change(container.querySelector('input')!, { target: { files: [file(), new File([], 'empty.png', { type: 'image/png' })] } });
-    expect(await screen.findByRole('alert')).toHaveTextContent('vacío');
-    expect(change).not.toHaveBeenCalled();
-    expect(screen.getByAltText('Foto local 1')).toBeVisible();
+    vi.mocked(decodePhoto).mockResolvedValueOnce({ width: 10, height: 10, source: {} as CanvasImageSource, close: () => undefined })
+      .mockRejectedValueOnce(new Error('decode'));
+    const { container } = render(<FotoUploader id="fotos" value={[previous]} onChange={change} />);
+    fireEvent.change(container.querySelector('input')!, { target: { files: [file('buena.jpg'), file('rota.jpg'), file('otra.jpg')] } });
+    expect(await screen.findByRole('alert')).toBeVisible();
+    const [[files]] = change.mock.calls as [[File[]]];
+    expect(files.map(({ name }) => name)).toEqual(['previa.jpg', 'buena.jpg', 'otra.jpg']);
   });
   it('en pantalla táctil ofrece la cámara y la galería', async () => {
     vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));

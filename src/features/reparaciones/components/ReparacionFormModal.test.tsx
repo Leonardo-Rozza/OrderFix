@@ -876,7 +876,7 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
     expect(getPhotoRequirements).not.toHaveBeenCalled();
     expect(preparePhotoAttempt).not.toHaveBeenCalled();
     await screen.findByAltText('Foto local 1');
-    await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
+    await user.click(await screen.findByRole('button', { name: 'Crear reparación' }));
     await screen.findByRole('heading', { name: 'Fotos de la reparación guardada' });
     expect(creations).toBe(1);
     expect(updates).toBe(0);
@@ -954,7 +954,7 @@ describe('ReparacionFormModal — no pierde lo escrito', () => {
     );
     renderUI(<><ReparacionFormModal isOpen onClose={vi.fn()} editing={null} /><LimitePlanModal /></>);
     await completarMinimos(user);
-    await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
+    await user.click(await screen.findByRole('button', { name: 'Crear reparación' }));
 
     await user.click(await screen.findByRole('button', { name: 'Entendido' }));
 
@@ -963,7 +963,7 @@ describe('ReparacionFormModal — no pierde lo escrito', () => {
     expect(screen.getByLabelText(/^marca/i)).toHaveValue('Apple');
     expect(screen.getByLabelText(/^modelo/i)).toHaveValue('iPhone 12');
     expect(screen.getByLabelText(/problema/i)).toHaveValue('Pantalla rota');
-    expect(screen.getByRole('button', { name: 'Crear reparación' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Crear reparación' })).toBeEnabled();
   });
 
   it('conserva lo escrito cuando se renueva el token de la misma sesión', async () => {
@@ -1026,7 +1026,7 @@ describe('ReparacionFormModal — cupo mensual del plan gratis', () => {
     renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
 
     expect(await screen.findByText('Te quedan 3 de 25 este mes')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Crear reparación' })).not.toHaveAttribute('aria-disabled');
+    expect(await screen.findByRole('button', { name: 'Crear reparación' })).not.toHaveAttribute('aria-disabled');
   });
 
   it('no avisa mientras sobran más de cinco', async () => {
@@ -1061,7 +1061,7 @@ describe('ReparacionFormModal — cupo mensual del plan gratis', () => {
     renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
 
     await screen.findAllByText(/Llegaste a las 25 reparaciones/);
-    const crear = screen.getByRole('button', { name: 'Crear reparación' });
+    const crear = await screen.findByRole('button', { name: 'Crear reparación' });
     expect(crear).toHaveAttribute('aria-disabled', 'true');
     expect(crear).toHaveAccessibleDescription(/Llegaste a las 25 reparaciones de este mes en el plan gratis\. Activá PRO para seguir cargando\./);
     expect(screen.getByRole('link', { name: 'Ver planes PRO' })).toHaveAttribute('href', '/planes');
@@ -1076,7 +1076,7 @@ describe('ReparacionFormModal — cupo mensual del plan gratis', () => {
     renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
 
     await screen.findAllByText(/Llegaste a las 25 reparaciones/);
-    expect(screen.getByRole('button', { name: 'Crear reparación' })).toHaveAttribute('aria-disabled', 'true');
+    expect(await screen.findByRole('button', { name: 'Crear reparación' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getAllByText(/Pedile al titular que active PRO/)[0]).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Ver planes PRO' })).not.toBeInTheDocument();
   });

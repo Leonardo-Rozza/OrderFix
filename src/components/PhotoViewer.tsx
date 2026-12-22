@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { PrivatePhoto } from '../api/repairPhotos';
-import { formatDate } from '../utils/format';
+import { formatDateTime } from '../utils/format';
 import { BlobImage } from './BlobImage';
 import { FormActions, Modal } from './Modal';
 import { btnDanger, btnGhost } from './ui';
@@ -76,10 +76,6 @@ export const PhotoViewer = ({ photos, index, groupTitle, bytes, blockedReason, o
         </FormActions>
       ) : (
         <FormActions>
-          {photos.length > 1 && <>
-            <button type="button" className={btnGhost} onClick={() => show(index - 1)}>Anterior</button>
-            <button type="button" className={btnGhost} onClick={() => show(index + 1)}>Siguiente</button>
-          </>}
           <button type="button" className={`${btnDanger} ${blockedReason ? 'opacity-60' : ''}`}
             aria-disabled={blockedReason ? true : undefined} aria-describedby={blockedReason ? reasonId : undefined}
             onClick={() => { if (!blockedReason) setConfirming(true); }}>Eliminar foto</button>
@@ -93,7 +89,13 @@ export const PhotoViewer = ({ photos, index, groupTitle, bytes, blockedReason, o
           <p role="alert" className="text-sm text-danger">No pudimos leer esta foto.</p>
           <button type="button" className={btnGhost} onClick={onRetry}>Reintentar lectura</button>
         </div> : <p role="status">Cargando foto…</p>}
-        <p className="text-sm text-text-2">{groupTitle} · {formatDate(photo.createdAt)}</p>
+        {photos.length > 1 && !confirming && (
+          <div className="flex gap-2 [&>*]:min-h-11 [&>*]:flex-1">
+            <button type="button" className={btnGhost} disabled={deleting} onClick={() => show(index - 1)}>Anterior</button>
+            <button type="button" className={btnGhost} disabled={deleting} onClick={() => show(index + 1)}>Siguiente</button>
+          </div>
+        )}
+        <p className="text-sm text-text-2">Guardada el {formatDateTime(photo.createdAt)}</p>
         {blockedReason && <p id={reasonId} className="text-sm text-text-3">{blockedReason}</p>}
         {confirming && <p className="text-sm font-semibold">¿Eliminar esta foto? No se puede deshacer.</p>}
         {error && <p role="alert" className="text-sm text-danger">No se confirmó el borrado. La foto sigue guardada; podés volver a intentar.</p>}

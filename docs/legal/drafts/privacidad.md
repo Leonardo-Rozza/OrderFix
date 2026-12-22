@@ -211,7 +211,7 @@ Estos son los proveedores que utiliza la Plataforma:
 |---|---|---|
 | Railway | Servidor y base de datos | Todos los datos del servicio, salvo los archivos de las fotos |
 | Vercel | Publicación de la página y de la aplicación | Dirección IP y datos técnicos de la conexión |
-| Cloudinary | Almacenamiento de las fotos privadas de los equipos | Fotos cargadas por el Taller |
+| Cloudflare | Almacenamiento de las fotos privadas de los equipos | Fotos cargadas por el Taller |
 | Resend | Envío de emails de cuenta, invitaciones y avisos de reparación | Email de destino y contenido del mensaje |
 | MercadoPago | Pago de la suscripción PRO | Datos de la suscripción y los que la persona ingrese en MercadoPago |
 | Google | Ingreso opcional con Google y tipografía de la página | Nombre, email e identificador de cuenta al ingresar con Google; dirección IP al cargar la tipografía |

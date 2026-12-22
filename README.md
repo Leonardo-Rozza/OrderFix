@@ -67,7 +67,7 @@ Usa los mismos requisitos de Java, Docker y Node; ejecuta `PrivatePhotoBrowserE2
 confirmación contextual antes de transmitir, recuperación de una carga con respuesta incierta sin
 duplicar la orden, lectura por titular/empleado, rechazo ajeno/anónimo y eliminación. PostgreSQL
 acredita manifiestos, pertenencia y evidencia canónica. El almacenamiento local de prueba conserva
-bytes y simula el fallo: este laboratorio no verifica una cuenta Cloudinary ni sustituye staging.
+bytes y simula el fallo: este laboratorio no verifica una cuenta de Cloudflare R2 ni sustituye staging.
 El [plan de fotos privadas](docs/plans/2026-09-09-fotos-privadas-implementation.md) registra el
 contrato, los límites y los resultados de validación.
 

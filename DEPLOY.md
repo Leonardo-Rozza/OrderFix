@@ -297,7 +297,8 @@ pendiente; MP pausado no equivale a PRO permanente gratuito.
    variables/roles/preflights y registro coordinado; acreditar frontend y backend exactos.
 3. **Fotos/email/exportación**: repetir recorridos con configuración del despliegue,
    retenciones, capacidad y recuperación. Fotos ya tiene cuatro casos completos locales
-   con Cloudinary real (2026-09-19), no sólo una prueba del adapter; eso no acredita staging.
+   con Cloudinary real (2026-09-19), no sólo una prueba del adapter; eso no acredita staging. El almacenamiento pasó después a
+   Cloudflare R2, que todavía no se probó con una cuenta real.
 4. **Operación**: restore aislado con claves, cuarentena, rollback, alertas, responsables y
    solicitudes de datos. La limpieza histórica requiere inventario concreto autorizado.
 5. **Oferta y entrega**: decidir acceso después del trial y estrategia de integración de

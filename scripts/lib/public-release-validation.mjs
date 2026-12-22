@@ -444,13 +444,18 @@ export const getReleaseCheckLevel = (mode, environment) => {
   if (mode === 'runtime') return 'runtime';
   if (mode === 'development') return 'skip';
   if (environment.ORDENFIX_RELEASE_GUARD === 'runtime') return 'runtime';
+  // Cloudflare Workers Builds: main is production, every other branch is a preview.
+  const isWorkersBuild = Boolean(environment.WORKERS_CI);
   if (
     environment.VERCEL_ENV === 'production' ||
+    (isWorkersBuild && environment.WORKERS_CI_BRANCH === 'main') ||
     environment.ORDENFIX_PUBLIC_RELEASE === 'true'
   ) {
     return 'public';
   }
-  if (environment.VERCEL_ENV === 'preview' || environment.CI === 'true') return 'runtime';
+  if (environment.VERCEL_ENV === 'preview' || isWorkersBuild || environment.CI === 'true') {
+    return 'runtime';
+  }
   return 'skip';
 };
 

@@ -285,6 +285,26 @@ test('el override explícito baja producción a runtime sin saltear el guard', (
   );
 });
 
+test('Workers Builds: main es producción y las demás ramas son preview', () => {
+  // Workers Builds también define CI=true, así que main debe ganar sobre el nivel de CI.
+  const main = { CI: 'true', WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' };
+  assert.equal(getReleaseCheckLevel('auto', main), 'public');
+  assert.equal(
+    getReleaseCheckLevel('auto', { ...main, ORDENFIX_RELEASE_GUARD: 'runtime' }),
+    'runtime'
+  );
+  assert.equal(
+    getReleaseCheckLevel('auto', { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'feat/x' }),
+    'runtime'
+  );
+  assert.equal(getReleaseCheckLevel('auto', { WORKERS_CI: '1' }), 'runtime');
+  assert.equal(getReleaseCheckLevel('auto', { WORKERS_CI_BRANCH: 'main' }), 'skip');
+  assert.equal(
+    getReleaseCheckLevel('auto', { ...main, WORKERS_CI_BRANCH: 'feat/x', ORDENFIX_PUBLIC_RELEASE: 'true' }),
+    'public'
+  );
+});
+
 test('la configuración pública rechaza URL ausente, insegura o contradictoria', () => {
   assert.deepEqual(validatePublicEnvironment({}).map(({ code }) => code), [
     'API_URL_MISSING',

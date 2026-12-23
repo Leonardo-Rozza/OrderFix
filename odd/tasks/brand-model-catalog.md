@@ -57,6 +57,23 @@ The owner approved stage 1 on 2026-12-22.
   - RED then GREEN in `SuggestInput.touch.test.tsx`; Vitest 2880 pass; typecheck, ESLint and build clean.
   - `Combobox` (customers, existing equipment) still uses the attached list on phones: same risk, not changed here.
 
+C5 was published on 2026-12-23 (`8dfe313`; Vercel and CI success; full browser suite 280 pass).
+
+## Second follow-up (owner's report with two iPhone screenshots, 2026-12-23)
+The second screenshot shows the attached list, without the title and search box of C5: most likely a tab opened before
+the 09:04 publication. The site was already serving the new files. The owner approved both improvements below.
+- [x] C6 — Changing the brand clears the model when it was a listed model of the previous brand (`994344c`). It happens
+  on leaving the field, not on each letter. A hand-written model, a corrected spelling of the same brand, and a brand
+  chosen after the model all keep the model. RED then GREEN in `MarcaModeloFields.test.tsx`.
+- [x] C7 — `VersionNuevaBanner` tells people when a new version is published (`b57a037`). It never reloads by itself.
+  - `lib/versionNueva.ts` compares the main file this page started with and the one `/login` serves now. It asks only
+    the web hosting, never the backend, so it does not wake Railway.
+  - It asks when the person returns to the tab (at most every 5 minutes) and every 30 minutes while visible.
+  - No connection, a site error or an unknown page never count as a new version. In development it does not ask.
+  - The first version with the notice cannot announce itself: tabs opened before it still need one manual reload.
+- Checks: Vitest 2892 pass; typecheck, ESLint and build clean; the new browser test passes on four phone sizes, WebKit
+  included; seen on screen in dark, light and desktop. Full browser suite: pending.
+
 ## Next step
-Publish C5 when the owner says yes, then the owner checks it on the iPhone. Stage 2 (the workshop's own brands and
-models first) needs its own go-ahead.
+Publish C6 and C7 when the owner says yes. The owner still has to check C5 on the iPhone after reloading. Stage 2 (the
+workshop's own brands and models first) needs its own go-ahead.

@@ -26,9 +26,19 @@ The owner approved stage 1 on 2026-12-22.
 - Conventional commits without attribution. Merge and push need the owner's explicit yes.
 
 ## Tasks
-- [ ] C1 — Catalogue and search functions, with tests.
-- [ ] C2 — `SuggestInput` component (positioning shared with `Combobox`), with tests.
-- [ ] C3 — Use it in both forms, update "Qué muestra Equipos" and the public page copy, form tests and e2e.
-- [ ] C4 — Full checks and visual check on desktop and phone.
+- [x] C1 — Catalogue and search functions, with tests.
+- [x] C2 — `SuggestInput` component (positioning shared with `Combobox`), with tests.
+- [x] C3 — Use it in both forms, update "Qué muestra Equipos" and the public page copy, form tests and e2e.
+- [x] C4 — Full checks and visual check on desktop and phone.
 
 ## Evidence
+- C1 `6161f52`; C2 and C3 `6b7de45`. RED observed before each part (missing modules), then GREEN.
+- Vitest 2871 pass (two shards), typecheck, ESLint and build clean, release guard 46 pass, browser suite 276 pass.
+- Seen against the local backend: dark 1360 px, light 1280x640 (the list opens upwards) and 390 px phone.
+- The list's accessible name must not start like the field's label: "Marcas sugeridas" made `getByLabel(/^marca/)`
+  ambiguous, so the lists are "Sugerencias de marca" and "Sugerencias de modelo".
+- 2026 launches (iPhone 18 Pro, iPhone Duo, Galaxy A08/A27/A37/A57/S26/Z8, Moto G17/G47/G67/G77, Redmi Note 15,
+  Poco X8 Pro) were checked on the web on 2026-12-22. Older models come from general knowledge, not checked one by one.
+
+## Next step
+Publish when the owner says yes. Stage 2 (the workshop's own brands and models first) needs its own go-ahead.

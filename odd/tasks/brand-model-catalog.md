@@ -101,7 +101,7 @@ even for ten brands, and two separate trips for brand and model. The owner appro
     `prefers-reduced-motion`.
   - RED then GREEN in `MarcaModeloFields.test.tsx` and `SuggestInput.touch.test.tsx`; Vitest 2897 pass; typecheck,
     ESLint and build clean; browser tests for the flow and the drag pass on four phone sizes, WebKit included.
-  - Full browser suite: pending. Not tested: the real iPhone keyboard and touch feel (no Xcode here).
+  - Full browser suite: 288 passed. Not tested: the real iPhone keyboard and touch feel (no Xcode here).
 
 ## Next step
 Publish C9 when the owner says yes, then the owner tries it on the iPhone. If they like it, move the customer and

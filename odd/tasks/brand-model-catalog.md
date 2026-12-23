@@ -82,6 +82,7 @@ The owner chose Notebook and Apple and saw no models: the list was empty on purp
   - MacBook names and years follow Apple's own "Identify your MacBook Air / Pro" pages, read on 2026-12-23.
   - The other brands come from general knowledge plus a web search for recent names, not from an official list.
     Exo, Bangho and Positivo BGH have few entries: only names seen in shops. CX, Noblex, PCBox and Ken Brown have none.
+  - Full browser suite: 284 passed; typecheck, ESLint and build clean.
   - Not checked: iMac and Mac mini released in 2026 (Apple's pages answered "too many requests").
 
 ## Next step

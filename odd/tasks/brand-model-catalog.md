@@ -40,5 +40,11 @@ The owner approved stage 1 on 2026-12-22.
 - 2026 launches (iPhone 18 Pro, iPhone Duo, Galaxy A08/A27/A37/A57/S26/Z8, Moto G17/G47/G67/G77, Redmi Note 15,
   Poco X8 Pro) were checked on the web on 2026-12-22. Older models come from general knowledge, not checked one by one.
 
+- `fe8508d` adds the missing 2025 and older Samsung and Motorola models: 738 models and 69 brands in all.
+- Published on 2026-12-23 with the owner's yes: web `main` = `fe8508d`, Vercel success, public pages 200.
+  Final run on that commit: Vitest 2871 pass, build clean, repair browser tests 10 pass (the full browser suite ran on `6b7de45`).
+- Google's public list of supported Android devices (play_public/supported_devices.csv) could cross-check the names;
+  the owner decided on 2026-12-23 that the current list is enough for now.
+
 ## Next step
-Publish when the owner says yes. Stage 2 (the workshop's own brands and models first) needs its own go-ahead.
+Closed. Stage 2 (the workshop's own brands and models first) needs its own go-ahead.

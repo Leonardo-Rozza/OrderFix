@@ -895,6 +895,36 @@ test('marca y modelo: cada uno abre su pantalla, con el buscador siempre a la vi
   await expect(page.getByRole('heading', { name: 'Nueva reparación' })).toBeVisible();
 });
 
+test('versión nueva: al volver a la app avisa sin tapar nada y recarga solo con el botón', async ({ page, context }) => {
+  await seedAuth(context);
+  await mockApi(page);
+  await page.goto('/reparaciones');
+  await expect(page.getByRole('heading', { name: 'Reparaciones', level: 1 })).toBeVisible();
+  const aviso = page.getByText('Hay una versión nueva de OrdenFix');
+  await expect(aviso).toHaveCount(0);
+
+  // El servidor de desarrollo no tiene archivos publicados: se simulan el que abrió la página y el nuevo.
+  await page.route('**/login', (route) => (route.request().resourceType() === 'fetch'
+    ? route.fulfill({ contentType: 'text/html', body: '<script type="module" crossorigin src="/assets/index-nueva.js"></script>' })
+    : route.fallback()));
+  await page.evaluate(() => {
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.setAttribute('src', '/assets/index-vieja.js');
+    document.head.append(script);
+    const ahora = Date.now;
+    Date.now = () => ahora() + 10 * 60_000;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(aviso).toBeVisible();
+  const actualizar = page.getByRole('button', { name: 'Actualizar', exact: true });
+  await expect(actualizar).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await Promise.all([page.waitForEvent('load'), actualizar.tap()]);
+  await expect(aviso).toHaveCount(0);
+});
+
 test('combobox remoto: pagina dentro del modal y restaura el foco al cerrar', async ({ page, context }) => {
   await seedAuth(context);
   const equipos = Array.from({ length: 21 }, (_, index) => ({

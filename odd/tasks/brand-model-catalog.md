@@ -16,8 +16,8 @@ The owner approved stage 1 on 2026-12-22.
 - Nothing is highlighted while typing, so Enter or Tab never replaces the typed text with a similar model.
 - A typed value that equals a suggestion except for case, accents or spaces takes the suggestion's spelling on leaving
   the field. Untouched old values are not rewritten (opening a form must not make it dirty).
-- Curated models only for phones, tablets, consoles and joysticks. Notebooks, desktops, monitors and TVs have
-  thousands of codes, so only brands are suggested there.
+- Curated models for phones, tablets, consoles, joysticks and, since C8, notebooks (product line or best-known model,
+  not every code) and Apple desktops. Other desktops, monitors and TVs have thousands of codes: only brands there.
 - "Otro / sin clasificar" is the default type: it offers the brands and models of every type.
 - Upkeep: `src/features/equipos/catalogo.ts` is the only place to add new models, newest first.
 
@@ -73,7 +73,17 @@ the 09:04 publication. The site was already serving the new files. The owner app
   - The first version with the notice cannot announce itself: tabs opened before it still need one manual reload.
 - Checks: Vitest 2892 pass; typecheck, ESLint and build clean; the new browser test passes on four phone sizes, WebKit
   included; seen on screen in dark, light and desktop. Full browser suite: 284 passed.
+- Published on 2026-12-23 (`c3aa686`; Vercel success, live bundle checked).
+
+## Third follow-up (owner's iPhone screenshot, 2026-12-23)
+The owner chose Notebook and Apple and saw no models: the list was empty on purpose. That decision was wrong for use.
+- [x] C8 — 602 notebook models or lines in 19 brands, and 35 Apple desktops. A type without a list now says "Escribí el
+  modelo". RED then GREEN in `catalogo.test.ts`.
+  - MacBook names and years follow Apple's own "Identify your MacBook Air / Pro" pages, read on 2026-12-23.
+  - The other brands come from general knowledge plus a web search for recent names, not from an official list.
+    Exo, Bangho and Positivo BGH have few entries: only names seen in shops. CX, Noblex, PCBox and Ken Brown have none.
+  - Not checked: iMac and Mac mini released in 2026 (Apple's pages answered "too many requests").
 
 ## Next step
-Publish C6 and C7 when the owner says yes. The owner still has to check C5 on the iPhone after reloading. Stage 2 (the
+Publish C8 when the owner says yes. The owner still has to confirm C5 on the iPhone with a phone brand. Stage 2 (the
 workshop's own brands and models first) needs its own go-ahead.

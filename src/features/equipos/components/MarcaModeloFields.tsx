@@ -74,7 +74,7 @@ export const MarcaModeloFields = ({ tipo, marca, modelo }: Props) => {
           searchPlaceholder="Buscá o escribí otro modelo"
           maxLength={MAX}
           hasError={!!modeloError}
-          placeholder={modelos.length > 0 ? 'Elegí o escribí el modelo' : 'Modelo del equipo'}
+          placeholder={modelos.length > 0 ? 'Elegí o escribí el modelo' : 'Escribí el modelo'}
         />
       </FormField>
     </div>

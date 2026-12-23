@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOGO, marcasSugeridas, modelosSugeridos } from './catalogo';
+import { filtrarSugerencias } from '../../utils/sugerencias';
 import { TIPOS_EQUIPO } from './tipos';
 
 const nombres = (sugerencias: { label: string }[]) => sugerencias.map(({ label }) => label);
@@ -24,6 +25,19 @@ describe('catálogo de marcas y modelos', () => {
     expect(nombres(modelosSugeridos('OTRO', 'Samsung'))).toEqual(expect.arrayContaining(['Galaxy A54', 'Galaxy Tab S9']));
   });
 
+  it('en notebooks sugiere la línea o el modelo con que se las conoce', () => {
+    const encontrar = (tipo: 'NOTEBOOK' | 'PC_ESCRITORIO', marca: string, texto: string) =>
+      nombres(filtrarSugerencias(modelosSugeridos(tipo, marca), texto));
+    expect(encontrar('NOTEBOOK', 'Apple', 'air m1')).toEqual(['MacBook Air 13 M1 (2020)']);
+    expect(encontrar('NOTEBOOK', 'Apple', 'pro 2015')).toHaveLength(2);
+    expect(encontrar('NOTEBOOK', 'Lenovo', 't480')).toEqual(['ThinkPad T480s', 'ThinkPad T480']);
+    expect(encontrar('NOTEBOOK', 'HP', '250 g8')).toEqual(['250 G8']);
+    expect(encontrar('PC_ESCRITORIO', 'Apple', 'mac mini').length).toBeGreaterThan(0);
+    for (const marca of ['Lenovo', 'HP', 'Dell', 'Asus', 'Acer', 'Apple', 'Samsung', 'Exo', 'Bangho', 'MSI']) {
+      expect(modelosSugeridos('NOTEBOOK', marca).length, marca).toBeGreaterThan(0);
+    }
+  });
+
   it('reconoce la marca aunque esté escrita distinto', () => {
     expect(nombres(modelosSugeridos('CELULAR', '  samsung '))).toContain('Galaxy A54');
   });
@@ -31,7 +45,7 @@ describe('catálogo de marcas y modelos', () => {
   it('no inventa modelos para una marca desconocida ni para tipos sin lista', () => {
     expect(modelosSugeridos('CELULAR', 'Marca del barrio')).toEqual([]);
     expect(modelosSugeridos('CELULAR', '')).toEqual([]);
-    expect(modelosSugeridos('NOTEBOOK', 'Lenovo')).toEqual([]);
+    expect(modelosSugeridos('MONITOR', 'LG')).toEqual([]);
   });
 
   it('cada tipo tiene marcas, y ningún nombre se repite ni supera lo que acepta el backend', () => {

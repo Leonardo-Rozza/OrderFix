@@ -61,12 +61,13 @@ describe('SuggestInput en pantallas táctiles', () => {
     await waitFor(() => expect(campo()).toHaveFocus());
   });
 
-  it('con una lista larga abre lista para escribir', async () => {
+  it('una lista larga tampoco abre el teclado hasta que tocan el buscador', async () => {
     const user = userEvent.setup();
     render(<Formulario sugerencias={MUCHOS} />);
     await user.click(campo());
     await hoja();
-    expect(screen.getByRole('combobox')).toHaveFocus();
+    expect(screen.getByRole('combobox')).not.toHaveFocus();
+    await user.click(screen.getByRole('combobox'));
     await user.keyboard('a54');
     expect(opciones()).toEqual(['Galaxy A54']);
   });
@@ -96,7 +97,7 @@ describe('SuggestInput en pantallas táctiles', () => {
     const user = userEvent.setup();
     render(<Formulario sugerencias={MUCHOS} />);
     await user.click(campo());
-    await user.keyboard('a5{Enter}');
+    await user.type(screen.getByRole('combobox'), 'a5{Enter}');
     expect(await hoja()).toBeInTheDocument();
     expect(screen.getByRole('combobox')).not.toHaveFocus();
     await user.click(screen.getByRole('button', { name: 'Usar «a5»' }));

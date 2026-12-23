@@ -230,6 +230,29 @@ html:has([data-app-shell]) { scrollbar-gutter: stable; }
   padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* Bottom sheet: the form stays visible behind it, and its header can be dragged down to close it. */
+[data-modal-sheet].ofx-modal-viewport { padding: calc(env(safe-area-inset-top, 0px) + .75rem) 0 0; }
+
+[data-modal-sheet] [data-modal-header] {
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+[data-modal-sheet] [data-modal-header]::before {
+  content: '';
+  position: absolute;
+  top: .5rem;
+  left: 50%;
+  width: 2.25rem;
+  height: .25rem;
+  margin-left: -1.125rem;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+
 @media (min-width: 640px) {
   .ofx-modal-viewport { padding: 1rem; }
   .ofx-modal-footer { padding-bottom: 1rem; }

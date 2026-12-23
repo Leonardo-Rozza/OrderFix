@@ -843,7 +843,7 @@ test('modal de reparación: queda dentro del viewport y mantiene el CTA visible'
   await page.getByLabel(/^Teléfono/).fill('1155550000');
   await page.getByLabel(/^Marca/).click();
   await page.getByRole('option', { name: 'Apple', exact: true }).click();
-  await page.getByLabel(/^Modelo/).click();
+  // El mismo panel sigue con los modelos de la marca.
   await page.getByRole('combobox', { name: 'Buscá o escribí otro modelo' }).fill('iphone 13');
   await page.getByRole('option', { name: 'iPhone 13', exact: true }).click();
   await page.getByLabel(/^Problema reportado/).fill('No enciende');
@@ -855,7 +855,7 @@ test('modal de reparación: queda dentro del viewport y mantiene el CTA visible'
   await expect(garantia).toBeFocused();
 });
 
-test('marca y modelo: cada uno abre su pantalla, con el buscador siempre a la vista y filas para el dedo', async ({ page, context }) => {
+test('marca y modelo: un panel con las dos listas, el buscador siempre a la vista y filas para el dedo', async ({ page, context }) => {
   await seedAuth(context);
   await mockApi(page);
   await page.goto('/reparaciones?nuevo=1');
@@ -863,35 +863,91 @@ test('marca y modelo: cada uno abre su pantalla, con el buscador siempre a la vi
 
   await page.getByLabel(/^Marca/).tap();
   const marca = page.getByRole('dialog', { name: 'Marca', exact: true });
-  const buscarMarca = marca.getByRole('combobox');
-  await expect(buscarMarca).not.toBeFocused();
+  await expect(marca.getByRole('combobox')).not.toBeFocused();
   await marca.getByRole('option', { name: 'Samsung' }).tap();
-  await expect(marca).toBeHidden();
-  await expect(page.getByLabel(/^Marca/)).toHaveText('Samsung');
 
-  // Son muchos modelos: se abre listo para escribir.
-  await page.getByLabel(/^Modelo/).tap();
-  const modelo = page.getByRole('dialog', { name: 'Modelo', exact: true });
+  // Sin cerrar, el panel sigue con los modelos. El teclado espera a que toquen el buscador.
+  const modelo = page.getByRole('dialog', { name: 'Modelo de Samsung', exact: true });
   const buscarModelo = modelo.getByRole('combobox');
+  await expect(buscarModelo).toBeInViewport({ ratio: 1 });
+  await expect(buscarModelo).not.toBeFocused();
+  await buscarModelo.tap();
   await expect(buscarModelo).toBeFocused();
+  await expect.poll(async () => (await buscarModelo.boundingBox())!.y).toBeLessThan(160);
   const antes = await buscarModelo.boundingBox();
   await buscarModelo.pressSequentially('a5');
   const opcion = modelo.getByRole('option', { name: 'Galaxy A54' });
   await expect(opcion).toBeVisible();
-  // Al filtrar no salta: el buscador queda en su lugar, arriba de la lista y dentro de la pantalla.
+  // Al filtrar no salta: el buscador queda en su lugar, arriba de la lista.
   const despues = await buscarModelo.boundingBox();
   const lista = await modelo.getByRole('listbox').boundingBox();
   expect(despues?.y).toBe(antes?.y);
   expect(lista!.y).toBeGreaterThanOrEqual(despues!.y + despues!.height);
-  expect(despues!.y).toBeLessThan(160);
   expect((await opcion.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await opcion.tap();
+  await expect(page.locator('[data-modal-sheet]')).toHaveCount(0);
+  await expect(page.getByLabel(/^Marca/)).toHaveText('Samsung');
   await expect(page.getByLabel(/^Modelo/)).toHaveText('Galaxy A54');
 
   await page.getByLabel(/^Modelo/).tap();
   await buscarModelo.fill('Raro 9');
   await modelo.getByRole('button', { name: 'Usar «Raro 9»' }).tap();
   await expect(page.getByLabel(/^Modelo/)).toHaveText('Raro 9');
+
+  // Una marca sin lista deja el cursor en el modelo.
+  await page.getByLabel(/^Modelo/).tap();
+  await modelo.getByRole('button', { name: 'Volver a Marca' }).tap();
+  await expect(marca.getByRole('option', { name: 'Samsung' })).toHaveAttribute('aria-selected', 'true');
+  await marca.getByRole('button', { name: 'Cerrar' }).tap();
+  await page.getByLabel('Tipo de equipo').selectOption('MONITOR');
+  await expect(page.getByLabel(/^Modelo/)).toHaveValue('Raro 9');
+  await page.getByLabel(/^Modelo/).fill('');
+  await page.getByLabel(/^Marca/).tap();
+  await marca.getByRole('option', { name: 'LG' }).tap();
+  await expect(page.getByLabel(/^Modelo/)).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Nueva reparación' })).toBeVisible();
+});
+
+test('marca y modelo: el panel se cierra arrastrándolo hacia abajo o tocando afuera', async ({ page, context }) => {
+  await seedAuth(context);
+  await mockApi(page);
+  await page.goto('/reparaciones?nuevo=1');
+  await page.getByLabel('Tipo de equipo').selectOption('CONSOLA');
+  const abrir = async () => {
+    await page.getByLabel(/^Marca/).tap();
+    const titulo = page.getByRole('dialog', { name: 'Marca', exact: true }).getByRole('heading', { name: 'Marca' });
+    await expect(titulo).toBeInViewport({ ratio: 1 });
+    // El título termina de subir antes de arrastrarlo.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+    return titulo;
+  };
+  const arrastrar = async (distancia: number) => {
+    const caja = (await (await abrir()).boundingBox())!;
+    const x = caja.x + 10;
+    const y = caja.y + caja.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + distancia / 2, { steps: 4 });
+    await page.mouse.move(x, y + distancia, { steps: 4 });
+    // Quieto antes de soltar: decide la distancia, no la velocidad.
+    await page.waitForTimeout(80);
+    await page.mouse.move(x, y + distancia + 1);
+    await page.mouse.up();
+  };
+  const paneles = page.locator('[data-modal-sheet]');
+
+  await arrastrar(30);
+  await expect(page.getByRole('dialog', { name: 'Marca', exact: true })).toBeVisible();
+  await page.getByRole('dialog', { name: 'Marca', exact: true }).getByRole('button', { name: 'Cerrar' }).tap();
+  await expect(paneles).toHaveCount(0);
+
+  await arrastrar(140);
+  await expect(paneles).toHaveCount(0);
+
+  await abrir();
+  await page.touchscreen.tap(8, 4);
+  await expect(paneles).toHaveCount(0);
+  await expect(page.getByLabel(/^Marca/)).toHaveText('Elegí o escribí la marca');
   await expect(page.getByRole('heading', { name: 'Nueva reparación' })).toBeVisible();
 });
 

@@ -12,6 +12,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useAnchoredPopover } from '../hooks/useAnchoredPopover';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { enfocarAlCerrar } from '../utils/enfocarAlCerrar';
 import { filtrarSugerencias, sugerenciaIgual, suggestionId, type Sugerencia } from '../utils/sugerencias';
 import { SuggestionList } from './SuggestionList';
 import { SuggestSheet } from './SuggestSheet';
@@ -25,7 +26,7 @@ export interface SuggestInputProps
   onChange: (value: string) => void;
   onBlur?: () => void;
   suggestions: readonly Sugerencia[];
-  /** El mismo texto que la etiqueta visible; en táctil es también el título de la pantalla. */
+  /** El mismo texto que la etiqueta visible; en táctil es también el título del panel. */
   label: string;
   /** Nombre de la lista para lectores de pantalla: "Sugerencias de marca". */
   listLabel: string;
@@ -34,6 +35,8 @@ export interface SuggestInputProps
   placeholder?: string;
   maxLength?: number;
   hasError?: boolean;
+  /** Táctil: quien usa el campo muestra su propio panel, por ejemplo para encadenar dos. */
+  onOpenSheet?: () => void;
 }
 
 const SIN_COINCIDENCIAS = 'No está en la lista. Se guarda como lo escribiste.';
@@ -191,17 +194,79 @@ const SuggestField = forwardRef<HTMLInputElement, SuggestInputProps>(function Su
   );
 });
 
+/** Táctil: el campo es un botón que abre el panel con la lista. */
+const SuggestTrigger = forwardRef<HTMLButtonElement, SuggestInputProps & { expanded: boolean; onOpen: () => void }>(function SuggestTrigger({
+  id, name, label, value, placeholder, hasError = false, expanded, onOpen,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
+  'aria-required': required,
+}, ref) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      id={id}
+      name={name}
+      aria-describedby={describedBy}
+      aria-invalid={invalid}
+      aria-required={required}
+      aria-label={value ? `${label}: ${value}` : label}
+      aria-haspopup="dialog"
+      aria-expanded={expanded}
+      onClick={onOpen}
+      className={`${inputClass(hasError)} flex touch-manipulation items-center justify-between gap-2 text-left disabled:cursor-not-allowed disabled:opacity-60`}
+    >
+      <span className={`min-w-0 flex-1 truncate ${value ? 'text-text' : 'text-text-3'}`}>{value || placeholder}</span>
+      <svg className="h-4 w-4 shrink-0 text-text-3" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <path d="M6 8l4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+  );
+});
+
+const SuggestTouch = forwardRef<HTMLButtonElement, SuggestInputProps>(function SuggestTouch(props, ref) {
+  const [open, setOpen] = useState(false);
+  const { id, label, value, onChange, onBlur, onOpenSheet, suggestions, listLabel, searchPlaceholder, maxLength } = props;
+  const cerrar = (next?: string) => enfocarAlCerrar(() => {
+    if (next !== undefined) onChange(next);
+    onBlur?.();
+    setOpen(false);
+  }, id);
+
+  return (
+    <>
+      <SuggestTrigger {...props} ref={ref} expanded={open} onOpen={onOpenSheet ?? (() => setOpen(true))} />
+      {open ? (
+        <SuggestSheet
+          title={label}
+          step={id}
+          value={value}
+          suggestions={suggestions}
+          listLabel={listLabel}
+          searchPlaceholder={searchPlaceholder}
+          maxLength={maxLength}
+          onPick={(next) => {
+            cerrar(next);
+            return false;
+          }}
+          onClose={() => cerrar()}
+        />
+      ) : null}
+    </>
+  );
+});
+
 /** La misma condición con la que index.css agranda los campos para el dedo. */
 const TACTIL = '(max-width: 639px), (hover: none), (pointer: coarse)';
 
 /**
  * Campo de texto que además sugiere. Lo escrito siempre vale: nada queda resaltado al escribir, así que Enter o Tab
- * nunca lo cambian por algo parecido. En pantallas táctiles la lista se abre en su propia pantalla. Sin sugerencias es
+ * nunca lo cambian por algo parecido. En pantallas táctiles la lista se abre en un panel. Sin sugerencias es
  * un campo de texto común.
  */
 export const SuggestInput = forwardRef<HTMLElement, SuggestInputProps>(function SuggestInput(props, ref) {
   const tactil = useMediaQuery(TACTIL, false);
   return tactil && props.suggestions.length > 0
-    ? <SuggestSheet {...props} ref={ref as Ref<HTMLButtonElement>} />
+    ? <SuggestTouch {...props} ref={ref as Ref<HTMLButtonElement>} />
     : <SuggestField {...props} ref={ref as Ref<HTMLInputElement>} />;
 });

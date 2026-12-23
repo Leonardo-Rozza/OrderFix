@@ -33,8 +33,10 @@ interface ModalProps {
   showCloseButton?: boolean;
   ariaDescribedBy?: string;
   bodyClassName?: string;
-  /** Ocupa todo el alto disponible, para que no salte cuando cambia su contenido. */
-  fullHeight?: boolean;
+  /** Panel pegado abajo en cualquier ancho, con este alto. Su movimiento lo pone `useSheetMotion`. */
+  sheetHeight?: string;
+  /** Antes del título: volver al paso anterior. */
+  headerStart?: ReactNode;
 }
 
 const sizeClasses: Record<NonNullable<ModalProps['size']>, string> = {
@@ -178,8 +180,10 @@ export const Modal = ({
   showCloseButton = true,
   ariaDescribedBy,
   bodyClassName = '',
-  fullHeight = false,
+  sheetHeight,
+  headerStart,
 }: ModalProps) => {
+  const isSheet = sheetHeight !== undefined;
   const titleId = useId();
   const modalId = useRef(Symbol('modal'));
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -297,8 +301,9 @@ export const Modal = ({
       ?? (body ? getFocusable(body)[0] : undefined)
       ?? getFocusable(panel)[0]
       ?? panel;
-    initialFocus.focus();
-  }, [effectiveSuspended, initialFocusRef, isOpen]);
+    // Un panel entra desde fuera de la pantalla: seguir al foco lo haría saltar.
+    initialFocus.focus({ preventScroll: isSheet });
+  }, [effectiveSuspended, initialFocusRef, isOpen, isSheet]);
 
   if (!isOpen) return null;
   const hasFooter = footer !== undefined && footer !== null;
@@ -314,14 +319,16 @@ export const Modal = ({
   const modal = (
     <div
       ref={viewportRef}
-      className={`ofx-modal-viewport fixed inset-0 flex min-h-0 items-end justify-center overflow-hidden sm:items-center sm:p-4 ${layerClass} ${effectiveSuspended ? 'pointer-events-none' : ''}`}
+      className={`ofx-modal-viewport fixed inset-0 flex min-h-0 items-end justify-center ${isSheet ? 'overflow-clip' : 'overflow-hidden sm:items-center sm:p-4'} ${layerClass} ${effectiveSuspended ? 'pointer-events-none' : ''}`}
       data-modal-layer={layer}
+      data-modal-sheet={isSheet || undefined}
       data-modal-suspended={effectiveSuspended ? 'true' : undefined}
       aria-hidden={effectiveSuspended ? 'true' : undefined}
       inert={effectiveSuspended || undefined}
     >
       <div
-        className="absolute inset-0 bg-black/55 backdrop-blur-sm"
+        data-modal-backdrop
+        className={`absolute inset-0 bg-black/55 ${isSheet ? '' : 'backdrop-blur-sm'}`}
         onClick={() => requestClose()}
         aria-hidden="true"
       />
@@ -333,10 +340,15 @@ export const Modal = ({
         aria-labelledby={effectiveSuspended ? undefined : titleId}
         aria-describedby={effectiveSuspended ? undefined : ariaDescribedBy}
         tabIndex={-1}
-        className={`ofx-modal-panel relative z-10 flex max-h-full w-full min-w-0 flex-col overflow-visible rounded-t-2xl border border-border bg-surface shadow-lg outline-none sm:max-h-[calc(100dvh-2rem)] ${fullHeight ? 'h-full' : ''} ${sizeClasses[size]} sm:rounded-2xl`}
+        style={isSheet ? { height: sheetHeight } : undefined}
+        className={`ofx-modal-panel relative z-10 flex max-h-full w-full min-w-0 flex-col overflow-visible rounded-t-2xl border border-border bg-surface shadow-lg outline-none ${sizeClasses[size]} ${isSheet ? 'border-b-0' : 'sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl'}`}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
+        <div
+          data-modal-header
+          className={`flex shrink-0 items-center justify-between gap-3 ${isSheet ? 'px-4 pb-0.5 pt-4' : 'border-b border-border px-4 py-3 sm:px-6 sm:py-4'}`}
+        >
+          {headerStart}
           <h3 id={titleId} className="min-w-0 flex-1 text-[17px] font-extrabold leading-snug tracking-tight">
             {title}
           </h3>

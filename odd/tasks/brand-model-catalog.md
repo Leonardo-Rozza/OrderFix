@@ -85,6 +85,24 @@ The owner chose Notebook and Apple and saw no models: the list was empty on purp
   - Full browser suite: 284 passed; typecheck, ESLint and build clean.
   - Not checked: iMac and Mac mini released in 2026 (Apple's pages answered "too many requests").
 
+C8 was published on 2026-12-23 (`0002a28`; Vercel and CI success, live bundle checked).
+
+## Fourth follow-up (owner's iPhone screenshot, 2026-12-23)
+The owner confirmed that C5 works but "does not feel fluid". Causes found in the code: no animation at all, full height
+even for ten brands, and two separate trips for brand and model. The owner approved the design below.
+- [x] C9 — One bottom sheet for both fields on touch screens. Desktop unchanged.
+  - The sheet rises over the dimmed form, as tall as its list needs (at least 70 %), and grows to the top on search.
+  - Picking a brand slides to its models in the same sheet; "‹ Marca" goes back. It closes instead when the model is
+    already set. A brand without a list closes it and puts the cursor in the model field.
+  - It closes by dragging the header down, tapping outside, the X or Escape. Dragging from the list only scrolls it.
+  - The keyboard appears only when the search box is tapped, for long lists too (this replaces the C5 rule): focusing
+    while the sheet moves can make iOS pan the page.
+  - `useSheetMotion` animates copies of what leaves, so React closes at once and focus never waits. No movement with
+    `prefers-reduced-motion`.
+  - RED then GREEN in `MarcaModeloFields.test.tsx` and `SuggestInput.touch.test.tsx`; Vitest 2897 pass; typecheck,
+    ESLint and build clean; browser tests for the flow and the drag pass on four phone sizes, WebKit included.
+  - Full browser suite: pending. Not tested: the real iPhone keyboard and touch feel (no Xcode here).
+
 ## Next step
-Publish C8 when the owner says yes. The owner still has to confirm C5 on the iPhone with a phone brand. Stage 2 (the
-workshop's own brands and models first) needs its own go-ahead.
+Publish C9 when the owner says yes, then the owner tries it on the iPhone. If they like it, move the customer and
+existing equipment pickers (`Combobox`) to the same sheet. Stage 2 needs its own go-ahead.

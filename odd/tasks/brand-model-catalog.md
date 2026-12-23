@@ -72,7 +72,7 @@ the 09:04 publication. The site was already serving the new files. The owner app
   - No connection, a site error or an unknown page never count as a new version. In development it does not ask.
   - The first version with the notice cannot announce itself: tabs opened before it still need one manual reload.
 - Checks: Vitest 2892 pass; typecheck, ESLint and build clean; the new browser test passes on four phone sizes, WebKit
-  included; seen on screen in dark, light and desktop. Full browser suite: pending.
+  included; seen on screen in dark, light and desktop. Full browser suite: 284 passed.
 
 ## Next step
 Publish C6 and C7 when the owner says yes. The owner still has to check C5 on the iPhone after reloading. Stage 2 (the

@@ -22,7 +22,7 @@ export const MODULE_INFO = {
   },
   equipos: {
     title: 'Qué muestra Equipos',
-    text: 'Acá están los equipos que pasaron por el taller: marca, modelo, serie o IMEI y de qué cliente son. Podés filtrar por tipo y ver las reparaciones de cada uno. Un equipo solo se puede eliminar si no tiene reparaciones, y eso lo hace un administrador.',
+    text: 'Acá están los equipos que pasaron por el taller: marca, modelo, serie o IMEI y de qué cliente son. Al cargar uno, te sugerimos marcas y modelos conocidos; si el tuyo no está, lo escribís. Podés filtrar por tipo y ver las reparaciones de cada uno. Un equipo solo se puede eliminar si no tiene reparaciones, y eso lo hace un administrador.',
   },
   repuestos: {
     title: 'Qué muestra Repuestos',

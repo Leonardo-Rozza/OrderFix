@@ -8,6 +8,7 @@ export {
   useEquiposQuery,
 } from './api/equipos.queries';
 export { EquipoFormModal } from './components/EquipoFormModal';
+export { MarcaModeloFields } from './components/MarcaModeloFields';
 export { AYUDA_ACCESO_EQUIPO, TIPOS_EQUIPO, TIPO_EQUIPO_LABEL, tipoEquipoLabel } from './tipos';
 export {
   useCreateEquipoMutation,

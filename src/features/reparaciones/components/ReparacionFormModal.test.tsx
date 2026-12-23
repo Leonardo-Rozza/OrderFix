@@ -65,6 +65,30 @@ const completarMinimos = async (
 };
 
 describe('ReparacionFormModal — alta rápida (modo nuevo)', () => {
+  it('sugiere marca y modelo según el tipo, y envía lo elegido', async () => {
+    const user = userEvent.setup();
+    let body: Record<string, unknown> | undefined;
+    server.use(http.post(`${API}/reparaciones/ingreso-rapido`, async ({ request }) => {
+      body = await request.json() as Record<string, unknown>;
+      return HttpResponse.json({ id: 50 }, { status: 201 });
+    }));
+    renderWithProviders(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+
+    await user.type(screen.getByLabelText(/^nombre/i), 'Juan');
+    await user.type(screen.getByLabelText(/teléfono/i), '1155551234');
+    await user.selectOptions(screen.getByLabelText('Tipo de equipo'), 'CONSOLA');
+    await user.type(screen.getByLabelText(/^marca/i), 'play');
+    await user.click(screen.getByRole('option', { name: 'Sony' }));
+    await user.type(screen.getByLabelText(/^modelo/i), 'ps4');
+    await user.click(screen.getByRole('option', { name: 'PlayStation 4 Slim' }));
+    await user.type(screen.getByLabelText(/problema/i), 'No enciende');
+    await user.click(screen.getByRole('button', { name: /crear reparación/i }));
+
+    await waitFor(() => expect(body).toMatchObject({
+      equipoTipo: 'CONSOLA', equipoMarca: 'Sony', equipoModelo: 'PlayStation 4 Slim',
+    }));
+  });
+
   it.each<TipoEquipo>(['CELULAR', 'TABLET', 'NOTEBOOK', 'CONSOLA', 'JOYSTICK', 'TV'])(
     'envía el tipo %s en ingreso rápido sin requerir datos de acceso', async (tipo) => {
       const user = userEvent.setup();

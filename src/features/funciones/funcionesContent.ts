@@ -71,6 +71,7 @@ export const MODULES: ModuleSection[] = [
     points: [
       'De cada cliente: nombre, teléfono, última visita y su ficha.',
       'De cada equipo: marca, modelo, serie o IMEI y de quién es.',
+      'Al cargarlo te sugiere marcas y modelos conocidos, y si no está lo escribís.',
       'Podés buscar, ordenar, filtrar por tipo y abrir las reparaciones de cada equipo.',
       'No se puede eliminar un cliente con equipos ni un equipo con reparaciones.',
     ],

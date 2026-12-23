@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormActions, Modal } from '../../../components/Modal';
 import { FormField } from '../../../components/FormField';
 import { Select } from '../../../components/Select';
 import { TIPO_EQUIPO_LABEL, TIPOS_EQUIPO } from '../tipos';
 import { schema, type EquipoFormData as FormData } from '../schemas';
+import { MarcaModeloFields } from './MarcaModeloFields';
 import { AsyncCombobox, type AsyncComboboxOption } from '../../../components/AsyncCombobox';
 import { UnsavedChangesGuard } from '../../../components/UnsavedChangesGuard';
 import { inputClass, btnGhost, btnPrimary } from '../../../components/ui';
@@ -46,6 +47,8 @@ export const EquipoFormModal = ({
     watch,
     formState: { errors, isDirty },
   } = useForm<FormData>({ resolver: zodResolver(schema) });
+  const { field: marca } = useController({ control, name: 'marca' });
+  const { field: modelo } = useController({ control, name: 'modelo' });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -147,14 +150,11 @@ export const EquipoFormModal = ({
             {TIPOS_EQUIPO.map((tipo) => <option key={tipo} value={tipo}>{TIPO_EQUIPO_LABEL[tipo]}</option>)}
           </Select>
         </FormField>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <FormField label="Marca" required error={errors.marca?.message} htmlFor="marca">
-            <input id="marca" type="text" maxLength={60} {...register('marca')} className={inputClass(!!errors.marca)} placeholder="Ej: Apple" />
-          </FormField>
-          <FormField label="Modelo" required error={errors.modelo?.message} htmlFor="modelo">
-            <input id="modelo" type="text" maxLength={60} {...register('modelo')} className={inputClass(!!errors.modelo)} placeholder="Modelo del equipo" />
-          </FormField>
-        </div>
+        <MarcaModeloFields
+          tipo={watch('tipo') ?? 'OTRO'}
+          marca={{ ...marca, error: errors.marca?.message }}
+          modelo={{ ...modelo, error: errors.modelo?.message }}
+        />
 
         <FormField label="Cliente" required error={errors.clienteId?.message} htmlFor="clienteId">
           {(accessibility) => (

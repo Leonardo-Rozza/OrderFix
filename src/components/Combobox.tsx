@@ -3,17 +3,16 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type AriaAttributes,
-  type CSSProperties,
   type FocusEventHandler,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useAnchoredPopover } from '../hooks/useAnchoredPopover';
 import { inputClass } from './ui';
 
 export interface ComboboxOption<Meta = unknown> {
@@ -66,18 +65,6 @@ export interface ComboboxProps extends ComboboxAriaProps {
   footer?: ReactNode;
 }
 
-interface PopoverPosition {
-  direction: 'up' | 'down';
-  left: number;
-  maxHeight: number;
-  top: number;
-  width: number;
-}
-
-const POPOVER_GAP = 6;
-const VIEWPORT_MARGIN = 8;
-const IDEAL_POPOVER_HEIGHT = 320;
-const MIN_COMFORTABLE_HEIGHT = 176;
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), summary, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
 
@@ -128,19 +115,13 @@ export const Combobox = forwardRef<HTMLButtonElement, ComboboxProps>(function Co
   const [open, setOpen] = useState(false);
   const [localQuery, setLocalQuery] = useState('');
   const [active, setActive] = useState(0);
-  const [position, setPosition] = useState<PopoverPosition>({
-    direction: 'down',
-    left: 0,
-    maxHeight: IDEAL_POPOVER_HEIGHT,
-    top: 0,
-    width: 0,
-  });
 
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const { style: popoverStyle, direction } = useAnchoredPopover(open, rootRef);
   const footerActionRef = useRef<HTMLButtonElement>(null);
   const pendingNextActiveRef = useRef<number | null>(null);
   const setTriggerRef = useCallback((node: HTMLButtonElement | null) => {
@@ -187,62 +168,6 @@ export const Combobox = forwardRef<HTMLButtonElement, ComboboxProps>(function Co
     || (hasNextPage && onLoadMore)
   );
   const hasFocusableFooterAction = !isFetchingNextPage && hasFooterAction;
-
-  const updatePosition = useCallback(() => {
-    const root = rootRef.current;
-    if (!root) return;
-
-    const rect = root.getBoundingClientRect();
-    const visualViewport = window.visualViewport;
-    const viewportTop = visualViewport?.offsetTop ?? 0;
-    const viewportLeft = visualViewport?.offsetLeft ?? 0;
-    const viewportHeight = visualViewport?.height ?? window.innerHeight;
-    const viewportWidth = visualViewport?.width ?? window.innerWidth;
-    const viewportBottom = viewportTop + viewportHeight;
-    const viewportRight = viewportLeft + viewportWidth;
-
-    const spaceBelow = Math.max(0, viewportBottom - rect.bottom - POPOVER_GAP - VIEWPORT_MARGIN);
-    const spaceAbove = Math.max(0, rect.top - viewportTop - POPOVER_GAP - VIEWPORT_MARGIN);
-    const direction =
-      spaceBelow >= MIN_COMFORTABLE_HEIGHT || spaceBelow >= spaceAbove ? ('down' as const) : ('up' as const);
-    const availableHeight = direction === 'down' ? spaceBelow : spaceAbove;
-    const width = Math.max(0, Math.min(rect.width, viewportWidth - VIEWPORT_MARGIN * 2));
-    const left = Math.min(
-      Math.max(rect.left, viewportLeft + VIEWPORT_MARGIN),
-      Math.max(viewportLeft + VIEWPORT_MARGIN, viewportRight - width - VIEWPORT_MARGIN),
-    );
-
-    setPosition({
-      direction,
-      left,
-      maxHeight: Math.min(IDEAL_POPOVER_HEIGHT, availableHeight),
-      top: direction === 'down' ? rect.bottom + POPOVER_GAP : rect.top - POPOVER_GAP,
-      width,
-    });
-  }, []);
-
-  // El popover queda fuera del scroller. Dentro de un modal se monta como
-  // descendiente del diálogo para conservar el árbol accesible.
-  useLayoutEffect(() => {
-    if (!open) return;
-    updatePosition();
-
-    const visualViewport = window.visualViewport;
-    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updatePosition);
-    if (rootRef.current) resizeObserver?.observe(rootRef.current);
-
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
-    visualViewport?.addEventListener('resize', updatePosition);
-    visualViewport?.addEventListener('scroll', updatePosition);
-    return () => {
-      resizeObserver?.disconnect();
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
-      visualViewport?.removeEventListener('resize', updatePosition);
-      visualViewport?.removeEventListener('scroll', updatePosition);
-    };
-  }, [open, updatePosition]);
 
   // Cerrar al interactuar fuera tanto del disparador como del portal.
   useEffect(() => {
@@ -361,20 +286,12 @@ export const Combobox = forwardRef<HTMLButtonElement, ComboboxProps>(function Co
     }
   };
 
-  const popoverStyle: CSSProperties = {
-    left: position.left,
-    maxHeight: position.maxHeight,
-    top: position.top,
-    width: position.width,
-    transform: position.direction === 'up' ? 'translateY(-100%)' : undefined,
-  };
-
   const popover = open ? (
     <div
       ref={popoverRef}
       style={popoverStyle}
       className="fixed z-[70] flex min-w-0 flex-col overflow-hidden rounded-lg border border-border-strong bg-surface shadow-lg"
-      data-placement={position.direction}
+      data-placement={direction}
     >
       <div className="shrink-0 border-b border-border p-2">
         <input
@@ -552,6 +469,7 @@ export const Combobox = forwardRef<HTMLButtonElement, ComboboxProps>(function Co
         </svg>
       </button>
 
+      {/* Fuera del scroller, pero dentro del diálogo si hay uno, para conservar el árbol accesible. */}
       {popover && typeof document !== 'undefined'
         ? createPortal(popover, triggerRef.current?.closest<HTMLElement>('[data-modal-panel]') ?? document.body)
         : null}

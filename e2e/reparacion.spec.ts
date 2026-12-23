@@ -136,6 +136,31 @@ test('alta rápida: crea una reparación en un paso desde ?nuevo=1', async ({ pa
   await expect(page.getByRole('button', { name: /crear reparación/i })).toBeHidden();
 });
 
+test('alta rápida: la marca y el modelo se eligen de las sugerencias, sin que la lista quede cortada', async ({ page, context }) => {
+  await seedAuth(context);
+  await mockApi(page);
+  await page.goto('/reparaciones?nuevo=1');
+  await expect(page.getByRole('heading', { name: 'Nueva reparación' })).toBeVisible();
+
+  await page.getByLabel('Tipo de equipo').selectOption('CELULAR');
+  const marca = page.getByLabel(/^marca/i);
+  await marca.click();
+  const marcas = page.getByRole('listbox', { name: 'Sugerencias de marca' });
+  await expect(marcas).toBeInViewport({ ratio: 1 });
+  await marca.pressSequentially('moto');
+  await marcas.getByRole('option', { name: 'Motorola' }).click();
+  await expect(marca).toHaveValue('Motorola');
+
+  const modelo = page.getByLabel(/^modelo/i);
+  await modelo.click();
+  const modelos = page.getByRole('listbox', { name: 'Sugerencias de modelo' });
+  await expect(modelos).toBeInViewport({ ratio: 1 });
+  await modelo.pressSequentially('g54');
+  await modelos.getByRole('option', { name: 'Moto G54' }).click();
+  await expect(modelo).toHaveValue('Moto G54');
+  await expect(modelos).toBeHidden();
+});
+
 test('alta con cliente/equipo nuevos + detalles de ingreso: todo en un solo request', async ({ page, context }) => {
   await seedAuth(context);
   await mockApi(page);

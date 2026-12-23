@@ -60,6 +60,27 @@ describe('EquipoFormModal', () => {
     expect(screen.queryByRole('dialog', { name: /¿descartar los cambios\?/i })).not.toBeInTheDocument();
   });
 
+  it('sugiere marcas según el tipo y modelos según la marca, sin borrar lo escrito al cambiar el tipo', async () => {
+    const user = userEvent.setup();
+    renderUI(<EquipoFormModal isOpen onClose={vi.fn()} editing={null} defaultCliente={clientes[0]} />);
+
+    await user.selectOptions(screen.getByLabelText('Tipo de equipo'), 'NOTEBOOK');
+    await user.click(screen.getByLabelText(/^marca/i));
+    expect(screen.getByRole('option', { name: 'Lenovo' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Motorola' })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.selectOptions(screen.getByLabelText('Tipo de equipo'), 'CELULAR');
+    await user.type(screen.getByLabelText(/^marca/i), 'sams');
+    await user.click(screen.getByRole('option', { name: 'Samsung' }));
+    await user.type(screen.getByLabelText(/^modelo/i), 'a54');
+    await user.click(screen.getByRole('option', { name: 'Galaxy A54' }));
+
+    await user.selectOptions(screen.getByLabelText('Tipo de equipo'), 'TV');
+    expect(screen.getByLabelText(/^marca/i)).toHaveValue('Samsung');
+    expect(screen.getByLabelText(/^modelo/i)).toHaveValue('Galaxy A54');
+  });
+
   it('preselecciona el cliente conocido sin consultar hasta abrir el selector', async () => {
     const user = userEvent.setup();
     let requests = 0;

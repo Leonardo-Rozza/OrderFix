@@ -33,6 +33,8 @@ interface ModalProps {
   showCloseButton?: boolean;
   ariaDescribedBy?: string;
   bodyClassName?: string;
+  /** Ocupa todo el alto disponible, para que no salte cuando cambia su contenido. */
+  fullHeight?: boolean;
 }
 
 const sizeClasses: Record<NonNullable<ModalProps['size']>, string> = {
@@ -176,6 +178,7 @@ export const Modal = ({
   showCloseButton = true,
   ariaDescribedBy,
   bodyClassName = '',
+  fullHeight = false,
 }: ModalProps) => {
   const titleId = useId();
   const modalId = useRef(Symbol('modal'));
@@ -330,7 +333,7 @@ export const Modal = ({
         aria-labelledby={effectiveSuspended ? undefined : titleId}
         aria-describedby={effectiveSuspended ? undefined : ariaDescribedBy}
         tabIndex={-1}
-        className={`ofx-modal-panel relative z-10 flex max-h-full w-full min-w-0 flex-col overflow-visible rounded-t-2xl border border-border bg-surface shadow-lg outline-none sm:max-h-[calc(100dvh-2rem)] ${sizeClasses[size]} sm:rounded-2xl`}
+        className={`ofx-modal-panel relative z-10 flex max-h-full w-full min-w-0 flex-col overflow-visible rounded-t-2xl border border-border bg-surface shadow-lg outline-none sm:max-h-[calc(100dvh-2rem)] ${fullHeight ? 'h-full' : ''} ${sizeClasses[size]} sm:rounded-2xl`}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6 sm:py-4">

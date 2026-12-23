@@ -841,8 +841,11 @@ test('modal de reparación: queda dentro del viewport y mantiene el CTA visible'
 
   await page.getByLabel(/^Nombre/).fill('Ana');
   await page.getByLabel(/^Teléfono/).fill('1155550000');
-  await page.getByLabel(/^Marca/).fill('Apple');
-  await page.getByLabel(/^Modelo/).fill('iPhone 13');
+  await page.getByLabel(/^Marca/).click();
+  await page.getByRole('option', { name: 'Apple', exact: true }).click();
+  await page.getByLabel(/^Modelo/).click();
+  await page.getByRole('combobox', { name: 'Buscá o escribí otro modelo' }).fill('iphone 13');
+  await page.getByRole('option', { name: 'iPhone 13', exact: true }).click();
   await page.getByLabel(/^Problema reportado/).fill('No enciende');
   const garantia = page.getByLabel('Garantía (días)');
   await garantia.fill('0');
@@ -850,6 +853,46 @@ test('modal de reparación: queda dentro del viewport y mantiene el CTA visible'
   await submit.click();
   await expect(page.getByText('Mín. 1', { exact: true })).toBeVisible();
   await expect(garantia).toBeFocused();
+});
+
+test('marca y modelo: cada uno abre su pantalla, con el buscador siempre a la vista y filas para el dedo', async ({ page, context }) => {
+  await seedAuth(context);
+  await mockApi(page);
+  await page.goto('/reparaciones?nuevo=1');
+  await page.getByLabel('Tipo de equipo').selectOption('CELULAR');
+
+  await page.getByLabel(/^Marca/).tap();
+  const marca = page.getByRole('dialog', { name: 'Marca', exact: true });
+  const buscarMarca = marca.getByRole('combobox');
+  await expect(buscarMarca).not.toBeFocused();
+  await marca.getByRole('option', { name: 'Samsung' }).tap();
+  await expect(marca).toBeHidden();
+  await expect(page.getByLabel(/^Marca/)).toHaveText('Samsung');
+
+  // Son muchos modelos: se abre listo para escribir.
+  await page.getByLabel(/^Modelo/).tap();
+  const modelo = page.getByRole('dialog', { name: 'Modelo', exact: true });
+  const buscarModelo = modelo.getByRole('combobox');
+  await expect(buscarModelo).toBeFocused();
+  const antes = await buscarModelo.boundingBox();
+  await buscarModelo.pressSequentially('a5');
+  const opcion = modelo.getByRole('option', { name: 'Galaxy A54' });
+  await expect(opcion).toBeVisible();
+  // Al filtrar no salta: el buscador queda en su lugar, arriba de la lista y dentro de la pantalla.
+  const despues = await buscarModelo.boundingBox();
+  const lista = await modelo.getByRole('listbox').boundingBox();
+  expect(despues?.y).toBe(antes?.y);
+  expect(lista!.y).toBeGreaterThanOrEqual(despues!.y + despues!.height);
+  expect(despues!.y).toBeLessThan(160);
+  expect((await opcion.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await opcion.tap();
+  await expect(page.getByLabel(/^Modelo/)).toHaveText('Galaxy A54');
+
+  await page.getByLabel(/^Modelo/).tap();
+  await buscarModelo.fill('Raro 9');
+  await modelo.getByRole('button', { name: 'Usar «Raro 9»' }).tap();
+  await expect(page.getByLabel(/^Modelo/)).toHaveText('Raro 9');
+  await expect(page.getByRole('heading', { name: 'Nueva reparación' })).toBeVisible();
 });
 
 test('combobox remoto: pagina dentro del modal y restaura el foco al cerrar', async ({ page, context }) => {

@@ -26,7 +26,9 @@ const Campo = ({ inicial = '', sugerencias = MARCAS, onChange, onSubmit, onEscap
         value={value}
         onChange={(next) => { setValue(next); onChange?.(next); }}
         suggestions={sugerencias}
+        label="Marca"
         listLabel="Sugerencias de marca"
+        searchPlaceholder="Buscá o escribí otra marca"
       />
       <button type="submit">Guardar</button>
     </form>

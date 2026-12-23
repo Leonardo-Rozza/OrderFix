@@ -32,3 +32,6 @@ export const sugerenciaIgual = (sugerencias: readonly Sugerencia[], texto: strin
   const buscado = sinEspacios(texto);
   return buscado ? sugerencias.find(({ label }) => sinEspacios(label) === buscado) : undefined;
 };
+
+/** Id de cada opción, para que el campo le diga al lector de pantalla cuál está resaltada. */
+export const suggestionId = (listId: string, index: number) => `${listId}-${index}`;

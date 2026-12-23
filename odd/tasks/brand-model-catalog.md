@@ -46,5 +46,17 @@ The owner approved stage 1 on 2026-12-22.
 - Google's public list of supported Android devices (play_public/supported_devices.csv) could cross-check the names;
   the owner decided on 2026-12-23 that the current list is enough for now.
 
+
+## Phone follow-up (owner's report with an iPhone screenshot, 2026-12-23)
+- [x] C5 — On an iPhone the floating list covered the field being typed in once the keyboard opened. The exact Safari
+  geometry was not reproduced (no Xcode here), so the touch version no longer depends on the field's position.
+  - Touch screens: `SuggestSheet` opens its own full-height dialog, search on top, list below, 48 px rows. Short lists
+    open without the keyboard; lists over 25 items open ready to type. "Usar «…»" confirms free text.
+  - Enter with matches on screen hides the keyboard instead of saving half-typed text.
+  - `useKeyboardInset` leaves room for the keyboard at the end of the list. Desktop keeps the attached list.
+  - RED then GREEN in `SuggestInput.touch.test.tsx`; Vitest 2880 pass; typecheck, ESLint and build clean.
+  - `Combobox` (customers, existing equipment) still uses the attached list on phones: same risk, not changed here.
+
 ## Next step
-Closed. Stage 2 (the workshop's own brands and models first) needs its own go-ahead.
+Publish C5 when the owner says yes, then the owner checks it on the iPhone. Stage 2 (the workshop's own brands and
+models first) needs its own go-ahead.

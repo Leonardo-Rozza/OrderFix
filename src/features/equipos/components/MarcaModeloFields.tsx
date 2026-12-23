@@ -9,7 +9,7 @@ interface Campo {
   value: string | undefined;
   onChange: (value: string) => void;
   onBlur: () => void;
-  ref: Ref<HTMLInputElement>;
+  ref: Ref<HTMLElement>;
   error?: string;
 }
 
@@ -36,7 +36,9 @@ export const MarcaModeloFields = ({ tipo, marca, modelo }: Props) => {
           id="marca"
           value={marcaValue ?? ''}
           suggestions={marcas}
+          label="Marca"
           listLabel="Sugerencias de marca"
+          searchPlaceholder="Buscá o escribí otra marca"
           maxLength={MAX}
           hasError={!!marcaError}
           placeholder="Elegí o escribí la marca"
@@ -48,7 +50,9 @@ export const MarcaModeloFields = ({ tipo, marca, modelo }: Props) => {
           id="modelo"
           value={modeloValue ?? ''}
           suggestions={modelos}
+          label="Modelo"
           listLabel="Sugerencias de modelo"
+          searchPlaceholder="Buscá o escribí otro modelo"
           maxLength={MAX}
           hasError={!!modeloError}
           placeholder={modelos.length > 0 ? 'Elegí o escribí el modelo' : 'Modelo del equipo'}

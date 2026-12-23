@@ -7,10 +7,14 @@ import {
   useState,
   type AriaAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
+  type Ref,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useAnchoredPopover } from '../hooks/useAnchoredPopover';
-import { filtrarSugerencias, sugerenciaIgual, type Sugerencia } from '../utils/sugerencias';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { filtrarSugerencias, sugerenciaIgual, suggestionId, type Sugerencia } from '../utils/sugerencias';
+import { SuggestionList } from './SuggestionList';
+import { SuggestSheet } from './SuggestSheet';
 import { inputClass } from './ui';
 
 export interface SuggestInputProps
@@ -21,8 +25,12 @@ export interface SuggestInputProps
   onChange: (value: string) => void;
   onBlur?: () => void;
   suggestions: readonly Sugerencia[];
+  /** El mismo texto que la etiqueta visible; en táctil es también el título de la pantalla. */
+  label: string;
   /** Nombre de la lista para lectores de pantalla: "Sugerencias de marca". */
   listLabel: string;
+  /** Texto del buscador en táctil: "Buscá o escribí otra marca". */
+  searchPlaceholder: string;
   placeholder?: string;
   maxLength?: number;
   hasError?: boolean;
@@ -30,11 +38,8 @@ export interface SuggestInputProps
 
 const SIN_COINCIDENCIAS = 'No está en la lista. Se guarda como lo escribiste.';
 
-/**
- * Campo de texto que además sugiere. Lo escrito siempre vale: nada queda resaltado al escribir, así que Enter o Tab
- * nunca lo cambian por algo parecido. Sin sugerencias es un campo de texto común.
- */
-export const SuggestInput = forwardRef<HTMLInputElement, SuggestInputProps>(function SuggestInput({
+/** Escritorio: el campo mismo busca y la lista se despliega pegada a él. */
+const SuggestField = forwardRef<HTMLInputElement, SuggestInputProps>(function SuggestField({
   id,
   name,
   value,
@@ -45,7 +50,9 @@ export const SuggestInput = forwardRef<HTMLInputElement, SuggestInputProps>(func
   placeholder,
   maxLength,
   hasError = false,
-  ...aria
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
+  'aria-required': required,
 }, ref) {
   const listId = `${useId()}-sugerencias`;
   const [open, setOpen] = useState(false);
@@ -64,7 +71,6 @@ export const SuggestInput = forwardRef<HTMLInputElement, SuggestInputProps>(func
     () => (typed ? filtrarSugerencias(suggestions, value) : [...suggestions]),
     [suggestions, typed, value],
   );
-  const optionId = (index: number) => `${listId}-${index}`;
 
   useEffect(() => {
     if (!visible || active < 0) return;
@@ -118,29 +124,18 @@ export const SuggestInput = forwardRef<HTMLInputElement, SuggestInputProps>(func
       onMouseDown={(event) => event.preventDefault()}
       className="fixed z-[70] flex min-w-0 flex-col overflow-hidden rounded-lg border border-border-strong bg-surface shadow-lg"
     >
-      <ul
-        ref={listRef}
+      <SuggestionList
         id={listId}
-        role="listbox"
-        aria-label={listLabel}
-        className="ofx-scroll min-h-0 flex-1 overscroll-contain overflow-y-auto py-1 empty:hidden"
-      >
-        {options.map((option, index) => (
-          <li
-            key={option.label}
-            id={optionId(index)}
-            role="option"
-            aria-selected={option.label === value}
-            onMouseEnter={() => setActive(index)}
-            onClick={() => pick(option)}
-            className={`flex min-h-11 cursor-pointer items-center px-3 py-2 text-[13.5px] sm:min-h-0 ${
-              index === active ? 'bg-primary-soft' : ''
-            } ${option.label === value ? 'font-bold text-primary' : 'text-text'}`}
-          >
-            <span className="min-w-0 flex-1 truncate">{option.label}</span>
-          </li>
-        ))}
-      </ul>
+        label={listLabel}
+        options={options}
+        active={active}
+        value={value}
+        onActive={setActive}
+        onPick={pick}
+        listRef={listRef}
+        className="ofx-scroll min-h-0 flex-1 overscroll-contain overflow-y-auto py-1"
+        optionClassName="px-3 py-2 text-[13.5px]"
+      />
       <p role="status" className="px-3 py-3 text-[13px] text-text-2 empty:hidden">
         {options.length === 0 ? SIN_COINCIDENCIAS : null}
       </p>
@@ -150,13 +145,15 @@ export const SuggestInput = forwardRef<HTMLInputElement, SuggestInputProps>(func
   return (
     <div ref={rootRef} className="relative min-w-0">
       <input
-        {...aria}
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
+        aria-required={required}
         {...(enabled ? {
           role: 'combobox',
           'aria-autocomplete': 'list' as const,
           'aria-expanded': visible,
           'aria-controls': visible ? listId : undefined,
-          'aria-activedescendant': visible && options[active] ? optionId(active) : undefined,
+          'aria-activedescendant': visible && options[active] ? suggestionId(listId, active) : undefined,
         } : {})}
         ref={ref}
         id={id}
@@ -192,4 +189,19 @@ export const SuggestInput = forwardRef<HTMLInputElement, SuggestInputProps>(func
       {popover && container ? createPortal(popover, container) : null}
     </div>
   );
+});
+
+/** La misma condición con la que index.css agranda los campos para el dedo. */
+const TACTIL = '(max-width: 639px), (hover: none), (pointer: coarse)';
+
+/**
+ * Campo de texto que además sugiere. Lo escrito siempre vale: nada queda resaltado al escribir, así que Enter o Tab
+ * nunca lo cambian por algo parecido. En pantallas táctiles la lista se abre en su propia pantalla. Sin sugerencias es
+ * un campo de texto común.
+ */
+export const SuggestInput = forwardRef<HTMLElement, SuggestInputProps>(function SuggestInput(props, ref) {
+  const tactil = useMediaQuery(TACTIL, false);
+  return tactil && props.suggestions.length > 0
+    ? <SuggestSheet {...props} ref={ref as Ref<HTMLButtonElement>} />
+    : <SuggestField {...props} ref={ref as Ref<HTMLInputElement>} />;
 });

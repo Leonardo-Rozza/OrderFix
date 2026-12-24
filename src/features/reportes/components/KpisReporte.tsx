@@ -59,7 +59,7 @@ export const KpisReporte = ({ reporte }: { reporte: ReporteProductos }) => {
       </dl>
       <p className="mt-4 border-t border-border pt-3 text-[13px] text-text-2">
         Datos de las {horaDe(calculado)}.{' '}
-        {comparacion === 'SIN_HISTORIA' && ventasDesde && `Todavía no hay con qué comparar: la primera venta registrada es ${periodoEnPalabras(ventasDesde, ventasDesde).replace(/^el/, 'del')}.`}
+        {comparacion === 'SIN_HISTORIA' && ventasDesde && `No lo comparamos con lo vendido ${periodoAnterior}: la primera venta que registraste es ${periodoEnPalabras(ventasDesde, ventasDesde).replace(/^el/, 'del')} y faltarían días.`}
         {comparacion === 'SIN_VENTAS' && `No hay con qué comparar: ${periodoAnterior} no hubo ventas.`}
         {hayAntes && `«Antes» es lo vendido ${periodoAnterior}${enCurso ? ', hasta esta misma hora' : ''}.`}
         {comparacion === 'POCAS' && ` Con menos de ${MIN_VENTAS_PARA_PORCENTAJE} ventas en uno de los dos períodos no mostramos porcentajes: una sola venta los cambiaría mucho.`}

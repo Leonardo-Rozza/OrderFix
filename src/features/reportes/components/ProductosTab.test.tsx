@@ -82,7 +82,7 @@ describe('ProductosTab', () => {
     abrir();
     const resumen = await screen.findByRole('region', { name: 'Resumen de ventas' });
     expect(texto(resumen)).not.toMatch(/%|antes/);
-    expect(texto(resumen)).toContain('Todavía no hay con qué comparar: la primera venta registrada es del 20 de noviembre de 2026.');
+    expect(texto(resumen)).toContain('No lo comparamos con lo vendido del 1 al 24 de noviembre de 2026: la primera venta que registraste es del 20 de noviembre de 2026 y faltarían días.');
   });
 
   it('con pocas ventas muestra el valor anterior pero no un porcentaje, y explica por qué', async () => {

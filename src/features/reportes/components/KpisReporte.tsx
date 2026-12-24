@@ -29,14 +29,14 @@ export const KpisReporte = ({ reporte: { totales, anterior } }: { reporte: Repor
   return (
     <section aria-label="Resumen de ventas" className={`${card} p-4 sm:p-5`}>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-5">
-        <Kpi titulo="Vendido" cambio={variacion(totales.vendido, antes.vendido)}>{formatMoney(totales.vendido)}</Kpi>
+        <Kpi titulo="Vendido" cambio={variacion(totales.vendido, antes.vendido)}>{formatMoney(Math.round(totales.vendido))}</Kpi>
         <Kpi titulo="Unidades" cambio={variacion(totales.unidades, antes.unidades)}>{totales.unidades}</Kpi>
         <Kpi titulo="Ventas" cambio={variacion(totales.ventas, antes.ventas)}>{totales.ventas}</Kpi>
         <Kpi titulo="Promedio por venta" cambio={variacion(actual, promedio(antes))}>{actual === null ? '—' : formatMoney(Math.round(actual))}</Kpi>
         <Kpi titulo={perdida ? 'Pérdida' : 'Ganancia'} cambio={gananciaComparable && !perdida ? variacion(totales.ganancia, antes.ganancia) : null}>
           {totales.ganancia === null
             ? <span className="text-[14px] font-semibold text-text-2">{totales.ventas === 0 ? '—' : 'Falta el costo de lo que vendiste'}</span>
-            : formatMoney(Math.abs(totales.ganancia))}
+            : formatMoney(Math.round(Math.abs(totales.ganancia)))}
         </Kpi>
       </dl>
       <p className="mt-4 border-t border-border pt-3 text-[13px] text-text-2">

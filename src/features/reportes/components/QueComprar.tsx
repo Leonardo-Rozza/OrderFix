@@ -9,11 +9,13 @@ import { DEMORAS } from '../useDemoraProveedor';
 import { Tarjeta } from './Tarjeta';
 
 const VISIBLES = 8;
+/** La historia que pide el servidor para calcular una fecha (`Reposicion.DIAS_MINIMOS`). */
+const DIAS_MINIMOS = 14;
 const COLUMNAS = 'lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1.2fr)] lg:items-center lg:gap-4';
 
 const motivoDe = ({ motivo, stockMinimo, porMes, seAcaba, stock }: CompraSugerida, hoy: string): string => {
   if (motivo === 'MINIMO' || porMes === null) return `Llegó a su mínimo de ${stockMinimo}.`;
-  const ritmo = `Salen ${formatDecimal(porMes)} por mes`;
+  const ritmo = `Salen unos ${formatDecimal(porMes >= 10 ? Math.round(porMes) : porMes)} por mes`;
   if (stock <= 0) return `${ritmo} y no queda ninguno.`;
   return seAcaba && seAcaba > hoy ? `${ritmo}, se acaba el ${diaYMes(seAcaba)}.` : `${ritmo}, se acaba hoy.`;
 };
@@ -85,7 +87,9 @@ export const QueComprar = ({ datos, demora, onDemora, hoy }: Props) => {
       {(masAdelante > 0 || faltanDatos > 0) && (
         <p className="mt-3 text-[13px] text-text-2">
           {masAdelante > 0 && `${contar(masAdelante, 'artículo tiene', 'artículos tienen')} stock para más de ${cobertura} días. `}
-          {faltanDatos > 0 && `De ${contar(faltanDatos, 'artículo', 'artículos')} todavía no hay datos para una fecha: hacen falta 14 días de historia y 3 unidades.`}
+          {faltanDatos > 0 && (dias < DIAS_MINIMOS
+            ? `Todavía es pronto para calcular fechas: hacen falta ${DIAS_MINIMOS} días de historia. Las primeras van a aparecer en unos ${contar(DIAS_MINIMOS - dias, 'día', 'días')}.`
+            : `De ${contar(faltanDatos, 'artículo', 'artículos')} todavía no hay datos para una fecha: hacen falta ${DIAS_MINIMOS} días de historia y 3 unidades.`)}
         </p>
       )}
     </Tarjeta>

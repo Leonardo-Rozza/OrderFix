@@ -40,7 +40,7 @@ export const armarResumen = ({ reporte, reposicion, filtro, conGanancia, hoy }: 
     const cambio = variacion(totales.vendido, anterior.totales.vendido);
     const mejor = mejorDia(dias);
     const cifras = [
-      `Vendido: ${pesos(totales.vendido)}${cambio === null ? '' : ` (${conSigno(cambio)} que ${periodoEnPalabras(anterior.desde, anterior.hasta)})`}`,
+      `Vendido: ${pesos(totales.vendido)}${cambio === null ? '' : ` (${conSigno(cambio)} que ${periodoEnPalabras(anterior.desde, anterior.hasta, reporte.hasta.slice(0, 4))})`}`,
       `${unidades(totales.unidades)} en ${totales.ventas} ${totales.ventas === 1 ? 'venta' : 'ventas'}`,
     ];
     if (conGanancia && totales.ganancia !== null) {

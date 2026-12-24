@@ -5,9 +5,12 @@ export const contar = (cantidad: number, uno: string, varios: string): string =>
 export const enUnidades = (cantidad: number): string => contar(cantidad, 'unidad', 'unidades');
 
 const decimal = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
-const corto = new Intl.NumberFormat('es-AR', { notation: 'compact', maximumFractionDigits: 1 });
 
 export const formatDecimal = (valor: number): string => decimal.format(valor);
 export const formatMedida = (valor: number, medida: Medida): string => (medida === 'vendido' ? formatMoney(valor) : enUnidades(valor));
 /** Para el eje, donde no entra el importe completo: "$ 50 mil". */
-export const formatEje = (valor: number, medida: Medida): string => (medida === 'vendido' ? `$ ${corto.format(valor)}` : decimal.format(valor));
+export const formatEje = (valor: number, medida: Medida): string => {
+  if (medida === 'unidades') return decimal.format(valor);
+  if (valor >= 1_000_000) return `$ ${decimal.format(valor / 1_000_000)} M`;
+  return valor >= 1000 ? `$ ${decimal.format(valor / 1000)} mil` : `$ ${decimal.format(valor)}`;
+};

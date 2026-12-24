@@ -29,7 +29,7 @@ describe('armarResumen', () => {
       '*Resumen de ventas*',
       'Del 1 al 24 de diciembre de 2026',
       '',
-      'Vendido: $ 21.000 (+50 % que del 1 al 24 de noviembre de 2026)',
+      'Vendido: $ 21.000 (+50 % que del 1 al 24 de noviembre)',
       '21 unidades en 9 ventas',
       'Mejor día: viernes 18 de diciembre, $ 15.000',
       '',
@@ -47,6 +47,13 @@ describe('armarResumen', () => {
       'Cable C: hasta el 5 de enero, 6 unidades',
       'Pin: ya',
     ].join('\n'));
+  });
+
+  it('nombra el año del período anterior solo cuando es otro', () => {
+    const enero = { ...reporte, desde: '2027-01-01', hasta: '2027-01-24', anterior: { ...reporte.anterior, desde: '2026-12-01', hasta: '2026-12-24' } };
+    expect(armar({ reporte: enero })).toContain('(+50 % que del 1 al 24 de diciembre de 2026)');
+    const cruzado = { ...enero, desde: '2027-01-02', hasta: '2027-01-08', anterior: { ...reporte.anterior, desde: '2026-12-26', hasta: '2027-01-01' } };
+    expect(armar({ reporte: cruzado })).toContain('que del 26 de diciembre de 2026 al 1 de enero de 2027)');
   });
 
   it('la ganancia solo va si se pide, y avisa si le falta el costo de algo', () => {

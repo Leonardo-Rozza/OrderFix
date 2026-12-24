@@ -66,7 +66,7 @@ export const VentasPorDia = ({ dias, desde, hasta, medida }: Props) => {
         </span>
       </p>
       <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
-        <div aria-hidden="true" className="relative h-44 w-12 text-right text-[11.5px] tabular-nums text-text-3">
+        <div aria-hidden="true" className="relative h-44 w-14 text-right text-[11.5px] tabular-nums text-text-3">
           {marcas.map((marca) => (
             <span key={marca} className="absolute right-0 translate-y-1/2 whitespace-nowrap leading-none" style={{ bottom: `${(marca / tope) * 100}%` }}>{formatEje(marca, medida)}</span>
           ))}

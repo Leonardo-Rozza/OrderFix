@@ -43,7 +43,7 @@ export const NumerosPage = () => {
           {...(conTabs ? { role: 'tabpanel', id: panelId(tab), 'aria-label': ETIQUETAS[tab] } : {})}
           className="space-y-3"
         >
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-x-1">
             <h2 className="text-[16px] font-extrabold text-text">
               {tab === 'cobros' ? (soloHoy ? 'Cobros de hoy' : 'Cobros del período') : tab === 'ganancias' ? 'Ganancias del período' : 'Productos del período'}
             </h2>

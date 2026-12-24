@@ -8,7 +8,7 @@ import type { ProductoReporte } from '../types';
 import { Barra } from './Barra';
 import { Tarjeta } from './Tarjeta';
 
-const VISIBLES = 10;
+const VISIBLES = 8;
 
 const ORDENES: { value: OrdenProductos; label: string }[] = [
   { value: 'unidades', label: 'Unidades' },
@@ -36,7 +36,8 @@ interface Props {
 
 export const RankingProductos = ({ productos, onFiltrar }: Props) => {
   const [masPrimero, setMasPrimero] = useState(true);
-  const [orden, setOrden] = useState<OrdenProductos>('unidades');
+  // Sin ventas, lo único que hay para mostrar es lo usado en reparaciones.
+  const [orden, setOrden] = useState<OrdenProductos>(() => (productos.some((p) => p.unidades > 0) ? 'unidades' : 'enReparaciones'));
   const [todos, setTodos] = useState(false);
   const filas = useMemo(() => ordenarProductos(productos, orden, masPrimero), [productos, orden, masPrimero]);
   const maximo = Math.max(0, ...filas.map((p) => p[orden] ?? 0));

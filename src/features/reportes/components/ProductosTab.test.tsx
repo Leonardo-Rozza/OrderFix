@@ -133,13 +133,26 @@ describe('ProductosTab', () => {
     const { user } = abrir();
     const comprar = await screen.findByRole('region', { name: 'Qué volver a comprar' });
     const filas = within(comprar).getAllByRole('listitem').map(texto);
-    expect(filas[0]).toBe('MóduloSin stock, PantallasSalen 6,5 por mes y no queda ninguno.Comprá ya8 unidades, $ 80.000');
-    expect(filas[1]).toBe('Funda AQuedan 5, FundasSalen 7 por mes, se acaba el 14 de enero.Hasta el 3 de enero7 unidades');
+    expect(filas[0]).toBe('MóduloSin stock, PantallasSalen unos 6,5 por mes y no queda ninguno.Comprá ya8 unidades, $ 80.000');
+    expect(filas[1]).toBe('Funda AQuedan 5, FundasSalen unos 7 por mes, se acaba el 14 de enero.Hasta el 3 de enero7 unidades');
     expect(filas[2]).toBe('VidrioQuedan 2Llegó a su mínimo de 2.Comprá yaCantidad: a tu criterio');
     expect(texto(comprar)).toContain('Comprar todo cuesta unos $ 80.000, sin contar 2 artículos');
+    expect(texto(comprar)).toContain('De 2 artículos todavía no hay datos');
     await user.selectOptions(within(comprar).getByRole('combobox'), '15');
     await waitFor(() => expect(pedidosCompras.at(-1)).toBe('?demora=15'));
     expect(window.localStorage.getItem('ordenfix-reporte-demora')).toBe('15');
+  });
+
+  it('con poca historia dice cuándo van a aparecer las fechas', async () => {
+    servir({}, { dias: 8, comprar: [], costoTotal: null, sinCosto: 0 });
+    abrir();
+    expect(await screen.findByText(/Las primeras van a aparecer en unos 6 días/)).toBeVisible();
+  });
+
+  it('sin ventas pero con repuestos usados, muestra lo que más se usó', async () => {
+    servir({ totales: { ventas: 0, unidades: 0, vendido: 0, ganancia: null, unidadesSinCosto: 0 }, dias: [], productos: [producto(3, 'Módulo', 0, { enReparaciones: 6 })] });
+    abrir();
+    expect(texto(await screen.findByRole('region', { name: 'Los más y los menos usados' }))).toContain('Módulo6 unidades');
   });
 
   it('lo que no se mueve dice cuánto costó, o desde cuándo se va a saber', async () => {

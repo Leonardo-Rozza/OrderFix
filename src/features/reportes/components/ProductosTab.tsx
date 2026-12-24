@@ -56,6 +56,8 @@ export const ProductosTab = ({ periodo }: { periodo: PeriodoNumeros }) => {
   const mensajePeriodo = reporte.isError && mensajeDeCodigo(getApiErrorBody(reporte.error)?.code);
   const organizar = inventario ? () => setOrganizando(true) : undefined;
 
+  const ranking = data && <RankingProductos productos={data.productos} onFiltrar={(articuloId) => filtrar({ articuloId })} />;
+
   return (
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -90,17 +92,18 @@ export const ProductosTab = ({ periodo }: { periodo: PeriodoNumeros }) => {
                 <>
                   <KpisReporte reporte={data} />
                   <div className={columnas}>
-                    <VentasPorDia dias={data.dias} desde={data.desde} hasta={data.hasta} medida={medida} />
-                    <PorDiaDeSemana dias={data.dias} desde={data.desde} hasta={data.hasta} medida={medida} />
+                    <div className="min-w-0 space-y-4">
+                      <VentasPorDia dias={data.dias} desde={data.desde} hasta={data.hasta} medida={medida} />
+                      {ranking}
+                    </div>
+                    <div className="min-w-0 space-y-4">
+                      <PorDiaDeSemana dias={data.dias} desde={data.desde} hasta={data.hasta} medida={medida} />
+                      <PorCategoria productos={data.productos} medida={medida} onFiltrar={filtrar} onOrganizar={organizar} />
+                    </div>
                   </div>
                 </>
               )}
-              {data.productos.length > 0 && (
-                <div className={columnas}>
-                  <RankingProductos productos={data.productos} onFiltrar={(articuloId) => filtrar({ articuloId })} />
-                  {data.totales.ventas > 0 && <PorCategoria productos={data.productos} medida={medida} onFiltrar={filtrar} onOrganizar={organizar} />}
-                </div>
-              )}
+              {data.totales.ventas === 0 && data.productos.length > 0 && ranking}
               {data.desde < data.usoEnReparacionesDesde && (
                 <p className="px-1 text-[13px] text-text-2">Lo usado en reparaciones se cuenta desde el {formatDate(data.usoEnReparacionesDesde)}.</p>
               )}

@@ -27,14 +27,15 @@ export const diaYMes = (iso: string): string => `${numero(iso)} de ${mes(iso)}`;
 /** "viernes 18 de diciembre" */
 export const diaCompleto = (iso: string): string => `${DIAS_SEMANA[diaDeSemana(iso)].toLowerCase()} ${diaYMes(iso)}`;
 
-/** "del 1 al 24 de diciembre de 2026", sin repetir el mes ni el año cuando son los mismos. */
-export const periodoEnPalabras = (desde: string, hasta: string): string => {
+/** "del 1 al 24 de diciembre de 2026", sin repetir lo que coincide. `anioSabido`: el que ya se dijo al lado. */
+export const periodoEnPalabras = (desde: string, hasta: string, anioSabido?: string): string => {
   const anio = (iso: string) => iso.slice(0, 4);
-  if (desde === hasta) return `el ${diaYMes(desde)} de ${anio(desde)}`;
+  const cierre = anio(desde) === anio(hasta) && anio(hasta) === anioSabido ? '' : ` de ${anio(hasta)}`;
+  if (desde === hasta) return `el ${diaYMes(desde)}${cierre}`;
   const inicio = desde.slice(0, 7) === hasta.slice(0, 7) ? String(numero(desde))
     : anio(desde) === anio(hasta) ? diaYMes(desde)
       : `${diaYMes(desde)} de ${anio(desde)}`;
-  return `del ${inicio} al ${diaYMes(hasta)} de ${anio(hasta)}`;
+  return `del ${inicio} al ${diaYMes(hasta)}${cierre}`;
 };
 
 export const conMayuscula = (texto: string): string => `${texto.charAt(0).toUpperCase()}${texto.slice(1)}`;

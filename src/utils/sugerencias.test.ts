@@ -15,6 +15,16 @@ describe('filtrarSugerencias', () => {
     expect(nombres('54 galaxy')).toEqual(['Galaxy A54']);
   });
 
+  it('encuentra un código con guiones aunque se escriba sin ellos', () => {
+    const codigos = ['KB-32-2212-LED', 'NG-2103'].map((label) => ({ label }));
+    expect(filtrarSugerencias(codigos, 'kb322212').map(({ label }) => label)).toEqual(['KB-32-2212-LED']);
+    expect(filtrarSugerencias(codigos, 'ng 2103').map(({ label }) => label)).toEqual(['NG-2103']);
+  });
+
+  it('un guion solo no trae toda la lista', () => {
+    expect(nombres('-')).toEqual([]);
+  });
+
   it('pone primero lo que empieza con lo escrito', () => {
     const marcas = [{ label: 'Grundig' }, { label: 'LG' }, { label: 'Gigabyte' }];
     expect(filtrarSugerencias(marcas, 'g').map(({ label }) => label)).toEqual(['Grundig', 'Gigabyte', 'LG']);

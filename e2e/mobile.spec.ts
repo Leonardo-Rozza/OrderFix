@@ -900,10 +900,13 @@ test('marca y modelo: un panel con las dos listas, el buscador siempre a la vist
   await expect(marca.getByRole('option', { name: 'Samsung' })).toHaveAttribute('aria-selected', 'true');
   await marca.getByRole('button', { name: 'Cerrar' }).tap();
   await page.getByLabel('Tipo de equipo').selectOption('MONITOR');
-  await expect(page.getByLabel(/^Modelo/)).toHaveValue('Raro 9');
-  await page.getByLabel(/^Modelo/).fill('');
+  await expect(page.getByLabel(/^Modelo/)).toHaveText('Raro 9');
+  await page.getByLabel(/^Modelo/).tap();
+  await modelo.getByRole('option', { name: 'S24F350' }).tap();
   await page.getByLabel(/^Marca/).tap();
-  await marca.getByRole('option', { name: 'LG' }).tap();
+  await marca.getByRole('combobox').fill('Marca del barrio');
+  await marca.getByRole('button', { name: 'Usar «Marca del barrio»' }).tap();
+  await expect(page.getByLabel(/^Modelo/)).toHaveValue('');
   await expect(page.getByLabel(/^Modelo/)).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Nueva reparación' })).toBeVisible();
 });

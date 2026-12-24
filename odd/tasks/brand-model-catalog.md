@@ -16,10 +16,10 @@ The owner approved stage 1 on 2026-12-22.
 - Nothing is highlighted while typing, so Enter or Tab never replaces the typed text with a similar model.
 - A typed value that equals a suggestion except for case, accents or spaces takes the suggestion's spelling on leaving
   the field. Untouched old values are not rewritten (opening a form must not make it dirty).
-- Curated models for phones, tablets, consoles, joysticks and, since C8, notebooks (product line or best-known model,
-  not every code) and Apple desktops. Other desktops, monitors and TVs have thousands of codes: only brands there.
+- Since C10 every type has models, TVs, monitors and desktops included (before, those only had brands).
 - "Otro / sin clasificar" is the default type: it offers the brands and models of every type.
-- Upkeep: `src/features/equipos/catalogo.ts` is the only place to add new models, newest first.
+- Upkeep: models live in `src/features/equipos/modelos/`, one file per type. TVs go by inches; monitors of most brands,
+  by code; the rest, newest first inside each family. `catalogo.ts` only puts them together.
 
 ## Constraints
 - TDD on (standing project choice). Runner: `npx vitest run --maxWorkers=1`. Native review is off in this clone.
@@ -103,6 +103,27 @@ even for ten brands, and two separate trips for brand and model. The owner appro
     ESLint and build clean; browser tests for the flow and the drag pass on four phone sizes, WebKit included.
   - Full browser suite: 288 passed. Not tested: the real iPhone keyboard and touch feel (no Xcode here).
 
+## Full catalogue (owner's request, 2026-12-23)
+The owner asked to fill every brand of every type as far as possible before publishing, together with C9.
+- [x] C10 — 13,265 models (1,375 before). By type: notebooks 3,338, monitors 3,014, TVs 2,984, phones 2,284,
+  desktops 974, tablets 437, joysticks 146, consoles 88.
+  - Sources: TV codes from the firmware lists of firmwareparatv.com and shop pages; notebooks, desktops and monitors from
+    general knowledge cross-checked and extended with real computers reported to linuxhw/DMI and linuxhw/EDID (CC BY 4.0);
+    phones and tablets from general knowledge cross-checked with Google's list of supported Android devices.
+  - From general knowledge only, not checked one by one: recent Samsung, LG, Sony, Xiaomi and Panasonic TV series (some
+    size and series pairs may not have been sold here), Apple monitors, and part of the recent monitors.
+  - Codes seen only a few times in the public reports were left out: they made the lists long without helping.
+  - Empty on purpose: "Armada" and CX desktops (no model names) and Grundig TVs (no reliable source). Ken Brown was
+    removed from notebooks: no model was found.
+  - Few entries because few were found: CX, Noblex, PCBox, Bangho, Exo and Positivo BGH computers, Noblex monitors, Aiwa,
+    Kodak, Skyworth and ViewSonic TVs.
+  - The search ignores hyphens: "kb322212" finds "KB-32-2212-LED".
+  - `SuggestionList` draws 60 rows first and the rest in batches. Longest list (580 Samsung TVs) with the processor six
+    times slower: the longest block on opening went from 437 ms to 131 ms.
+  - The lazy file with the catalogue went from 24 kB to 170 kB (46 kB compressed); it loads only with the forms.
+  - RED then GREEN in `catalogo.test.ts`, `sugerencias.test.ts` and `SuggestionList.test.tsx`. Vitest 2904 pass;
+    typecheck, ESLint and build clean. Full browser suite: 282 passed (before removing four misspelled or repeated HP names).
+
 ## Next step
-Publish C9 when the owner says yes, then the owner tries it on the iPhone. If they like it, move the customer and
+Publish C9 and C10 together when the owner says yes, then the owner tries it on the iPhone. If they like it, move the customer and
 existing equipment pickers (`Combobox`) to the same sheet. Stage 2 needs its own go-ahead.

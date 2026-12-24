@@ -42,10 +42,26 @@ describe('catálogo de marcas y modelos', () => {
     expect(nombres(modelosSugeridos('CELULAR', '  samsung '))).toContain('Galaxy A54');
   });
 
-  it('no inventa modelos para una marca desconocida ni para tipos sin lista', () => {
+  it('toda marca tiene modelos, salvo las excepciones conocidas', () => {
+    const vacias = Object.entries(CATALOGO).flatMap(([tipo, marcas]) =>
+      Object.entries(marcas).filter(([, modelos]) => modelos.length === 0).map(([marca]) => `${tipo} ${marca}`));
+    // Las armadas no tienen modelo; de los TV Grundig que se venden acá no hay una fuente confiable.
+    expect(vacias).toEqual(['PC_ESCRITORIO Armada', 'PC_ESCRITORIO CX', 'TV Grundig']);
+  });
+
+  it('en TV, monitores y PC sugiere el código o la línea que figura en el equipo', () => {
+    const encontrar = (tipo: 'TV' | 'MONITOR' | 'PC_ESCRITORIO', marca: string, texto: string) =>
+      nombres(filtrarSugerencias(modelosSugeridos(tipo, marca), texto));
+    expect(encontrar('TV', 'Noblex', 'dk50x6500')).toContain('DK50X6500');
+    expect(encontrar('TV', 'Philips', '32phd6825')).toContain('32PHD6825');
+    expect(encontrar('TV', 'Ken Brown', 'kb322212')).toContain('KB-32-2212-LED');
+    expect(encontrar('MONITOR', 'LG', '24mk430')).toContain('24MK430H');
+    expect(encontrar('PC_ESCRITORIO', 'Dell', 'optiplex 3080')).toContain('OptiPlex 3080');
+  });
+
+  it('no inventa modelos para una marca desconocida', () => {
     expect(modelosSugeridos('CELULAR', 'Marca del barrio')).toEqual([]);
     expect(modelosSugeridos('CELULAR', '')).toEqual([]);
-    expect(modelosSugeridos('MONITOR', 'LG')).toEqual([]);
   });
 
   it('cada tipo tiene marcas, y ningún nombre se repite ni supera lo que acepta el backend', () => {

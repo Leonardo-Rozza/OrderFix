@@ -80,7 +80,7 @@ export const RevisarFilas = ({
             <input type="checkbox" checked={cambiarPrecio} disabled={ocupado} onChange={(event) => onCambiarPrecio(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--primary)]" />
             <span className="min-w-0 text-[13px]">
               <span className="block font-bold text-text">Cambiar también el precio de venta de los que ya tenés</span>
-              <span className="block">Usa el del archivo. Si no trae y cambió el costo, pone el sugerido, pero nunca te baja un precio. Vale para todos y recordamos lo que elijas.</span>
+              <span className="block">Si el archivo trae precio, usamos ese. Si no trae y cambió el costo, ponemos el sugerido solo cuando sube. Vale para todos y recordamos lo que elijas.</span>
             </span>
           </label>
         )}

@@ -11,7 +11,8 @@ export const mockVentas = async (page: Page) => {
   await mockApi(page, { articulos });
   const ventas: Array<Record<string, unknown> & { id: number }> = [];
 
-  await page.route('**/api/ventas**', async (route) => {
+  // Con el final del segmento: Vite también sirve `features/ventas/api/ventas.queries.ts`.
+  await page.route(/\/api\/ventas(?:[/?]|$)/, async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
     if (request.method() === 'GET') {

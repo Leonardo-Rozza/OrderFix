@@ -6,7 +6,7 @@ export const InfoCobros = ({ soloHoy }: { soloHoy: boolean }) => (
     Incluye solo cobros registrados manualmente en OrdenFix {soloHoy ? 'hoy.' : 'durante el período seleccionado.'}{' '}
     Son los de reparaciones y los de ventas de mostrador.
     No es un balance contable, no representa el saldo de una cuenta bancaria o billetera ni confirma acreditaciones reales.
-    No contempla egresos, gastos ni comisiones; el efectivo también depende de lo que registre el taller.
+    {soloHoy ? 'No muestra lo que salió' : 'Si registrás las salidas, muestra también cuánto salió y la diferencia'}. No descuenta comisiones; el efectivo también depende de lo que registre el taller.
   </InfoPopover>
 );
 

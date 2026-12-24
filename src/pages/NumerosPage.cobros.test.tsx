@@ -84,7 +84,7 @@ describe('NumerosPage Cobros — rango de fechas', () => {
     expect(alcance).toHaveTextContent(/no es un balance contable/i);
     expect(alcance).toHaveTextContent(/cuenta bancaria o billetera/i);
     expect(alcance).toHaveTextContent(/no.*acreditaciones reales/i);
-    expect(alcance).toHaveTextContent(/egresos, gastos ni comisiones/i);
+    expect(alcance).toHaveTextContent(/cuánto salió y la diferencia.*no descuenta comisiones/i);
     expect(alcance).toHaveTextContent(/efectivo.*registre el taller/i);
     const resumen = screen.getByRole('region', { name: 'Resumen de cobros' });
     // El total del período es la cifra de la tarjeta Cobros: el cuerpo trae solo la cantidad, las fechas y el detalle.

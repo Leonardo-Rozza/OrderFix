@@ -118,6 +118,20 @@ export const MODULES: ModuleSection[] = [
     ],
   },
   {
+    id: 'salidas',
+    title: 'Salidas',
+    intro: 'Lo que comprás, pagás o retirás también queda anotado.',
+    pro: true,
+    points: [
+      'Registrás mercadería, envíos, alquiler, sueldos o un retiro, con el medio de pago y el día.',
+      'Ves cuánto salió en el mes y en qué.',
+      'En Cobros se comparan: cuánto entró, cuánto salió y la diferencia.',
+      'Un empleado puede registrar un gasto del día; los sueldos y los retiros los registra y los ve solo el titular.',
+      'Si algo se cargó mal, se anula con el motivo y queda a la vista.',
+      'No paga por vos ni se conecta con tu banco.',
+    ],
+  },
+  {
     id: 'empleados',
     title: 'Empleados',
     intro: 'Cada persona del taller entra con su cuenta, sin compartir la contraseña del titular.',
@@ -135,7 +149,7 @@ export const MODULES: ModuleSection[] = [
     intro: 'Tu información sale de la app cuando la necesitás, para guardarla o para trabajarla.',
     points: [
       'Respaldo ZIP con los datos del taller: lo solicitás, se prepara y lo descargás antes de que venza.',
-      'Reporte Excel con las hojas Clientes, Órdenes, Cobros y Presupuestos, del mes actual, del anterior o de todo.',
+      'Reporte Excel con las hojas Clientes, Órdenes, Cobros, Presupuestos y Salidas, del mes actual, del anterior o de todo.',
       'Solo el titular con el email verificado puede pedirlos, confirmando que es él.',
       'No incluyen contraseñas, PIN ni patrones de desbloqueo.',
     ],

@@ -12,6 +12,7 @@ import { formatMoney, formatDate } from '../../../utils/format';
 import { hoyIso, rangoDeCobros } from '../periodo';
 import { useAccesoNumeros } from '../useAccesoNumeros';
 import type { PeriodoControl } from '../usePeriodoNumeros';
+import { EntroSalio } from './EntroSalio';
 
 // Encabezado y filas usan las mismas clases: así las columnas quedan siempre alineadas.
 const COLUMNAS = {
@@ -142,6 +143,8 @@ export const CobrosTab = ({ periodo }: { periodo: PeriodoControl }) => {
                   </div>
                 )}
               </section>
+
+              {data && <EntroSalio caja={data} />}
 
               {/* Lista de cobros */}
               <section

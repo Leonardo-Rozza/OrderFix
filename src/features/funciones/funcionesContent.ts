@@ -102,6 +102,19 @@ export const MODULES: ModuleSection[] = [
     captures: [CAPTURES.inventario],
   },
   {
+    id: 'ventas',
+    title: 'Ventas de mostrador',
+    intro: 'Fundas, cargadores, vidrios: lo que vendés sin abrir una reparación.',
+    pro: true,
+    points: [
+      'Tocás lo que lleva o pasás un lector de códigos, y el stock se descuenta al cobrar.',
+      'También podés vender algo que no está en el inventario, con su nombre y su precio.',
+      'En efectivo te dice cuánto vuelto dar. Si te equivocaste, deshacés la venta en el momento.',
+      'Cada venta queda en Cobros con quién la hizo, y su ganancia se ve aparte de la de las reparaciones.',
+      'No emite facturas ni procesa pagos.',
+    ],
+  },
+  {
     id: 'empleados',
     title: 'Empleados',
     intro: 'Cada persona del taller entra con su cuenta, sin compartir la contraseña del titular.',

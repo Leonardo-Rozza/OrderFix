@@ -110,7 +110,7 @@ test('Números: las pestañas son tarjetas con Cobrado, Total trabajado y Gananc
   await expect(cobros).toContainText('125.000');
   await expect(ganancias).toContainText('300.000');
   await expect(ganancias).toContainText('250.000');
-  await expect(page.getByText('Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no.')).toBeVisible();
+  await expect(page.getByText('Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no. Las ventas de mostrador se ven aparte en Ganancias.')).toBeVisible();
 
   // The totals live only in the cards: the tab body keeps the count, the dates and the detail.
   await expect(page.getByText('Cobrado en el período')).toHaveCount(0);

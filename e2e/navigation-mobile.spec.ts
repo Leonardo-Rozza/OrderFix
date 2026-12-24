@@ -9,7 +9,7 @@ const PRO_SUSCRIPCION = {
   proximoCobro: null,
   reparacionesEsteMes: 1,
   limiteReparacionesMes: null,
-  funciones: { inventario: true, cobros: true, empleadosMultiples: true },
+  funciones: { inventario: true, cobros: true, empleadosMultiples: true, ventas: true },
 };
 
 const expectInsideViewport = async (locator: Locator, label: string) => {
@@ -125,7 +125,7 @@ test('navegación móvil: cinco destinos, bandeja accesible y herramientas secun
   await expect(dialog).toHaveAttribute('aria-modal', 'true');
   await expect(moreButton).toHaveAttribute('aria-expanded', 'true');
 
-  for (const destination of ['Repuestos', 'Plan', 'Empleados', 'Números', 'Inventario']) {
+  for (const destination of ['Repuestos', 'Plan', 'Empleados', 'Ventas', 'Números', 'Inventario']) {
     await expect(dialog.getByRole('link', { name: destination, exact: true })).toBeVisible();
   }
   await expect(dialog.getByRole('link', { name: 'Reportes', exact: true })).toHaveCount(0);

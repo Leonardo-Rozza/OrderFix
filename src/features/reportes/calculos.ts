@@ -1,9 +1,28 @@
 import { cantidadDeDias, DIAS_SEMANA, diaDeSemana, sumarDias } from './fechas';
-import type { DiaDeVentas, Medida, ProductoReporte } from './types';
+import type { DiaDeVentas, Medida, ProductoReporte, ReporteProductos, TotalesVentas } from './types';
 
-/** Cambio en porcentaje. null cuando no hay con qué comparar: desde cero (o desde una pérdida) no hay porcentaje. */
-export const variacion = (actual: number | null, anterior: number | null): number | null =>
-  actual === null || anterior === null || anterior <= 0 ? null : Math.round(((actual - anterior) / anterior) * 100);
+/** Con menos, una sola venta mueve el porcentaje y parecería una tendencia. */
+export const MIN_VENTAS_PARA_PORCENTAJE = 10;
+
+export type Comparacion = 'SIN_HISTORIA' | 'SIN_VENTAS' | 'POCAS' | 'PORCENTAJE';
+
+/** Hasta dónde se puede comparar con el período anterior sin decir algo que los datos no respaldan. */
+export const comparacionDe = ({ totales, anterior }: Pick<ReporteProductos, 'totales' | 'anterior'>): Comparacion => {
+  if (!anterior.completo) return 'SIN_HISTORIA';
+  if (anterior.totales.ventas === 0) return 'SIN_VENTAS';
+  return Math.min(totales.ventas, anterior.totales.ventas) < MIN_VENTAS_PARA_PORCENTAJE ? 'POCAS' : 'PORCENTAJE';
+};
+
+/** "+30 %", "-7 %", "Igual" o "Casi igual". null cuando no hay porcentaje: desde cero o desde una pérdida. */
+export const cambioEnPalabras = (actual: number | null, anterior: number | null): string | null => {
+  if (actual === null || anterior === null || anterior <= 0) return null;
+  if (actual === anterior) return 'Igual';
+  const porcentaje = Math.round(((actual - anterior) / anterior) * 100);
+  if (porcentaje === 0) return 'Casi igual';
+  return `${porcentaje > 0 ? '+' : ''}${porcentaje} %`;
+};
+
+export const promedioPorVenta = ({ vendido, ventas }: TotalesVentas): number | null => (ventas > 0 ? vendido / ventas : null);
 
 export interface PuntoDeVentas {
   desde: string;
@@ -50,16 +69,24 @@ export interface DiaDeLaSemana {
   vendido: number;
 }
 
-const DIAS_PARA_COMPARAR = 14;
+const DIAS_PARA_COMPARAR = 21;
 
-/** Promedio de cada día de la semana. Con menos de dos semanas sería un solo dato: devuelve null. */
+/** Los días que se pueden promediar: ni hoy, que no terminó, ni los de antes de la primera venta. null si no queda ninguno. */
+export const diasCompletos = ({ desde, hasta, enCurso, ventasDesde }: Pick<ReporteProductos, 'desde' | 'hasta' | 'enCurso' | 'ventasDesde'>): { desde: string; hasta: string } | null => {
+  if (!ventasDesde) return null;
+  const inicio = ventasDesde > desde ? ventasDesde : desde;
+  const fin = enCurso ? sumarDias(hasta, -1) : hasta;
+  return inicio <= fin ? { desde: inicio, hasta: fin } : null;
+};
+
+/** Promedio de cada día de la semana. Con menos de tres de cada uno no dice nada: devuelve null. */
 export const porDiaDeSemana = (dias: readonly DiaDeVentas[], desde: string, hasta: string): DiaDeLaSemana[] | null => {
   const total = cantidadDeDias(desde, hasta);
   if (total < DIAS_PARA_COMPARAR) return null;
   const primero = diaDeSemana(desde);
   return DIAS_SEMANA.map((nombre, indice) => {
     const veces = Math.floor((total - 1 - ((indice - primero + 7) % 7)) / 7) + 1;
-    const suyos = dias.filter(({ fecha }) => diaDeSemana(fecha) === indice);
+    const suyos = dias.filter(({ fecha }) => fecha >= desde && fecha <= hasta && diaDeSemana(fecha) === indice);
     return {
       nombre,
       unidades: suyos.reduce((suma, d) => suma + d.unidades, 0) / veces,
@@ -96,11 +123,11 @@ export const porCategoria = (productos: readonly ProductoReporte[], medida: Medi
 
 export type OrdenProductos = Medida | 'ganancia' | 'enReparaciones';
 
-/** El ranking por lo elegido. Uno sin ese dato no entra: "0 usados" o "sin costo" no es estar último. */
+/** El ranking por lo elegido. Uno sin ese dato, o con la ganancia a medias, no entra: no es estar último. */
 export const ordenarProductos = (productos: readonly ProductoReporte[], orden: OrdenProductos, masPrimero: boolean): ProductoReporte[] => {
   const sentido = masPrimero ? -1 : 1;
   return productos
-    .filter((p) => (orden === 'enReparaciones' ? p.enReparaciones > 0 : p.unidades > 0 && p[orden] !== null))
+    .filter((p) => (orden === 'enReparaciones' ? p.enReparaciones > 0 : p.unidades > 0 && (orden !== 'ganancia' || p.unidadesSinCosto === 0)))
     .sort((a, b) => ((a[orden] ?? 0) - (b[orden] ?? 0)) * sentido || a.nombre.localeCompare(b.nombre, 'es'));
 };
 

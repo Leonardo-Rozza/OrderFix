@@ -30,14 +30,23 @@ export interface ProductoReporte {
 export interface ReporteProductos {
   desde: string;
   hasta: string;
+  /** Fecha y hora de Argentina en que se sacaron los números. */
+  calculado: string;
+  /** El período termina hoy, que todavía no terminó. */
+  enCurso: boolean;
   totales: TotalesVentas;
-  anterior: { desde: string; hasta: string; totales: TotalesVentas };
+  /** completo: el taller ya registraba ventas desde el primer día. Si no, compararlo sería falso. */
+  anterior: { desde: string; hasta: string; completo: boolean; totales: TotalesVentas };
+  /** Día de la primera venta sin anular; null si no hay ninguna. */
+  ventasDesde: string | null;
   usoEnReparacionesDesde: string;
   /** Solo los días con ventas. */
   dias: DiaDeVentas[];
   /** Del más vendido al menos vendido. */
   productos: ProductoReporte[];
 }
+
+export type Prioridad = 'ALTA' | 'MEDIA' | 'BAJA';
 
 export interface CompraSugerida {
   articuloId: number;
@@ -51,6 +60,7 @@ export interface CompraSugerida {
   porMes: number | null;
   seAcaba: string | null;
   comprarEl: string;
+  prioridad: Prioridad;
   cantidad: number | null;
   costo: number | null;
 }
@@ -77,6 +87,8 @@ export interface ReposicionProductos {
   quietos: ArticuloQuieto[];
   quietosCantidad: number;
   quietosCosto: number | null;
+  /** Cuántos quedan fuera de `quietosCosto`. */
+  quietosSinCosto: number;
 }
 
 /** Con qué se miden los gráficos. */

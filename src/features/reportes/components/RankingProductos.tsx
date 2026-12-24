@@ -42,13 +42,13 @@ export const RankingProductos = ({ productos, onFiltrar }: Props) => {
   const filas = useMemo(() => ordenarProductos(productos, orden, masPrimero), [productos, orden, masPrimero]);
   const maximo = Math.max(0, ...filas.map((p) => p[orden] ?? 0));
   const visibles = todos ? filas : filas.slice(0, VISIBLES);
-  const sinCosto = orden === 'ganancia' ? productos.filter((p) => p.unidades > 0 && p.ganancia === null).length : 0;
+  const sinCosto = orden === 'ganancia' ? productos.filter((p) => p.unidades > 0 && p.unidadesSinCosto > 0).length : 0;
   const titulo = orden === 'enReparaciones' ? 'Los más y los menos usados' : 'Lo más y lo menos vendido';
 
   return (
     <Tarjeta
       titulo={titulo}
-      detalle="Tocá un producto para ver solo sus números."
+      detalle={`Entre lo que ${orden === 'enReparaciones' ? 'se usó' : 'se vendió'} al menos una vez. Tocá un producto para ver solo sus números.`}
       accion={(
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <div className={`${segmentedGroup} flex flex-1 sm:flex-none`} role="group" aria-label="Desde dónde ordenar">
@@ -107,7 +107,7 @@ export const RankingProductos = ({ productos, onFiltrar }: Props) => {
       )}
       {filas.length > 0 && sinCosto > 0 && (
         <p className="mt-3 text-[13px] text-text-2">
-          {sinCosto === 1 ? 'Un producto no aparece porque no tiene costo.' : `${sinCosto} productos no aparecen porque no tienen costo.`}
+          {sinCosto === 1 ? 'Un producto no aparece porque le falta el costo en alguna venta.' : `${sinCosto} productos no aparecen porque les falta el costo en alguna venta.`}
         </p>
       )}
     </Tarjeta>

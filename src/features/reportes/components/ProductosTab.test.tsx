@@ -9,17 +9,17 @@ import type { ProductoReporte, ReporteProductos, ReposicionProductos } from '../
 
 const mocks = vi.hoisted(() => ({ telefono: '11 5555-0000' as string | null, inventario: true }));
 vi.mock('../../../api/queries/suscripcion.queries', () => ({ useFunciones: () => ({ inventario: mocks.inventario, ventas: true }) }));
-vi.mock('../../../api/queries/perfil.queries', () => ({ usePerfilQuery: () => ({ data: { taller: { telefono: mocks.telefono } }, isPending: false }) }));
+vi.mock('../../../api/queries/perfil.queries', () => ({ usePerfilQuery: () => ({ data: { taller: { nombre: 'Celulares Sur', telefono: mocks.telefono } }, isPending: false }) }));
 
 import { ProductosTab } from './ProductosTab';
 
 const producto = (articuloId: number | null, nombre: string, unidades: number, datos: Partial<ProductoReporte> = {}): ProductoReporte => ({
   articuloId, nombre, categoria: 'Fundas', stock: 5, unidades, vendido: unidades * 1000, ganancia: unidades * 400, unidadesSinCosto: 0, enReparaciones: 0, ...datos,
 });
-const totales = { ventas: 4, unidades: 10, vendido: 10000, ganancia: 4000, unidadesSinCosto: 0 };
+const totales = { ventas: 20, unidades: 10, vendido: 10000, ganancia: 4000, unidadesSinCosto: 0 };
 const base: ReporteProductos = {
-  desde: '2026-12-01', hasta: '2026-12-24', totales,
-  anterior: { desde: '2026-11-01', hasta: '2026-11-24', totales: { ...totales, vendido: 8000, unidades: 20, ventas: 4 } },
+  desde: '2026-12-01', hasta: '2026-12-24', calculado: '2026-12-24T12:00:00', enCurso: true, totales, ventasDesde: '2026-06-01',
+  anterior: { desde: '2026-11-01', hasta: '2026-11-24', completo: true, totales: { ...totales, vendido: 8000, unidades: 20, ventas: 20 } },
   usoEnReparacionesDesde: '2026-12-16',
   dias: [{ fecha: '2026-12-18', unidades: 7, vendido: 7000 }, { fecha: '2026-12-21', unidades: 3, vendido: 3000 }],
   productos: [
@@ -30,12 +30,12 @@ const base: ReporteProductos = {
 const compras: ReposicionProductos = {
   dias: 60, demora: 7, cobertura: 30,
   comprar: [
-    { articuloId: 3, nombre: 'Módulo', categoria: 'Pantallas', stock: 0, stockMinimo: 0, motivo: 'RITMO', unidades: 6, porMes: 6.5, seAcaba: '2026-12-24', comprarEl: '2026-12-24', cantidad: 8, costo: 80000 },
-    { articuloId: 1, nombre: 'Funda A', categoria: 'Fundas', stock: 5, stockMinimo: 1, motivo: 'RITMO', unidades: 7, porMes: 7, seAcaba: '2027-01-14', comprarEl: '2027-01-03', cantidad: 7, costo: null },
-    { articuloId: 9, nombre: 'Vidrio', categoria: null, stock: 2, stockMinimo: 2, motivo: 'MINIMO', unidades: 0, porMes: null, seAcaba: null, comprarEl: '2026-12-24', cantidad: null, costo: null },
+    { articuloId: 3, nombre: 'Módulo', categoria: 'Pantallas', stock: 0, stockMinimo: 0, motivo: 'RITMO', unidades: 6, porMes: 6.5, seAcaba: '2026-12-24', comprarEl: '2026-12-24', prioridad: 'ALTA', cantidad: 8, costo: 80000 },
+    { articuloId: 1, nombre: 'Funda A', categoria: 'Fundas', stock: 5, stockMinimo: 1, motivo: 'RITMO', unidades: 7, porMes: 7, seAcaba: '2027-01-14', comprarEl: '2027-01-03', prioridad: 'BAJA', cantidad: 7, costo: null },
+    { articuloId: 9, nombre: 'Vidrio', categoria: null, stock: 2, stockMinimo: 2, motivo: 'MINIMO', unidades: 0, porMes: null, seAcaba: null, comprarEl: '2026-12-24', prioridad: 'ALTA', cantidad: null, costo: null },
   ],
   masAdelante: 1, faltanDatos: 2, costoTotal: 80000, sinCosto: 2, quietosDesde: null,
-  quietos: [{ articuloId: 7, nombre: 'Auricular', categoria: null, stock: 3, costo: 9000 }], quietosCantidad: 1, quietosCosto: 9000,
+  quietos: [{ articuloId: 7, nombre: 'Auricular', categoria: null, stock: 3, costo: 9000 }], quietosCantidad: 1, quietosCosto: 9000, quietosSinCosto: 0,
 };
 
 let pedidos: string[] = [];
@@ -68,12 +68,46 @@ describe('ProductosTab', () => {
   it('muestra las cifras del período comparadas con el anterior', async () => {
     abrir();
     const resumen = await screen.findByRole('region', { name: 'Resumen de ventas' });
-    expect(texto(resumen)).toContain('Vendido$ 10.000+25 %');
-    expect(texto(resumen)).toContain('Unidades10-50 %');
-    expect(texto(resumen)).toContain('Ventas4Igual');
-    expect(texto(resumen)).toContain('Promedio por venta$ 2.500');
-    expect(texto(resumen)).toContain('del 1 al 24 de noviembre de 2026');
+    expect(texto(resumen)).toContain('Vendido$ 10.000+25 %, antes $ 8.000');
+    expect(texto(resumen)).toContain('Unidades10-50 %, antes 20');
+    expect(texto(resumen)).toContain('Ventas20Igual, antes 20');
+    expect(texto(resumen)).toContain('Promedio por venta$ 500');
+    expect(texto(resumen)).toContain('Ganancia$ 4.000Igual, antes $ 4.000');
+    expect(texto(resumen)).toContain('Datos de las 12:00. «Antes» es lo vendido del 1 al 24 de noviembre de 2026, hasta esta misma hora.');
     expect(pedidos).toEqual(['?desde=2026-12-01&hasta=2026-12-24']);
+  });
+
+  it('sin historia suficiente no compara, y dice desde cuándo hay datos', async () => {
+    servir({ ventasDesde: '2026-11-20', anterior: { ...base.anterior, completo: false } });
+    abrir();
+    const resumen = await screen.findByRole('region', { name: 'Resumen de ventas' });
+    expect(texto(resumen)).not.toMatch(/%|antes/);
+    expect(texto(resumen)).toContain('Todavía no hay con qué comparar: la primera venta registrada es del 20 de noviembre de 2026.');
+  });
+
+  it('con pocas ventas muestra el valor anterior pero no un porcentaje, y explica por qué', async () => {
+    servir({ totales: { ...totales, ventas: 4 } });
+    abrir();
+    const resumen = await screen.findByRole('region', { name: 'Resumen de ventas' });
+    expect(texto(resumen)).toContain('Vendido$ 10.000antes $ 8.000');
+    expect(texto(resumen)).not.toContain('%');
+    expect(texto(resumen)).toContain('Con menos de 10 ventas en uno de los dos períodos no mostramos porcentajes');
+  });
+
+  it('la ganancia con costos faltantes no se compara', async () => {
+    servir({ totales: { ...totales, unidadesSinCosto: 2 } });
+    abrir();
+    const resumen = await screen.findByRole('region', { name: 'Resumen de ventas' });
+    expect(texto(resumen)).toMatch(/Ganancia\$ 4\.000Datos de las/);
+    expect(texto(resumen)).toContain('La ganancia no cuenta 2 unidades sin costo cargado.');
+  });
+
+  it('explica cómo se calcula cada número', async () => {
+    const { user } = abrir();
+    const titulo = await screen.findByText('Cómo se calculan estos números');
+    expect(screen.getByText(/la decisión es tuya/)).not.toBeVisible();
+    await user.click(titulo);
+    expect(screen.getByText(/la decisión es tuya/)).toBeVisible();
   });
 
   it('el gráfico arranca en el mejor día y con las flechas se leen los demás', async () => {
@@ -111,7 +145,7 @@ describe('ProductosTab', () => {
     await user.selectOptions(within(ranking).getByRole('combobox', { name: 'Ordenar productos por' }), 'enReparaciones');
     expect(nombres()[0]).toMatch(/^Módulo6 unidades.*sin stock/);
     await user.selectOptions(within(ranking).getByRole('combobox', { name: 'Ordenar productos por' }), 'ganancia');
-    expect(within(ranking).getByText('Un producto no aparece porque no tiene costo.')).toBeVisible();
+    expect(within(ranking).getByText('Un producto no aparece porque le falta el costo en alguna venta.')).toBeVisible();
   });
 
   it('tocar un producto o una categoría filtra todo, queda en la URL y se puede quitar', async () => {
@@ -131,14 +165,14 @@ describe('ProductosTab', () => {
     expect(router.state.location.search).toBe('?mes=2026-12');
   });
 
-  it('dice qué comprar, por qué, hasta cuándo y cuánto; la demora se recuerda', async () => {
+  it('recomienda qué comprar, por qué, con qué prioridad y cuánto, sin dar órdenes; la demora se recuerda', async () => {
     const { user } = abrir();
-    const comprar = await screen.findByRole('region', { name: 'Qué volver a comprar' });
+    const comprar = await screen.findByRole('region', { name: 'Recomendación de compra' });
     const filas = within(comprar).getAllByRole('listitem').map(texto);
-    expect(filas[0]).toBe('MóduloSin stock, PantallasSalen unos 6,5 por mes y no queda ninguno.Comprá ya8 unidades, $ 80.000');
-    expect(filas[1]).toBe('Funda AQuedan 5, FundasSalen unos 7 por mes, se acaba el 14 de enero.Hasta el 3 de enero7 unidades');
-    expect(filas[2]).toBe('VidrioQuedan 2Llegó a su mínimo de 2.Comprá yaCantidad: a tu criterio');
-    expect(texto(comprar)).toContain('Comprar todo cuesta unos $ 80.000, sin contar 2 artículos');
+    expect(filas[0]).toBe('MóduloSin stock, PantallasSalen unos 6,5 por mes y no queda ninguno.Prioridad altaUnas 8 unidades, $ 80.000');
+    expect(filas[1]).toBe('Funda AQuedan 5, FundasSalen unos 7 por mes: a ese paso alcanza hasta el 14 de enero.Prioridad bajaAntes del 3 de eneroUnas 7 unidades');
+    expect(filas[2]).toBe('VidrioQuedan 2Llegó a su mínimo de 2.Prioridad altaCantidad: a tu criterio');
+    expect(texto(comprar)).toContain('Todo lo recomendado suma unos $ 80.000 según los costos que cargaste, sin contar 2 artículos');
     expect(texto(comprar)).toContain('De 2 artículos todavía no hay datos');
     await user.selectOptions(within(comprar).getByRole('combobox'), '15');
     await waitFor(() => expect(pedidosCompras.at(-1)).toBe('?demora=15'));
@@ -157,10 +191,14 @@ describe('ProductosTab', () => {
     expect(texto(await screen.findByRole('region', { name: 'Los más y los menos usados' }))).toContain('Módulo6 unidades');
   });
 
-  it('lo que no se mueve dice cuánto costó, o desde cuándo se va a saber', async () => {
+  it('lo que no se mueve dice cuánto suma y a cuántos les falta el costo, o desde cuándo se va a saber', async () => {
     const { unmount } = abrir();
-    expect(texto(await screen.findByRole('region', { name: 'Lo que no se mueve' }))).toContain('1 artículo que te costaron $ 9.000');
+    expect(texto(await screen.findByRole('region', { name: 'Lo que no se mueve' }))).toContain('1 artículo, $ 9.000 según el costo que cargaste.');
     unmount();
+    servir({}, { quietosCantidad: 3, quietosSinCosto: 2 });
+    const otra = abrir();
+    expect(texto(await screen.findByRole('region', { name: 'Lo que no se mueve' }))).toContain('sin contar 2 que no tienen costo.');
+    otra.unmount();
     servir({}, { quietosDesde: '2027-01-15', quietos: [], quietosCantidad: 0, quietosCosto: null });
     abrir();
     expect(await screen.findByText(/desde el 15 de enero/)).toBeVisible();
@@ -171,7 +209,7 @@ describe('ProductosTab', () => {
     abrir();
     expect(await screen.findByText('No hubo ventas de mostrador en el período')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Ir a Ventas' })).toHaveAttribute('href', '/ventas');
-    expect(await screen.findByRole('region', { name: 'Qué volver a comprar' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Recomendación de compra' })).toBeVisible();
   });
 
   it('un período rechazado se explica y un error se puede reintentar', async () => {
@@ -200,19 +238,23 @@ describe('Resumen por WhatsApp', () => {
     const { user } = abrir();
     const boton = await screen.findByRole('button', { name: 'Enviar resumen por WhatsApp' });
     await waitFor(() => expect(boton).toBeEnabled());
-    await screen.findByRole('region', { name: 'Qué volver a comprar' });
+    await screen.findByRole('region', { name: 'Recomendación de compra' });
     await user.click(boton);
     return { user, dialogo: screen.getByRole('dialog', { name: 'Enviar resumen por WhatsApp' }) };
   };
   const mensajeDe = (enlace: HTMLElement) => new URL(enlace.getAttribute('href') ?? '').searchParams.get('text') ?? '';
 
-  it('muestra el mensaje y abre WhatsApp al número del taller, sin la ganancia salvo que se pida', async () => {
+  it('pregunta por el mes, sin mostrar el mensaje, y abre WhatsApp al número del taller', async () => {
     const { user, dialogo } = await abrirResumen();
     const enviar = within(dialogo).getByRole('link', { name: 'Enviar al taller' });
     expect(enviar.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5491155550000\?text=/);
-    expect(mensajeDe(enviar)).toBe(texto(within(dialogo).getByRole('region', { name: 'Mensaje' })));
+    expect(texto(dialogo)).toContain('¿Querés enviar por WhatsApp el resumen de ventas de diciembre de 2026?');
+    expect(texto(dialogo)).toContain('Del 1 al 24 de diciembre de 2026, hasta las 12:00 de hoy.');
+    expect(texto(dialogo)).toContain('Se abre el chat del taller, 11 5555-0000');
+    expect(texto(dialogo)).not.toContain('Funda A');
+    expect(mensajeDe(enviar)).toContain('*Resumen de ventas de diciembre de 2026*\nCelulares Sur');
     expect(mensajeDe(enviar)).toContain('1. Funda A: 7 unidades');
-    expect(mensajeDe(enviar)).toContain('Módulo: ya, 8 unidades');
+    expect(mensajeDe(enviar)).toContain('Módulo: prioridad alta, unas 8 unidades');
     expect(mensajeDe(enviar)).not.toMatch(/ganancia/i);
     await user.click(within(dialogo).getByRole('checkbox', { name: /Incluir la ganancia/ }));
     expect(mensajeDe(enviar)).toContain('Ganancia: $ 4.000');
@@ -224,12 +266,5 @@ describe('Resumen por WhatsApp', () => {
     expect(within(dialogo).queryByRole('link', { name: 'Enviar al taller' })).not.toBeInTheDocument();
     expect(within(dialogo).getByRole('link', { name: 'Cargarlo en Cuenta' })).toHaveAttribute('href', '/cuenta');
     expect(within(dialogo).getByRole('link', { name: 'Elegir contacto' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\?text=/);
-  });
-
-  it('se puede copiar', async () => {
-    const { user, dialogo } = await abrirResumen();
-    await user.click(within(dialogo).getByRole('button', { name: 'Copiar texto' }));
-    expect(await within(dialogo).findByText('Texto copiado')).toBeVisible();
-    expect(await navigator.clipboard.readText()).toContain('*Resumen de ventas*');
   });
 });

@@ -111,7 +111,7 @@ export const MODULES: ModuleSection[] = [
       'También podés vender algo que no está en el inventario, con su nombre y su precio.',
       'En efectivo te dice cuánto vuelto dar. Si te equivocaste, deshacés la venta en el momento.',
       'Cada venta queda en Cobros con quién la hizo, y su ganancia se ve aparte de la de las reparaciones.',
-      'En Números ves qué se vendió más y qué menos, qué días vendés más, qué conviene volver a comprar y hasta qué día. El resumen lo podés mandar por WhatsApp al taller.',
+      'En Números ves qué se vendió más y qué menos, qué días vendés más y una recomendación de compra estimada con tus propios datos. El resumen lo podés mandar por WhatsApp al taller.',
       'No emite facturas ni procesa pagos.',
     ],
   },

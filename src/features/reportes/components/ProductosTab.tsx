@@ -14,6 +14,7 @@ import { useReporteProductosQuery, useReposicionQuery } from '../api/reportes.qu
 import type { Medida } from '../types';
 import { useDemoraProveedor } from '../useDemoraProveedor';
 import { useFiltroReporte } from '../useFiltroReporte';
+import { ComoSeCalcula } from './ComoSeCalcula';
 import { FiltrosReporte } from './FiltrosReporte';
 import { KpisReporte } from './KpisReporte';
 import { PorCategoria } from './PorCategoria';
@@ -97,7 +98,7 @@ export const ProductosTab = ({ periodo }: { periodo: PeriodoNumeros }) => {
                       {ranking}
                     </div>
                     <div className="min-w-0 space-y-4">
-                      <PorDiaDeSemana dias={data.dias} desde={data.desde} hasta={data.hasta} medida={medida} />
+                      <PorDiaDeSemana reporte={data} medida={medida} />
                       {/* Con un producto o una categoría elegida sería una sola barra. */}
                       {!filtro.articuloId && !filtro.categoria && <PorCategoria productos={data.productos} medida={medida} onFiltrar={filtrar} onOrganizar={organizar} />}
                     </div>
@@ -111,18 +112,19 @@ export const ProductosTab = ({ periodo }: { periodo: PeriodoNumeros }) => {
             </>
           )}
 
-        {reposicion.isLoading ? <Esqueleto label="Cargando qué volver a comprar" />
+        {reposicion.isLoading ? <Esqueleto label="Cargando la recomendación de compra" />
           : reposicion.isError || !reposicion.data ? (
-            <div className={`${card} overflow-hidden`}><ErrorState onRetry={() => void reposicion.refetch()} message="No pudimos calcular qué volver a comprar." /></div>
+            <div className={`${card} overflow-hidden`}><ErrorState onRetry={() => void reposicion.refetch()} message="No pudimos calcular la recomendación de compra." /></div>
           ) : (
             <>
               <QueComprar datos={reposicion.data} demora={demora} onDemora={setDemora} hoy={hoy} />
               <SinMovimiento datos={reposicion.data} />
             </>
           )}
+        <ComoSeCalcula />
       </div>
 
-      {resumenAbierto && data && <ResumenWhatsapp reporte={data} reposicion={reposicion.data} filtro={nombreFiltro} hoy={hoy} onClose={() => setResumenAbierto(false)} />}
+      {resumenAbierto && data && <ResumenWhatsapp reporte={data} reposicion={reposicion.data} filtro={nombreFiltro} onClose={() => setResumenAbierto(false)} />}
       {organizando && <OrganizarCategoriasModal onClose={() => setOrganizando(false)} />}
     </div>
   );

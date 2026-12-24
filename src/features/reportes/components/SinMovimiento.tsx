@@ -9,7 +9,7 @@ import { Tarjeta } from './Tarjeta';
 const VISIBLES = 6;
 
 /** Lo que está en el estante y no sale: para no volver a comprarlo o ponerlo en oferta. */
-export const SinMovimiento = ({ datos: { quietos, quietosCantidad, quietosCosto, quietosDesde, dias } }: { datos: ReposicionProductos }) => {
+export const SinMovimiento = ({ datos: { quietos, quietosCantidad, quietosCosto, quietosSinCosto, quietosDesde, dias } }: { datos: ReposicionProductos }) => {
   const [todos, setTodos] = useState(false);
   if (quietosDesde) {
     return (
@@ -19,13 +19,14 @@ export const SinMovimiento = ({ datos: { quietos, quietosCantidad, quietosCosto,
     );
   }
   return (
-    <Tarjeta titulo="Lo que no se mueve" detalle={`Tienen stock y no salió ninguno en los últimos ${dias} días.`}>
+    <Tarjeta titulo="Lo que no se mueve" detalle={`Llevan 30 días o más en stock y no registran ninguna salida en los últimos ${dias} días.`}>
       {quietos.length === 0 ? (
-        <p className="text-[13.5px] text-text-2">Todo lo que tenés en stock tuvo alguna salida.</p>
+        <p className="text-[13.5px] text-text-2">No hay ninguno: todo lo que lleva un mes en stock tuvo alguna salida.</p>
       ) : (
         <>
           <p className="text-[14px] text-text">
-            {contar(quietosCantidad, 'artículo', 'artículos')}{quietosCosto !== null && <> que te costaron <strong>{formatMoney(quietosCosto)}</strong></>}.
+            {contar(quietosCantidad, 'artículo', 'artículos')}{quietosCosto !== null && <>, <strong>{formatMoney(quietosCosto)}</strong> según el costo que cargaste</>}
+            {quietosCosto !== null && quietosSinCosto > 0 && `, sin contar ${contar(quietosSinCosto, 'que no tiene costo', 'que no tienen costo')}`}.
           </p>
           <ul className="mt-2 sm:grid sm:grid-cols-2 sm:gap-x-8">
             {(todos ? quietos : quietos.slice(0, VISIBLES)).map((q) => (

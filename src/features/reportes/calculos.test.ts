@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { agruparDias, escala, mejorDia, ordenarProductos, porCategoria, porDiaDeSemana, variacion } from './calculos';
+import {
+  agruparDias, cambioEnPalabras, comparacionDe, diasCompletos, escala, mejorDia, ordenarProductos, porCategoria, porDiaDeSemana,
+} from './calculos';
 import type { ProductoReporte } from './types';
 
 const producto = (nombre: string, datos: Partial<ProductoReporte> = {}): ProductoReporte => ({
@@ -7,14 +9,50 @@ const producto = (nombre: string, datos: Partial<ProductoReporte> = {}): Product
 });
 const dia = (fecha: string, vendido: number, unidades = 1) => ({ fecha, vendido, unidades });
 
-describe('variacion', () => {
+describe('cambioEnPalabras', () => {
   it('es el cambio en porcentaje, y sin nada antes no se puede calcular', () => {
-    expect(variacion(150, 100)).toBe(50);
-    expect(variacion(50, 200)).toBe(-75);
-    expect(variacion(10, 0)).toBeNull();
-    expect(variacion(null, 100)).toBeNull();
+    expect(cambioEnPalabras(150, 100)).toBe('+50 %');
+    expect(cambioEnPalabras(50, 200)).toBe('-75 %');
+    expect(cambioEnPalabras(10, 0)).toBeNull();
+    expect(cambioEnPalabras(null, 100)).toBeNull();
     // De perder a ganar no hay un porcentaje que se entienda.
-    expect(variacion(100, -50)).toBeNull();
+    expect(cambioEnPalabras(100, -50)).toBeNull();
+  });
+
+  it('dice «Igual» solo cuando es igual', () => {
+    expect(cambioEnPalabras(100, 100)).toBe('Igual');
+    expect(cambioEnPalabras(100_300, 100_000)).toBe('Casi igual');
+    expect(cambioEnPalabras(99_700, 100_000)).toBe('Casi igual');
+  });
+});
+
+describe('comparacionDe', () => {
+  const totales = (ventas: number) => ({ ventas, unidades: ventas, vendido: ventas * 1000, ganancia: null, unidadesSinCosto: 0 });
+  const comparar = (ahora: number, antes: number, completo = true) =>
+    comparacionDe({ totales: totales(ahora), anterior: { desde: '2026-11-01', hasta: '2026-11-24', completo, totales: totales(antes) } });
+
+  it('no compara con días en los que el taller todavía no registraba ventas', () => {
+    expect(comparar(50, 40, false)).toBe('SIN_HISTORIA');
+    expect(comparar(50, 0)).toBe('SIN_VENTAS');
+  });
+
+  it('el porcentaje necesita diez ventas en los dos períodos', () => {
+    expect(comparar(10, 10)).toBe('PORCENTAJE');
+    expect(comparar(9, 40)).toBe('POCAS');
+    expect(comparar(40, 9)).toBe('POCAS');
+  });
+});
+
+describe('diasCompletos', () => {
+  const de = (datos: Partial<Parameters<typeof diasCompletos>[0]>) =>
+    diasCompletos({ desde: '2026-12-01', hasta: '2026-12-24', enCurso: true, ventasDesde: '2026-01-01', ...datos });
+
+  it('deja afuera el día de hoy y los de antes de la primera venta', () => {
+    expect(de({})).toEqual({ desde: '2026-12-01', hasta: '2026-12-23' });
+    expect(de({ enCurso: false })).toEqual({ desde: '2026-12-01', hasta: '2026-12-24' });
+    expect(de({ ventasDesde: '2026-12-10' })).toEqual({ desde: '2026-12-10', hasta: '2026-12-23' });
+    expect(de({ ventasDesde: '2026-12-24' })).toBeNull();
+    expect(de({ ventasDesde: null })).toBeNull();
   });
 });
 
@@ -46,15 +84,21 @@ describe('agruparDias', () => {
 
 describe('porDiaDeSemana', () => {
   it('es un promedio: un período con cinco lunes no hace ganar al lunes', () => {
-    // Del lunes 30/11 al lunes 14/12: tres lunes y dos de cada uno de los demás.
-    const semana = porDiaDeSemana([dia('2026-11-30', 300), dia('2026-12-07', 300), dia('2026-12-14', 300), dia('2026-12-01', 800)], '2026-11-30', '2026-12-14');
+    // Del lunes 30/11 al lunes 21/12: cuatro lunes y tres de cada uno de los demás.
+    const semana = porDiaDeSemana([dia('2026-11-30', 300), dia('2026-12-07', 300), dia('2026-12-14', 300), dia('2026-12-21', 300), dia('2026-12-01', 1200)], '2026-11-30', '2026-12-21');
     expect(semana?.map((d) => d.nombre)).toEqual(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']);
     expect(semana?.[0].vendido).toBe(300);
     expect(semana?.[1].vendido).toBe(400);
   });
 
-  it('con menos de dos semanas no dice nada', () => {
-    expect(porDiaDeSemana([dia('2026-12-01', 100)], '2026-12-01', '2026-12-13')).toBeNull();
+  it('las ventas de fuera de esos días no entran', () => {
+    // La del martes 22 es de hoy: no suma, y tampoco agrega un martes al promedio.
+    const semana = porDiaDeSemana([dia('2026-12-01', 900), dia('2026-12-22', 9000)], '2026-12-01', '2026-12-21');
+    expect(semana?.[1].vendido).toBe(300);
+  });
+
+  it('con menos de tres semanas no dice nada', () => {
+    expect(porDiaDeSemana([dia('2026-12-01', 100)], '2026-12-01', '2026-12-20')).toBeNull();
   });
 });
 
@@ -79,7 +123,7 @@ it('porCategoria suma y deja aparte los sin categoría y los sueltos', () => {
 describe('ordenarProductos', () => {
   const productos = [
     producto('A', { unidades: 5, vendido: 100, ganancia: 50 }),
-    producto('B', { unidades: 1, vendido: 900, ganancia: null }),
+    producto('B', { unidades: 1, vendido: 900, ganancia: null, unidadesSinCosto: 1 }),
     producto('C', { unidades: 3, vendido: 300, ganancia: -20 }),
     producto('D', { enReparaciones: 7 }),
   ];
@@ -95,8 +139,10 @@ describe('ordenarProductos', () => {
     expect(nombres('unidades', false)).toEqual(['B', 'C', 'A']);
   });
 
-  it('por ganancia, los que no tienen costo no entran', () => {
+  it('por ganancia, los que no tienen costo en todas sus ventas no entran', () => {
     expect(nombres('ganancia', true)).toEqual(['A', 'C']);
+    const aMedias = [...productos, producto('E', { unidades: 9, vendido: 900, ganancia: 800, unidadesSinCosto: 1 })];
+    expect(ordenarProductos(aMedias, 'ganancia', true).map((p) => p.nombre)).toEqual(['A', 'C']);
   });
 });
 

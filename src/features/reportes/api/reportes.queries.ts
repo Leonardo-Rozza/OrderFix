@@ -6,7 +6,10 @@ import { queryKeys, type ReporteQueryParams, type ReposicionQueryParams } from '
 import type { Articulo } from '../../../types';
 import type { ReporteProductos, ReposicionProductos } from '../types';
 
-/** Al cambiar un filtro queda lo anterior a la vista, atenuado, hasta que llega lo nuevo. */
+/**
+ * Al cambiar un filtro queda lo anterior a la vista, atenuado, hasta que llega lo nuevo. Se vuelven a pedir cada vez
+ * que se entra: otra persona pudo vender mientras tanto.
+ */
 export const useReporteProductosQuery = (params: ReporteQueryParams, enabled = true) => useQuery({
   queryKey: queryKeys.reportes.productos(params),
   queryFn: async () => {
@@ -15,6 +18,7 @@ export const useReporteProductosQuery = (params: ReporteQueryParams, enabled = t
   },
   enabled,
   placeholderData: keepPreviousData,
+  staleTime: 0,
 });
 
 export const useReposicionQuery = (params: ReposicionQueryParams, enabled = true) => useQuery({
@@ -25,6 +29,7 @@ export const useReposicionQuery = (params: ReposicionQueryParams, enabled = true
   },
   enabled,
   placeholderData: keepPreviousData,
+  staleTime: 0,
 });
 
 /** Artículos para filtrar. A diferencia de los selectores de venta, uno sin stock también se puede elegir. */

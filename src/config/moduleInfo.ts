@@ -6,7 +6,7 @@
 export const MODULE_INFO = {
   numeros: {
     title: 'Qué muestra Números',
-    text: 'Acá ves cuánto entró y cuánto dejaron las reparaciones, de un mes o de las fechas que elijas; el período es el mismo en las tres pestañas. Cobros son los pagos que registraste, de reparaciones y de ventas; Ganancias cuenta las reparaciones entregadas, se hayan cobrado o no, con el costo de sus repuestos, y muestra aparte las ventas de mostrador. Productos dice qué se vende más y menos, qué conviene volver a comprar y qué no se mueve. No se restan gastos como alquiler o sueldos.',
+    text: 'Acá ves cuánto entró y cuánto dejaron las reparaciones, de un mes o de las fechas que elijas; el período es el mismo en las tres pestañas. Cobros son los pagos que registraste, de reparaciones y de ventas; Ganancias cuenta las reparaciones entregadas, se hayan cobrado o no, con el costo de sus repuestos, y muestra aparte las ventas de mostrador. Productos dice qué se vende más y menos, una recomendación de compra estimada con tus datos y qué no se mueve. No se restan gastos como alquiler o sueldos.',
   },
   inicio: {
     title: 'Qué muestra Inicio',

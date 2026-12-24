@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { ArticuloFormModal } from '../components/ArticuloFormModal';
 import { ArticuloFila } from '../components/ArticuloFila';
@@ -242,6 +243,7 @@ export const InventarioPage = () => {
                 Categorías
               </button>
             )}
+            {isAdmin && !motivoPlan && <Link to="/inventario/importar" className={`${btnGhost} h-11`}>Cargar desde Excel</Link>}
             {/* La configuración de precios no es una escritura de inventario: sirve también sin PRO. */}
             {isAdmin && (
               <button type="button" className={`${btnGhost} h-11`} onClick={() => setConfigAbierta(true)}>
@@ -308,6 +310,7 @@ export const InventarioPage = () => {
             <EmptyState
               title={debouncedQ ? 'Sin resultados para tu búsqueda' : VACIO[vista].title}
               hint={debouncedQ ? 'Probá con otra búsqueda.' : lecturaPlan && vista === 'activos' ? 'Con PRO podés cargar tu inventario y controlar el stock.' : VACIO[vista].hint}
+              action={vista === 'activos' && !debouncedQ && isAdmin && !motivoPlan ? <Link to="/inventario/importar" className={btnGhost}>Tengo una lista en Excel</Link> : undefined}
             />
           ) : (
             articulos.map((a) => (

@@ -95,6 +95,8 @@ export const MODULES: ModuleSection[] = [
     pro: true,
     points: [
       'Stock de cada artículo, con aviso cuando llega al mínimo.',
+      'Si ya tenés tu lista en Excel, la subís como está: elegís qué es cada columna y ves qué se carga antes de guardar.',
+      'Al sumar stock podés anotar lo que te costó y, si querés, el precio de venta lo acompaña.',
       'Si comprás en dólares, usás el oficial del Banco Central o el que te cobra tu proveedor.',
       'Con un recargo cargado, la app sugiere el precio y junta los que quedaron atrasados.',
       'Lo que ya usaste en una reparación se archiva y sigue en su historial.',

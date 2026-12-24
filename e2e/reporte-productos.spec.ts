@@ -41,8 +41,9 @@ test('Productos: el resumen pregunta por el mes y abre WhatsApp con el mensaje a
   const dialogo = page.getByRole('dialog', { name: 'Enviar resumen por WhatsApp' });
   await expect(dialogo).toContainText('¿Querés enviar por WhatsApp el resumen de ventas de diciembre de 2026?');
   await expect(dialogo).not.toContainText('Funda silicona');
-  const enlace = dialogo.getByRole('link', { name: 'Elegir contacto' });
-  await expect(enlace).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=/);
+  await expect(dialogo.getByRole('link', { name: 'Elegir otro contacto' })).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=/);
+  const enlace = dialogo.getByRole('link', { name: 'Enviar al taller' });
+  await expect(enlace).toHaveAttribute('href', /^https:\/\/wa\.me\/5491155550000\?text=/);
   const mensaje = new URL((await enlace.getAttribute('href'))!).searchParams.get('text');
   expect(mensaje).toContain('*Resumen de ventas de diciembre de 2026*');
   expect(mensaje).toContain('1. Funda silicona iPhone 13: 9 unidades');

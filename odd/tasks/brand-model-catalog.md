@@ -85,7 +85,9 @@ The owner chose Notebook and Apple and saw no models: the list was empty on purp
   - Full browser suite: 284 passed; typecheck, ESLint and build clean.
   - Not checked: iMac and Mac mini released in 2026 (Apple's pages answered "too many requests").
 
-C8 was published on 2026-12-23 (`0002a28`; Vercel and CI success, live bundle checked).
+C8 was published on 2026-12-23 (`0002a28`; Vercel success, live bundle checked). CI failed on that commit: one timing
+assertion in `FotoUploader.test.tsx`, unrelated to the catalogue, which also skipped the browser suite there. The test now
+waits for the preview address. An earlier version of this line said CI had passed; that was wrong.
 
 ## Fourth follow-up (owner's iPhone screenshot, 2026-12-23)
 The owner confirmed that C5 works but "does not feel fluid". Causes found in the code: no animation at all, full height

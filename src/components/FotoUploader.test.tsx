@@ -25,7 +25,8 @@ describe('FotoUploader — selección local', () => {
     const user = userEvent.setup();
     const { container, unmount } = render(<Harness />);
     fireEvent.change(container.querySelector('input')!, { target: { files: [file()] } });
-    expect(await screen.findByAltText('Foto local 1')).toHaveAttribute('src', 'blob:local-preview');
+    // La imagen se dibuja un instante antes de tener su dirección.
+    await waitFor(() => expect(screen.getByAltText('Foto local 1')).toHaveAttribute('src', 'blob:local-preview'));
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Quitar foto 1' })).toHaveClass('h-11', 'w-11');
     await user.click(screen.getByRole('button', { name: 'Quitar foto 1' }));

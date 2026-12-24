@@ -644,6 +644,7 @@ export const mockApi = async (page: Page, data: MockData = {}) => {
 
     // Inventario
     if (pathname.endsWith('/api/inventario/precios-atrasados') && method === 'GET') return route.fulfill({ json: preciosAtrasados });
+    if (pathname.endsWith('/api/inventario/categorias') && method === 'GET') return route.fulfill({ json: [] });
     if (pathname.endsWith('/api/inventario') && method === 'GET') return route.fulfill({ json: pageOf(articulos, url) });
     if (pathname.endsWith('/api/inventario') && method === 'POST') {
       return route.fulfill({ status: 201, json: { id: 1, stock: 0, ...(req.postDataJSON() as object) } });

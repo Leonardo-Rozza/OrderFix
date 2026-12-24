@@ -1,10 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { seedAuth } from './helpers';
+import { futureToken, seedAuth } from './helpers';
 import { mockReporte } from './reporteMock';
 
 test('Productos en el celular: el mes entero entra en el gráfico y nada se sale de la pantalla', async ({ page, context }) => {
-  await seedAuth(context);
-  await page.clock.setFixedTime(new Date('2026-12-31T15:00:00Z'));
+  const ahora = new Date('2026-12-31T15:00:00Z');
+  // La sesión se emite en la hora fija: con la del reloj real estaría vencida.
+  await seedAuth(context, futureToken('ROLE_ADMIN', { iat: ahora.getTime() / 1000 - 60 }));
+  await page.clock.setFixedTime(ahora);
   await mockReporte(page);
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 780 });

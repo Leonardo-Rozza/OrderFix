@@ -103,7 +103,7 @@ test('Números: las pestañas son tarjetas con Cobrado, Total trabajado y Gananc
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/numeros/cobros?externo=1');
 
-  await expect(page.getByRole('tablist', { name: 'Secciones de Números' }).getByRole('tab')).toHaveCount(2);
+  await expect(page.getByRole('tablist', { name: 'Secciones de Números' }).getByRole('tab')).toHaveCount(3);
   const cobros = page.getByRole('tab', { name: 'Cobros' });
   const ganancias = page.getByRole('tab', { name: 'Ganancias' });
   await expect(cobros).toHaveAttribute('aria-selected', 'true');

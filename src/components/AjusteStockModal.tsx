@@ -2,9 +2,12 @@ import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { FormActions, Modal } from './Modal';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { FormField } from './FormField';
+import { CostoDeEntrada, type CostoEscrito } from './CostoDeEntrada';
 import { inputClass, btnGhost, btnPrimary } from './ui';
 import { useAjustarStockMutation } from '../api/mutations/inventario.mutations';
 import { getCamposInvalidos } from '../api/errors';
+import { usePrecioConCosto } from '../hooks/usePrecioConCosto';
+import { useAuth } from '../store/auth.store';
 import { MOTIVO_MAX } from './articuloSchema';
 import type { Articulo } from '../types';
 
@@ -12,7 +15,8 @@ const ETIQUETA_TIPO = { entrada: 'Entrada', salida: 'Salida' } as const;
 
 interface Props {
   onClose: () => void;
-  articulo: Pick<Articulo, 'id' | 'nombre' | 'stock'>;
+  /** Sin el precio no se pregunta el costo: al vender, el ajuste es para corregir el stock y seguir cobrando. */
+  articulo: Pick<Articulo, 'id' | 'nombre' | 'stock'> & Partial<Pick<Articulo, 'precio' | 'costo' | 'costoUsd'>>;
 }
 
 /** Se monta solo cuando hay un artículo a ajustar (estado fresco en cada apertura). */
@@ -21,10 +25,18 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
   const [tipo, setTipo] = useState<'entrada' | 'salida'>('entrada');
   const [cantidad, setCantidad] = useState('');
   const [motivo, setMotivo] = useState('');
+  // El costo es dato del dueño: un empleado suma stock sin verlo.
+  const { isAdmin } = useAuth();
+  const guardado: CostoEscrito = articulo.costoUsd != null
+    ? { valor: articulo.costoUsd, moneda: 'USD' }
+    : { valor: articulo.costo ?? '', moneda: 'ARS' };
+  const [costo, setCosto] = useState(guardado);
+  const [cambiarPrecio, setCambiarPrecio] = usePrecioConCosto();
   const [intentoEnvio, setIntentoEnvio] = useState(false);
   // Lo que el servidor marcó por campo; se limpia en cuanto el usuario vuelve a escribir.
-  const [errorServidor, setErrorServidor] = useState<{ cantidad?: string; motivo?: string }>({});
+  const [errorServidor, setErrorServidor] = useState<{ cantidad?: string; motivo?: string; costo?: string }>({});
 
+  const pideCosto = isAdmin && tipo === 'entrada' && articulo.precio !== undefined;
   const cant = Number(cantidad);
   const esEnteroPositivo = Number.isInteger(cant) && cant > 0;
   const dejaStockNegativo = tipo === 'salida' && esEnteroPositivo && cant > articulo.stock;
@@ -38,18 +50,26 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
         ? `La salida no puede superar el stock actual (${articulo.stock})`
         : errorServidor.cantidad;
   const motivoError = motivoLargo ? `Máximo ${MOTIVO_MAX} caracteres` : errorServidor.motivo;
-  const isDirty = tipo !== 'entrada' || cantidad !== '' || motivo.trim() !== '';
+  const costoTocado = costo.valor !== guardado.valor || costo.moneda !== guardado.moneda;
+  // Vacío o cero es "no lo sé": se suma el stock y queda el costo que ya tenía.
+  const costoNuevo = pideCosto && costoTocado && costo.valor !== '' && costo.valor > 0 ? costo.valor : null;
+  const isDirty = costoTocado || tipo !== 'entrada' || cantidad !== '' || motivo.trim() !== '';
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>, commitAndClose: () => void) => {
     event.preventDefault();
     setIntentoEnvio(true);
     if (!valido) return;
     try {
-      await ajustar.mutateAsync({ id: articulo.id, delta, motivo: motivo.trim() || undefined });
+      await ajustar.mutateAsync({
+        id: articulo.id,
+        delta,
+        motivo: motivo.trim() || undefined,
+        ...(costoNuevo !== null && { [costo.moneda === 'USD' ? 'costoUsd' : 'costo']: costoNuevo, cambiarPrecio }),
+      });
     } catch (error) {
       // La mutación muestra el aviso; si el servidor marcó campos, se ven bajo su campo.
       const campos = getCamposInvalidos(error);
-      setErrorServidor({ cantidad: campos.delta, motivo: campos.motivo });
+      setErrorServidor({ cantidad: campos.delta, motivo: campos.motivo, costo: campos.costo ?? campos.costoUsd });
       return;
     }
     commitAndClose();
@@ -135,6 +155,21 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
             placeholder="0"
           />
         </FormField>
+
+        {pideCosto && articulo.precio !== undefined && (
+          <CostoDeEntrada
+            precio={articulo.precio}
+            costo={costo}
+            onCostoChange={(siguiente) => {
+              setCosto(siguiente);
+              setErrorServidor((previo) => ({ ...previo, costo: undefined }));
+            }}
+            cambio={costoNuevo !== null}
+            cambiarPrecio={cambiarPrecio}
+            onCambiarPrecio={setCambiarPrecio}
+            error={errorServidor.costo}
+          />
+        )}
 
         <FormField label="Motivo" error={motivoError} htmlFor="motivo">
           {(accessibility) => (

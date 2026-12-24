@@ -601,4 +601,9 @@ export interface MovimientoStock {
 export interface AjusteStock {
   delta: number;
   motivo?: string;
+  /** Lo que costó cada uno esta vez, en pesos o en dólares (uno solo). Solo con stock que entra y para administradores. */
+  costo?: number;
+  costoUsd?: number;
+  /** El precio de venta pasa al sugerido para ese costo. */
+  cambiarPrecio?: boolean;
 }

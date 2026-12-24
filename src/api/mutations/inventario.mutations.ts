@@ -45,7 +45,8 @@ const asignarCategoria = async (body: AsignarCategoria): Promise<{ actualizados:
   return data;
 };
 
-const invalidate = (qc: ReturnType<typeof useQueryClient>) => {
+/** Todo lo que se calcula con los artículos se vuelve a leer. */
+export const invalidarInventario = (qc: ReturnType<typeof useQueryClient>) => {
   qc.invalidateQueries({ queryKey: queryKeys.inventario.all });
   qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
   qc.invalidateQueries({ queryKey: queryKeys.reportes.all });
@@ -56,7 +57,7 @@ export const useCreateArticuloMutation = () => {
   return useMutation({
     mutationFn: createArticulo,
     onSuccess: () => {
-      invalidate(qc);
+      invalidarInventario(qc);
       showSuccess('Artículo creado');
     },
     onError: (e) => showError(getErrorMessage(e, 'No se pudo crear el artículo')),
@@ -68,7 +69,7 @@ export const useUpdateArticuloMutation = () => {
   return useMutation({
     mutationFn: updateArticulo,
     onSuccess: () => {
-      invalidate(qc);
+      invalidarInventario(qc);
       showSuccess('Artículo actualizado');
     },
     onError: (e) => showError(getErrorMessage(e, 'No se pudo actualizar el artículo')),
@@ -79,9 +80,9 @@ export const useAjustarStockMutation = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ajustarStock,
-    onSuccess: () => {
-      invalidate(qc);
-      showSuccess('Stock actualizado');
+    onSuccess: (_, { costo, costoUsd }) => {
+      invalidarInventario(qc);
+      showSuccess(costo != null || costoUsd != null ? 'Stock y costo actualizados' : 'Stock actualizado');
     },
     onError: (e) => showError(getErrorMessage(e, 'No se pudo ajustar el stock')),
   });
@@ -92,7 +93,7 @@ export const useAsignarCategoriaMutation = () => {
   return useMutation({
     mutationFn: asignarCategoria,
     onSuccess: ({ actualizados, categoria }) => {
-      invalidate(qc);
+      invalidarInventario(qc);
       const cuantos = actualizados === 1 ? '1 artículo' : `${actualizados} artículos`;
       showSuccess(categoria ? `${cuantos} en ${categoria}` : `${cuantos} sin categoría`);
     },
@@ -105,7 +106,7 @@ export const useDeleteArticuloMutation = () => {
   return useMutation({
     mutationFn: deleteArticulo,
     onSuccess: () => {
-      invalidate(qc);
+      invalidarInventario(qc);
       showSuccess('Artículo eliminado');
     },
     onError: (e) => {
@@ -121,7 +122,7 @@ export const useArchivarArticuloMutation = () => {
   return useMutation({
     mutationFn: archivarArticulo,
     onSuccess: () => {
-      invalidate(qc);
+      invalidarInventario(qc);
       showSuccess('Artículo archivado');
     },
     onError: (e) => showError(getErrorMessage(e, 'No se pudo archivar el artículo')),
@@ -133,7 +134,7 @@ export const useReactivarArticuloMutation = () => {
   return useMutation({
     mutationFn: reactivarArticulo,
     onSuccess: () => {
-      invalidate(qc);
+      invalidarInventario(qc);
       showSuccess('Artículo reactivado');
     },
     onError: (e) => showError(getErrorMessage(e, 'No se pudo reactivar el artículo')),

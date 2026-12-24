@@ -207,7 +207,7 @@ describe('TopBar', () => {
   it('preview mode keeps the previous rule: every section except admin-only ones for non-admins', () => {
     renderTopBar('/reparaciones', { previewMode: true, accountMode: true });
     expect(within(nav()).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual([
-      'Inicio', 'Reparaciones', 'Clientes', 'Equipos', 'Repuestos', 'Números', 'Inventario',
+      'Inicio', 'Reparaciones', 'Clientes', 'Equipos', 'Repuestos', 'Ventas', 'Números', 'Inventario',
     ]);
   });
 

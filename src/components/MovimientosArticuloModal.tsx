@@ -87,7 +87,7 @@ export const MovimientosArticuloModal = ({ articulo, onClose }: Props) => {
           ) : isError ? (
             <ErrorState onRetry={() => refetch()} message="No pudimos cargar los movimientos." />
           ) : movimientos.length === 0 ? (
-            <EmptyState title="No hay movimientos" hint="Acá vas a ver cada ajuste y cada uso en una reparación." />
+            <EmptyState title="No hay movimientos" hint="Acá vas a ver cada ajuste, cada uso en una reparación y cada venta." />
           ) : (
             <ul>
               {movimientos.map((m) => <Movimiento key={m.id} movimiento={m} />)}

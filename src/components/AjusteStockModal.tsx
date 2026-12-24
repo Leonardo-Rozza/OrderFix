@@ -12,7 +12,7 @@ const ETIQUETA_TIPO = { entrada: 'Entrada', salida: 'Salida' } as const;
 
 interface Props {
   onClose: () => void;
-  articulo: Articulo;
+  articulo: Pick<Articulo, 'id' | 'nombre' | 'stock'>;
 }
 
 /** Se monta solo cuando hay un artículo a ajustar (estado fresco en cada apertura). */

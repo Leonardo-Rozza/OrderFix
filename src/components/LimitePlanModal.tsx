@@ -8,6 +8,7 @@ import { useAuth } from '../store/auth.store';
 const beneficios = [
   'Reparaciones mensuales ilimitadas',
   'Inventario y control de stock',
+  'Ventas de mostrador',
   'Cobros manuales y varios empleados',
 ];
 

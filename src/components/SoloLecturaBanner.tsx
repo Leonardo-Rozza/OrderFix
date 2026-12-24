@@ -1,7 +1,7 @@
 import { PlanCta } from './PlanCta';
 
 /** Aviso visible en las pantallas que, sin PRO, muestran lo cargado pero no dejan modificarlo. */
-export const SoloLecturaBanner = ({ seccion }: { seccion: 'Inventario' | 'Cobros' }) => (
+export const SoloLecturaBanner = ({ seccion }: { seccion: 'Inventario' | 'Cobros' | 'Ventas' }) => (
   <aside
     role="note"
     className="rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-[13px] font-semibold leading-relaxed text-warning"

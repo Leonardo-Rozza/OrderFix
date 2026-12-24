@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { decodeToken, hasSessionClaims, isTokenExpired, normalizeRole, sessionKey, tokenExpiresAt } from '../utils/jwt';
 import { chargeAccountIdentity, chargeGeneration, purgePendingCharges, type ChargeSession } from '../utils/pendingCharge';
 import { queryClient } from '../api/queryClient';
+import { olvidarCuentaVenta } from './cuentaVenta.store';
 
 interface AuthState {
   token: string | null;
@@ -44,6 +45,7 @@ export const authStore = create<AuthState>()(
         if (identidadActual !== identidadNueva
           || chargeAccountIdentity(actual.token, actual.isAuthenticated) !== chargeAccountIdentity(token, true)) {
           purgePendingCharges();
+          olvidarCuentaVenta();
           queryClient.clear();
         }
         set({ token, email, emailVerificado: emailVerificado ?? null, isAuthenticated: true });
@@ -72,6 +74,7 @@ export const authStore = create<AuthState>()(
 
       logout: () => {
         purgePendingCharges();
+        olvidarCuentaVenta();
         queryClient.clear();
         set({ token: null, email: null, emailVerificado: null, isAuthenticated: false });
       },

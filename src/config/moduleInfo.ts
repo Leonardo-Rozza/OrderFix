@@ -6,7 +6,7 @@
 export const MODULE_INFO = {
   numeros: {
     title: 'Qué muestra Números',
-    text: 'Acá ves cuánto entró y cuánto dejaron las reparaciones, de un mes o de las fechas que elijas; el período es el mismo en Cobros y en Ganancias. Cobros son los pagos que registraste; Ganancias cuenta las reparaciones entregadas, se hayan cobrado o no, con el costo de sus repuestos. No se restan gastos como alquiler o sueldos.',
+    text: 'Acá ves cuánto entró y cuánto dejaron las reparaciones, de un mes o de las fechas que elijas; el período es el mismo en Cobros y en Ganancias. Cobros son los pagos que registraste, de reparaciones y de ventas; Ganancias cuenta las reparaciones entregadas, se hayan cobrado o no, con el costo de sus repuestos, y muestra aparte las ventas de mostrador. No se restan gastos como alquiler o sueldos.',
   },
   inicio: {
     title: 'Qué muestra Inicio',
@@ -30,7 +30,11 @@ export const MODULE_INFO = {
   },
   inventario: {
     title: 'Qué muestra Inventario',
-    text: 'Acá llevás el stock de tus artículos. Stock bajo son los que llegaron a su mínimo (con mínimo 0 no avisa). Los archivados salen de la lista y de la elección de repuestos, pero siguen en sus reparaciones. Un artículo usado en reparaciones no se puede eliminar: solo archivar. Es parte del plan PRO.',
+    text: 'Acá llevás el stock de tus artículos. Stock bajo son los que llegaron a su mínimo (con mínimo 0 no avisa). Los archivados salen de la lista y no se pueden vender ni elegir como repuesto, pero siguen en sus reparaciones y ventas. Un artículo ya usado no se puede eliminar: solo archivar. Es parte del plan PRO.',
+  },
+  ventas: {
+    title: 'Qué hace Ventas',
+    text: 'Acá vendés lo que no es una reparación: fundas, cargadores, vidrios. Lo que sale del inventario descuenta stock; también podés vender un artículo suelto, que no lo toca. Cada venta queda en Cobros y su ganancia va aparte de la de las reparaciones. No emite factura ni procesa pagos: registra lo que ya cobraste. Es parte del plan PRO.',
   },
   empleados: {
     title: 'Qué muestra Empleados',

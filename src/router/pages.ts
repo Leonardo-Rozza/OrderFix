@@ -22,6 +22,7 @@ export const pages = {
   suscripcionResultado: () => import('../pages/SuscripcionResultadoPage'),
   usuarios: () => import('../pages/UsuariosPage'),
   inventario: () => import('../pages/InventarioPage'),
+  ventas: () => import('../features/ventas/pages/VentasPage'),
   numeros: () => import('../pages/NumerosPage'),
   seguimiento: () => import('../pages/SeguimientoPage'),
   legal: () => import('../pages/LegalDocumentPage'),

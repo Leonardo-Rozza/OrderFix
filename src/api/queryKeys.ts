@@ -24,6 +24,14 @@ export interface OptionSearchParams {
   sort?: string;
 }
 
+/** Período y página del listado de ventas; sin fechas, hoy. */
+export interface VentasQueryParams {
+  desde?: string;
+  hasta?: string;
+  page: number;
+  size: number;
+}
+
 export interface CajaQueryRange {
   desde?: string;
   hasta?: string;
@@ -135,6 +143,10 @@ export const queryKeys = {
     movimientos: (id: number | undefined, params: { page: number; size: number }) => ['inventario', 'movimientos', id, params] as const,
     options: ['inventario', 'options'] as const,
     optionSearch: (params: OptionSearchParams) => ['inventario', 'options', params] as const,
+  },
+  ventas: {
+    all: ['ventas'] as const,
+    list: (params: VentasQueryParams) => ['ventas', params] as const,
   },
   precios: {
     all: ['precios'] as const,

@@ -5,6 +5,7 @@ import { equiposListQueryOptions } from '../features/equipos';
 import { reparacionesBoardQueryOptions, reparacionesListQueryOptions } from '../features/reparaciones';
 import { repuestosListQueryOptions } from '../api/queries/repuestos.queries';
 import { inventarioListQueryOptions } from '../api/queries/inventario.queries';
+import { VENDIBLES_SIZE } from '../features/ventas';
 import { cajaQueryOptions } from '../api/queries/cobros.queries';
 import { gananciasQueryOptions } from '../api/queries/ganancias.queries';
 import { mesActual } from '../features/ganancias/mes';
@@ -34,6 +35,7 @@ const sectionPages: Record<string, PageName> = {
   '/reparaciones': 'reparaciones',
   '/repuestos': 'repuestos',
   '/inventario': 'inventario',
+  '/ventas': 'ventas',
   '/numeros': 'numeros',
   '/usuarios': 'usuarios',
   '/planes': 'planes',
@@ -48,6 +50,7 @@ const loadChunk = (name: PageName) => {
 interface DataAccess {
   isAdmin: boolean;
   inventario: boolean;
+  ventas: boolean;
   cobros: boolean;
   /** Interruptor del taller: los empleados ven la caja del día. */
   empleadosVenCaja: boolean;
@@ -69,6 +72,7 @@ const dataAccess = (client: QueryClient): DataAccess | null => {
   return {
     isAdmin: normalizeRole(decodeToken(token)?.role) === 'ADMIN',
     inventario: suscripcion.funciones?.inventario === true,
+    ventas: suscripcion.funciones?.ventas === true,
     cobros: suscripcion.funciones?.cobros === true,
     empleadosVenCaja: perfil.taller.empleadosVenCajaDelDia === true,
   };
@@ -112,6 +116,9 @@ const prefetchData = (client: QueryClient, path: string, access: DataAccess) => 
       break;
     case '/inventario':
       if (access.inventario) void client.prefetchQuery({ ...inventarioListQueryOptions({ ...firstPage, sort: INVENTARIO_DEFAULT_SORT }, 'inline'), retry });
+      break;
+    case '/ventas':
+      if (access.ventas) void client.prefetchQuery({ ...inventarioListQueryOptions({ q: '', page: 0, size: VENDIBLES_SIZE, sort: INVENTARIO_DEFAULT_SORT }, 'inline'), retry });
       break;
     case '/numeros': {
       // Un empleado sin permiso recibiría un 403: solo se precarga lo que puede ver. Un administrador abre

@@ -214,6 +214,17 @@ export const reconcileCobroChanged = async (
   ]);
 };
 
+/** Vender o anular mueve el stock, los cobros del día y la ganancia. */
+export const reconcileVentaChanged = async (queryClient: QueryClient): Promise<void> => {
+  await invalidateKeys(queryClient, [
+    queryKeys.ventas.all,
+    queryKeys.inventario.all,
+    queryKeys.caja.all,
+    queryKeys.ganancias.all,
+    queryKeys.dashboard.all,
+  ]);
+};
+
 /**
  * Publica la configuración confirmada por el backend y descarta cualquier blob
  * anterior: la versión SHA forma parte de la key, pero el endpoint siempre lee
@@ -240,7 +251,7 @@ export const purgeRestrictedSubscriptionData = async (
 ): Promise<void> => {
   if (suscripcion.plan !== 'FREE' || suscripcion.estado === 'TRIAL' || suscripcion.soloLectura === true || !isCurrent()) return;
   const restrictedRoots = [
-    queryKeys.inventario.all, queryKeys.caja.all, queryKeys.cobros.all,
+    queryKeys.inventario.all, queryKeys.caja.all, queryKeys.cobros.all, queryKeys.ventas.all,
     queryKeys.datosCobro.all, queryKeys.resumenes.all,
   ] as const;
   await Promise.all(restrictedRoots.map(queryKey => queryClient.cancelQueries({ queryKey })));

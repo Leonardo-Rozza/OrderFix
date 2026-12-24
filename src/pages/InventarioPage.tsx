@@ -342,7 +342,7 @@ export const InventarioPage = () => {
       <ConfirmDialog
         isOpen={!!toArchive}
         title="Archivar artículo"
-        message={`"${toArchive?.nombre}" deja de aparecer en la lista y al elegir repuestos. Sigue en sus reparaciones y en el historial, y lo podés reactivar cuando quieras.`}
+        message={`"${toArchive?.nombre}" deja de aparecer en la lista, al vender y al elegir repuestos. Sigue en sus reparaciones, en sus ventas y en el historial, y lo podés reactivar cuando quieras.`}
         confirmLabel="Archivar"
         tone="primary"
         loading={archivarMutation.isPending}

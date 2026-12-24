@@ -5,7 +5,7 @@ describe('desktop nav groups', () => {
   it('splits sections between the top bar and the account menu without overlap', () => {
     const top = topBarSections.map((i) => i.key);
     const menu = accountMenuSections.map((i) => i.key);
-    expect(top).toEqual(['dashboard', 'reparaciones', 'clientes', 'equipos', 'repuestos', 'numeros', 'inventario']);
+    expect(top).toEqual(['dashboard', 'reparaciones', 'clientes', 'equipos', 'repuestos', 'ventas', 'numeros', 'inventario']);
     expect(menu).toEqual(['planes', 'cuenta', 'usuarios']);
     expect(top.some((k) => menu.includes(k))).toBe(false);
   });
@@ -45,6 +45,21 @@ describe('isNavItemVisible — Números', () => {
   });
 });
 
+describe('Ventas', () => {
+  const ventas = navItems.find((item) => item.key === 'ventas')!;
+
+  it('la ve todo el taller con PRO, y sin PRO solo para consultar', () => {
+    const apagadas = { inventario: false, cobros: false, ventas: false };
+    expect(isNavItemVisible(ventas, { isAdmin: false, funciones: { ...apagadas, ventas: true } })).toBe(true);
+    expect(isNavItemVisible(ventas, { isAdmin: true, funciones: apagadas })).toBe(false);
+    expect(isNavItemVisible(ventas, { isAdmin: true, funciones: apagadas, soloLectura: true })).toBe(true);
+  });
+
+  it('sigue activa en la lista de ventas hechas', () => {
+    expect(isNavItemActive(ventas, '/ventas/hechas')).toBe(true);
+  });
+});
+
 describe('Números', () => {
   const numeros = navItems.find((item) => item.key === 'numeros')!;
 
@@ -55,7 +70,7 @@ describe('Números', () => {
     expect(numeros.label).toBe('Números');
     expect(numeros.path).toBe('/numeros');
     expect(numeros.soon).toBeUndefined();
-    expect(keys.indexOf('numeros')).toBe(keys.indexOf('usuarios') + 1);
+    expect(keys.indexOf('numeros')).toBe(keys.indexOf('ventas') + 1);
   });
 
   it('está activo en las dos pestañas', () => {

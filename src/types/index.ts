@@ -111,6 +111,8 @@ export interface Funciones {
   inventario: boolean;
   cobros: boolean;
   empleadosMultiples: boolean;
+  /** Ventas de mostrador; ausente en un backend anterior. */
+  ventas?: boolean;
 }
 
 /** Oferta mensual actual. La disponibilidad no sustituye permisos ni validación del checkout. */
@@ -334,7 +336,12 @@ export type EstadoCobro = 'ACTIVO' | 'ANULADO';
 
 export interface Cobro {
   id: number;
-  reparacionId: number;
+  /** null en el cobro de una venta de mostrador. */
+  reparacionId: number | null;
+  ventaId?: number | null;
+  ventaNumero?: number | null;
+  /** Quién lo registró; null en los cobros anteriores a este dato. */
+  registradoPorNombre?: string | null;
   monto: number;
   metodo: MetodoPago;
   /** Número de operación o identificación manual visible por separado. */
@@ -562,7 +569,9 @@ export type TipoMovimientoStock =
   | 'REPUESTO_AGREGADO'
   | 'REPUESTO_MODIFICADO'
   | 'REPUESTO_QUITADO'
-  | 'DEVUELTO_AL_CANCELAR';
+  | 'DEVUELTO_AL_CANCELAR'
+  | 'VENTA'
+  | 'VENTA_ANULADA';
 
 /** Una línea del historial de stock de un artículo (la más nueva primero). */
 export interface MovimientoStock {

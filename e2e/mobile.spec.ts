@@ -920,8 +920,9 @@ test('marca y modelo: el panel se cierra arrastrándolo hacia abajo o tocando af
     await page.getByLabel(/^Marca/).tap();
     const titulo = page.getByRole('dialog', { name: 'Marca', exact: true }).getByRole('heading', { name: 'Marca' });
     await expect(titulo).toBeInViewport({ ratio: 1 });
-    // El título termina de subir antes de arrastrarlo.
-    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+    // El panel termina de subir antes de arrastrarlo. Solo el panel: un indicador de carga del fondo no termina nunca.
+    await expect.poll(() => titulo.evaluate((nodo) => nodo.closest('[data-modal-sheet]')!.getAnimations({ subtree: true })
+      .map(({ effect, playState }) => `${(effect as KeyframeEffect).target?.className} ${playState}`))).toEqual([]);
     return titulo;
   };
   const arrastrar = async (distancia: number) => {

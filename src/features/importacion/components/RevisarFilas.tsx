@@ -3,6 +3,7 @@ import { btnGhost, btnPrimary, card, segmentedButton, segmentedGroup } from '../
 import { accionDeCarga, cuantos, porEstado } from '../calculos';
 import type { EstadoFila, FilaRevisada } from '../types';
 import { FilaImportada } from './FilaImportada';
+import { ResumenDeProblemas } from './ResumenDeProblemas';
 
 const POR_TANDA = 50;
 const VISTAS: { estado: Exclude<EstadoFila, 'IGUAL'>; label: string }[] = [
@@ -13,6 +14,10 @@ const VISTAS: { estado: Exclude<EstadoFila, 'IGUAL'>; label: string }[] = [
 
 interface Props {
   filas: FilaRevisada[];
+  /** Filas con solo el nombre: arrancan sin marcar. */
+  titulos: number[];
+  conCosto: boolean;
+  nombreCompleto: boolean;
   omitidas: ReadonlySet<number>;
   onOmitir: (omitidas: ReadonlySet<number>) => void;
   cambiarPrecio: boolean;
@@ -29,7 +34,7 @@ interface Props {
 
 /** Tercer paso: qué va a pasar con cada fila. Todavía no se guardó nada. */
 export const RevisarFilas = ({
-  filas, omitidas, onOmitir, cambiarPrecio, onCambiarPrecio, recargo, onDefinirRecargo, actualizando, guardando, error, onVolver, onCargar,
+  filas, titulos, conCosto, nombreCompleto, omitidas, onOmitir, cambiarPrecio, onCambiarPrecio, recargo, onDefinirRecargo, actualizando, guardando, error, onVolver, onCargar,
 }: Props) => {
   const grupos = useMemo(() => porEstado(filas), [filas]);
   const [elegida, setElegida] = useState<EstadoFila | null>(null);
@@ -44,6 +49,7 @@ export const RevisarFilas = ({
   const sinCosto = nuevos.filter(({ costo, costoUsd }) => costo === null && costoUsd === null).length;
   const sinPrecio = nuevos.filter(({ precio }) => precio === null).length;
   const conocidos = grupos.CAMBIA.length + grupos.IGUAL.length;
+  const titulosAfuera = titulos.filter((fila) => omitidas.has(fila)).length;
   const ocupado = actualizando || guardando;
 
   const alternar = (numeros: number[], incluir: boolean) => {
@@ -60,6 +66,7 @@ export const RevisarFilas = ({
       <div className={`${card} space-y-3 p-5 text-[14px] text-text-2`}>
         <h2 id="importar-revision" className="text-[16px] font-bold text-text">Así va a quedar. Todavía no guardamos nada.</h2>
         {conocidos > 0 && <p>{cuantos(conocidos, 'artículo ya lo tenés', 'artículos ya los tenés')}: no se duplican y su stock no se toca{grupos.IGUAL.length > 0 ? `. ${cuantos(grupos.IGUAL.length, 'queda igual', 'quedan iguales')}` : ''}.</p>}
+        {titulosAfuera > 0 && <p>{cuantos(titulosAfuera, 'fila tiene solo el nombre y la dejamos sin marcar', 'filas tienen solo el nombre y las dejamos sin marcar')}: suele ser un título de la lista. Si es un artículo, marcalo.</p>}
         {sinCosto > 0 && <p>{cuantos(sinCosto, 'nuevo no trae costo', 'nuevos no traen costo')}: su ganancia se ve cuando se lo cargues.</p>}
         {sinPrecio > 0 && (
           <div className="space-y-2">
@@ -90,7 +97,7 @@ export const RevisarFilas = ({
       {vista && (
         <div role="region" aria-label="Filas del archivo" className={`${card} overflow-hidden`}>
           {vista === 'PROBLEMA' ? (
-            <p className="border-b border-border bg-surface-2 px-4 py-3 text-[13px] text-text-2">No se cargan. Podés corregirlas en tu Excel y subirlo de nuevo: lo que ya cargaste no se repite.</p>
+            <ResumenDeProblemas filas={lista} conCosto={conCosto} nombreCompleto={nombreCompleto} />
           ) : (
             <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-border bg-surface-2 px-4 py-2 text-[13px] font-bold text-text">
               <input
@@ -126,7 +133,7 @@ export const RevisarFilas = ({
         {error && <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2.5 text-[13px] text-danger-fg">{error}</p>}
         {nada && <p role="status" className="text-[13px] text-text-2">{grupos.NUEVO.length + grupos.CAMBIA.length > 0 ? 'Sacaste todas las filas: marcá al menos una.' : 'No hay nada para cargar en este archivo.'}</p>}
         <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" className={btnGhost} onClick={onVolver} disabled={ocupado}>Volver a las columnas</button>
+          <button type="button" className={btnGhost} onClick={onVolver} disabled={ocupado}>Volver</button>
           <button type="button" className={`${btnPrimary} grow sm:grow-0`} onClick={onCargar} disabled={ocupado || nada}>
             {guardando ? 'Cargando…' : actualizando ? 'Actualizando…' : accionDeCarga(nuevos.length, cambian)}
           </button>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { accionDeCarga, columnasSinUsar, faltaParaRevisar, letraDeColumna, nombreDeColumna, problemaDelArchivo, resumenDeCarga } from './calculos';
-import type { ColumnasElegidas } from './types';
+import { accionDeCarga, columnasSinUsar, faltaParaRevisar, letraDeColumna, nombreDeColumna, nombresDeColumnas, parecenTitulos, problemaDelArchivo, resumenDeCarga } from './calculos';
+import type { ColumnasElegidas, FilaRevisada } from './types';
 
 const ninguna: ColumnasElegidas = { nombre: null, costo: null, stock: null, precio: null, codigo: null, categoria: null };
 
@@ -23,6 +23,18 @@ describe('importar artículos: cuentas y textos', () => {
     expect(faltaParaRevisar(ninguna)).toMatch(/dónde|qué columna está el artículo/);
     expect(faltaParaRevisar({ ...ninguna, nombre: 0, costo: 2, precio: 2 })).toBe('Elegiste la misma columna para Costo y Precio de venta.');
     expect(faltaParaRevisar({ ...ninguna, nombre: 0 })).toBeNull();
+  });
+
+  it('distingue por su letra dos columnas con el mismo título', () => {
+    const columna = (indice: number, titulo: string | null) => ({ indice, titulo, ejemplos: [] });
+    expect([...nombresDeColumnas([columna(0, 'Precio'), columna(1, null), columna(3, 'Precio')]).values()])
+      .toEqual(['Precio (columna A)', 'Columna B', 'Precio (columna D)']);
+  });
+
+  it('un archivo que solo trae nombres no tiene títulos sospechosos', () => {
+    const suelta = { fila: 3, estado: 'NUEVO', costo: null, costoUsd: null, precio: null, stock: 0 } as FilaRevisada;
+    expect(parecenTitulos([suelta], { ...ninguna, nombre: 0 })).toEqual([]);
+    expect(parecenTitulos([suelta, { ...suelta, fila: 4, stock: 2 }], { ...ninguna, nombre: 0, stock: 1 })).toEqual([3]);
   });
 
   it('el botón y el resultado dicen cuántos', () => {

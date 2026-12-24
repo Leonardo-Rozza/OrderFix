@@ -12,7 +12,7 @@ import { DashboardLayout } from '../../../layouts/DashboardLayout';
 import { useAuth } from '../../../store/auth.store';
 import { getErrorMessage } from '../../../utils/toast';
 import { useImportarExcelMutation, useLeerExcelMutation, useRevisarExcelMutation } from '../api/importacion.mutations';
-import { problemaDelArchivo, resumenDeCarga } from '../calculos';
+import { parecenTitulos, problemaDelArchivo, resumenDeCarga } from '../calculos';
 import { ElegirArchivo } from '../components/ElegirArchivo';
 import { ElegirColumnas } from '../components/ElegirColumnas';
 import { RevisarFilas } from '../components/RevisarFilas';
@@ -24,6 +24,7 @@ interface Preparado {
   archivo: File;
   lectura: LecturaExcel;
   columnas: ColumnasElegidas;
+  sumarAlNombre: number[];
   moneda: MonedaCosto;
 }
 
@@ -62,26 +63,33 @@ const Importador = () => {
       // Una copia en memoria: si lo guardan en Excel mientras tanto, el navegador ya no deja leer el original.
       const copia = hoja === undefined ? new File([await archivo.arrayBuffer()], archivo.name, { type: archivo.type }) : archivo;
       const lectura = await leer.mutateAsync({ archivo: copia, hoja });
-      const { moneda, ...columnas } = lectura.propuesta;
-      setPreparado({ archivo: copia, lectura, columnas, moneda });
+      const { moneda, sumarAlNombre, ...columnas } = lectura.propuesta;
+      setPreparado({ archivo: copia, lectura, columnas, sumarAlNombre, moneda });
     } catch (causa) {
       setError(getErrorMessage(causa, 'No pudimos leer el archivo. Probá de nuevo.'));
     }
   };
 
-  const opciones = ({ lectura, columnas, moneda }: Preparado, conPrecio: boolean): OpcionesImportacion =>
-    ({ ...columnas, hoja: lectura.hoja, moneda, cambiarPrecio: conPrecio, omitir: [] });
+  const opciones = ({ lectura, columnas, sumarAlNombre, moneda }: Preparado, conPrecio: boolean): OpcionesImportacion =>
+    ({ ...columnas, sumarAlNombre, hoja: lectura.hoja, moneda, cambiarPrecio: conPrecio, omitir: [] });
 
-  const pedirRevision = async (conPrecio = cambiarPrecio): Promise<boolean> => {
-    if (!preparado) return false;
+  const pedirRevision = async (conPrecio = cambiarPrecio): Promise<FilaRevisada[] | null> => {
+    if (!preparado) return null;
     setError(null);
     try {
-      setFilas(await revisar.mutateAsync({ archivo: preparado.archivo, opciones: opciones(preparado, conPrecio) }));
-      return true;
+      const revisadas = await revisar.mutateAsync({ archivo: preparado.archivo, opciones: opciones(preparado, conPrecio) });
+      setFilas(revisadas);
+      return revisadas;
     } catch (causa) {
       setError(getErrorMessage(causa, 'No pudimos revisar el archivo. Probá de nuevo.'));
-      return false;
+      return null;
     }
+  };
+
+  // Solo la primera vez: después manda lo que marcó la persona.
+  const primeraRevision = async () => {
+    const revisadas = await pedirRevision();
+    if (preparado && revisadas) setOmitidas(new Set(parecenTitulos(revisadas, preparado.columnas)));
   };
 
   const cargar = async () => {
@@ -112,6 +120,9 @@ const Importador = () => {
       ) : filas ? (
         <RevisarFilas
           filas={filas}
+          titulos={preparado ? parecenTitulos(filas, preparado.columnas) : []}
+          conCosto={preparado?.columnas.costo != null}
+          nombreCompleto={(preparado?.sumarAlNombre.length ?? 0) > 0}
           omitidas={omitidas}
           onOmitir={setOmitidas}
           cambiarPrecio={cambiarPrecio}
@@ -130,15 +141,21 @@ const Importador = () => {
           archivo={preparado.archivo.name}
           lectura={preparado.lectura}
           columnas={preparado.columnas}
+          sumadas={preparado.sumarAlNombre}
           moneda={preparado.moneda}
           ocupado={leer.isPending || revisar.isPending}
           revisando={revisar.isPending}
           error={error}
           onHoja={(hoja) => void abrir(preparado.archivo, hoja)}
-          onColumna={(campo, columna) => setPreparado({ ...preparado, columnas: { ...preparado.columnas, [campo]: columna } })}
+          onColumna={(campo, columna) => setPreparado({
+            ...preparado,
+            columnas: { ...preparado.columnas, [campo]: columna },
+            sumarAlNombre: preparado.sumarAlNombre.filter((sumada) => sumada !== columna),
+          })}
+          onSumadas={(sumarAlNombre) => setPreparado({ ...preparado, sumarAlNombre })}
           onMoneda={(moneda) => setPreparado({ ...preparado, moneda })}
           onOtroArchivo={empezar}
-          onRevisar={() => void pedirRevision()}
+          onRevisar={() => void primeraRevision()}
         />
       ) : (
         <ElegirArchivo leyendo={leer.isPending} error={error} onArchivo={(archivo) => void abrir(archivo)} />

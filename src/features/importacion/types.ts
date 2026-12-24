@@ -19,11 +19,13 @@ export interface LecturaExcel {
   /** Filas con datos, sin contar los títulos. */
   filas: number;
   columnas: ColumnaExcel[];
-  propuesta: ColumnasElegidas & { moneda: MonedaCosto };
+  propuesta: ColumnasElegidas & { moneda: MonedaCosto; sumarAlNombre: number[] };
 }
 
 export interface OpcionesImportacion extends ColumnasElegidas {
   hoja: number;
+  /** Columnas que completan el nombre, en orden: "Módulo" + "Samsung" + "A14". */
+  sumarAlNombre: number[];
   /** Moneda del costo; el precio de venta siempre va en pesos. */
   moneda: MonedaCosto;
   cambiarPrecio: boolean;

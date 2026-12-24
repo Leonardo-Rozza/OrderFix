@@ -25,8 +25,19 @@ export const letraDeColumna = (indice: number): string =>
 
 export const nombreDeColumna = ({ indice, titulo }: ColumnaExcel) => titulo ?? `Columna ${letraDeColumna(indice)}`;
 
-export const columnasSinUsar = (columnas: ColumnaExcel[], elegidas: ColumnasElegidas) => {
-  const usadas = new Set(Object.values(elegidas));
+/** Dos columnas "Precio" se distinguen por su letra. */
+export const nombresDeColumnas = (columnas: ColumnaExcel[]): Map<number, string> => {
+  const nombres = columnas.map(nombreDeColumna);
+  return new Map(columnas.map(({ indice }, i) => [
+    indice, nombres.filter((nombre) => nombre === nombres[i]).length > 1 ? `${nombres[i]} (columna ${letraDeColumna(indice)})` : nombres[i],
+  ]));
+};
+
+/** El servidor suma hasta tres. */
+export const MAX_SUMADAS = 3;
+
+export const columnasSinUsar = (columnas: ColumnaExcel[], elegidas: ColumnasElegidas, sumadas: number[] = []) => {
+  const usadas = new Set<number | null>([...Object.values(elegidas), ...sumadas]);
   return columnas.filter(({ indice }) => !usadas.has(indice));
 };
 
@@ -46,7 +57,26 @@ export const porEstado = (filas: FilaRevisada[]): Record<EstadoFila, FilaRevisad
   return grupos;
 };
 
+/**
+ * "FUNDAS IMPORTADAS" entre los artículos: una fila que trae el nombre y nada más suele ser un título de la lista.
+ * Si el archivo solo tiene nombres no hay con qué distinguirla, y son todos artículos.
+ */
+export const parecenTitulos = (filas: FilaRevisada[], { costo, precio, stock }: ColumnasElegidas): number[] =>
+  costo === null && precio === null && stock === null ? [] : filas
+    .filter((f) => f.estado === 'NUEVO' && f.costo === null && f.costoUsd === null && f.precio === null && !f.stock)
+    .map(({ fila }) => fila);
+
 export const cuantos = (cantidad: number, uno: string, varios: string) => `${cantidad.toLocaleString('es-AR')} ${cantidad === 1 ? uno : varios}`;
+
+/** El motivo sin lo que cambia en cada fila ("No entendimos el costo: «consultar»"), del más repetido al menos. */
+export const motivosFrecuentes = (filas: FilaRevisada[]): { motivo: string; cantidad: number }[] => {
+  const cuenta = new Map<string, number>();
+  for (const { motivo } of filas) {
+    const corto = (motivo ?? '').split(/[:(.]/)[0].trim();
+    if (corto) cuenta.set(corto, (cuenta.get(corto) ?? 0) + 1);
+  }
+  return [...cuenta].map(([motivo, cantidad]) => ({ motivo, cantidad })).sort((a, b) => b.cantidad - a.cantidad);
+};
 
 /** "Cargar 280 y actualizar 15": el botón dice lo que va a hacer. */
 export const accionDeCarga = (nuevos: number, cambian: number): string => {

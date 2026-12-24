@@ -25,7 +25,7 @@ const lectura: LecturaExcel = {
     { indice: 2, titulo: null, ejemplos: ['3'] },
     { indice: 3, titulo: 'Proveedor', ejemplos: ['Sur'] },
   ],
-  propuesta: { nombre: 0, costo: null, stock: null, precio: null, codigo: null, categoria: null, moneda: 'ARS' },
+  propuesta: { nombre: 0, costo: null, stock: null, precio: null, codigo: null, categoria: null, moneda: 'ARS', sumarAlNombre: [] },
 };
 const fila = (numero: number, estado: FilaRevisada['estado'], datos: Partial<FilaRevisada> = {}): FilaRevisada => ({
   fila: numero, estado, nombre: `Artículo ${numero}`, costo: 1000, costoUsd: null, costoAntes: null, costoUsdAntes: null,
@@ -139,6 +139,45 @@ describe('Cargar artículos desde Excel', () => {
     expect(pedidos.at(-1)).toMatchObject({ paso: '/carga', opciones: { omitir: [3], costo: 1 } });
     await user.click(screen.getByRole('link', { name: 'Ver el inventario' }));
     expect(screen.getByText('El inventario')).toBeVisible();
+  });
+
+  it('deja sin marcar las filas que parecen un título de la lista, y lo dice', async () => {
+    servir([...FILAS, fila(7, 'NUEVO', { nombre: 'FUNDAS', costo: null, precio: null, stock: 0 })]);
+    const { user } = abrir();
+    await hastaRevision(user);
+    expect(await screen.findByText(/1 fila tiene solo el nombre y la dejamos sin marcar/)).toBeVisible();
+    const titulo = screen.getByRole('checkbox', { name: /FUNDAS/ });
+    expect(titulo).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Cargar 2 artículos y actualizar 1' })).toBeEnabled();
+    await user.click(titulo);
+    expect(screen.getByRole('button', { name: 'Cargar 3 artículos y actualizar 1' })).toBeEnabled();
+  });
+
+  it('suma otras columnas al nombre y deja de usarlas si pasan a ser otro dato', async () => {
+    const { user } = abrir();
+    await user.upload(screen.getByLabelText('Elegir archivo'), excel());
+    await user.click(await screen.findByRole('checkbox', { name: 'Proveedor' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Columna C' }));
+    expect(screen.getByText('El nombre queda: Descripción + Proveedor + Columna C.')).toBeVisible();
+    expect(screen.getByText('No se usan: Precio.')).toBeVisible();
+    await user.selectOptions(screen.getByLabelText('Stock'), 'Columna C');
+    await user.click(screen.getByRole('button', { name: 'Revisar antes de cargar' }));
+    await screen.findByRole('heading', { name: /así va a quedar/i });
+    expect(pedidos.at(-1)?.opciones).toMatchObject({ sumarAlNombre: [3], stock: 2 });
+  });
+
+  it('con un archivo casi todo roto resume por qué, dice cómo seguir y no deja cargar nada', async () => {
+    servir(Array.from({ length: 199 }, (_, i) => fila(i + 2, 'PROBLEMA', {
+      motivo: i < 120 ? `No entendimos el costo: «consultar ${i}».` : `Está repetido: ya aparece en la fila ${i}.`,
+    })));
+    const { user } = abrir();
+    await hastaRevision(user);
+    expect(within(screen.getByRole('list', { name: 'Motivos' })).getAllByRole('listitem').map(texto))
+      .toEqual(['120 filas: No entendimos el costo', '79 filas: Está repetido']);
+    expect(screen.getByText(/volvé y sumalos al nombre/i)).toBeVisible();
+    expect(screen.getByText(/en Costo elegí «No está en el archivo»/)).toBeVisible();
+    expect(screen.getByText('No hay nada para cargar en este archivo.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Cargar artículos' })).toBeDisabled();
   });
 
   it('pregunta una sola vez por el precio de los que ya están, y lo recuerda para el próximo archivo', async () => {

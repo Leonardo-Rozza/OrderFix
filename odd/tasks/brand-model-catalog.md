@@ -122,7 +122,10 @@ The owner asked to fill every brand of every type as far as possible before publ
     times slower: the longest block on opening went from 437 ms to 131 ms.
   - The lazy file with the catalogue went from 24 kB to 170 kB (46 kB compressed); it loads only with the forms.
   - RED then GREEN in `catalogo.test.ts`, `sugerencias.test.ts` and `SuggestionList.test.tsx`. Vitest 2904 pass;
-    typecheck, ESLint and build clean. Full browser suite: 282 passed (before removing four misspelled or repeated HP names).
+    typecheck, ESLint and build clean. Full browser suite on the final code (`e267f23`): 288 passed, no
+    retries, with `--workers=2`.
+  - Earlier runs with the default workers had 2 to 20 timeouts while the computer was overloaded (an iPhone simulator was
+    open for part of it). The same test on the previous and the new version, three rounds each: 17.4 s and 20.0 s on average.
 
 ## Next step
 Publish C9 and C10 together when the owner says yes, then the owner tries it on the iPhone. If they like it, move the customer and

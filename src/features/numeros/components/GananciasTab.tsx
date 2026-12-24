@@ -8,6 +8,7 @@ import { nombreMes } from '../../ganancias/mes';
 import { useInflacionEstimada } from '../../ganancias/estimacion';
 import { ResumenMes } from '../../ganancias/components/ResumenMes';
 import { SinCostoLista } from '../../ganancias/components/SinCostoLista';
+import { VentasMostrador } from '../../ganancias/components/VentasMostrador';
 import { ComparacionInflacion } from '../../ganancias/components/ComparacionInflacion';
 import type { PeriodoControl } from '../usePeriodoNumeros';
 
@@ -67,6 +68,7 @@ export const GananciasTab = ({ periodo }: { periodo: PeriodoControl }) => {
           <ComparacionInflacion datos={data} onIrAlMes={irAlMes} onEstimar={setEstimar} />
         </>
       )}
+      {data?.ventas && data.ventas.cantidad > 0 && <VentasMostrador ventas={data.ventas} />}
     </div>
   );
 };

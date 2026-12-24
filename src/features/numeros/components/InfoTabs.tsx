@@ -4,6 +4,7 @@ import { InfoPopover } from '../../../components/InfoPopover';
 export const InfoCobros = ({ soloHoy }: { soloHoy: boolean }) => (
   <InfoPopover label="¿Qué incluye Cobros?" title="Qué muestra Cobros">
     Incluye solo cobros registrados manualmente en OrdenFix {soloHoy ? 'hoy.' : 'durante el período seleccionado.'}{' '}
+    Son los de reparaciones y los de ventas de mostrador.
     No es un balance contable, no representa el saldo de una cuenta bancaria o billetera ni confirma acreditaciones reales.
     No contempla egresos, gastos ni comisiones; el efectivo también depende de lo que registre el taller.
   </InfoPopover>
@@ -12,6 +13,7 @@ export const InfoCobros = ({ soloHoy }: { soloHoy: boolean }) => (
 export const InfoGanancias = () => (
   <InfoPopover label="¿Qué incluye Ganancias?" title="Qué cuenta Ganancias">
     Acá se cuentan los trabajos entregados, no el dinero cobrado: eso está en Cobros.
+    Las ventas de mostrador van aparte, abajo, y no entran en la comparación con el mes anterior.
     Tampoco se restan gastos fijos como alquiler y sueldos.
   </InfoPopover>
 );

@@ -469,6 +469,27 @@ describe('NumerosPage Ganancias', () => {
       expect(await screen.findByRole('region', { name: 'Resumen del mes' })).toBeVisible();
     });
 
+    it('las ventas de mostrador van en su propio bloque, también si no hubo entregas', async () => {
+      serve((mes) => ({
+        mes, enCurso: false, reparaciones: 0, total: 0, costoRepuestos: 0, ganancia: null, sinCosto: [],
+        anterior: null, comparacion: null, sinComparacion: 'SIN_MES_ANTERIOR',
+        ventas: { cantidad: 3, total: 40000, costo: 12000, ganancia: 18000, sinCosto: 1 },
+      }));
+      renderUI();
+      const ventas = within(await screen.findByRole('region', { name: 'Ventas de mostrador' }));
+      expect(ventas.getByText('Total vendido').nextSibling).toHaveTextContent(plata(40000));
+      expect(ventas.getByText('Ganancia de 2 ventas').nextSibling).toHaveTextContent(plata(18000));
+      expect(ventas.getByText(/Una venta tiene algo sin costo/)).toBeVisible();
+      expect(screen.getByText('No entregaste reparaciones en noviembre.')).toBeVisible();
+    });
+
+    it('sin ventas en el período no agrega un bloque vacío', async () => {
+      serve((mes) => ({ ...completo, mes, ventas: { cantidad: 0, total: 0, costo: 0, ganancia: null, sinCosto: 0 } }));
+      renderUI();
+      expect(await screen.findByRole('region', { name: 'Resumen del mes' })).toBeVisible();
+      expect(screen.queryByRole('region', { name: 'Ventas de mostrador' })).not.toBeInTheDocument();
+    });
+
     it('un mes sin entregas lo dice con el nombre del mes', async () => {
       serve((mes) => ({
         mes, enCurso: false, reparaciones: 0, total: 0, costoRepuestos: 0, ganancia: null, sinCosto: [],

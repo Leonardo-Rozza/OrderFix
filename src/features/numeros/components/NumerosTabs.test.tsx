@@ -129,6 +129,6 @@ describe('NumerosTabs', () => {
 
   it('explica la diferencia entre cobrado y trabajado debajo de las tarjetas', () => {
     render();
-    expect(screen.getByText('Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no.')).toBeVisible();
+    expect(screen.getByText('Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no. Las ventas de mostrador se ven aparte en Ganancias.')).toBeVisible();
   });
 });

@@ -45,6 +45,18 @@ export interface EstimacionDisponible {
 
 export type MotivoSinComparacion = 'MES_EN_CURSO' | 'SIN_MES_ANTERIOR' | 'INFLACION_PENDIENTE' | 'RANGO';
 
+/** Ventas de mostrador del período, aparte de las reparaciones. */
+export interface VentasDelPeriodo {
+  cantidad: number;
+  total: number;
+  /** Cubre solo las ventas con todos sus costos. */
+  costo: number;
+  /** Cubre solo las ventas con todos sus costos; null si no hay ninguna. */
+  ganancia: number | null;
+  /** Ventas con algún costo sin cargar. */
+  sinCosto: number;
+}
+
 /** Respuesta de GET /ganancias, por `mes=YYYY-MM` o por `desde` y `hasta` (solo administradores). */
 export interface GananciasMes {
   /** null cuando se pidió un rango de días. */
@@ -66,4 +78,6 @@ export interface GananciasMes {
   sinComparacion: MotivoSinComparacion | null;
   /** Solo en un mes cerrado sin inflación publicada, cuando no se pidió estimarla; null en el resto. */
   estimacionDisponible: EstimacionDisponible | null;
+  /** Ausente en un backend anterior. */
+  ventas?: VentasDelPeriodo;
 }

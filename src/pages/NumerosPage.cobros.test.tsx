@@ -344,6 +344,25 @@ describe('NumerosPage Cobros — rango de fechas', () => {
   });
 });
 
+describe('NumerosPage Cobros — ventas de mostrador', () => {
+  beforeEach(() => { mocks.cobrosHabilitado = true; mocks.isAdmin = true; });
+
+  it('un cobro de una venta dice cuál es y quién lo registró', async () => {
+    server.use(http.get(`${API}/caja`, () => HttpResponse.json({
+      ...cajaVacia, totalCobrado: 5000, cantidad: 1, porMetodo: { EFECTIVO: 5000 },
+      cobros: [{
+        id: 1, reparacionId: null, ventaId: 40, ventaNumero: 12, registradoPorNombre: 'Ana', monto: 5000, metodo: 'EFECTIVO',
+        referencia: null, observaciones: null, fecha: '2026-08-13T10:00:00', estado: 'ACTIVO',
+        anuladoAt: null, anuladoPorNombre: null, motivoAnulacion: null,
+      }],
+    })));
+    renderUI();
+    expect(await screen.findByText('Venta N.º 12')).toBeVisible();
+    expect(screen.getByText(/· Ana/)).toBeVisible();
+    expect(screen.queryByText(/Reparación #/)).not.toBeInTheDocument();
+  });
+});
+
 describe('NumerosPage Cobros — empleados', () => {
   beforeEach(() => {
     mocks.cobrosHabilitado = true;

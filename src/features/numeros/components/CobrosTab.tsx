@@ -155,7 +155,7 @@ export const CobrosTab = ({ periodo }: { periodo: PeriodoControl }) => {
                   </h2>
                 </div>
                 <div className="flex items-center gap-3 border-b border-border px-4 py-2.5 text-[11.5px] font-extrabold uppercase tracking-wide text-text-3">
-                  <div className={`min-w-0 ${COLUMNAS.reparacion}`}>Reparación y fecha</div>
+                  <div className={`min-w-0 ${COLUMNAS.reparacion}`}>Origen y fecha</div>
                   <div className={`hidden sm:block ${COLUMNAS.metodo}`}>Método</div>
                   <div className={`text-right ${COLUMNAS.monto}`}>Monto</div>
                 </div>
@@ -181,10 +181,11 @@ export const CobrosTab = ({ periodo }: { periodo: PeriodoControl }) => {
                   data.cobros.map((cobro) => (
                     <div key={cobro.id} className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-0">
                       <div className={`min-w-0 ${COLUMNAS.reparacion}`}>
-                        <div className="text-[13.5px] font-semibold">Reparación #{cobro.reparacionId}</div>
+                        <div className="text-[13.5px] font-semibold">{cobro.ventaNumero ? `Venta N.º ${cobro.ventaNumero}` : `Reparación #${cobro.reparacionId}`}</div>
                         <div className="min-w-0 break-words text-[12px] text-text-3">
                           {formatDate(cobro.fecha)}
                           <span className="sm:hidden"> · {metodoLabel(cobro.metodo)}</span>
+                          {cobro.registradoPorNombre && ` · ${cobro.registradoPorNombre}`}
                         </div>
                         {cobro.referencia && (
                           <div className="mt-1 min-w-0 break-all text-[12px] font-semibold text-text-2">

@@ -160,7 +160,7 @@ describe('NumerosPage', () => {
       serve();
       render('/numeros/ganancias');
       expect(await screen.findByText(
-        'Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no.',
+        'Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no. Las ventas de mostrador se ven aparte en Ganancias.',
       )).toBeVisible();
     });
 

@@ -4,16 +4,17 @@ import { ModuleInfo } from '../components/ModuleInfo';
 import { PageToolbar } from '../components/PageToolbar';
 import { CobrosTab } from '../features/numeros/components/CobrosTab';
 import { GananciasTab } from '../features/numeros/components/GananciasTab';
-import { InfoCobros, InfoGanancias } from '../features/numeros/components/InfoTabs';
+import { InfoCobros, InfoGanancias, InfoProductos } from '../features/numeros/components/InfoTabs';
 import { NumerosTabs } from '../features/numeros/components/NumerosTabs';
 import { SelectorPeriodo } from '../features/numeros/components/SelectorPeriodo';
 import { esTab, ETIQUETAS, panelId, rutaDeTab, TABS, type NumerosTab } from '../features/numeros/tabs';
 import { useAccesoNumeros } from '../features/numeros/useAccesoNumeros';
 import { usePeriodoNumeros } from '../features/numeros/usePeriodoNumeros';
+import { ProductosTab } from '../features/reportes';
 
 /**
  * Números: the money of the workshop in one place. One period (month or range, in the URL) is shared by
- * the tabs, so switching from Cobros to Ganancias keeps it. Employees only get Cobros, and only today's.
+ * the tabs, so switching between them keeps it. Employees only get Cobros, and only today's.
  */
 export const NumerosPage = () => {
   const { tab } = useParams();
@@ -44,11 +45,11 @@ export const NumerosPage = () => {
         >
           <div className="flex items-center gap-1">
             <h2 className="text-[16px] font-extrabold text-text">
-              {tab === 'cobros' ? (soloHoy ? 'Cobros de hoy' : 'Cobros del período') : 'Ganancias del período'}
+              {tab === 'cobros' ? (soloHoy ? 'Cobros de hoy' : 'Cobros del período') : tab === 'ganancias' ? 'Ganancias del período' : 'Productos del período'}
             </h2>
-            {tab === 'cobros' ? <InfoCobros soloHoy={soloHoy} /> : <InfoGanancias />}
+            {tab === 'cobros' ? <InfoCobros soloHoy={soloHoy} /> : tab === 'ganancias' ? <InfoGanancias /> : <InfoProductos />}
           </div>
-          {tab === 'cobros' ? <CobrosTab periodo={periodo} /> : <GananciasTab periodo={periodo} />}
+          {tab === 'cobros' ? <CobrosTab periodo={periodo} /> : tab === 'ganancias' ? <GananciasTab periodo={periodo} /> : <ProductosTab periodo={periodo} />}
         </div>
       </div>
     </DashboardLayout>

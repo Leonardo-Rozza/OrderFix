@@ -59,7 +59,7 @@ describe('NumerosPage', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('un administrador ve el título Números, un solo selector de período y las dos pestañas', async () => {
+  it('un administrador ve el título Números, un solo selector de período y las tres pestañas', async () => {
     serve();
     render('/numeros/cobros');
 
@@ -68,7 +68,30 @@ describe('NumerosPage', () => {
     expect(screen.getAllByRole('button', { name: /^Período:/ })).toHaveLength(1);
     expect(screen.getByRole('tab', { name: 'Cobros' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Ganancias' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tab', { name: 'Productos' })).toHaveAttribute('aria-selected', 'false');
     expect(await screen.findByRole('region', { name: 'Resumen de cobros' })).toBeVisible();
+  });
+
+  it('Productos usa el mismo período y tiene su propia explicación', async () => {
+    serve();
+    const pedidos: string[] = [];
+    server.use(
+      http.get(`${API}/reportes/productos`, ({ request }) => { pedidos.push(new URL(request.url).search); return HttpResponse.json({}, { status: 500 }); }),
+      http.get(`${API}/reportes/reposicion`, () => HttpResponse.json({}, { status: 500 })),
+    );
+    render('/numeros/productos?mes=2026-11');
+    expect(screen.getByRole('heading', { level: 2, name: 'Productos del período' })).toBeVisible();
+    await waitFor(() => expect(pedidos).toEqual(['?desde=2026-11-01&hasta=2026-11-30']));
+    await userEvent.setup().click(screen.getByRole('button', { name: '¿Qué incluye Productos?' }));
+    expect(screen.getByRole('note', { name: 'Qué cuenta Productos' })).toHaveTextContent(/no suma como venta/);
+  });
+
+  it('un empleado no entra a Productos', async () => {
+    mocks.isAdmin = false;
+    mocks.empleadosVenCaja = true;
+    serve();
+    const { router } = render('/numeros/productos');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/numeros/cobros'));
   });
 
   it('el panel es el de la pestaña activa y se nombra por ella', async () => {
@@ -160,7 +183,7 @@ describe('NumerosPage', () => {
       serve();
       render('/numeros/ganancias');
       expect(await screen.findByText(
-        'Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no. Las ventas de mostrador se ven aparte en Ganancias.',
+        'Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no. Las ventas de mostrador van aparte: su ganancia en Ganancias y el detalle en Productos.',
       )).toBeVisible();
     });
 

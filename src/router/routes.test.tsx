@@ -128,7 +128,7 @@ describe('configuración real de rutas', () => {
 
 describe('Números', () => {
   it('/numeros y cada pestaña abren la misma pantalla, bajo demanda', () => {
-    for (const path of ['/numeros', '/numeros/cobros', '/numeros/ganancias']) {
+    for (const path of ['/numeros', '/numeros/cobros', '/numeros/ganancias', '/numeros/productos']) {
       const route = matchRoutes(routes, path)?.at(-1)?.route;
       expect(route?.lazy, path).toBeTypeOf('function');
     }

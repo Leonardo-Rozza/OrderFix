@@ -5,10 +5,11 @@ import { useLocation } from 'react-router';
 import { renderWithProviders } from '../../../test/renderWithProviders';
 import type { CifraEstado } from '../useResumenNumeros';
 import type { PeriodoControl } from '../usePeriodoNumeros';
+import type { NumerosTab } from '../tabs';
 
 const mocks = vi.hoisted(() => ({
   resumen: {} as {
-    cobrosHabilitado: boolean; cobrado: CifraEstado; trabajado: CifraEstado; ganancia: CifraEstado;
+    cobrosHabilitado: boolean; cobrado: CifraEstado; trabajado: CifraEstado; ganancia: CifraEstado; vendido: CifraEstado;
   },
 }));
 vi.mock('../useResumenNumeros', () => ({ useResumenNumeros: () => mocks.resumen }));
@@ -17,7 +18,7 @@ import { NumerosTabs } from './NumerosTabs';
 
 const periodo = {} as PeriodoControl;
 
-const Sitio = ({ tabs }: { tabs: ('cobros' | 'ganancias')[] }) => {
+const Sitio = ({ tabs }: { tabs: NumerosTab[] }) => {
   const { pathname, search } = useLocation();
   return (
     <>
@@ -27,7 +28,7 @@ const Sitio = ({ tabs }: { tabs: ('cobros' | 'ganancias')[] }) => {
   );
 };
 
-const render = (entry = '/numeros/cobros', tabs: ('cobros' | 'ganancias')[] = ['cobros', 'ganancias']) =>
+const render = (entry = '/numeros/cobros', tabs: NumerosTab[] = ['cobros', 'ganancias']) =>
   renderWithProviders(<Sitio tabs={tabs} />, { initialEntries: [entry], routePath: '/numeros/:tab' });
 
 describe('NumerosTabs', () => {
@@ -37,7 +38,18 @@ describe('NumerosTabs', () => {
       cobrado: { tipo: 'listo', valor: 250000 },
       trabajado: { tipo: 'listo', valor: 300000 },
       ganancia: { tipo: 'listo', valor: 100000 },
+      vendido: { tipo: 'listo', valor: 45000 },
     };
+  });
+
+  it('Productos muestra lo vendido en mostrador y se llega con las flechas', async () => {
+    render('/numeros/ganancias', ['cobros', 'ganancias', 'productos']);
+    const productos = screen.getByRole('tab', { name: 'Productos' });
+    expect(productos).toHaveAccessibleDescription(/Vendido en mostrador\s*\$\s45\.000/);
+    screen.getByRole('tab', { name: 'Ganancias' }).focus();
+    await userEvent.setup().keyboard('{ArrowRight}');
+    expect(screen.getByTestId('url')).toHaveTextContent('/numeros/productos');
+    expect(productos).toHaveFocus();
   });
 
   it('es un tablist con una pestaña por sección y la actual seleccionada', () => {
@@ -129,6 +141,6 @@ describe('NumerosTabs', () => {
 
   it('explica la diferencia entre cobrado y trabajado debajo de las tarjetas', () => {
     render();
-    expect(screen.getByText('Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no. Las ventas de mostrador se ven aparte en Ganancias.')).toBeVisible();
+    expect(screen.getByText('Cobrado es lo que entró en el período; Total trabajado son las reparaciones entregadas, se hayan cobrado o no. Las ventas de mostrador van aparte: su ganancia en Ganancias y el detalle en Productos.')).toBeVisible();
   });
 });

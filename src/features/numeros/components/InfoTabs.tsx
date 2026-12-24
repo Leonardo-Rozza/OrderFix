@@ -10,6 +10,14 @@ export const InfoCobros = ({ soloHoy }: { soloHoy: boolean }) => (
   </InfoPopover>
 );
 
+export const InfoProductos = () => (
+  <InfoPopover label="¿Qué incluye Productos?" title="Qué cuenta Productos">
+    Lo vendido son las ventas de mostrador del período, sin las anuladas. Lo usado como repuesto en reparaciones se muestra aparte y no suma como venta.
+    «Qué volver a comprar» es una estimación: mira cuánto salió del stock en los últimos 60 días, cuánto queda, el mínimo de cada artículo y lo que tarda tu proveedor.
+    No tiene en cuenta fechas especiales ni compras que ya pediste y no cargaste.
+  </InfoPopover>
+);
+
 export const InfoGanancias = () => (
   <InfoPopover label="¿Qué incluye Ganancias?" title="Qué cuenta Ganancias">
     Acá se cuentan los trabajos entregados, no el dinero cobrado: eso está en Cobros.

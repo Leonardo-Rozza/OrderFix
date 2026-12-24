@@ -181,6 +181,7 @@ export const queryKeys = {
     all: ['reportes'] as const,
     productos: (params: ReporteQueryParams) => ['reportes', 'productos', params] as const,
     reposicion: (params: ReposicionQueryParams) => ['reportes', 'reposicion', params] as const,
+    articulos: (params: { q: string; size: number }) => ['reportes', 'articulos', params] as const,
   },
   legal: {
     all: ['legal'] as const,

@@ -9,7 +9,7 @@ import type { PeriodoControl } from './usePeriodoNumeros';
 export type CifraEstado = { tipo: 'cargando' } | { tipo: 'error' } | { tipo: 'listo'; valor: number | null };
 
 /**
- * The headline figures of the shared period (Cobrado, Total trabajado, Ganancia) for the cards that act as tabs.
+ * The headline figures of the shared period (Cobrado, Total trabajado, Ganancia, Vendido) for the cards that act as tabs.
  * It asks for the same data as the tabs (same query keys), so nothing is requested twice.
  */
 export const useResumenNumeros = (periodo: PeriodoControl) => {
@@ -29,5 +29,7 @@ export const useResumenNumeros = (periodo: PeriodoControl) => {
     cobrado: (caja.isError ? { tipo: 'error' } : caja.data ? { tipo: 'listo', valor: caja.data.totalCobrado } : { tipo: 'cargando' }) as CifraEstado,
     trabajado: deGanancias((d) => d.total),
     ganancia: deGanancias((d) => d.ganancia),
+    // Ganancias already brings the counter sales of the period: the Productos card needs no request of its own.
+    vendido: deGanancias((d) => d.ventas?.total ?? 0),
   };
 };

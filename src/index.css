@@ -17,6 +17,8 @@
   --border: #E2E1DC; --border-strong: #D4D3CD;
   --text: #16171A; --text-2: #5E5D58; --text-3: #77766F;
   --primary: #C2410C; --primary-hover: #9A3412; --primary-fg: #FFFFFF;
+  /* Chart marks: one color, checked against the surface in each theme. */
+  --chart: #C2410C;
   --primary-soft: #FFEDE3; --primary-soft-fg: #9A3412;
   --danger: #E5484D; --danger-soft: #FCE5E6; --danger-fg: #B42318;
   --success: #1A9E5C; --success-soft: #DBF3E4;
@@ -46,6 +48,7 @@
   --border: #2C2F35; --border-strong: #33363D;
   --text: #ECEAE4; --text-2: #A3A29C; --text-3: #8A8983;
   --primary: #FF6A1A; --primary-hover: #FF8A47; --primary-fg: #16171A;
+  --chart: #E85D10;
   --primary-soft: #3A2216; --primary-soft-fg: #FFB08A;
   --danger: #F87171; --danger-soft: #3A1A18; --danger-fg: #FCA5A5;
   --success: #34D17F; --success-soft: #12291C;
@@ -80,6 +83,7 @@
   --color-text: var(--text);
   --color-text-2: var(--text-2);
   --color-text-3: var(--text-3);
+  --color-chart: var(--chart);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-fg: var(--primary-fg);
@@ -281,7 +285,8 @@ html:has([data-app-shell]) { scrollbar-gutter: stable; }
     min-height: 44px !important;
   }
 
-  button { min-width: 44px !important; }
+  /* Las columnas de un gráfico se reparten el ancho: a 44px, un mes no entraría en un teléfono. */
+  button:not(.ofx-chart-col) { min-width: 44px !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

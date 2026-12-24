@@ -20,6 +20,16 @@ OrdenFix no presta el servicio técnico al cliente del taller, no recibe el equi
 
 Los importes de cobros, ganancias y comparación con la inflación se calculan con lo que carga el Taller y con índices públicos. Son una ayuda para la gestión: no reemplazan la contabilidad ni el asesoramiento de un profesional.
 
+### 1.1. Reportes, estimaciones y recomendaciones
+
+Los reportes de ventas, las comparaciones entre períodos, las recomendaciones de compra (con su prioridad, su fecha y su cantidad) y los resúmenes para WhatsApp se calculan de forma automática con lo que registró el Taller. Dependen de que esa información esté completa y sea correcta: una venta, un costo o un movimiento de stock que no se cargó no se tiene en cuenta.
+
+Las recomendaciones de compra son estimaciones basadas en lo que salió del stock en el pasado. No garantizan ventas, ganancias ni disponibilidad futuras, y no contemplan temporadas, promociones, cambios de precio ni pedidos que el Taller no haya registrado. No son una indicación de comprar ni un asesoramiento comercial, contable o financiero. La decisión de comprar, cuánto, cuándo y a quién es siempre del Taller.
+
+La pantalla explica cómo se calcula cada número para que el Taller pueda comprobarlo. Si el Taller detecta un error de cálculo, puede avisar por los canales de contacto y OrdenFix lo revisará.
+
+El resumen para WhatsApp lo envía la persona desde su propia cuenta. Desde ese momento, quién lo lee depende del destinatario que eligió y de las condiciones de WhatsApp.
+
 Los resúmenes digitales generados por OrdenFix son constancias operativas. No son facturas, recibos fiscales ni comprobantes legalmente equivalentes. El taller y el prestador de OrdenFix deben emitir los comprobantes fiscales que les correspondan por sus propias operaciones.
 
 ## 2. Definiciones básicas
@@ -180,7 +190,7 @@ El cierre completo del Taller se rige por la Política de Cierre de Cuenta. No d
 
 ## 15. Responsabilidad
 
-Cada parte responde por sus propias obligaciones. El Taller responde por el servicio técnico que ofrece, sus presupuestos, reparaciones, garantías, comunicaciones y decisiones sobre los datos que carga.
+Cada parte responde por sus propias obligaciones. El Taller responde por el servicio técnico que ofrece, sus presupuestos, reparaciones, garantías, comunicaciones y decisiones sobre los datos que carga. También son suyas las decisiones de compra, de precios y comerciales que tome a partir de los reportes y las recomendaciones descriptos en el punto 1.1.
 
 OrdenFix responde por las obligaciones que le corresponden como prestador de la Plataforma y por los compromisos que no puedan excluirse legalmente.
 

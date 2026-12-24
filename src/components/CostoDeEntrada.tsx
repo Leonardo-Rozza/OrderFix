@@ -4,7 +4,7 @@ import { FormField } from './FormField';
 import { PreciosConfigModal } from './PreciosConfigModal';
 import { SugerenciaPrecio } from './SugerenciaPrecio';
 import { useConfigPrecios } from '../hooks/useConfigPrecios';
-import { dolaresAPesos, formatPesos, precioSugerido } from '../utils/precios';
+import { cuantoCambia, dolaresAPesos, formatPesos, precioSugerido } from '../utils/precios';
 
 export interface CostoEscrito {
   valor: number | '';
@@ -30,6 +30,7 @@ export const CostoDeEntrada = ({ precio, costo, onCostoChange, cambio, cambiarPr
   const enPesos = costo.valor === '' ? null
     : costo.moneda === 'USD' ? (dolar ? dolaresAPesos(costo.valor, dolar.valor) : null) : costo.valor;
   const sugerido = precioSugerido(enPesos, recargo);
+  const suba = sugerido === null ? null : cuantoCambia(precio, sugerido);
 
   return (
     <>
@@ -71,7 +72,7 @@ export const CostoDeEntrada = ({ precio, costo, onCostoChange, cambio, cambiarPr
             className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--primary)]"
           />
           <span className="min-w-0 text-[13px] text-text-2">
-            <span className="block font-bold text-text">Cambiar también el precio de venta</span>
+            <span className="block font-bold text-text">Subir también el precio de venta{suba && ` un ${suba}`}</span>
             <span className="block">De {formatPesos(precio)} a {formatPesos(sugerido)}, el sugerido. Recordamos lo que elijas para los próximos.</span>
           </span>
         </label>

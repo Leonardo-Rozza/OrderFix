@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { btnGhost, btnPrimary, card, segmentedButton, segmentedGroup } from '../../../components/ui';
-import { accionDeCarga, cuantos, porEstado } from '../calculos';
+import { accionDeCarga, cambiosDePrecio, cuantos, porEstado } from '../calculos';
 import type { EstadoFila, FilaRevisada } from '../types';
 import { FilaImportada } from './FilaImportada';
 import { ResumenDeProblemas } from './ResumenDeProblemas';
@@ -45,6 +45,7 @@ export const RevisarFilas = ({
   const incluidas = (estado: EstadoFila) => grupos[estado].filter(({ fila }) => !omitidas.has(fila));
   const nuevos = incluidas('NUEVO');
   const cambian = incluidas('CAMBIA').length;
+  const precios = cambiosDePrecio(incluidas('CAMBIA'));
   const nada = nuevos.length + cambian === 0;
   const sinCosto = nuevos.filter(({ costo, costoUsd }) => costo === null && costoUsd === null).length;
   const sinPrecio = nuevos.filter(({ precio }) => precio === null).length;
@@ -131,6 +132,7 @@ export const RevisarFilas = ({
       {/* A la vista siempre: con cientos de filas, el botón no puede quedar al final de la lista. */}
       <div className={`${card} sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 lg:bottom-3 space-y-2 p-3`}>
         {error && <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2.5 text-[13px] text-danger-fg">{error}</p>}
+        {precios && <p role="status" className="text-[13px] font-bold text-text">{precios}.</p>}
         {nada && <p role="status" className="text-[13px] text-text-2">{grupos.NUEVO.length + grupos.CAMBIA.length > 0 ? 'Sacaste todas las filas: marcá al menos una.' : 'No hay nada para cargar en este archivo.'}</p>}
         <div className="flex flex-wrap justify-end gap-3">
           <button type="button" className={btnGhost} onClick={onVolver} disabled={ocupado}>Volver</button>

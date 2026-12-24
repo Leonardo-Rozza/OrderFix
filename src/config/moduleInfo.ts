@@ -30,7 +30,7 @@ export const MODULE_INFO = {
   },
   inventario: {
     title: 'Qué muestra Inventario',
-    text: 'Acá llevás el stock de tus artículos. Stock bajo son los que llegaron a su mínimo (con mínimo 0 no avisa). Los archivados salen de la lista y no se pueden vender ni elegir como repuesto, pero siguen en sus reparaciones y ventas. Un artículo ya usado no se puede eliminar: solo archivar. Un administrador puede cargar todos juntos desde un Excel y, al sumar stock, actualizar lo que costaron. Es parte del plan PRO.',
+    text: 'Acá llevás el stock de tus artículos. Stock bajo son los que llegaron a su mínimo (con mínimo 0 no avisa). Los archivados salen de la lista y no se pueden vender ni elegir como repuesto, pero siguen en sus reparaciones y ventas. Un artículo ya usado no se puede eliminar: solo archivar. Un administrador puede cargar todos juntos desde un Excel y, al sumar stock, actualizar lo que costaron. El precio de venta de un artículo ya cargado solo lo cambia el titular del taller. Es parte del plan PRO.',
   },
   ventas: {
     title: 'Qué hace Ventas',

@@ -16,8 +16,10 @@ const articulo: Articulo = {
 };
 
 let enviado: Record<string, unknown> | undefined;
-const abrir = (config: PreciosConfig = { ...CONFIG_OFICIAL, recargo: 40 }, datos: Partial<Articulo> = {}) => {
-  mockPreciosConfig(config);
+/** Con `null` la configuración de precios nunca llega. */
+const abrir = (config: PreciosConfig | null = { ...CONFIG_OFICIAL, recargo: 40 }, datos: Partial<Articulo> = {}) => {
+  if (config) mockPreciosConfig(config);
+  else server.use(http.get(`${API}/precios/config`, () => new Promise<never>(() => undefined)));
   server.use(http.post(`${API}/inventario/12/ajuste`, async ({ request }) => {
     enviado = (await request.json()) as Record<string, unknown>;
     return HttpResponse.json(articulo);
@@ -27,7 +29,7 @@ const abrir = (config: PreciosConfig = { ...CONFIG_OFICIAL, recargo: 40 }, datos
   return { user: userEvent.setup(), onClose, ...vista };
 };
 const costo = () => screen.getByLabelText('¿Cuánto te costó cada uno?');
-const cambiarPrecio = () => screen.findByRole('checkbox', { name: /cambiar también el precio de venta/i });
+const cambiarPrecio = () => screen.findByRole('checkbox', { name: /subir también el precio de venta/i });
 
 beforeEach(() => {
   enviado = undefined;
@@ -53,9 +55,10 @@ describe('AjusteStockModal: lo que costó', () => {
     await user.type(costo(), '5500');
     const casilla = await cambiarPrecio();
     expect(casilla).not.toBeChecked();
-    expect(casilla.closest('label')).toHaveTextContent(/7\.000.*7\.700/);
+    expect(casilla.closest('label')).toHaveTextContent(/un 10\s%.*7\.000.*7\.700/);
+    expect(screen.getByRole('button', { name: 'Aplicar ajuste' })).toBeVisible();
     await user.click(casilla);
-    await user.click(screen.getByRole('button', { name: 'Aplicar ajuste' }));
+    await user.click(screen.getByRole('button', { name: 'Aplicar y subir el precio' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(enviado).toEqual({ delta: 10, costo: 5500, cambiarPrecio: true });
 
@@ -73,6 +76,20 @@ describe('AjusteStockModal: lo que costó', () => {
     await user.type(costo(), '3000');
     expect(await screen.findByText(/ya supera el sugerido/)).toHaveTextContent(/6\.000.*4\.200.*queda como está/);
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Cantidad'), '1');
+    await user.click(screen.getByRole('button', { name: 'Aplicar ajuste' }));
+    await waitFor(() => expect(enviado).toEqual({ delta: 1, costo: 3000, cambiarPrecio: false }));
+  });
+
+  it('lo recordado no cambia un precio si no se pudo mostrar cuánto sube', async () => {
+    window.localStorage.setItem('ordenfix-precio-con-costo', 'si');
+    const { user } = abrir(null);
+    await user.clear(costo());
+    await user.type(costo(), '5500');
+    await user.type(screen.getByLabelText('Cantidad'), '1');
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Aplicar ajuste' }));
+    await waitFor(() => expect(enviado).toEqual({ delta: 1, costo: 5500, cambiarPrecio: false }));
   });
 
   it('sin marcar el precio manda solo el costo', async () => {

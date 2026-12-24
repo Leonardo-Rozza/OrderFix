@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accionDeCarga, columnasSinUsar, faltaParaRevisar, letraDeColumna, nombreDeColumna, nombresDeColumnas, parecenTitulos, problemaDelArchivo, resumenDeCarga } from './calculos';
+import { accionDeCarga, cambiosDePrecio, columnasSinUsar, faltaParaRevisar, letraDeColumna, nombreDeColumna, nombresDeColumnas, parecenTitulos, problemaDelArchivo, resumenDeCarga } from './calculos';
 import type { ColumnasElegidas, FilaRevisada } from './types';
 
 const ninguna: ColumnasElegidas = { nombre: null, costo: null, stock: null, precio: null, codigo: null, categoria: null };
@@ -23,6 +23,15 @@ describe('importar artículos: cuentas y textos', () => {
     expect(faltaParaRevisar(ninguna)).toMatch(/dónde|qué columna está el artículo/);
     expect(faltaParaRevisar({ ...ninguna, nombre: 0, costo: 2, precio: 2 })).toBe('Elegiste la misma columna para Costo y Precio de venta.');
     expect(faltaParaRevisar({ ...ninguna, nombre: 0 })).toBeNull();
+  });
+
+  it('dice cuántos precios cambian y cuánto, separando los que suben de los que bajan', () => {
+    const cambia = (precioAntes: number | null, precio: number) => ({ precioAntes, precio } as FilaRevisada);
+    const texto = (...filas: FilaRevisada[]) => cambiosDePrecio(filas)?.replaceAll('\u00a0', ' ') ?? null;
+    expect(texto(cambia(null, 100))).toBeNull();
+    expect(texto(cambia(1000, 1100), cambia(2000, 2400))).toBe('Suben 2 precios de venta, en promedio un 15 %');
+    expect(texto(cambia(1000, 1255), cambia(1000, 900))).toBe('Sube 1 precio de venta un 25,5 %. Baja 1 precio de venta un 10 %');
+    expect(texto(cambia(0, 500))).toBe('Sube 1 precio de venta');
   });
 
   it('distingue por su letra dos columnas con el mismo título', () => {

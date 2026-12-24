@@ -6,6 +6,8 @@ import { CostoDeEntrada, type CostoEscrito } from './CostoDeEntrada';
 import { inputClass, btnGhost, btnPrimary } from './ui';
 import { useAjustarStockMutation } from '../api/mutations/inventario.mutations';
 import { getCamposInvalidos } from '../api/errors';
+import { useConfigPrecios } from '../hooks/useConfigPrecios';
+import { precioQueSube } from '../utils/precios';
 import { usePrecioConCosto } from '../hooks/usePrecioConCosto';
 import { useAuth } from '../store/auth.store';
 import { MOTIVO_MAX } from './articuloSchema';
@@ -53,6 +55,9 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
   const costoTocado = costo.valor !== guardado.valor || costo.moneda !== guardado.moneda;
   // Vacío o cero es "no lo sé": se suma el stock y queda el costo que ya tenía.
   const costoNuevo = pideCosto && costoTocado && costo.valor !== '' && costo.valor > 0 ? costo.valor : null;
+  // El precio cambia solo si la persona vio cuánto sube y lo aceptó: lo recordado sin la propuesta a la vista no alcanza.
+  const { dolar, recargo } = useConfigPrecios(pideCosto);
+  const subePrecio = cambiarPrecio && costoNuevo !== null && precioQueSube(articulo.precio ?? 0, costo, dolar, recargo) !== null;
   const isDirty = costoTocado || tipo !== 'entrada' || cantidad !== '' || motivo.trim() !== '';
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>, commitAndClose: () => void) => {
@@ -64,7 +69,7 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
         id: articulo.id,
         delta,
         motivo: motivo.trim() || undefined,
-        ...(costoNuevo !== null && { [costo.moneda === 'USD' ? 'costoUsd' : 'costo']: costoNuevo, cambiarPrecio }),
+        ...(costoNuevo !== null && { [costo.moneda === 'USD' ? 'costoUsd' : 'costo']: costoNuevo, cambiarPrecio: subePrecio }),
       });
     } catch (error) {
       // La mutación muestra el aviso; si el servidor marcó campos, se ven bajo su campo.
@@ -102,7 +107,7 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
                 Cancelar
               </button>
               <button type="submit" form="ajuste-stock-form" className={btnPrimary} disabled={ajustar.isPending}>
-                {ajustar.isPending ? 'Guardando…' : 'Aplicar ajuste'}
+                {ajustar.isPending ? 'Guardando…' : subePrecio ? 'Aplicar y subir el precio' : 'Aplicar ajuste'}
               </button>
             </FormActions>
           )}

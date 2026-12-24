@@ -327,9 +327,11 @@ describe('ArticuloFormModal', () => {
 
       expect(screen.queryByLabelText('Costo')).not.toBeInTheDocument();
       expect(screen.queryByText(/administradores/)).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/Precio venta/)).not.toBeInTheDocument();
+      expect(screen.getByText('Solo el titular del taller puede cambiarlo.')).toBeVisible();
       await user.type(screen.getByLabelText(/Nombre/), ' 5G');
       await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
-      await waitFor(() => expect(state.body).toMatchObject({ nombre: 'Pantalla A52 5G' }));
+      await waitFor(() => expect(state.body).toMatchObject({ nombre: 'Pantalla A52 5G', precio: articulo.precio }));
       expect(state.body).not.toHaveProperty('costo');
     });
   });

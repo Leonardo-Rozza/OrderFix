@@ -54,3 +54,18 @@ export const fechaCorta = (fecha: string): string => {
 /** "US$ 20 × $ 1.649,18 = $ 32.983,60. Dólar del 18/12." */
 export const textoConversion = (usd: number, dolar: { valor: number; fecha: string }): string =>
   `${formatUsd(usd)} × $\u00a0${numerosConCentavos.format(dolar.valor)} = ${formatPesos(dolaresAPesos(usd, dolar.valor))}. Dólar del ${fechaCorta(dolar.fecha)}.`;
+
+const porcentajes = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
+
+/** "10 %": cuánto cambia un precio, sin signo. null si antes no había precio. */
+export const cuantoCambia = (antes: number, despues: number): string | null =>
+  antes > 0 ? `${porcentajes.format(Math.abs((despues / antes - 1) * 100))}\u00a0%` : null;
+
+/** Lo que propone un costo nuevo; solo sirve si sube: el sugerido nunca baja un precio. */
+export const precioQueSube = (
+  precio: number, costo: { valor: number | ''; moneda: 'ARS' | 'USD' }, dolar: { valor: number } | null, recargo: number | null | undefined,
+): number | null => {
+  const enPesos = costo.valor === '' ? null : costo.moneda === 'USD' ? (dolar && dolaresAPesos(costo.valor, dolar.valor)) : costo.valor;
+  const sugerido = precioSugerido(enPesos, recargo);
+  return sugerido !== null && sugerido > precio ? sugerido : null;
+};

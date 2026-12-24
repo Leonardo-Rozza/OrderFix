@@ -17,7 +17,7 @@ import { getCamposInvalidos } from '../api/errors';
 import { useAuth } from '../store/auth.store';
 import { AYUDA_STOCK_MINIMO } from '../config/inventarioReglas';
 import { useConfigPrecios } from '../hooks/useConfigPrecios';
-import { dolaresAPesos } from '../utils/precios';
+import { dolaresAPesos, formatPesos } from '../utils/precios';
 
 type FormData = ArticuloFormData;
 
@@ -92,7 +92,8 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
       sku: str(data.sku),
       descripcion: str(data.descripcion),
       categoria: str(data.categoria?.trim()) ?? null,
-      precio: data.precio,
+      // Solo el titular cambia un precio: el empleado devuelve el que recibió.
+      precio: editing && !isAdmin ? editing.precio : data.precio,
       ...(isAdmin ? costos : {}),
       // Vaciar el campo significa "sin mínimo": se guarda 0, no se conserva el valor anterior.
       stockMinimo: num(data.stockMinimo) ?? 0,
@@ -187,7 +188,14 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
         </FormField>
 
         <div className={`grid grid-cols-1 gap-4 ${isAdmin ? 'sm:grid-cols-2' : ''}`}>
-          <FormField label="Precio venta" required error={errors.precio?.message} htmlFor="precio">
+          {editing && !isAdmin ? (
+            <div className="space-y-1 text-[13px]">
+              <p className="font-bold text-text">Precio venta</p>
+              <p className="text-[15px] text-text">{formatPesos(editing.precio)}</p>
+              <p className="text-[12.5px] text-text-3">Solo el titular del taller puede cambiarlo.</p>
+              {errors.precio?.message && <p role="alert" className="text-danger-fg">{errors.precio.message}</p>}
+            </div>
+          ) : <FormField label="Precio venta" required error={errors.precio?.message} htmlFor="precio">
             {(accessibility) => (
               <>
                 <Controller
@@ -212,13 +220,14 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
                   <SugerenciaPrecio
                     costo={costoEnPesos}
                     recargo={recargo}
+                    precioActual={editing?.precio}
                     onUsar={(precio) => setValue('precio', precio, { shouldDirty: true, shouldValidate: true })}
                     onDefinir={() => setConfigAbierta(true)}
                   />
                 )}
               </>
             )}
-          </FormField>
+          </FormField>}
           {isAdmin && (
             <FormField label="Costo" error={errors.costo?.message} htmlFor="costo">
               {(accessibility) => (

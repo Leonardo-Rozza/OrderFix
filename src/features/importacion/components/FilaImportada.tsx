@@ -1,4 +1,4 @@
-import { formatPesos, formatUsd } from '../../../utils/precios';
+import { cuantoCambia, formatPesos, formatUsd } from '../../../utils/precios';
 import type { FilaRevisada } from '../types';
 
 const costoEscrito = (pesos: number | null, usd: number | null) =>
@@ -21,6 +21,8 @@ interface Props {
 /** Una fila del Excel y lo que se va a hacer con ella. */
 export const FilaImportada = ({ fila, incluida, onIncluir }: Props) => {
   const costo = costoEscrito(fila.costo, fila.costoUsd);
+  const cambio = fila.precio !== null && fila.precioAntes !== null ? cuantoCambia(fila.precioAntes, fila.precio) : null;
+  const nota = [cambio && `${fila.precio! > fila.precioAntes! ? 'sube' : 'baja'} ${cambio}`, fila.precioSugerido && 'sugerido'].filter(Boolean).join(', ');
   const cuerpo = (
     <span className="min-w-0 flex-1">
       <span className={`block text-[14px] font-semibold [overflow-wrap:anywhere] ${incluida === false ? 'text-text-3 line-through' : 'text-text'}`}>
@@ -35,7 +37,7 @@ export const FilaImportada = ({ fila, incluida, onIncluir }: Props) => {
             label="Precio"
             antes={fila.precioAntes === null ? null : formatPesos(fila.precioAntes)}
             valor={fila.precio === null ? 'sin cargar' : formatPesos(fila.precio)}
-            nota={fila.precioSugerido ? '(sugerido)' : undefined}
+            nota={nota && `(${nota})`}
           />
           {fila.stock !== null && <Dato label="Stock" valor={fila.stock.toLocaleString('es-AR')} />}
         </span>

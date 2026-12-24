@@ -1,3 +1,4 @@
+import { cuantoCambia } from '../../utils/precios';
 import type { CampoExcel, ColumnaExcel, ColumnasElegidas, EstadoFila, FilaRevisada, ResultadoImportacion } from './types';
 
 export const CAMPOS: { campo: CampoExcel; label: string; ayuda?: string }[] = [
@@ -67,6 +68,22 @@ export const parecenTitulos = (filas: FilaRevisada[], { costo, precio, stock }: 
     .map(({ fila }) => fila);
 
 export const cuantos = (cantidad: number, uno: string, varios: string) => `${cantidad.toLocaleString('es-AR')} ${cantidad === 1 ? uno : varios}`;
+
+/** "Suben 12 precios de venta, en promedio 9 %": se acepta sabiendo cuánto. null si no cambia ninguno. */
+export const cambiosDePrecio = (filas: FilaRevisada[]): string | null => {
+  const cambios = filas.flatMap(({ precio, precioAntes }) => (precio !== null && precioAntes !== null ? [{ precio, precioAntes }] : []));
+  const parte = (elegidos: typeof cambios, uno: string, varios: string) => {
+    if (elegidos.length === 0) return null;
+    // El promedio es de los porcentajes: el que no tenía precio no tiene con qué compararse.
+    const conPrecio = elegidos.filter(({ precioAntes }) => precioAntes > 0);
+    const promedio = conPrecio.reduce((total, { precio, precioAntes }) => total + precio / precioAntes, 0) / conPrecio.length;
+    const cuanto = conPrecio.length > 0 ? cuantoCambia(1, promedio) : null;
+    return `${elegidos.length === 1 ? uno : varios} ${cuantos(elegidos.length, 'precio de venta', 'precios de venta')}${cuanto ? `${elegidos.length === 1 ? '' : ', en promedio'} un ${cuanto}` : ''}`;
+  };
+  const suben = parte(cambios.filter(({ precio, precioAntes }) => precio > precioAntes), 'Sube', 'Suben');
+  const bajan = parte(cambios.filter(({ precio, precioAntes }) => precio < precioAntes), 'Baja', 'Bajan');
+  return [suben, bajan].filter(Boolean).join('. ') || null;
+};
 
 /** El motivo sin lo que cambia en cada fila ("No entendimos el costo: «consultar»"), del más repetido al menos. */
 export const motivosFrecuentes = (filas: FilaRevisada[]): { motivo: string; cantidad: number }[] => {

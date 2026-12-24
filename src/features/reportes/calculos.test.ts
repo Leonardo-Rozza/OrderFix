@@ -102,7 +102,9 @@ describe('ordenarProductos', () => {
 
 it('escala termina en un número redondo y no parte unidades al medio', () => {
   expect(escala(87_000)).toEqual([0, 50_000, 100_000]);
+  expect(escala(204_000)).toEqual([0, 150_000, 300_000]);
   expect(escala(3)).toEqual([0, 2, 4]);
+  expect(escala(23)).toEqual([0, 15, 30]);
   expect(escala(1)).toEqual([0, 1]);
   expect(escala(0)).toEqual([0, 1]);
 });

@@ -125,6 +125,8 @@ describe('ProductosTab', () => {
     await waitFor(() => expect(router.state.location.search).toBe('?mes=2026-12&categoria=Pantallas'));
     await waitFor(() => expect(pedidos.at(-1)).toBe('?desde=2026-12-01&hasta=2026-12-24&categoria=Pantallas'));
 
+    expect(screen.queryByRole('region', { name: 'Por categoría' })).not.toBeInTheDocument();
+
     await user.click(screen.getByRole('button', { name: 'Quitar filtro' }));
     expect(router.state.location.search).toBe('?mes=2026-12');
   });

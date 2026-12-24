@@ -98,7 +98,8 @@ export const ProductosTab = ({ periodo }: { periodo: PeriodoNumeros }) => {
                     </div>
                     <div className="min-w-0 space-y-4">
                       <PorDiaDeSemana dias={data.dias} desde={data.desde} hasta={data.hasta} medida={medida} />
-                      <PorCategoria productos={data.productos} medida={medida} onFiltrar={filtrar} onOrganizar={organizar} />
+                      {/* Con un producto o una categoría elegida sería una sola barra. */}
+                      {!filtro.articuloId && !filtro.categoria && <PorCategoria productos={data.productos} medida={medida} onFiltrar={filtrar} onOrganizar={organizar} />}
                     </div>
                   </div>
                 </>

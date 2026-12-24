@@ -41,7 +41,7 @@ export const KpisReporte = ({ reporte: { totales, anterior } }: { reporte: Repor
       </dl>
       <p className="mt-4 border-t border-border pt-3 text-[13px] text-text-2">
         {antes.ventas === 0
-          ? `Sin ventas para comparar ${periodoEnPalabras(anterior.desde, anterior.hasta)}.`
+          ? `No hay con qué comparar: ${periodoEnPalabras(anterior.desde, anterior.hasta)} no hubo ventas.`
           : `Los porcentajes comparan con lo vendido ${periodoEnPalabras(anterior.desde, anterior.hasta)}.`}
         {totales.unidadesSinCosto > 0 && totales.ganancia !== null && ` La ganancia no cuenta ${enUnidades(totales.unidadesSinCosto)} sin costo cargado.`}
       </p>

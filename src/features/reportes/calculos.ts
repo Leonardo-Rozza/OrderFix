@@ -108,6 +108,8 @@ export const ordenarProductos = (productos: readonly ProductoReporte[], orden: O
 export const escala = (maximo: number): number[] => {
   if (maximo <= 1) return [0, 1];
   const potencia = 10 ** Math.floor(Math.log10(maximo));
-  const tope = [1, 2, 4, 6, 8, 10].map((n) => n * potencia).find((n) => n >= maximo) ?? maximo;
+  // Con números chicos solo topes pares: media unidad vendida no existe.
+  const topes = potencia < 10 ? [2, 4, 6, 8, 10] : [1, 2, 3, 4, 5, 6, 8, 10];
+  const tope = topes.map((n) => n * potencia).find((n) => n >= maximo) ?? maximo;
   return [0, tope / 2, tope];
 };

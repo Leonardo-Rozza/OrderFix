@@ -7,7 +7,7 @@ import {
   type ListParams,
 } from '../pagination';
 import { queryKeys } from '../queryKeys';
-import type { Articulo, MovimientoStock } from '../../types';
+import type { Articulo, CategoriaArticulos, MovimientoStock } from '../../types';
 import type { AsyncComboboxSource } from '../../components/AsyncCombobox';
 import { formatMoney } from '../../utils/format';
 
@@ -55,12 +55,14 @@ export const inventarioOptionsSource = {
 /** Listado paginado; `archivados` pide sólo los archivados (sin él, sólo los activos). */
 export interface InventarioListParams extends ListParams {
   archivados?: boolean;
+  /** Solo los que todavía no tienen categoría. */
+  sinCategoria?: boolean;
 }
 
 // Listado de inventario paginado + búsqueda (server-side)
 const fetchInventario = async (params: InventarioListParams, errorMode?: 'inline'): Promise<Page<Articulo>> => {
   const { data } = await apiClient.get<Page<Articulo>>('/inventario', {
-    params: { ...toQueryParams(params), ...(params.archivados ? { archivados: true } : {}) },
+    params: { ...toQueryParams(params), ...(params.archivados ? { archivados: true } : {}), ...(params.sinCategoria ? { sinCategoria: true } : {}) },
     errorMode,
   });
   return data;
@@ -88,6 +90,16 @@ export const useArticuloQuery = (id: number | null | undefined, enabled = true) 
     return data;
   },
   enabled: enabled && !!id,
+});
+
+/** Categorías en uso, para no escribir la misma de dos maneras. Un fallo no molesta: se puede escribir igual. */
+export const useCategoriasQuery = (enabled = true) => useQuery({
+  queryKey: queryKeys.inventario.categorias,
+  queryFn: async () => {
+    const { data } = await apiClient.get<CategoriaArticulos[]>('/inventario/categorias', { errorMode: 'inline' });
+    return data;
+  },
+  enabled,
 });
 
 /** Artículos activos con stock bajo: lista corta y sin paginar (el backend no la pagina). */

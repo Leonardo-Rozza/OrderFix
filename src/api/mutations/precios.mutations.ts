@@ -27,6 +27,7 @@ export const useGuardarPreciosConfigMutation = () => {
         queryKeys.reparaciones.all,
         queryKeys.reparaciones.details,
         queryKeys.ganancias.all,
+        queryKeys.reportes.all,
         queryKeys.dashboard.all,
       ]) {
         queryClient.invalidateQueries({ queryKey });

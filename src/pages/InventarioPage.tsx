@@ -16,6 +16,7 @@ import { SearchField } from '../components/SearchField';
 import { SortSelect } from '../components/SortSelect';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
+import { OrganizarCategoriasModal } from '../components/OrganizarCategoriasModal';
 import { PreciosConfigModal } from '../components/PreciosConfigModal';
 import { btnGhost, btnPrimary, segmentedButton, segmentedGroup } from '../components/ui';
 import { useListParams, type UseListParamsOptions } from '../hooks/useListParams';
@@ -160,6 +161,7 @@ export const InventarioPage = () => {
   const [toDelete, setToDelete] = useState<Articulo | null>(null);
   const [toArchive, setToArchive] = useState<Articulo | null>(null);
   const [configAbierta, setConfigAbierta] = useState(false);
+  const [categoriasAbierto, setCategoriasAbierto] = useState(false);
 
   const origen = paginada ? listado : enPrecios ? preciosAtrasados : stockBajo;
   const { isLoading, isError, refetch } = origen;
@@ -233,8 +235,13 @@ export const InventarioPage = () => {
         >
           <SearchField label="Buscar inventario" placeholder="Buscar por nombre o SKU…" value={q} onChange={onSearch} />
           {/* En el celular el orden y la configuración comparten fila; en escritorio son parte de la barra. */}
-          <div className="flex w-full items-center justify-between gap-3 sm:contents">
+          <div className="flex w-full flex-wrap items-center justify-between gap-3 sm:contents">
             <SortSelect value={sort} onChange={setSort} options={INVENTARIO_SORT_OPTIONS} />
+            {!motivoPlan && (
+              <button type="button" className={`${btnGhost} h-11`} onClick={() => setCategoriasAbierto(true)}>
+                Categorías
+              </button>
+            )}
             {/* La configuración de precios no es una escritura de inventario: sirve también sin PRO. */}
             {isAdmin && (
               <button type="button" className={`${btnGhost} h-11`} onClick={() => setConfigAbierta(true)}>
@@ -328,6 +335,7 @@ export const InventarioPage = () => {
       </div>
 
       <PreciosConfigModal isOpen={configAbierta} onClose={() => setConfigAbierta(false)} />
+      {categoriasAbierto && <OrganizarCategoriasModal onClose={() => setCategoriasAbierto(false)} />}
       <ArticuloFormModal isOpen={formOpen} onClose={() => setFormOpen(false)} editing={editing} />
       {ajuste && <AjusteStockModal onClose={() => setAjuste(null)} articulo={ajuste} />}
       {movimientos && <MovimientosArticuloModal onClose={() => setMovimientos(null)} articulo={movimientos} />}

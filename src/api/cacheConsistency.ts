@@ -115,6 +115,7 @@ export const reconcileReparacionChanged = async (
     queryKeys.seguimiento.all,
     // Estado, precio y repuestos mueven el mes de entrega y la ganancia.
     queryKeys.ganancias.all,
+    queryKeys.reportes.all,
   ];
 
   if (event.reparacion) {
@@ -163,6 +164,7 @@ export const reconcileReparacionDeleted = async (
     queryKeys.repuestos.details,
     queryKeys.seguimiento.all,
     queryKeys.ganancias.all,
+    queryKeys.reportes.all,
   ]);
 };
 
@@ -178,6 +180,7 @@ export const reconcilePresupuestoChanged = async (
     queryKeys.reparaciones.all,
     queryKeys.dashboard.all,
     queryKeys.ganancias.all,
+    queryKeys.reportes.all,
     queryKeys.resumenes.byReparacion(event.reparacionId),
     event.codigoSeguimiento
       ? queryKeys.seguimiento.byCodigo(event.codigoSeguimiento)
@@ -221,6 +224,7 @@ export const reconcileVentaChanged = async (queryClient: QueryClient): Promise<v
     queryKeys.inventario.all,
     queryKeys.caja.all,
     queryKeys.ganancias.all,
+    queryKeys.reportes.all,
     queryKeys.dashboard.all,
   ]);
 };
@@ -251,7 +255,7 @@ export const purgeRestrictedSubscriptionData = async (
 ): Promise<void> => {
   if (suscripcion.plan !== 'FREE' || suscripcion.estado === 'TRIAL' || suscripcion.soloLectura === true || !isCurrent()) return;
   const restrictedRoots = [
-    queryKeys.inventario.all, queryKeys.caja.all, queryKeys.cobros.all, queryKeys.ventas.all,
+    queryKeys.inventario.all, queryKeys.caja.all, queryKeys.cobros.all, queryKeys.ventas.all, queryKeys.reportes.all,
     queryKeys.datosCobro.all, queryKeys.resumenes.all,
   ] as const;
   await Promise.all(restrictedRoots.map(queryKey => queryClient.cancelQueries({ queryKey })));

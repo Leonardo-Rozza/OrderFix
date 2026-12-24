@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormActions, Modal } from './Modal';
+import { CategoriaInput } from './CategoriaInput';
 import { MoneyInput } from './MoneyInput';
 import { CostoConMoneda, type MonedaCosto } from './CostoConMoneda';
 import { SugerenciaPrecio } from './SugerenciaPrecio';
@@ -64,6 +65,7 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
       nombre: editing?.nombre ?? '',
       sku: editing?.sku ?? '',
       descripcion: editing?.descripcion ?? '',
+      categoria: editing?.categoria ?? '',
       precio: editing?.precio ?? ('' as unknown as number),
       // Un artículo cargado en dólares muestra su importe en dólares, no la conversión.
       costo: editing?.costoUsd ?? editing?.costo ?? '',
@@ -89,6 +91,7 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
       nombre: data.nombre.trim(),
       sku: str(data.sku),
       descripcion: str(data.descripcion),
+      categoria: str(data.categoria?.trim()) ?? null,
       precio: data.precio,
       ...(isAdmin ? costos : {}),
       // Vaciar el campo significa "sin mínimo": se guarda 0, no se conserva el valor anterior.
@@ -106,7 +109,7 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
     } catch (error) {
       // La mutación muestra el error; el formulario y su guard quedan activos. Si el servidor marcó campos, se ven en su campo.
       const campos = getCamposInvalidos(error);
-      for (const campo of ['nombre', 'sku', 'descripcion', 'precio', 'costo', 'stock', 'stockMinimo'] as const) {
+      for (const campo of ['nombre', 'sku', 'descripcion', 'categoria', 'precio', 'costo', 'stock', 'stockMinimo'] as const) {
         if (campos[campo]) setError(campo, { message: campos[campo] });
       }
       // El costo en dólares se muestra en el mismo campo de costo.
@@ -161,6 +164,26 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
 
         <FormField label="Descripción" error={errors.descripcion?.message} htmlFor="descripcion">
           <input id="descripcion" type="text" {...register('descripcion')} className={inputClass(!!errors.descripcion)} placeholder="Opcional" />
+        </FormField>
+
+        <FormField label="Categoría" error={errors.categoria?.message} htmlFor="categoria">
+          {(accessibility) => (
+            <Controller
+              control={control}
+              name="categoria"
+              render={({ field }) => (
+                <CategoriaInput
+                  id="categoria"
+                  value={field.value ?? ''}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  hasError={!!errors.categoria}
+                  aria-invalid={accessibility['aria-invalid']}
+                  aria-describedby={accessibility['aria-describedby']}
+                />
+              )}
+            />
+          )}
         </FormField>
 
         <div className={`grid grid-cols-1 gap-4 ${isAdmin ? 'sm:grid-cols-2' : ''}`}>

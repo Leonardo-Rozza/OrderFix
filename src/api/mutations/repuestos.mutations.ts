@@ -45,6 +45,7 @@ const invalidate = (queryClient: ReturnType<typeof useQueryClient>) => {
   queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
   // Un repuesto o su costo cambian la ganancia del mes.
   queryClient.invalidateQueries({ queryKey: queryKeys.ganancias.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.reportes.all });
 };
 
 /** El stock o el archivado que mostraba la pantalla ya no es el real: se vuelve a leer el inventario. */

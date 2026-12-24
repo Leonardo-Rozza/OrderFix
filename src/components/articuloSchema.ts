@@ -5,6 +5,7 @@ import { PRECIO_MAX } from './repuestoSchema';
 export const NOMBRE_MAX = 120;
 export const DESCRIPCION_MAX = 255;
 export const SKU_MAX = 60;
+export const CATEGORIA_MAX = 40;
 export const STOCK_MAX = 2_147_483_647;
 export const MOTIVO_MAX = 255;
 
@@ -20,6 +21,7 @@ export const articuloSchema = z.object({
   nombre: z.string().trim().min(1, 'El nombre es requerido').max(NOMBRE_MAX, `Máximo ${NOMBRE_MAX} caracteres`),
   sku: z.string().max(SKU_MAX, `Máximo ${SKU_MAX} caracteres`).optional(),
   descripcion: z.string().max(DESCRIPCION_MAX, `Máximo ${DESCRIPCION_MAX} caracteres`).optional(),
+  categoria: z.string().max(CATEGORIA_MAX, `Máximo ${CATEGORIA_MAX} caracteres`).optional(),
   precio: z
     .number({ message: 'El precio es requerido' })
     .min(0, 'Mínimo 0')

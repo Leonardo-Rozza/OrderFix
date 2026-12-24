@@ -34,9 +34,21 @@ const reactivarArticulo = async (id: number): Promise<Articulo> => {
   return data;
 };
 
+export interface AsignarCategoria {
+  articuloIds: number[];
+  /** `null` se la quita. */
+  categoria: string | null;
+}
+
+const asignarCategoria = async (body: AsignarCategoria): Promise<{ actualizados: number; categoria: string | null }> => {
+  const { data } = await apiClient.put<{ actualizados: number; categoria: string | null }>('/inventario/categorias', body);
+  return data;
+};
+
 const invalidate = (qc: ReturnType<typeof useQueryClient>) => {
   qc.invalidateQueries({ queryKey: queryKeys.inventario.all });
   qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+  qc.invalidateQueries({ queryKey: queryKeys.reportes.all });
 };
 
 export const useCreateArticuloMutation = () => {
@@ -72,6 +84,19 @@ export const useAjustarStockMutation = () => {
       showSuccess('Stock actualizado');
     },
     onError: (e) => showError(getErrorMessage(e, 'No se pudo ajustar el stock')),
+  });
+};
+
+export const useAsignarCategoriaMutation = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: asignarCategoria,
+    onSuccess: ({ actualizados, categoria }) => {
+      invalidate(qc);
+      const cuantos = actualizados === 1 ? '1 artículo' : `${actualizados} artículos`;
+      showSuccess(categoria ? `${cuantos} en ${categoria}` : `${cuantos} sin categoría`);
+    },
+    onError: (e) => showError(getErrorMessage(e, 'No se pudo cambiar la categoría')),
   });
 };
 

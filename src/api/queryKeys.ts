@@ -32,6 +32,22 @@ export interface VentasQueryParams {
   size: number;
 }
 
+/** Producto y categoría del reporte; sin nada elegido, todos. */
+export interface FiltroReporte {
+  articuloId?: number;
+  categoria?: string;
+  sinCategoria?: true;
+}
+
+export interface ReporteQueryParams extends FiltroReporte {
+  desde: string;
+  hasta: string;
+}
+
+export interface ReposicionQueryParams extends FiltroReporte {
+  demora: number;
+}
+
 export interface CajaQueryRange {
   desde?: string;
   hasta?: string;
@@ -136,9 +152,10 @@ export const queryKeys = {
   },
   inventario: {
     all: ['inventario'] as const,
-    list: (params: ListParams & { archivados?: boolean }) => ['inventario', params] as const,
+    list: (params: ListParams & { archivados?: boolean; sinCategoria?: boolean }) => ['inventario', params] as const,
     detail: (id: number | undefined) => ['inventario', 'detail', id] as const,
     stockBajo: ['inventario', 'stock-bajo'] as const,
+    categorias: ['inventario', 'categorias'] as const,
     preciosAtrasados: ['inventario', 'precios-atrasados'] as const,
     movimientos: (id: number | undefined, params: { page: number; size: number }) => ['inventario', 'movimientos', id, params] as const,
     options: ['inventario', 'options'] as const,
@@ -159,6 +176,11 @@ export const queryKeys = {
     all: ['ganancias'] as const,
     mes: (mes: string, estimada = false) => (estimada ? ['ganancias', mes, 'estimada'] as const : ['ganancias', mes] as const),
     rango: (desde: string, hasta: string) => ['ganancias', 'rango', desde, hasta] as const,
+  },
+  reportes: {
+    all: ['reportes'] as const,
+    productos: (params: ReporteQueryParams) => ['reportes', 'productos', params] as const,
+    reposicion: (params: ReposicionQueryParams) => ['reportes', 'reposicion', params] as const,
   },
   legal: {
     all: ['legal'] as const,

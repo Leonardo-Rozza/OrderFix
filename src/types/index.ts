@@ -497,6 +497,8 @@ export interface Articulo {
   nombre: string;
   descripcion: string | null;
   sku: string | null;
+  /** La que le puso el taller; null si no tiene. */
+  categoria?: string | null;
   precio: number;
   /** null si falta, y siempre null para un empleado. */
   costo: number | null;
@@ -515,10 +517,17 @@ export interface Articulo {
   stockBajo: boolean;
 }
 
+export interface CategoriaArticulos {
+  nombre: string;
+  articulos: number;
+}
+
 export interface ArticuloCreate {
   nombre: string;
   descripcion?: string;
   sku?: string;
+  /** `null` la quita; sin mandarla, una edición conserva la que tenía. */
+  categoria?: string | null;
   precio: number;
   /** En pesos. Con `costoUsd` no se manda: el servidor lo rechaza si vienen los dos. */
   costo?: number;
@@ -533,6 +542,7 @@ export interface ArticuloUpdate {
   nombre: string;
   descripcion?: string;
   sku?: string;
+  categoria?: string | null;
   precio: number;
   costo?: number;
   costoUsd?: number | null;

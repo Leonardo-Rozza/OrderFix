@@ -128,7 +128,13 @@ export const ArticuloFila = ({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap sm:gap-3">
         <div className={`min-w-0 basis-full ${COLUMNAS_ARTICULO.articulo}`}>
           <div className="break-words text-[14px] font-bold sm:truncate">{a.nombre}</div>
-          {a.sku && <div className="truncate font-mono text-[12px] text-text-3">{a.sku}</div>}
+          {(a.categoria || a.sku) && (
+            <div className="truncate text-[12px] text-text-3">
+              {a.categoria && <span className="font-semibold">{a.categoria}</span>}
+              {a.categoria && a.sku && ', '}
+              {a.sku && <span className="font-mono">{a.sku}</span>}
+            </div>
+          )}
           {(archivado || a.stock === 0 || a.stockBajo || precioAtrasado) && (
             <div className="mt-1 flex flex-wrap gap-1.5">
               {archivado && <Etiqueta tone="neutral">Archivado</Etiqueta>}

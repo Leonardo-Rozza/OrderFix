@@ -80,6 +80,36 @@ describe('ArticuloFormModal', () => {
     expect(screen.queryByRole('dialog', { name: '¿Descartar los cambios?' })).not.toBeInTheDocument();
   });
 
+  it('la categoría se elige de las que ya usa el taller, y vaciarla la quita', async () => {
+    const user = userEvent.setup();
+    const cuerpos: Record<string, unknown>[] = [];
+    server.use(
+      http.get(`${API}/inventario/categorias`, () => HttpResponse.json([{ nombre: 'Baterías', articulos: 3 }, { nombre: 'Fundas', articulos: 9 }])),
+      http.put(`${API}/inventario/4`, async ({ request }) => {
+        cuerpos.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ id: 4 });
+      }),
+    );
+    const editing: Articulo = {
+      id: 4, nombre: 'Batería A10', descripcion: null, sku: null, categoria: 'Fundas', precio: 15000, costo: null,
+      stock: 42, stockMinimo: 3, activo: true, stockBajo: false,
+    };
+    const { unmount } = renderWithProviders(<ArticuloFormModal isOpen onClose={vi.fn()} editing={editing} />);
+    const campo = screen.getByLabelText('Categoría');
+    expect(campo).toHaveValue('Fundas');
+    await user.clear(campo);
+    await user.type(campo, 'bater');
+    await user.click(await screen.findByRole('button', { name: 'Baterías' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(cuerpos[0]).toMatchObject({ categoria: 'Baterías' }));
+    unmount();
+
+    renderWithProviders(<ArticuloFormModal isOpen onClose={vi.fn()} editing={editing} />);
+    await user.clear(screen.getByLabelText('Categoría'));
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(cuerpos[1]).toMatchObject({ categoria: null }));
+  });
+
   it('no acepta un nombre compuesto sólo por espacios', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();

@@ -23,10 +23,14 @@ Vercel's free plan is non-commercial, and the owner wants an extra protection la
   - TDD: red first (Worker module missing; `main` on Workers Builds resolved to `runtime`), then green. Vitest `src/config` + `src/seo` 94/94, release tests 46/46, `tsc -b --noEmit`, ESLint and `npm run build` pass.
   - Local run with `wrangler dev` 4.176.2: public pages 200 with their title and h1, `/precios/` 307, app and token routes 200 with the shell (token routes `noindex` and `no-referrer`), hashed assets immutable, missing asset 404, POST 405, conditional shell request 304, `/app` `noindex`, `/app.html` 307.
   - Unchecked: no deploy, so nothing observed on Cloudflare itself (builder variables, edge headers, HTTPS); no browser pass for CSP console errors; Docker e2e not run.
-- [ ] C2 Preview on `workers.dev` (owner: account and GitHub connection). Google sign-in and the API need that origin allowed, or a preview without login.
+- [x] C2 Preview on `workers.dev` (owner: account and GitHub connection).
+  - Checked 2026-12-23 (AR) on the build of `main`, against the live Vercel site: same page scripts and styles, same security headers and `cache-control` on `/login`, public pages and app routes 200, missing files 404 (Vercel answers those with the shell), hashed assets immutable. Landing and `/login` render in a browser with no CSP errors.
+  - Not checked: signing in. The API rejects that origin (CORS), as expected. Opening it would need two Railway changes and restarts for a preview only; `www` is already allowed, so sign-in is checked there when the domain moves.
 - [ ] C3 DNS: copy every Vercel record, including the Resend ones under `cuenta` and DMARC, then change the nameservers at the registrar (owner).
+  - 2026-12-23: zone created with six records, all "DNS only": bare domain A `216.198.79.1`, `www` CNAME `cname.vercel-dns.com`, and the four email ones. Both assigned nameservers (`ian`, `jule`) answer the email records exactly as Vercel does. Cloudflare's automatic scan filled the 200-record quota because of Vercel's wildcard; it was emptied and the six were imported from a file.
+  - The owner entered both nameservers at NIC Argentina. The `.com.ar` servers still listed Vercel at the last check, so this stays open.
 - [ ] C4 API at a subdomain through Cloudflare: Railway custom domain, `VITE_API_BASE_URL`, trusted proxies, and closing the direct Railway address.
-- [ ] C5 Redirect from the bare domain to `www`, Vercel off after a quiet period.
+- [ ] C5 `www` on the Worker as a custom domain, redirect from the bare domain to `www`, sign-in and photo check there, `workers_dev` off, Vercel off after a quiet period.
 
 ## DNS inventory (read from ns1.vercel-dns.com, 2026-12-21)
 Registrar: NIC Argentina. DNSSEC off, so the nameservers can change without an earlier step. Records to carry over, all "DNS only":
@@ -46,4 +50,4 @@ Registrar: NIC Argentina. DNSSEC off, so the nameservers can change without an e
 - Emails keep passing SPF and DKIM after C3.
 
 ## Next step
-C2 (needs the owner).
+C3: wait for NIC Argentina to publish the nameservers, then check web and email records. C5 follows.

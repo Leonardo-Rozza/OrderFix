@@ -66,6 +66,15 @@ describe('AjusteStockModal: lo que costó', () => {
     expect(await cambiarPrecio()).toBeChecked();
   });
 
+  it('si ya vende por encima del sugerido no ofrece bajar el precio', async () => {
+    window.localStorage.setItem('ordenfix-precio-con-costo', 'si');
+    const { user } = abrir(undefined, { precio: 6000, costo: 2500 });
+    await user.clear(costo());
+    await user.type(costo(), '3000');
+    expect(await screen.findByText(/ya supera el sugerido/)).toHaveTextContent(/6\.000.*4\.200.*queda como está/);
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
   it('sin marcar el precio manda solo el costo', async () => {
     const { user } = abrir();
     await user.clear(costo());

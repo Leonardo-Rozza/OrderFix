@@ -56,7 +56,13 @@ export const CostoDeEntrada = ({ precio, costo, onCostoChange, cambio, cambiarPr
       {cambio && recargo === null && (
         <SugerenciaPrecio costo={enPesos} recargo={null} onUsar={() => undefined} onDefinir={() => setConfigAbierta(true)} />
       )}
-      {cambio && sugerido !== null && sugerido !== precio && (
+      {/* El sugerido solo sube el precio: quien ya vende más caro perdería margen sin darse cuenta. */}
+      {cambio && sugerido !== null && sugerido < precio && (
+        <p className="rounded-lg bg-surface-2 px-3 py-2.5 text-[13px] text-text-2">
+          Tu precio de {formatPesos(precio)} ya supera el sugerido ({formatPesos(sugerido)}): queda como está.
+        </p>
+      )}
+      {cambio && sugerido !== null && sugerido > precio && (
         <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg bg-surface-2 px-3 py-2.5">
           <input
             type="checkbox"

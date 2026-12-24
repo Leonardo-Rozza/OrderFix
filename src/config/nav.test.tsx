@@ -5,7 +5,7 @@ describe('desktop nav groups', () => {
   it('splits sections between the top bar and the account menu without overlap', () => {
     const top = topBarSections.map((i) => i.key);
     const menu = accountMenuSections.map((i) => i.key);
-    expect(top).toEqual(['dashboard', 'reparaciones', 'clientes', 'equipos', 'repuestos', 'ventas', 'numeros', 'inventario']);
+    expect(top).toEqual(['dashboard', 'reparaciones', 'clientes', 'equipos', 'repuestos', 'ventas', 'salidas', 'numeros', 'inventario']);
     expect(menu).toEqual(['planes', 'cuenta', 'usuarios']);
     expect(top.some((k) => menu.includes(k))).toBe(false);
   });
@@ -70,7 +70,7 @@ describe('Números', () => {
     expect(numeros.label).toBe('Números');
     expect(numeros.path).toBe('/numeros');
     expect(numeros.soon).toBeUndefined();
-    expect(keys.indexOf('numeros')).toBe(keys.indexOf('ventas') + 1);
+    expect(keys.indexOf('numeros')).toBe(keys.indexOf('salidas') + 1);
   });
 
   it('está activo en las dos pestañas', () => {

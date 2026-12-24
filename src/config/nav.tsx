@@ -19,7 +19,7 @@ export interface NavItem {
   /** Solo visible para administradores */
   adminOnly?: boolean;
   /** Requiere que esta función del plan esté habilitada (PRO) */
-  feature?: 'inventario' | 'cobros' | 'ventas';
+  feature?: 'inventario' | 'cobros' | 'ventas' | 'salidas';
   /** Los empleados la ven solo si el taller encendió el interruptor de la caja del día. */
   empleadosConInterruptor?: boolean;
   /** Un administrador la ve siempre: la sección tiene partes que no dependen del plan (Números: Ganancias). */
@@ -28,10 +28,10 @@ export interface NavItem {
 
 interface NavAccess {
   isAdmin: boolean;
-  funciones: Pick<Funciones, 'inventario' | 'cobros' | 'ventas'>;
+  funciones: Pick<Funciones, 'inventario' | 'cobros' | 'ventas' | 'salidas'>;
   /** Interruptor del taller: los empleados ven la caja del día. */
   empleadosVenCaja?: boolean;
-  /** Sin PRO el taller igual ve Inventario, Cobros y Ventas, solo para consultar. */
+  /** Sin PRO el taller igual ve Inventario, Cobros, Ventas y Salidas, solo para consultar. */
   soloLectura?: boolean;
 }
 
@@ -106,6 +106,7 @@ export const navItems: NavItem[] = [
   },
   // Secciones sujetas al plan o al rol
   { key: 'ventas', label: 'Ventas', path: '/ventas', feature: 'ventas', icon: <Svg><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0" /></Svg> },
+  { key: 'salidas', label: 'Salidas', path: '/salidas', feature: 'salidas', icon: <Svg><path d="M7 15 17 5M9 5h8v8M4 20h16" /></Svg> },
   // Cobros y Ganancias viven como pestañas de Números; `/numeros` abre la primera que la persona puede usar.
   { key: 'numeros', label: 'Números', path: '/numeros', feature: 'cobros', empleadosConInterruptor: true, siempreParaAdmin: true, icon: <Svg><path d="M3 3v18h18M8 14v4M13 9v9M18 6v12" /></Svg> },
   { key: 'inventario', label: 'Inventario', path: '/inventario', feature: 'inventario', icon: <Svg><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10" /></Svg> },

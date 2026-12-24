@@ -6,7 +6,7 @@
 export const MODULE_INFO = {
   numeros: {
     title: 'Qué muestra Números',
-    text: 'Acá ves cuánto entró y cuánto dejaron las reparaciones, de un mes o de las fechas que elijas; el período es el mismo en las tres pestañas. Cobros son los pagos que registraste, de reparaciones y de ventas; Ganancias cuenta las reparaciones entregadas, se hayan cobrado o no, con el costo de sus repuestos, y muestra aparte las ventas de mostrador. Productos dice qué se vende más y menos, una recomendación de compra estimada con tus datos y qué no se mueve. No se restan gastos como alquiler o sueldos.',
+    text: 'Acá ves cuánto entró y cuánto dejaron las reparaciones, de un mes o de las fechas que elijas; el período es el mismo en las tres pestañas. Cobros son los pagos que registraste, de reparaciones y de ventas; Ganancias cuenta las reparaciones entregadas, se hayan cobrado o no, con el costo de sus repuestos, y muestra aparte las ventas de mostrador. Productos dice qué se vende más y menos, una recomendación de compra estimada con tus datos y qué no se mueve. Las salidas que registres se comparan con lo cobrado en Cobros; de la ganancia no se restan gastos como alquiler o sueldos.',
   },
   inicio: {
     title: 'Qué muestra Inicio',
@@ -35,6 +35,10 @@ export const MODULE_INFO = {
   ventas: {
     title: 'Qué hace Ventas',
     text: 'Acá vendés lo que no es una reparación: fundas, cargadores, vidrios. Lo que sale del inventario descuenta stock; también podés vender un artículo suelto, que no lo toca. Cada venta queda en Cobros y su ganancia va aparte de la de las reparaciones. No emite factura ni procesa pagos: registra lo que ya cobraste. Es parte del plan PRO.',
+  },
+  salidas: {
+    title: 'Qué hace Salidas',
+    text: 'Acá registrás lo que sale del taller: mercadería, envíos, alquiler, sueldos o lo que retirás. En Cobros ves cuánto entró, cuánto salió y la diferencia. Una compra no suma stock (eso se carga en Inventario) y las salidas no cambian tu ganancia: ahí el costo de cada repuesto ya se cuenta cuando lo usás o lo vendés. No se editan ni se borran: si hay un error, se anulan con el motivo. Los sueldos y los retiros los registra solo el titular, y un empleado ve solo las suyas de hoy. No paga nada ni se conecta con tu banco. Es parte del plan PRO.',
   },
   empleados: {
     title: 'Qué muestra Empleados',

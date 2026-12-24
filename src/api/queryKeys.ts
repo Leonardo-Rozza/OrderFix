@@ -32,6 +32,11 @@ export interface VentasQueryParams {
   size: number;
 }
 
+/** Período, categoría y página del listado de salidas; sin fechas, hoy. */
+export interface SalidasQueryParams extends VentasQueryParams {
+  categoria?: string;
+}
+
 /** Producto y categoría del reporte; sin nada elegido, todos. */
 export interface FiltroReporte {
   articuloId?: number;
@@ -164,6 +169,11 @@ export const queryKeys = {
   ventas: {
     all: ['ventas'] as const,
     list: (params: VentasQueryParams) => ['ventas', params] as const,
+  },
+  salidas: {
+    all: ['salidas'] as const,
+    list: (params: SalidasQueryParams) => ['salidas', params] as const,
+    resumen: (periodo: { desde: string; hasta: string }) => ['salidas', 'resumen', periodo] as const,
   },
   precios: {
     all: ['precios'] as const,

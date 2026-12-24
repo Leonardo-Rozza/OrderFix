@@ -24,6 +24,7 @@ export const pages = {
   inventario: () => import('../pages/InventarioPage'),
   importarArticulos: () => import('../features/importacion/pages/ImportarArticulosPage'),
   ventas: () => import('../features/ventas/pages/VentasPage'),
+  salidas: () => import('../features/salidas/pages/SalidasPage'),
   numeros: () => import('../pages/NumerosPage'),
   seguimiento: () => import('../pages/SeguimientoPage'),
   legal: () => import('../pages/LegalDocumentPage'),

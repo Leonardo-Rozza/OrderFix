@@ -36,6 +36,7 @@ const sectionPages: Record<string, PageName> = {
   '/repuestos': 'repuestos',
   '/inventario': 'inventario',
   '/ventas': 'ventas',
+  '/salidas': 'salidas',
   '/numeros': 'numeros',
   '/usuarios': 'usuarios',
   '/planes': 'planes',
@@ -133,7 +134,7 @@ const prefetchData = (client: QueryClient, path: string, access: DataAccess) => 
     case '/usuarios':
       if (access.isAdmin) void client.prefetchQuery({ ...usuariosQueryOptions('inline'), retry });
       break;
-    // Planes y Cuenta: sólo el chunk. Detalle de reparación, email, suscripción,
+    // Salidas, Planes y Cuenta: sólo el chunk. Detalle de reparación, email, suscripción,
     // legales, sesión de cuenta, contadores y datos de cobro nunca se precargan.
   }
 };

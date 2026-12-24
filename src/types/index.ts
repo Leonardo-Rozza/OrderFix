@@ -113,6 +113,8 @@ export interface Funciones {
   empleadosMultiples: boolean;
   /** Ventas de mostrador; ausente en un backend anterior. */
   ventas?: boolean;
+  /** Gastos, compras y retiros; ausente en un backend anterior. */
+  salidas?: boolean;
 }
 
 /** Oferta mensual actual. La disponibilidad no sustituye permisos ni validación del checkout. */
@@ -403,6 +405,8 @@ export interface CajaResumen {
   cantidad: number;
   porMetodo: Record<MetodoPago, number>;
   cobros: Cobro[];
+  /** Lo que salió en el período; null para un empleado y ausente en un backend anterior. */
+  salidas?: { total: number; cantidad: number } | null;
 }
 
 export interface ResumenDigitalItem {

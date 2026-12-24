@@ -255,7 +255,9 @@ Plan y consumo del taller actual. Úsalo para la pantalla de Planes y el banner 
   "funciones": {                   // capacidades del plan: el front habilita/oculta según esto
     "inventario": true,
     "cobros": true,                // cobros + vista por período + datos de cobro + resumen digital
-    "empleadosMultiples": true     // agregar más de 1 usuario
+    "empleadosMultiples": true,    // agregar más de 1 usuario
+    "ventas": true,                // ventas de mostrador
+    "salidas": true                // gastos, compras y retiros
   }
 }
 ```
@@ -859,13 +861,36 @@ DatosCobro:
 | GET | `/api/caja?desde=YYYY-MM-DD&hasta=YYYY-MM-DD` | ADMIN/USER | `200` CajaResumen |
 
 Sin parámetros, ambos extremos son **hoy**. El rango es inclusivo y la respuesta tiene
-`{ desde, hasta, totalCobrado, cantidad, porMetodo, cobros }`. Sólo incluye movimientos activos del
+`{ desde, hasta, totalCobrado, cantidad, porMetodo, cobros, salidas }`. Sólo incluye movimientos activos del
 taller registrados en ese período; `porMetodo` contiene una entrada para cada `MetodoPago`.
+
+`salidas` son los totales de lo que salió en el mismo rango (misma forma que `/api/salidas/resumen`). Es `null` para un
+empleado, porque incluye sueldos y retiros.
 
 En la UI llamá a esta superficie **Cobros** y a la métrica **Cobrado en el período**. Es un registro
 operativo: no es un balance contable, no representa el saldo de una cuenta bancaria/billetera, no
-confirma acreditaciones y no contempla egresos, gastos ni comisiones. El efectivo también depende
-de que el taller cargue cada movimiento manualmente.
+confirma acreditaciones y no descuenta comisiones. Con salidas registradas se muestra **Entró / Salió / Diferencia**;
+sin ninguna, no se muestra una diferencia. El efectivo también depende de que el taller cargue cada movimiento manualmente.
+
+#### Salidas (gastos, compras y retiros)
+
+> Función PRO sólo para escribir (`funciones.salidas`); sin PRO lo registrado se sigue consultando.
+
+| Método | Ruta | Rol | Resp |
+|--------|------|-----|------|
+| POST | `/api/salidas` | ADMIN/USER | `201` Salida |
+| GET | `/api/salidas?desde&hasta&categoria&page&size` | ADMIN/USER | `200` página de Salida |
+| GET | `/api/salidas/resumen?desde&hasta` | ADMIN | `200` totales por medio y por categoría |
+| GET | `/api/salidas/{id}` | ADMIN/USER | `200` Salida |
+| POST | `/api/salidas/{id}/anulacion` | ADMIN/USER | `200` Salida anulada |
+
+- `operacionId` (UUID) identifica el formulario: reintentar con los mismos datos devuelve la primera; con otros, `409
+  SALIDA_OPERACION_CONFLICTO`.
+- Categorías: `MERCADERIA`, `ENVIOS`, `SERVICIOS`, `SUELDOS`, `RETIRO` y `OTRO` (pide `detalle`). `SUELDOS` y `RETIRO` son
+  sólo del ADMIN.
+- Un USER registra y ve sólo las suyas de hoy, y anula las suyas durante 10 minutos (`puedeAnular`). El ADMIN puede
+  fecharlas hasta 12 meses atrás; nunca en el futuro.
+- No se editan ni se borran, no suman stock y no cambian Ganancias.
 
 #### Resumen digital de la orden
 

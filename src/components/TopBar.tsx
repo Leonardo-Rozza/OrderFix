@@ -34,7 +34,7 @@ export const TopBar = ({ accountMode = false, restricted = false, previewMode = 
 
   return (
     <header className="sticky top-0 z-30 hidden border-b border-border bg-bg/90 backdrop-blur lg:block">
-      <div className={`${pageFrame} grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-center gap-6 py-2.5`}>
+      <div className={`${pageFrame} grid grid-cols-[1fr_minmax(0,max-content)_1fr] items-center gap-4 py-2.5 min-[1200px]:gap-6`}>
         <div className="flex min-w-0 items-center justify-self-start">
           <Link
             to={restricted ? '/cuenta' : '/dashboard'}
@@ -43,7 +43,7 @@ export const TopBar = ({ accountMode = false, restricted = false, previewMode = 
               : `OrdenFix — Taller ${identity.taller} — ${homeLabel}`}
             className={`rounded-lg text-text transition hover:opacity-80 hover:text-text ${focusRing}`}
           >
-            <Logo size={32} className="gap-2.5" wordmarkClassName="hidden min-[1100px]:inline" />
+            <Logo size={32} className="gap-2.5" wordmarkClassName="hidden min-[1200px]:inline" />
           </Link>
         </div>
 
@@ -58,7 +58,7 @@ export const TopBar = ({ accountMode = false, restricted = false, previewMode = 
               {...prefetchHandlers(item.path)}
               viewTransition
               className={({ isActive }) =>
-                `relative inline-flex min-h-11 items-center whitespace-nowrap px-2.5 pb-0.5 text-[15px] font-medium transition-colors ${focusRing} ${
+                `relative inline-flex min-h-11 items-center whitespace-nowrap px-2 pb-0.5 min-[1200px]:px-2.5 text-[15px] font-medium transition-colors ${focusRing} ${
                   isActive ? 'text-text hover:text-text' : 'text-text-2 hover:text-text'
                 }`
               }

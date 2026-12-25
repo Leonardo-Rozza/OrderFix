@@ -1,6 +1,6 @@
 # Public prices with the founder offer, and Números brought up to date
 
-Status: in progress on `feat/mercado-pago-pulido` (published together with the Mercado Pago polish).
+Status: published 2026-12-25 with the owner's yes (web `489f857`, backend `e5871e1`; Railway healthy, Cloudflare success).
 Authorized by the owner on 2026-12-25 ("tenemos que actualizar la web donde dice los precios... la oferta, por 6 meses...
 y hay que actualizar la parte de números que quedó vieja. Toda esa información").
 
@@ -21,7 +21,7 @@ y hay que actualizar la parte de números que quedó vieja. Toda esa informació
 - [x] W1 Public price: config, guard, `/precios`, landing teaser and question, description of the page.
 - [x] W2 Números and exports: landing section, `/funciones` (Números, Ventas, Salidas, Cierre de caja), Excel sheets.
 - [x] W3 Captures again: 12 screens, 5 stages of the journey in the workshop and in the customer's phone.
-- [ ] W4 Checks: Vitest, tsc, ESLint, build, release checks, Docker e2e, visual review on phone and desktop.
+- [x] W4 Checks: Vitest, tsc, ESLint, build, release checks, Docker e2e, visual review on phone and desktop.
 
 TDD on (project configuration), runner `npx vitest run`. RDD off in this clone.
 
@@ -38,3 +38,4 @@ TDD on (project configuration), runner `npx vitest run`. RDD off in this clone.
 - Docker e2e, first run: 316 passed, 3 flaky, 5 failed, all `mobile-webkit` on screens this change does not touch, with the
   machine overloaded (an iOS simulator from another project). Stopped on the owner's request; the whole suite has to run again
   and be green before publishing. The owner said to publish both repositories once it is.
+- Docker e2e again, with the machine free: 324 passed, no retries (7.9 min).

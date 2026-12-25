@@ -1,7 +1,4 @@
-/**
- * El efectivo desde el último conteo. Sin empezar, todo es null; a un empleado no le llegan los importes que siguen a
- * `inicial`, porque incluyen retiros y sueldos.
- */
+/** El efectivo desde el último conteo. Sin empezar, todo es null. */
 export interface CajaActual {
   iniciado: boolean;
   /** Cuándo fue el último conteo (ISO local, sin zona). */
@@ -16,6 +13,8 @@ export interface CajaActual {
   esperado: number | null;
   /** Cargadas después de `desde` con fecha de un día anterior: no se restan. */
   salidasAnteriores: number | null;
+  /** Sumando los cierres desde que se empezó; negativo si falta efectivo. */
+  diferenciaAcumulada: number | null;
 }
 
 /** Un conteo: `INICIO` solo dice cuánto hay; `CIERRE` lo compara con lo registrado desde el anterior. */
@@ -30,7 +29,7 @@ export interface Arqueo {
   anulaciones: number | null;
   esperado: number | null;
   contado: number;
-  /** Contado menos esperado; null en un inicio y para un empleado. */
+  /** Contado menos esperado; null en un inicio. */
   diferencia: number | null;
   /** Lo que quedó en la caja para el período siguiente. */
   dejado: number;
@@ -54,6 +53,6 @@ export interface ArqueoCierre extends ArqueoInicio {
   /** Sin esto queda todo lo contado. */
   dejado?: number;
   nota?: string;
-  /** Lo que el titular tenía en pantalla; si ya cambió, no se guarda nada. */
+  /** Lo que se veía en pantalla; si ya cambió, no se guarda nada. */
   esperado?: number;
 }

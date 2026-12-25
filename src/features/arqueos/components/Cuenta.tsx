@@ -1,6 +1,6 @@
 import { formatMoney } from '../../../utils/format';
 
-/** Los importes de un conteo; en un inicio, o para un empleado, faltan y no hay cuenta que mostrar. */
+/** Los importes de un conteo; en un inicio faltan y no hay cuenta que mostrar. */
 export interface Importes {
   inicial: number | null;
   cobros: number | null;

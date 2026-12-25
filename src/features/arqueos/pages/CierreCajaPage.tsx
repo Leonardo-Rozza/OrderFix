@@ -38,7 +38,7 @@ export const CierreCajaPage = () => {
       ? <div className={`${card} overflow-hidden`}><ErrorState onRetry={() => void refetch()} message="No pudimos cargar la caja." /></div>
       : <div role="status" aria-label="Cargando la caja" className="ofx-skel h-44 rounded-2xl" />
   ) : caja.iniciado ? (
-    <EfectivoEnCaja caja={caja} isAdmin={isAdmin} onReiniciar={isAdmin && !lecturaPlan ? () => setAbierto('empezar') : undefined} />
+    <EfectivoEnCaja caja={caja} onReiniciar={isAdmin && !lecturaPlan ? () => setAbierto('empezar') : undefined} />
   ) : (
     <section aria-label="Empezar" className={`${card} p-5`}>
       <h2 className="text-[16px] font-extrabold">{lecturaPlan ? 'El cierre de caja está sin empezar' : 'Para saber si la caja coincide, primero contala'}</h2>
@@ -71,7 +71,7 @@ export const CierreCajaPage = () => {
         </div>
         {abierto === 'empezar' && <EmpezarCajaModal deNuevo={caja?.iniciado === true} onClose={cerrarModal} />}
         {abierto === 'cerrar' && caja && (
-          <CerrarCajaModal esperado={caja.esperado} releer={async () => (await refetch()).data?.esperado ?? null} onClose={cerrarModal} />
+          <CerrarCajaModal caja={caja} releer={async () => (await refetch()).data} onClose={cerrarModal} />
         )}
       </div>
     </DashboardLayout>

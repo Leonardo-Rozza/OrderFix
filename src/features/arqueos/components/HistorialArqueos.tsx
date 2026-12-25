@@ -51,7 +51,7 @@ interface Props {
   iniciado: boolean;
 }
 
-/** Los conteos, del más nuevo al más viejo. Un empleado ve los suyos de hoy, sin el resultado. */
+/** Los conteos, del más nuevo al más viejo. Un empleado ve los suyos. */
 export const HistorialArqueos = ({ isAdmin, lecturaPlan, iniciado }: Props) => {
   const { searchParams, updateSearchParams } = useUrlSearchParams(normalizar);
   const page = Number(searchParams.get('page') ?? 0);
@@ -74,7 +74,7 @@ export const HistorialArqueos = ({ isAdmin, lecturaPlan, iniciado }: Props) => {
   return (
     <div className="min-w-0 space-y-4">
       <section aria-labelledby="historial-caja" aria-busy={isLoading || actualizando} className={`${card} overflow-hidden`}>
-        <h2 id="historial-caja" className="border-b border-border px-4 py-3 text-[15px] font-extrabold">{isAdmin ? 'Historial de cierres' : 'Tus cierres de hoy'}</h2>
+        <h2 id="historial-caja" className="border-b border-border px-4 py-3 text-[15px] font-extrabold">{isAdmin ? 'Historial de cierres' : 'Tus cierres'}</h2>
         {isLoading ? (
           <div role="status" aria-label="Cargando cierres">
             {Array.from({ length: 3 }, (_, i) => (
@@ -84,7 +84,7 @@ export const HistorialArqueos = ({ isAdmin, lecturaPlan, iniciado }: Props) => {
         ) : isError ? (
           <ErrorState onRetry={() => void refetch()} message="No pudimos cargar los cierres." />
         ) : !data?.content.length ? (
-          <EmptyState title={isAdmin ? 'Todavía no hay cierres' : 'Todavía no cerraste la caja hoy'} hint="Cuando cierres la caja, queda acá." />
+          <EmptyState title={isAdmin ? 'Todavía no hay cierres' : 'Todavía no cerraste la caja'} hint="Cuando cierres la caja, queda acá." />
         ) : (
           <ul>{data.content.map((arqueo) => <Fila key={arqueo.id} arqueo={arqueo} conQuien={isAdmin} onAbrir={() => setAbierto(arqueo)} />)}</ul>
         )}

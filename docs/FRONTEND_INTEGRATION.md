@@ -911,8 +911,10 @@ sin ninguna, no se muestra una diferencia. El efectivo también depende de que e
   se movió por anular algo de antes del último conteo. Las `salidasAnteriores` (cargadas ahora, con fecha previa a ese
   conteo) no se restan.
 - `dejado` es lo que queda para el período siguiente; sin mandarlo queda todo. El resto no crea una Salida.
-- El ADMIN manda el `esperado` que tenía en pantalla: si cambió, `409 ARQUEO_CAMBIO` y no se guarda nada.
-- A un USER `cobros`, `salidas`, `anulaciones`, `esperado` y `diferencia` le llegan en `null`, y ve sólo los suyos de hoy.
+- Se manda el `esperado` que se veía en pantalla: si cambió, `409 ARQUEO_CAMBIO` y no se guarda nada.
+- Quien cierra ve toda la cuenta y la `diferencia`, sea ADMIN o USER. En el historial un USER ve sólo los suyos, de cualquier día.
+- `actual.diferenciaAcumulada` suma las diferencias desde el último `INICIO`. El efectivo que faltó y vuelve sobra en un
+  cierre posterior y la lleva a cero.
 - Sólo se anula el último activo: el ADMIN siempre; quien lo registró, durante 10 minutos (`puedeAnular`).
 
 #### Resumen digital de la orden

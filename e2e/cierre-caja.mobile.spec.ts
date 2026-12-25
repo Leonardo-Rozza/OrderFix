@@ -15,7 +15,7 @@ test('Cierre de caja en el celular: con importes largos nada se corre de lugar',
   await page.getByRole('button', { name: 'Cerrar caja' }).click();
   const cierre = page.getByRole('dialog', { name: 'Cerrar caja' });
   await cierre.getByLabel(/¿Cuánto efectivo contaste\?/).fill('1');
-  await cierre.getByLabel(/Nota/).fill('Una-nota-larga-sin-ningún-espacio-para-cortar-la-línea-en-la-pantalla-del-celular');
+  await cierre.getByLabel(/¿Qué pasó\?/).fill('Una-nota-larga-sin-ningún-espacio-para-cortar-la-línea-en-la-pantalla-del-celular');
   const cerrar = cierre.getByRole('button', { name: 'Cerrar caja' });
   await expect(cerrar).toBeInViewport({ ratio: 1 });
   await cerrar.click();

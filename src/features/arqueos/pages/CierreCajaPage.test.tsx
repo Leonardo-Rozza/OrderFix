@@ -17,12 +17,12 @@ import { CierreCajaPage } from './CierreCajaPage';
 
 const caja: CajaActual = {
   iniciado: true, desde: '2026-12-23T20:15:00', contadoPor: 'Leo', inicial: 10000, cobros: 45000.5, salidas: 5000, anulaciones: 0,
-  esperado: 50000.5, salidasAnteriores: 0,
+  esperado: 50000.5, salidasAnteriores: 0, diferenciaAcumulada: 0,
 };
 const sinIniciar: CajaActual = {
   iniciado: false, desde: null, contadoPor: null, inicial: null, cobros: null, salidas: null, anulaciones: null, esperado: null, salidasAnteriores: null,
+  diferenciaAcumulada: null,
 };
-const deEmpleado: CajaActual = { ...caja, cobros: null, salidas: null, anulaciones: null, esperado: null, salidasAnteriores: null };
 const cierre: Arqueo = {
   id: 9, tipo: 'CIERRE', desde: '2026-12-22T20:00:00', hasta: '2026-12-23T20:15:00', inicial: 8000, cobros: 30000, salidas: 2000, anulaciones: -1000,
   esperado: 35000, contado: 34500, diferencia: -500, dejado: 10000, nota: 'Faltó cambio', registradoPor: 'Leo', estado: 'ACTIVO',
@@ -148,7 +148,7 @@ describe('Cierre de caja: cerrar', () => {
     await user.clear(contado);
     await user.type(contado, '51000,5');
     expect(form.getByRole('status')).toHaveTextContent('Sobran $ 1.000');
-    await user.type(form.getByLabelText(/Nota/), '  un cobro sin anotar ');
+    await user.type(form.getByLabelText(/¿Qué pasó\?/), '  un cobro sin anotar ');
     await user.click(form.getByRole('button', { name: 'Cerrar caja' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(enviados).toEqual([{ ruta: 'cierre', cuerpo: { operacionId: expect.any(String), contado: 51000.5, nota: 'un cobro sin anotar', esperado: 50000.5 } }]);
@@ -203,25 +203,59 @@ describe('Cierre de caja: cerrar', () => {
   });
 });
 
+describe('Cierre de caja: lo que faltó y vuelve', () => {
+  beforeEach(() => { actual = { ...caja, diferenciaAcumulada: -500 }; });
+
+  it('recuerda lo que falta y dice cómo se compensa', async () => {
+    abrir();
+    const cuenta = await screen.findByRole('region', { name: 'Efectivo en la caja' });
+    expect(cuenta).toHaveTextContent('De los cierres anteriores faltan $ 500');
+    expect(cuenta).toHaveTextContent('ponelo en la caja y cerrala de nuevo');
+  });
+
+  it('al contar dice si con esto queda compensado o cuánto sigue faltando', async () => {
+    const user = userEvent.setup();
+    abrir();
+    const form = await abrirCierre(user);
+    const contado = form.getByLabelText(/¿Cuánto efectivo contaste\?/);
+    await user.type(contado, '50500,5');
+    expect(form.getByRole('status')).toHaveTextContent('Sobran $ 500');
+    expect(form.getByRole('status')).toHaveTextContent('Compensa lo que faltaba de los cierres anteriores.');
+    await user.clear(contado);
+    await user.type(contado, '50300,5');
+    expect(form.getByRole('status')).toHaveTextContent('Sumando los cierres anteriores, faltan $ 200.');
+    await user.clear(contado);
+    await user.type(contado, '50000,5');
+    expect(form.getByRole('status')).toHaveTextContent('Sumando los cierres anteriores, faltan $ 500.');
+  });
+
+  it('si antes sobró, lo dice sin pedir que se ponga nada', async () => {
+    actual = { ...caja, diferenciaAcumulada: 300 };
+    abrir();
+    const cuenta = await screen.findByRole('region', { name: 'Efectivo en la caja' });
+    expect(cuenta).toHaveTextContent('De los cierres anteriores sobran $ 300');
+    expect(cuenta).not.toHaveTextContent('ponelo en la caja');
+  });
+});
+
 describe('Cierre de caja: un empleado', () => {
   beforeEach(() => {
     entrarComo('ROLE_USER');
-    actual = deEmpleado;
-    lista = [{ ...cierre, cobros: null, salidas: null, anulaciones: null, esperado: null, diferencia: null }];
+    lista = [cierre];
   });
 
-  it('cuenta sin ver cuánto tendría que haber ni si faltó', async () => {
+  it('ve la cuenta y si falta o sobra, para volver a contar o explicarlo', async () => {
     const user = userEvent.setup();
-    server.use(alEnviar(() => HttpResponse.json(lista[0], { status: 201 })));
     abrir();
-    expect(await screen.findByText(/el resultado lo ve un administrador/i)).toBeVisible();
-    expect(document.body).not.toHaveTextContent(/tendría que haber|Faltan|Sobran|Coincide|45\.000/);
+    expect(await screen.findByRole('region', { name: 'Efectivo en la caja' })).toHaveTextContent('$ 50.000,50');
+    expect(await screen.findByRole('region', { name: 'Tus cierres' })).toHaveTextContent('Faltan $ 500');
     const form = await abrirCierre(user);
-    await user.type(form.getByLabelText(/¿Cuánto efectivo contaste\?/), '34500');
-    expect(form.queryByRole('status')).not.toBeInTheDocument();
+    await user.type(form.getByLabelText(/¿Cuánto efectivo contaste\?/), '49900,5');
+    expect(form.getByRole('status')).toHaveTextContent('Faltan $ 100');
+    await user.type(form.getByLabelText(/¿Qué pasó\?/), 'di mal un vuelto');
     await user.click(form.getByRole('button', { name: 'Cerrar caja' }));
     await waitFor(() => expect(enviados).toHaveLength(1));
-    expect(enviados[0].cuerpo).toEqual({ operacionId: expect.any(String), contado: 34500 });
+    expect(enviados[0].cuerpo).toEqual({ operacionId: expect.any(String), contado: 49900.5, nota: 'di mal un vuelto', esperado: 50000.5 });
   });
 
   it('no puede volver a empezar', async () => {

@@ -42,7 +42,7 @@ export const MODULE_INFO = {
   },
   cierreCaja: {
     title: 'Qué hace Cierre de caja',
-    text: 'Acá comparás el efectivo que contás con el que tendría que haber: lo que quedó en el conteo anterior, más los cobros en efectivo, menos las salidas en efectivo. Transferencias, tarjetas y MercadoPago no entran. Cerrás cuando querés, y cada cierre cuenta desde el anterior, aunque hayan pasado varios días. El resultado depende de que esté todo registrado: si falta anotar un cobro, va a sobrar. Un empleado puede cerrar la caja, pero no ve cuánto tendría que haber ni si faltó; eso lo ve un administrador. Un cierre no se edita: si está mal, se anula el último con el motivo. Es parte del plan PRO.',
+    text: 'Acá comparás el efectivo que contás con el que tendría que haber: lo que quedó en el conteo anterior, más los cobros en efectivo, menos las salidas en efectivo. Transferencias, tarjetas y MercadoPago no entran. Cerrás cuando querés, y cada cierre cuenta desde el anterior, aunque hayan pasado varios días. El resultado depende de que esté todo registrado: si falta anotar un cobro, va a sobrar. Quien cierra ve si falta o sobra, para volver a contar o anotar qué pasó. Si algo que faltó aparece otro día, se pone en la caja y se cierra de nuevo: queda compensado. Un empleado ve sus propios cierres; un administrador, todos. Un cierre no se edita: si está mal, se anula el último con el motivo. Es parte del plan PRO.',
   },
   empleados: {
     title: 'Qué muestra Empleados',

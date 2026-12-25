@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { mockSalidas } from './salidasMock';
 
-type Fila = Record<string, unknown> & { id: number; hasta: string; dejado: number; estado: string };
+type Fila = Record<string, unknown> & { id: number; hasta: string; dejado: number; estado: string; diferencia: number | null };
 
 const COBROS = 45000.5;
 const SALIDAS = 5000;
@@ -19,6 +19,7 @@ export const mockCierreCaja = async (page: Page) => {
     const [cobros, salidas] = primero ? [COBROS, SALIDAS] : [0, 0];
     return { inicial: anterior.dejado, cobros, salidas, anulaciones: 0, esperado: anterior.dejado + cobros - salidas };
   };
+  const acumulada = () => arqueos.filter(({ estado }) => estado === 'ACTIVO').reduce((suma, { diferencia }) => suma + (diferencia ?? 0), 0);
   const conPermiso = (fila: Fila) => ({ ...fila, puedeAnular: fila === ultimo() });
   // Con el final del segmento: Vite también sirve `features/arqueos/api/arqueos.queries.ts`.
   await page.route(/\/api\/arqueos(?:[/?]|$)/, async (route) => {
@@ -27,8 +28,8 @@ export const mockCierreCaja = async (page: Page) => {
     if (request.method() === 'GET' && pathname.endsWith('/actual')) {
       const anterior = ultimo();
       return route.fulfill({ json: anterior
-        ? { iniciado: true, desde: anterior.hasta, contadoPor: 'Administrador OrdenFix', ...importes(), salidasAnteriores: 0 }
-        : { iniciado: false, desde: null, contadoPor: null, inicial: null, cobros: null, salidas: null, anulaciones: null, esperado: null, salidasAnteriores: null } });
+        ? { iniciado: true, desde: anterior.hasta, contadoPor: 'Administrador OrdenFix', ...importes(), salidasAnteriores: 0, diferenciaAcumulada: acumulada() }
+        : { iniciado: false, desde: null, contadoPor: null, inicial: null, cobros: null, salidas: null, anulaciones: null, esperado: null, salidasAnteriores: null, diferenciaAcumulada: null } });
     }
     if (request.method() === 'GET') {
       return route.fulfill({ json: { content: arqueos.map(conPermiso), page: { size: 20, number: 0, totalElements: arqueos.length, totalPages: arqueos.length ? 1 : 0 } } });

@@ -49,7 +49,7 @@ export const AccountMenu = ({ accountMode = false, restricted = false, previewMo
     : previewMode ? !item.adminOnly || isAdmin : isNavItemVisible(item, { isAdmin, funciones, empleadosVenCaja, soloLectura: funciones.soloLectura }));
 
   const prueba = sus ? trialLine(sus) : null;
-  const limite = sus?.plan === 'FREE' ? sus.limiteReparacionesMes : null;
+  const limite = sus?.limiteReparacionesMes ?? null;
   const usados = sus?.reparacionesEsteMes ?? 0;
   const pct = limite ? Math.min(100, Math.round((usados / limite) * 100)) : 0;
   const ofrecePro = isAdmin && !isError && getOfertaPro(sus)?.contratacionDisponible === true;
@@ -137,7 +137,7 @@ export const AccountMenu = ({ accountMode = false, restricted = false, previewMo
                 className={`my-1 block rounded-lg bg-surface-2 px-3 py-2.5 transition hover:bg-surface-3 ${focusRing}`}
               >
                 <div className="mb-1.5 flex items-center justify-between text-[12px]">
-                  <span className="font-bold text-text-2">Plan gratis</span>
+                  <span className="font-bold text-text-2">{sus?.plan === 'PRO' ? 'PRO pausado' : 'Plan gratis'}</span>
                   <span className="font-mono font-bold text-text-3">{usados}/{limite}</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-surface-3">

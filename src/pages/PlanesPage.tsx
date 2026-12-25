@@ -1,4 +1,3 @@
-import { cancellationMessage } from '../utils/subscriptionPresentation';
 import { buildFeatures, courtesyLabel, getStatus } from '../utils/planStatus';
 import { useState } from 'react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -11,6 +10,8 @@ import { useIniciarPagoProMutation, useCancelarSuscripcionMutation } from '../ap
 import { useAuth } from '../store/auth.store';
 import { formatPrecioPro } from '../utils/precioPro';
 import { getOfertaPro } from '../utils/ofertaPro';
+import { detalleOferta, getRenovacionPro, mensajeCancelar, puedeCancelar, textoCancelar } from '../utils/renovacionPro';
+import { ProPlanActions } from '../features/planes/ProPlanActions';
 
 const CheckIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -35,8 +36,6 @@ const FeatureRow = ({ value, label, accent }: { value: string | boolean; label: 
     <span className={value === false ? 'text-text-3' : 'font-semibold'}>{label}</span>
   </div>
 );
-
-const MOTIVO_CONTRATACION_APAGADA = 'La contratación de PRO no está disponible por el momento.';
 
 export const PlanesPage = () => {
   const { data: sus, isPending, isError, isFetching, refetch } = useSuscripcionQuery();
@@ -88,13 +87,15 @@ export const PlanesPage = () => {
   const features = buildFeatures(sus);
   const status = getStatus(sus);
   const oferta = getOfertaPro(sus);
-  const precioPro = oferta ? formatPrecioPro(oferta.precioMensual, oferta.moneda) : null;
-  const puedeContratar = isAdmin && oferta?.contratacionDisponible === true && !proActivo;
-  const contratacionApagada = isAdmin && oferta?.contratacionDisponible === false && !proActivo;
-  const textoContratar = proSuspendido ? 'Contratar PRO' : esTrial ? 'Activar PRO ahora' : 'Suscribirme a PRO';
+  // Quien ya paga ve su precio; la oferta de hoy es para quien todavía no contrató.
+  const renovacion = isAdmin ? getRenovacionPro(sus) : null;
+  const precio = renovacion ?? oferta;
+  const precioPro = precio ? formatPrecioPro(precio.precioMensual, precio.moneda) : null;
+  const promocion = !renovacion && !proActivo && oferta ? detalleOferta(oferta) : null;
+  const cancelable = isAdmin && puedeCancelar(sus);
 
   const suscribir = () => {
-    if (puedeContratar && !iniciarPago.isPending) iniciarPago.mutate();
+    if (!iniciarPago.isPending) iniciarPago.mutate();
   };
 
   return (
@@ -103,7 +104,7 @@ export const PlanesPage = () => {
         <PageHeader
           title={isAdmin ? 'Elegí el plan para tu taller' : 'El plan de tu taller'}
           description={isAdmin
-            ? 'Empezá gratis. PRO incluye inventario, cobros manuales y varios empleados.'
+            ? 'Empezá gratis. PRO incluye inventario, ventas, salidas, cierre de caja, cobros y varios empleados.'
             : 'El titular administra la suscripción. Acá podés consultar las funciones y el uso del taller.'}
         />
 
@@ -112,8 +113,8 @@ export const PlanesPage = () => {
           <div className="mt-1 text-[12.5px] font-semibold opacity-85">{status.detail}</div>
         </div>
 
-        {/* Consumo del plan FREE */}
-        {plan === 'FREE' && sus.estado === 'ACTIVA' && limite !== null && (
+        {/* Consumo del cupo gratis: también rige con PRO vencido */}
+        {limite !== null && (
           <div className={`rounded-xl border p-4 ${cerca ? 'border-warning bg-warning-soft' : 'border-border bg-surface'}`}>
             <div className="flex items-center justify-between gap-3">
               <div className="text-[14px] font-extrabold">
@@ -183,6 +184,7 @@ export const PlanesPage = () => {
                 <>
                   <div className="break-words text-[30px] font-extrabold leading-tight tracking-tight">{precioPro}</div>
                   <div className="mt-1 text-[13px] font-semibold text-text-3">por mes</div>
+                  {promocion && <p className="mt-2 text-[13px] font-semibold text-text-2">{promocion}</p>}
                 </>
               ) : (
                 <div className="rounded-xl border border-border bg-surface-2 p-3 text-[13px] text-text-2">
@@ -199,50 +201,14 @@ export const PlanesPage = () => {
                 </div>
               )}
             </div>
-            {proActivo ? (
-              <div className="space-y-2">
-                <button type="button" disabled className="w-full rounded-xl bg-surface-3 py-3 text-[14px] font-bold text-text-2">
-                  Tu plan actual
-                </button>
-                {isAdmin && !cortesia && sus.renovacionCancelada !== true && (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmCancel(true)}
-                    className="w-full rounded-xl py-2 text-[12.5px] font-bold text-text-3 transition hover:text-danger"
-                  >
-                    Cancelar renovación
-                  </button>
-                )}
-              </div>
-            ) : puedeContratar ? (
-              <button
-                type="button"
-                onClick={suscribir}
-                disabled={iniciarPago.isPending}
-                aria-busy={iniciarPago.isPending}
-                className="w-full rounded-xl bg-primary py-3 text-[14px] font-bold text-primary-fg shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60"
-              >
-                {iniciarPago.isPending ? 'Redirigiendo…' : textoContratar}
-              </button>
-            ) : !isAdmin ? (
-              <div className="rounded-xl bg-surface-3 px-3 py-3 text-center text-[12.5px] font-semibold text-text-2">
-                La suscripción la gestiona el titular del taller.
-              </div>
-            ) : contratacionApagada ? (
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  aria-disabled="true"
-                  aria-describedby="contratacion-apagada"
-                  className="w-full cursor-not-allowed rounded-xl bg-primary py-3 text-[14px] font-bold text-primary-fg opacity-60"
-                >
-                  {textoContratar}
-                </button>
-                <p id="contratacion-apagada" className="rounded-xl bg-surface-3 px-3 py-3 text-center text-[12.5px] font-semibold text-text-2">
-                  {MOTIVO_CONTRATACION_APAGADA}
-                </p>
-              </div>
-            ) : null}
+            <ProPlanActions
+              suscripcion={sus}
+              oferta={oferta}
+              isAdmin={isAdmin}
+              contratando={iniciarPago.isPending}
+              onContratar={suscribir}
+              onCancelar={() => setConfirmCancel(true)}
+            />
             <div className="mt-5 flex flex-col gap-2.5">
               {features.map((f) => (
                 <FeatureRow key={f.label} value={f.pro} label={f.label} accent />
@@ -253,15 +219,15 @@ export const PlanesPage = () => {
       </div>
 
       <ConfirmDialog
-        isOpen={confirmCancel && isAdmin && proActivo && sus.renovacionCancelada !== true}
-        title="Cancelar renovación"
-        message={cancellationMessage(sus)}
-        confirmLabel="Cancelar renovación"
-        cancelLabel="Seguir con PRO"
+        isOpen={confirmCancel && cancelable}
+        title={textoCancelar(sus)}
+        message={mensajeCancelar(sus)}
+        confirmLabel={textoCancelar(sus)}
+        cancelLabel={proActivo && !cortesia ? 'Seguir con PRO' : 'No cancelar'}
         loading={cancelar.isPending}
         onClose={() => setConfirmCancel(false)}
         onConfirm={async () => {
-          if (!isAdmin || !proActivo || sus.renovacionCancelada === true || cancelar.isPending) return;
+          if (!cancelable || cancelar.isPending) return;
           try {
             await cancelar.mutateAsync();
             setConfirmCancel(false);

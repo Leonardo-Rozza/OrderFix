@@ -30,6 +30,14 @@ describe('getOfertaPro', () => {
     expect(getOfertaPro(suscripcion(value))).toBeNull();
   });
 
+  it('conserva el precio de fundador completo y descarta uno a medias', () => {
+    const fundador = { ...oferta, precioDespues: 24900, mesesPromocion: 6 };
+    expect(getOfertaPro(suscripcion(fundador))).toEqual(fundador);
+    for (const parcial of [{ mesesPromocion: null }, { mesesPromocion: 0 }, { precioDespues: null }, { precioDespues: 100 }]) {
+      expect(getOfertaPro(suscripcion({ ...fundador, ...parcial }))).toEqual(oferta);
+    }
+  });
+
   it('admite la consulta todavía pendiente sin ofrecer contratación', () => {
     expect(getOfertaPro(undefined)).toBeNull();
   });

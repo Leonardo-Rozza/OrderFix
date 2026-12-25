@@ -36,11 +36,11 @@ describe('getStatus', () => {
     const status = getStatus(base);
     expect(status.title).toBe('Prueba PRO activa');
     expect(status.detail).toContain('Te quedan 7 días de prueba PRO · termina el 24/12');
-    expect(status.detail).toContain('Al terminar la prueba pasás al plan gratis: 25 reparaciones por mes, inventario y cobros en solo lectura, solo entra el titular.');
+    expect(status.detail).toContain('Al terminar la prueba pasás al plan gratis: 25 reparaciones por mes, inventario, cobros, ventas y caja en solo lectura, solo entra el titular.');
   });
   it('free plan status says only the state and the read-only consequence', () => {
     const status = getStatus({ ...free, reparacionesEsteMes: 13 });
-    expect(status.detail).toBe('Inventario y cobros quedan en solo lectura.');
+    expect(status.detail).toBe('Inventario, cobros, ventas y caja quedan en solo lectura.');
   });
   it('free column ignores the current entitlements during the trial', () => {
     const rows = buildFeatures(base);
@@ -66,6 +66,9 @@ describe('buildFeatures', () => {
 });
 
 describe('quotaWarning', () => {
+  it('con PRO vencido avisa por el cupo gratis que le queda', () => {
+    expect(quotaWarning({ ...free, plan: 'PRO', estado: 'VENCIDA', reparacionesEsteMes: 24 })).toEqual({ restantes: 1, agotada: false });
+  });
   it('stays silent above five remaining', () => {
     expect(quotaWarning({ ...free, reparacionesEsteMes: 19 })).toBeNull();
   });

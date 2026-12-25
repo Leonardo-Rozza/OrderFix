@@ -140,6 +140,25 @@ describe('SuscripcionResultadoPage — retorno con guard y caché reales', () =>
   }, 15000);
 });
 
+describe('pago rechazado', () => {
+  const renovacion = { estado: 'ACTIVA', precioMensual: 14900, moneda: 'ARS', precioDespues: null, cobrosPromocionRestantes: null };
+
+  it('dice que PRO no se activó y deja de consultar', async () => {
+    server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...free, cobroRechazado: true, renovacion })));
+    renderReturn();
+    expect(await screen.findByRole('heading', { name: 'Mercado Pago rechazó el pago' })).toBeVisible();
+    expect(screen.getByText(/El taller sigue igual que antes/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Ver mi plan' })).toBeVisible();
+    expect(screen.queryByText(/Confirmando/)).not.toBeInTheDocument();
+  });
+
+  it('un PRO vigente manda sobre un rechazo de la renovación', async () => {
+    server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...pro, cobroRechazado: true, renovacion })));
+    renderReturn();
+    expect(await screen.findByRole('heading', { name: /ya sos pro/i })).toBeVisible();
+  });
+});
+
 describe('PagoSinConfirmar', () => {
   it('dice qué hacer si Mercado Pago cobró pero PRO todavía no está activo', () => {
     const onRetry = vi.fn();

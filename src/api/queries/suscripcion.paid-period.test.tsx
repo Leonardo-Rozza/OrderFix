@@ -56,7 +56,7 @@ describe('server-confirmed paid access', () => {
     await act(async () => { await result.current.mutateAsync(); });
     expect(client.getQueryData(SUSCRIPCION_KEY)).toEqual(paid);
     restricted.forEach(key => expect(client.getQueryData(key)).toEqual({ retained: true }));
-    expect(showSuccess).not.toHaveBeenCalledWith('Tu plan volvió a ser el plan gratis.');
+    expect(showSuccess).not.toHaveBeenCalledWith('Suscripción cancelada. El taller queda en el plan gratis.');
   });
   it('purges only restricted data on server-confirmed effective FREE reads without self-aborting', async () => {
     server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(free)));

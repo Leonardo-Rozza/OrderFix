@@ -3,13 +3,18 @@ import { useNavigate } from 'react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { btnPrimary, btnGhost } from '../components/ui';
+import { getRenovacionPro } from '../utils/renovacionPro';
 import { suscripcionQueryOptions, useSubscriptionExpiry } from '../api/queries/suscripcion.queries';
+import type { Suscripcion } from '../types';
 
 const POLL_MS = 4000;
 const TIMEOUT_MS = 60000; // dejamos de reintentar tras 1 min
 
+/** Mercado Pago rechazó el pago de una suscripción viva: esperar no lo va a cambiar en esta pantalla. */
+const fueRechazado = (sus: Suscripcion | undefined) => sus?.cobroRechazado === true && getRenovacionPro(sus) !== null;
+
 /**
- * Página de retorno de MercadoPago (/suscripcion/resultado).
+ * Página de retorno de Mercado Pago (/suscripcion/resultado).
  * Re-consulta GET /suscripcion hasta confirmar PRO (el webhook puede tardar).
  */
 export const SuscripcionResultadoPage = () => {
@@ -24,7 +29,7 @@ export const SuscripcionResultadoPage = () => {
     refetchInterval: (query) => {
       const d = query.state.data;
       const ok = d?.plan === 'PRO' && d?.estado === 'ACTIVA';
-      if (ok || timedOut || query.state.status === 'error') return false;
+      if (ok || fueRechazado(d) || timedOut || query.state.status === 'error') return false;
       return POLL_MS;
     },
   });
@@ -33,7 +38,8 @@ export const SuscripcionResultadoPage = () => {
   const confirmado = isFetchedAfterMount && isSuccess && sus?.plan === 'PRO' && sus?.estado === 'ACTIVA';
   // Si la consulta falla (agotados los retries), mostramos el estado de "no
   // confirmado" con reintento en vez de dejar el spinner girando hasta el timeout.
-  const polling = !confirmado && !timedOut && !isError;
+  const rechazado = isFetchedAfterMount && isSuccess && !confirmado && fueRechazado(sus);
+  const polling = !confirmado && !rechazado && !timedOut && !isError;
 
   // Dejar de reintentar tras TIMEOUT_MS (el efecto se reinicia al volver a pollear).
   useEffect(() => {
@@ -66,12 +72,14 @@ export const SuscripcionResultadoPage = () => {
                 Ir al inicio
               </button>
             </>
+          ) : rechazado ? (
+            <PagoRechazado onPlanes={() => navigate('/planes')} onRetry={reintentar} />
           ) : polling ? (
             <>
               <span className="mx-auto block h-12 w-12 animate-spin rounded-full border-4 border-surface-3 border-t-primary" />
               <h1 className="mt-4 text-[20px] font-extrabold">Confirmando tu suscripción…</h1>
               <p className="mt-2 text-[14px] text-text-2">
-                Estamos esperando la confirmación de MercadoPago. Esto puede tardar unos segundos, no cierres esta pantalla.
+                Estamos esperando la confirmación de Mercado Pago. Esto puede tardar unos segundos, no cierres esta pantalla.
               </p>
             </>
           ) : (
@@ -83,14 +91,40 @@ export const SuscripcionResultadoPage = () => {
   );
 };
 
+const IconoAviso = () => (
+  <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-warning-soft text-warning">
+    <svg viewBox="0 0 24 24" width={28} height={28} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+    </svg>
+  </span>
+);
+
+/** Sin esto la pantalla decía «no pudimos confirmarlo» y mandaba a soporte por una tarjeta sin saldo. */
+const PagoRechazado = ({ onRetry, onPlanes }: { onRetry: () => void; onPlanes: () => void }) => (
+  <>
+    <IconoAviso />
+    <h1 className="mt-4 text-[20px] font-extrabold">Mercado Pago rechazó el pago</h1>
+    <p className="mt-2 text-[14px] text-text-2">
+      PRO no se activó. El taller sigue igual que antes.
+    </p>
+    <p className="mt-2 text-[14px] text-text-2">
+      Revisá el medio de pago en Mercado Pago. Si preferís empezar de nuevo, cancelá la suscripción desde tu plan y contratala otra vez.
+    </p>
+    <div className="mt-6 flex flex-col gap-3">
+      <button type="button" className={btnPrimary} onClick={onPlanes}>
+        Ver mi plan
+      </button>
+      <button type="button" className={btnGhost} onClick={onRetry}>
+        Volver a consultar
+      </button>
+    </div>
+  </>
+);
+
 /** El retorno de Mercado Pago no pudo confirmar PRO: explica qué hacer si el cobro ya se hizo. */
 export const PagoSinConfirmar = ({ onRetry, onPlanes }: { onRetry: () => void; onPlanes: () => void }) => (
   <>
-    <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-warning-soft text-warning">
-      <svg viewBox="0 0 24 24" width={28} height={28} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-      </svg>
-    </span>
+    <IconoAviso />
     <h1 className="mt-4 text-[20px] font-extrabold">Todavía no pudimos confirmarlo</h1>
     <p className="mt-2 text-[14px] text-text-2">
       Si Mercado Pago te cobró, esperá unos minutos y volvé a revisar desde Planes: la confirmación puede demorar.

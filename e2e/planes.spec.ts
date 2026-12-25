@@ -169,3 +169,35 @@ test('planes: renovar cancelado conserva PRO pagado y sólo el servidor confirma
   expect(reads).toBe(initialReads + 1);
   expect(cancellations).toBe(1); expect(checkoutRequests).toEqual([]);
 });
+
+test('planes: una suscripción en pausa se cancela desde el teléfono y recién ahí se ofrece contratar', async ({ page, context }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedAuth(context);
+  await mockApi(page);
+  const fundador = { precioMensual: 14900, moneda: 'ARS', contratacionDisponible: true, precioDespues: 24900, mesesPromocion: 6 };
+  const libre = { ...free, limiteReparacionesMes: 25, soloLectura: true, ofertaPro: fundador, renovacion: null };
+  let current: Record<string, unknown> = {
+    ...libre, plan: 'PRO', estado: 'VENCIDA',
+    renovacion: { estado: 'PAUSADA', precioMensual: 24900, moneda: 'ARS', precioDespues: null, cobrosPromocionRestantes: null },
+  };
+  await page.route(/\/api\/suscripcion(?:[/?]|$)/, (route) => route.fulfill({ json: current }));
+  await page.route('**/api/pagos/suscripcion/cancelar', (route) => {
+    current = libre;
+    return route.fulfill({ json: current });
+  });
+
+  await page.goto('/planes');
+  await expect(page.getByText(/Está en pausa en Mercado Pago/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /contratar pro|suscribirme/i })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cancelar suscripción', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Cancelar suscripción' });
+  await expect(dialog).toContainText('podés volver a contratar PRO cuando quieras');
+  await dialog.getByRole('button', { name: 'Cancelar suscripción', exact: true }).click();
+
+  await expect(page.getByRole('button', { name: 'Suscribirme a PRO' })).toBeEnabled();
+  await expect(page.getByText(/Precio de fundador durante 6 meses\. Después, \$\s24\.900 por mes\./)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const capture = testInfo.outputPath('planes-precio-fundador.png');
+  await page.screenshot({ path: capture, fullPage: true, animations: 'disabled' });
+  await testInfo.attach('planes-precio-fundador', { path: capture, contentType: 'image/png' });
+});

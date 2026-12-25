@@ -179,7 +179,7 @@ describe('PlanesPage', () => {
       },
       estadoVisible: /plan pro activo/i,
       detalle: /reparaciones ilimitadas.*inventario.*cobros.*varios empleados/i,
-      accion: /tu plan actual/i,
+      accion: /cancelar renovación/i,
     },
     {
       nombre: 'PRO/VENCIDA',
@@ -215,9 +215,10 @@ describe('PlanesPage', () => {
     expect(await screen.findByText(estadoVisible)).toBeInTheDocument();
     expect(screen.getAllByText(detalle).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Cobros manuales, datos para cobrar y resumen digital')).toHaveLength(2);
-    expect(screen.getByText(/inventario, cobros manuales y varios empleados/i)).toBeVisible();
+    expect(screen.getByText(/inventario, ventas, salidas, cierre de caja, cobros y varios empleados/i)).toBeVisible();
     expect(screen.queryByText(/cobros, caja y recibo/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: accion })).toBeInTheDocument();
+    if (respuesta.plan === 'PRO' && respuesta.estado === 'ACTIVA') expect(screen.getByText('Tu plan actual')).toBeVisible();
     expect(screen.getByText(/\$\s*31\.234,56/)).toBeVisible();
     expect(screen.queryByRole('button', { name: /exportar a excel/i })).not.toBeInTheDocument();
     if (respuesta.estado === 'CANCELADA') {
@@ -457,7 +458,7 @@ describe('PlanesPage', () => {
       renderPage();
 
       expect(await screen.findByText(/Te quedan 7 días de prueba PRO · termina el 24\/12/)).toBeVisible();
-      expect(screen.getByText(/Al terminar la prueba pasás al plan gratis: 25 reparaciones por mes, inventario y cobros en solo lectura, solo entra el titular\./)).toBeVisible();
+      expect(screen.getByText(/Al terminar la prueba pasás al plan gratis: 25 reparaciones por mes, inventario, cobros, ventas y caja en solo lectura, solo entra el titular\./)).toBeVisible();
     });
 
     it('avisa que hoy es el último día', async () => {
@@ -479,7 +480,71 @@ describe('PlanesPage', () => {
     });
   });
 
+  describe('suscripción viva en Mercado Pago', () => {
+    const renovacion = { estado: 'ACTIVA', precioMensual: 14900, moneda: 'ARS', precioDespues: 24900, cobrosPromocionRestantes: 4 };
+    const contratar = /suscribirme|activar pro|contratar pro/i;
+
+    it('PRO activo muestra lo que paga, no la oferta de hoy', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...proActiva, renovacion })));
+      renderPage();
+      expect(await screen.findByText(/^\$\s14\.900$/)).toBeVisible();
+      expect(screen.queryByText(/31\.234/)).not.toBeInTheDocument();
+      expect(screen.getByText(/Te quedan 4 cobros a este precio\. Después pagás \$\s24\.900 por mes\./)).toBeVisible();
+    });
+
+    it.each([
+      ['en pausa', { ...proActiva, estado: 'VENCIDA', limiteReparacionesMes: 25, renovacion: { ...renovacion, estado: 'PAUSADA' } }, /Está en pausa en Mercado Pago/],
+      ['rechazada durante la prueba', { ...freeActiva, estado: 'TRIAL', limiteReparacionesMes: null, cobroRechazado: true, renovacion }, /Mercado Pago rechazó el pago/],
+      ['vencida sin cancelar', { ...freeActiva, renovacion }, /Estamos esperando que Mercado Pago confirme el pago/],
+    ])('%s: se puede cancelar y después volver a contratar, sin un botón que termina en error', async (_, respuesta, detalle) => {
+      let cancelada = false;
+      server.use(
+        http.get(`${API}/suscripcion`, () => HttpResponse.json(cancelada ? freeActiva : respuesta)),
+        http.post(`${API}/pagos/suscripcion/cancelar`, () => { cancelada = true; return HttpResponse.json(freeActiva); }),
+      );
+      renderPage();
+      expect(await screen.findByText(detalle)).toBeVisible();
+      expect(screen.queryByRole('button', { name: contratar })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Cancelar suscripción' }));
+      const dialog = screen.getByRole('dialog', { name: 'Cancelar suscripción' });
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Cancelar suscripción' }));
+      expect(await screen.findByRole('button', { name: contratar })).toBeEnabled();
+    });
+
+    it('el empleado no ve lo que paga el taller ni puede cancelar', async () => {
+      authStore.getState().login(employeeToken, 'empleado@ordenfix.test');
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...proActiva, renovacion })));
+      renderPage();
+      expect(await screen.findByText('Plan PRO activo')).toBeVisible();
+      expect(screen.queryByText(/cobros a este precio/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /cancelar/i })).not.toBeInTheDocument();
+    });
+
+    it('PRO vencido muestra el cupo gratis que le queda', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...proActiva, estado: 'VENCIDA', limiteReparacionesMes: 25, renovacion })));
+      renderPage();
+      expect(await screen.findByText('Vas 7 de 25 reparaciones este mes')).toBeVisible();
+    });
+  });
+
   describe('contratación', () => {
+    const fundador = { precioMensual: 14900, moneda: 'ARS', contratacionDisponible: true, precioDespues: 24900, mesesPromocion: 6 };
+
+    it('dice cuánto dura el precio de fundador, cuánto sale después y que se renueva solo', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...freeActiva, ofertaPro: fundador })));
+      renderPage();
+      expect(await screen.findByText(/^\$\s14\.900$/)).toBeVisible();
+      expect(screen.getByText(/Precio de fundador durante 6 meses\. Después, \$\s24\.900 por mes\./)).toBeVisible();
+      expect(screen.getByText(/Se cobra todos los meses por Mercado Pago hasta que canceles/)).toBeVisible();
+      expect(screen.queryByText(/días de prueba que te quedan/)).not.toBeInTheDocument();
+    });
+
+    it('en la prueba avisa que el mes pagado empieza hoy', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...freeActiva, estado: 'TRIAL', limiteReparacionesMes: null, ofertaPro: fundador })));
+      renderPage();
+      expect(await screen.findByText(/Si pagás hoy, tu mes empieza hoy: los días de prueba que te quedan no se suman/)).toBeVisible();
+    });
+
     it('no redirige si el link de pago no es https y avisa el error', async () => {
       server.use(
         http.get(`${API}/suscripcion`, () => HttpResponse.json(freeActiva)),
@@ -507,7 +572,7 @@ describe('PlanesPage', () => {
       server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...freeActiva, soloLectura: true })));
       renderPage();
       expect(await screen.findByRole('heading', { name: 'Plan gratis' })).toBeVisible();
-      expect(screen.getAllByText('Solo lectura')).toHaveLength(2);
+      expect(screen.getAllByText('Solo lectura')).toHaveLength(3);
       expect(screen.getByText(/El plan gratis permite cargar hasta 25 reparaciones por mes/)).toBeVisible();
     });
 
@@ -516,7 +581,7 @@ describe('PlanesPage', () => {
       renderPage();
       expect(await screen.findByText('Vas 13 de 25 reparaciones este mes')).toBeVisible();
       expect(screen.getAllByText(/Vas 13 de 25/)).toHaveLength(1);
-      expect(screen.getByText('Inventario y cobros quedan en solo lectura.')).toBeVisible();
+      expect(screen.getByText('Inventario, cobros, ventas y caja quedan en solo lectura.')).toBeVisible();
     });
 
     it('muestra el precio entero sin decimales y "por mes"', async () => {
@@ -556,7 +621,7 @@ describe('PlanesPage', () => {
       await screen.findByText('Prueba PRO activa');
       const gratis = screen.getByRole('heading', { name: 'Plan gratis' }).parentElement as HTMLElement;
       expect(within(gratis).getByText('25 por mes')).toBeVisible();
-      expect(within(gratis).getAllByText('Solo lectura')).toHaveLength(2);
+      expect(within(gratis).getAllByText('Solo lectura')).toHaveLength(3);
       expect(within(gratis).queryByText('Ilimitadas')).not.toBeInTheDocument();
       expect(within(gratis).queryByText('Varios')).not.toBeInTheDocument();
       expect(within(gratis).getByText('1')).toBeVisible();

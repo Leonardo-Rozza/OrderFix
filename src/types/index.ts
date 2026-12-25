@@ -124,6 +124,19 @@ export interface OfertaPro {
   precioMensual: number;
   moneda: string;
   contratacionDisponible: boolean;
+  /** Con precio de fundador: lo que se paga cuando terminan los meses de la oferta. */
+  precioDespues?: number | null;
+  /** Meses que este taller pagaría al precio de la oferta. */
+  mesesPromocion?: number | null;
+}
+
+/** La suscripción que Mercado Pago tiene viva para el taller; el importe es el contratado, no la oferta de hoy. */
+export interface RenovacionPro {
+  estado: 'ACTIVA' | 'PAUSADA';
+  precioMensual: number;
+  moneda: string;
+  precioDespues: number | null;
+  cobrosPromocionRestantes: number | null;
 }
 
 export interface Suscripcion {
@@ -145,15 +158,17 @@ export interface Suscripcion {
   funciones: Funciones;
   /** Días que quedan de la prueba PRO (0 = termina hoy); null fuera de la prueba. */
   diasRestantesPrueba?: number | null;
-  /** Sin acceso PRO: inventario y cobros se pueden ver pero no modificar. */
+  /** Sin acceso PRO: inventario, cobros, ventas y caja se pueden ver pero no modificar. */
   soloLectura?: boolean;
   /** Last day of a PRO courtesy granted by the owner (YYYY-MM-DD); null/absent when none or expired. */
   cortesiaProHasta?: string | null;
   /** Opcional durante el despliegue de un backend anterior; ausencia = contratación no disponible. */
   ofertaPro?: OfertaPro | null;
+  /** null = no hay una suscripción viva en Mercado Pago; ausente en un backend anterior. */
+  renovacion?: RenovacionPro | null;
 }
 
-// Respuesta del checkout de MercadoPago (POST /api/pagos/suscripcion)
+// Respuesta del checkout de Mercado Pago (POST /api/pagos/suscripcion)
 export interface CheckoutResponse {
   preapprovalId: string;
   initPoint: string; // URL a la que se redirige al usuario

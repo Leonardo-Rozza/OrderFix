@@ -74,6 +74,19 @@ describe('vista previa sin email verificado', () => {
     expect(authStore.getState().emailVerificado).toBe(false);
   });
 
+  it('sin PRO activo igual puede cancelar una suscripción en pausa', async () => {
+    const pausada = { ...free, estado: 'ACTIVA' as const, renovacion: { estado: 'PAUSADA' as const, precioMensual: 24900, moneda: 'ARS', precioDespues: null, cobrosPromocionRestantes: null } };
+    let cancelada = false;
+    server.use(
+      http.get(`${API}/suscripcion`, () => HttpResponse.json(cancelada ? free : pausada)),
+      http.post(`${API}/pagos/suscripcion/cancelar`, () => { cancelada = true; return HttpResponse.json(free); }),
+    );
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar suscripción' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar suscripción' }));
+    expect(await screen.findByText('No tenés una suscripción PRO activa para cancelar.')).toBeVisible();
+  });
+
   it('una cuenta FREE conserva ayuda sin ofrecer contratación ni cancelación', async () => {
     server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(free)));
     renderPage();

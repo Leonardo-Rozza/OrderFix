@@ -10,9 +10,14 @@ export const getOfertaPro = (suscripcion: Suscripcion | undefined): OfertaPro | 
     || typeof oferta.contratacionDisponible !== 'boolean') {
     return null;
   }
+  // Una promoción a medias no se muestra: el servicio decide el importe del checkout, no esta pantalla.
+  const promocion = typeof oferta.precioDespues === 'number' && Number.isFinite(oferta.precioDespues)
+    && oferta.precioDespues > oferta.precioMensual
+    && Number.isInteger(oferta.mesesPromocion) && oferta.mesesPromocion! > 0;
   return {
     precioMensual: oferta.precioMensual,
     moneda: oferta.moneda,
     contratacionDisponible: oferta.contratacionDisponible,
+    ...(promocion ? { precioDespues: oferta.precioDespues, mesesPromocion: oferta.mesesPromocion } : {}),
   };
 };

@@ -1,4 +1,5 @@
-import { cancellationMessage, paidAccessLabel } from '../utils/subscriptionPresentation';
+import { paidAccessLabel } from '../utils/subscriptionPresentation';
+import { detalleRenovacion, mensajeCancelar, puedeCancelar, textoCancelar } from '../utils/renovacionPro';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -70,7 +71,8 @@ export const UnverifiedSubscriptionPage = () => {
   const cancel = useCancelarSuscripcionMutation();
   const [confirm, setConfirm] = useState(false);
   const active = subscription.data?.plan === 'PRO' && subscription.data.estado === 'ACTIVA';
-  const canCancel = active && subscription.data?.renovacionCancelada !== true;
+  const canCancel = subscription.data !== undefined && puedeCancelar(subscription.data);
+  const cancelLabel = subscription.data ? textoCancelar(subscription.data) : 'Cancelar renovación';
   const expiry = subscription.data ? paidAccessLabel(subscription.data) : null;
   return <DashboardLayout title="Plan" accountMode ownHeading>
     <PageHeader title="Tu suscripción" description="Podés cancelar una suscripción existente. Para contratar un plan o usar las funciones del taller, primero confirmá tu email." />
@@ -81,11 +83,11 @@ export const UnverifiedSubscriptionPage = () => {
           ? subscription.data.renovacionCancelada === true
             ? `Renovación cancelada.${expiry ? ` Seguís con PRO hasta el ${expiry}.` : ' Seguís con PRO hasta el final del período que ya pagaste.'}`
             : 'Tu suscripción PRO está activa.'
-          : 'No tenés una suscripción PRO activa para cancelar.'}</p>
-        {canCancel && <button type="button" onClick={() => setConfirm(true)} className="mt-4 min-h-11 rounded-lg border border-border px-4 text-sm font-bold text-danger">Cancelar renovación</button>}
+          : canCancel ? detalleRenovacion(subscription.data).join(' ') : 'No tenés una suscripción PRO activa para cancelar.'}</p>
+        {canCancel && <button type="button" onClick={() => setConfirm(true)} className="mt-4 min-h-11 rounded-lg border border-border px-4 text-sm font-bold text-danger">{cancelLabel}</button>}
       </>}
     </section>
-    <ConfirmDialog isOpen={confirm && canCancel} title="Cancelar renovación" message={subscription.data ? cancellationMessage(subscription.data) : 'Se consultará el período vigente antes de confirmar.'} confirmLabel="Cancelar renovación" cancelLabel="Seguir con PRO" loading={cancel.isPending} onClose={() => setConfirm(false)} onConfirm={async () => {
+    <ConfirmDialog isOpen={confirm && canCancel} title={cancelLabel} message={subscription.data ? mensajeCancelar(subscription.data) : 'Se consultará el período vigente antes de confirmar.'} confirmLabel={cancelLabel} cancelLabel={active ? 'Seguir con PRO' : 'No cancelar'} loading={cancel.isPending} onClose={() => setConfirm(false)} onConfirm={async () => {
       if (!canCancel || cancel.isPending) return;
       try { await cancel.mutateAsync(); setConfirm(false); } catch { /* La mutation muestra el error y permite reintentar. */ }
     }} />

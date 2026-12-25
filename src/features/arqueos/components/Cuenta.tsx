@@ -15,7 +15,7 @@ const conSigno = (valor: number) => `${valor < 0 ? '−' : '+'} ${formatMoney(Ma
 export const Cuenta = ({ inicial, cobros, salidas, anulaciones, esperado }: Importes) => {
   if (inicial === null || cobros === null || salidas === null || esperado === null) return null;
   const renglones = [
-    { titulo: 'Quedó en la caja', valor: formatMoney(inicial) },
+    { titulo: 'Había al empezar', valor: formatMoney(inicial) },
     { titulo: 'Cobros en efectivo', valor: conSigno(cobros) },
     { titulo: 'Salidas en efectivo', valor: conSigno(salidas === 0 ? 0 : -salidas) },
     ...(anulaciones ? [{ titulo: 'Anulado después del conteo anterior', valor: conSigno(anulaciones) }] : []),

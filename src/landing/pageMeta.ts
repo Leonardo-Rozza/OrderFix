@@ -1,3 +1,5 @@
+import { PRECIO_EN_TEXTO } from '../config/precioPublico';
+
 /** Metadata of each prerendered public page. The landing's mirrors index.html. */
 
 export const SITE_URL = 'https://www.orden-fix.com.ar';
@@ -21,13 +23,13 @@ export const PUBLIC_PAGES = {
     path: '/funciones',
     file: 'funciones.html',
     title: 'Funciones de OrdenFix para talleres de reparación',
-    description: 'Reparaciones por etapas, presupuestos, seguimiento para tu cliente, números del taller, inventario, empleados y descarga de tus datos.',
+    description: 'Reparaciones por etapas, presupuestos, seguimiento para tu cliente, ventas, salidas, cierre de caja, números, inventario y empleados.',
   },
   precios: {
     path: '/precios',
     file: 'precios.html',
     title: 'Precios y planes de OrdenFix para tu taller',
-    description: 'Empezá gratis y pasate a PRO cuando el taller crezca. Compará los dos planes según cuántos equipos recibís por mes. 14 días de prueba sin tarjeta.',
+    description: `Plan gratis sin tarjeta y PRO a ${PRECIO_EN_TEXTO}`,
   },
 } satisfies Record<string, PublicPageMeta>;
 

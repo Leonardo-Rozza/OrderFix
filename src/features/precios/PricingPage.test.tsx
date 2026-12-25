@@ -102,11 +102,27 @@ describe('PricingPage', () => {
     expect(table.getByRole('row', { name: /Inventario con stock Solo lectura Sí/ })).toBeInTheDocument();
   });
 
-  it('shows no amount anywhere and says where the price is', () => {
+  it('shows what PRO costs today and what it costs after the offer', () => {
     render(ui);
-    slide(80);
-    expect(document.body.textContent).not.toMatch(/\$\s*\d|ARS/);
-    expect(screen.getAllByText(/El precio se ve en la app antes de pagar\./).length).toBeGreaterThanOrEqual(1);
+    const pro = screen.getByRole('article', { name: 'PRO' });
+    expect(pro).toHaveTextContent(/\$\s14\.900 por mes/);
+    expect(pro).toHaveTextContent(/primeros 6 meses\. Después, \$\s24\.900 por mes/);
+    expect(screen.getByRole('article', { name: 'Plan gratis' })).toHaveTextContent('Sin costo');
+  });
+
+  it('explains who gets the founder price, for how long and what comes after', () => {
+    render(ui);
+    const offer = screen.getByRole('region', { name: 'Precio de fundador' });
+    expect(offer).toHaveTextContent(/primeros 20 talleres/);
+    expect(offer).toHaveTextContent(/\$\s14\.900 por mes.*6 meses/);
+    expect(offer).toHaveTextContent(/\$\s24\.900 por mes/);
+    expect(offer).toHaveTextContent(/email antes/);
+    expect(offer).toHaveTextContent(/cancel/i);
+  });
+
+  it('says that PRO cannot be contracted yet while charges are off', () => {
+    render(ui);
+    expect(screen.getAllByText(/Todavía no abrimos la contratación de PRO/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('moves nothing with reduced motion', () => {

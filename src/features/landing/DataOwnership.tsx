@@ -14,7 +14,7 @@ export const DataOwnership = () => (
         <div>
           <h3 className={h3}>Respaldo ZIP</h3>
           <p className={`${body} mt-3`}>
-            Información del taller, empleados, clientes, equipos, reparaciones, inventario, presupuestos, cobros y suscripción, en un Excel con una hoja por tema, junto con las fotos y el QR de cobro disponibles.
+            Información del taller, empleados, clientes, equipos, reparaciones, inventario, presupuestos, cobros, ventas, salidas, cierres de caja y suscripción, en un Excel con una hoja por tema, junto con las fotos y el QR de cobro disponibles.
           </p>
           <p className={`${body} mt-3`}>No incluye contraseñas, PIN ni patrones de desbloqueo.</p>
           <p className={`${body} mt-3`}>Lo solicitás, se prepara y lo descargás antes de que venza.</p>
@@ -22,7 +22,7 @@ export const DataOwnership = () => (
         <div>
           <h3 className={h3}>Reporte en Excel</h3>
           <p className={`${body} mt-3`}>
-            Clientes completos y las órdenes, cobros y presupuestos del mes actual, del anterior o de todo el historial. Una hoja para cada cosa:
+            Clientes completos y las órdenes, cobros, presupuestos y salidas del mes actual, del anterior o de todo el historial. Una hoja para cada cosa:
           </p>
           <ul className="sheet-tabs">
             {EXCEL_SHEETS.map((sheet) => <li key={sheet}>{sheet}</li>)}

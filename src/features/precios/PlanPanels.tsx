@@ -38,7 +38,11 @@ export const PlanPanels = ({ recommended }: { recommended: PlanKey }) => {
           >
             <p className="m-0 min-h-6 text-[15px] font-bold text-primary">{fits ? 'Te conviene' : ''}</p>
             <h2 id={`plan-${plan.key}`} className="auth-display m-0 text-[32px] uppercase">{plan.name}</h2>
-            <p className="m-0 text-[15px] font-semibold">{plan.price}</p>
+            <p className="m-0 flex flex-wrap items-baseline gap-x-2">
+              <span className="auth-display whitespace-nowrap text-[40px] leading-none tabular-nums">{plan.price}</span>
+              {plan.period ? <span className="text-[16px] font-semibold">{` ${plan.period}`}</span> : null}
+            </p>
+            <p className="m-0 text-[15px] font-semibold leading-relaxed">{plan.detail}</p>
             <p className="m-0 mb-3 max-w-[46ch] leading-relaxed text-text-2">{plan.text}</p>
             <Link to="/register" className={`${fits ? ctaPrimary : ctaGhost} mt-auto w-full whitespace-nowrap px-3!`}>
               {plan.key === 'free' ? 'Empezar gratis' : 'Probar PRO 14 días'}

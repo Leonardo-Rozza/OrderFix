@@ -12,7 +12,7 @@ const ui = (
 
 const MODULES = [
   'Inicio', 'Reparaciones', 'Presupuestos', 'Seguimiento', 'Clientes y equipos',
-  'Números', 'Inventario', 'Empleados', 'Exportación',
+  'Números', 'Inventario', 'Ventas de mostrador', 'Salidas', 'Cierre de caja', 'Empleados', 'Exportación',
 ];
 
 describe('FuncionesPage', () => {
@@ -35,7 +35,7 @@ describe('FuncionesPage', () => {
 
   it('marks in words what needs PRO', () => {
     render(ui);
-    for (const name of ['Inventario', 'Empleados']) {
+    for (const name of ['Inventario', 'Ventas de mostrador', 'Salidas', 'Cierre de caja', 'Empleados']) {
       expect(within(screen.getByRole('region', { name })).getByText('Incluido en PRO')).toBeInTheDocument();
     }
     expect(screen.getByRole('region', { name: 'Números' })).toHaveTextContent(/Cobros.*incluido en PRO/i);
@@ -56,7 +56,7 @@ describe('FuncionesPage', () => {
     }
   });
 
-  it('puts the title and summary of every module before its captures, captioned when there are two', () => {
+  it('puts the title and summary of every module before its captures, captioned when there are several', () => {
     render(ui);
     for (const name of MODULES) {
       const section = screen.getByRole('region', { name });
@@ -65,10 +65,18 @@ describe('FuncionesPage', () => {
         expect(heading.compareDocumentPosition(img) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       }
     }
-    for (const name of ['Reparaciones', 'Números']) {
+    for (const [name, count] of [['Reparaciones', 2], ['Números', 3]] as const) {
       const figures = screen.getByRole('region', { name }).querySelectorAll('figure');
-      expect(figures).toHaveLength(2);
+      expect(figures).toHaveLength(count);
       for (const figure of figures) expect(figure.querySelector('figcaption')?.textContent).toBeTruthy();
+    }
+  });
+
+  it('shows the counter sale, the expenses and the closing on screen, each with its phone version', () => {
+    render(ui);
+    for (const [name, file] of [['Ventas de mostrador', 'ventas'], ['Salidas', 'salidas'], ['Cierre de caja', 'cierre']]) {
+      const img = within(screen.getByRole('region', { name })).getByRole('img');
+      expect(img).toHaveAttribute('src', `/landing/m-${file}.webp`);
     }
   });
 

@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { PUBLIC_PAGES } from '../../landing/pageMeta';
+import { OFERTA_FUNDADOR_VIGENTE } from '../../config/precioPublico';
 import { FIN_DE_PRUEBA } from '../../utils/planStatus';
 import { ClosingCta } from '../public-site/ClosingCta';
 import { Faq } from '../public-site/Faq';
 import { PublicPage } from '../public-site/PublicPage';
 import { body, container, h1Class, h2Class, lead, section } from '../public-site/styles';
+import { FounderOffer } from './FounderOffer';
 import { PlanPanels } from './PlanPanels';
 import { PlanTable } from './PlanTable';
 import {
@@ -13,7 +15,6 @@ import {
   DEFAULT_DEVICES,
   MAX_DEVICES,
   MIN_DEVICES,
-  PRICE_NOTE,
   recommendedPlan,
 } from './pricingContent';
 import { UsageRail } from './UsageRail';
@@ -27,7 +28,7 @@ export const PricingPage = () => {
     <PublicPage title={PUBLIC_PAGES.precios.title}>
       <div className={`${container} pb-10 pt-6 sm:pt-8`}>
         <h1 className={`${h1Class} text-balance lg:text-[56px]`}>Empezá gratis. Pasate a PRO cuando el taller crezca.</h1>
-        <p className={`${lead} mt-3 lg:max-w-none`}>Probás todo durante 14 días, sin tarjeta. {PRICE_NOTE}</p>
+        <p className={`${lead} mt-3 lg:max-w-none`}>Probás todo durante 14 días, sin tarjeta. Después elegís con qué plan seguir.</p>
 
         {/* Question and answer side by side, so moving the slider shows its effect on one screen. */}
         <div data-testid="chooser" className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
@@ -55,6 +56,8 @@ export const PricingPage = () => {
         </div>
         <p className={`${body} mt-6`}>Si sumás empleados, llevás stock o registrás cobros, necesitás PRO aunque recibas pocos equipos.</p>
       </div>
+
+      {OFERTA_FUNDADOR_VIGENTE ? <FounderOffer /> : null}
 
       <section aria-labelledby="comparacion-title" className={`${container} ${section}`}>
         <h2 id="comparacion-title" className={h2Class}>Qué incluye cada plan</h2>

@@ -19,7 +19,7 @@ The memorable element is the workshop rail from the dashboard: coloured repair t
 
 ## Constraints
 - Every claim maps to an existing feature.
-- No PRO amount in code: the release guard blocks it and the owner has not confirmed a public price.
+- PRO amounts only in `src/config/precioPublico.ts` (owner's decision of 2026-12-25, see `public-prices-and-numbers.md`); the release guard blocks any other.
 - Captures come from an invented local workshop ("Taller Centro"); no real person or phone.
 - Prerendered text must never blink or depend on JS. With reduced motion or no JS, all content is visible.
 - App copy is Rioplatense Spanish. The word "plata" never appears.
@@ -51,7 +51,6 @@ The memorable element is the workshop rail from the dashboard: coloured repair t
 
 ## Before publishing (owner)
 - Identity data for the legal documents, plus legal and accounting review.
-- Decide whether the PRO price is public.
 - Confirm in production that Cuenta → Exportación prepares the ZIP: the worker only runs when `exports.jobs.enabled=true` in Railway.
 
 ## Next step

@@ -57,7 +57,7 @@ describe('LandingPage', () => {
 
   it('gives every desktop capture outside the journey a phone version under 640px', () => {
     render(ui);
-    for (const [name, phone] of [['inicio', 'm-inicio'], ['ganancias', 'm-ganancias']]) {
+    for (const [name, phone] of [['inicio', 'm-inicio'], ['ganancias', 'm-ganancias'], ['cobros', 'm-cobros'], ['productos', 'm-productos']]) {
       const picture = screen.getByRole('main').querySelector(`img[src="/landing/${phone}.webp"]`)!.closest('picture')!;
       const source = picture.querySelector('source')!;
       expect(source).toHaveAttribute('media', '(min-width: 640px)');
@@ -69,8 +69,17 @@ describe('LandingPage', () => {
     render(ui);
     const numbers = region('Cuánto te quedó');
     expect(numbers.getByText('Datos de un taller de ejemplo.')).toBeInTheDocument();
-    expect(numbers.getByText('+11,9 %')).toBeInTheDocument();
+    expect(numbers.getByText('+29,6 %')).toBeInTheDocument();
     expect(numbers.getByText(/Banco Central/)).toBeInTheDocument();
+  });
+
+  it('shows what came in and went out, and what sells, next to the profit', () => {
+    render(ui);
+    const numbers = region('Cuánto te quedó');
+    expect(numbers.getByRole('heading', { level: 3, name: 'Lo que entró y lo que salió' })).toBeInTheDocument();
+    expect(numbers.getByRole('heading', { level: 3, name: 'Lo que más se vende' })).toBeInTheDocument();
+    expect(numbers.getByText(/recomendación de compra estimada/)).toBeInTheDocument();
+    expect(numbers.getByText(/parte de PRO/)).toBeInTheDocument();
   });
 
   it('explains both ways of taking the data out and links the privacy policy', () => {
@@ -78,24 +87,24 @@ describe('LandingPage', () => {
     const data = region('Tus datos son tuyos');
     expect(data.getByRole('heading', { name: 'Respaldo ZIP' })).toBeInTheDocument();
     expect(data.getByRole('heading', { name: 'Reporte en Excel' })).toBeInTheDocument();
-    for (const sheet of ['Clientes', 'Órdenes', 'Cobros', 'Presupuestos']) {
+    for (const sheet of ['Clientes', 'Órdenes', 'Cobros', 'Presupuestos', 'Salidas']) {
       expect(data.getByText(sheet, { selector: 'li' })).toBeInTheDocument();
     }
     expect(data.getByRole('link', { name: /privacidad/i })).toHaveAttribute('href', '/privacidad');
   });
 
-  it('teases the plans and sends to /precios without an amount', () => {
+  it('teases the plans with the price of PRO and sends to /precios', () => {
     render(ui);
     const plans = region('Empezá sin pagar');
     expect(plans.getByRole('link', { name: 'Ver precios y planes' })).toHaveAttribute('href', '/precios');
     expect(plans.getByText(/hasta 25 reparaciones por mes/i)).toBeInTheDocument();
-    expect(screen.getByRole('main').textContent).not.toMatch(/\$\s*\d/);
+    expect(plans.getByText(/\$\s14\.900 por mes.*6 meses.*\$\s24\.900/)).toBeInTheDocument();
   });
 
   it('answers the questions in native disclosures, including both exports and what employees see', () => {
     render(ui);
     const faq = screen.getByRole('region', { name: 'Preguntas frecuentes' });
-    expect(faq.querySelectorAll('details')).toHaveLength(6);
+    expect(faq.querySelectorAll('details')).toHaveLength(7);
     expect(faq).toHaveTextContent(/respaldo ZIP.*Excel/);
     expect(faq).toHaveTextContent(/ganancias.*solo los administradores/i);
   });

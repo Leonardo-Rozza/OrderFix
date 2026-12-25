@@ -11,7 +11,7 @@ export interface ModuleSection {
   /** Said in words next to the title. */
   pro?: boolean;
   captures?: Capture[];
-  /** One short line per capture, for modules that show two. */
+  /** One short line per capture, for modules that show several. */
   captions?: string[];
 }
 
@@ -79,14 +79,16 @@ export const MODULES: ModuleSection[] = [
   {
     id: 'numeros',
     title: 'Números',
-    intro: 'Cuánto entró y cuánto dejaron las reparaciones, de un mes o de las fechas que elijas.',
+    intro: 'Cuánto entró, cuánto ganaste y qué se vende, de un mes o de las fechas que elijas.',
     points: [
-      'Ganancias cuenta las reparaciones entregadas, con el costo de sus repuestos, y la compara con el mes anterior sumándole la inflación del Banco Central.',
+      'Ganancias cuenta las reparaciones entregadas, con el costo de sus repuestos, y la compara con el mes anterior sumándole la inflación del Banco Central. La ganancia de las ventas de mostrador se ve aparte.',
       'Cobros son los pagos que registraste, separados por método, con tus datos para cobrar y un resumen digital para el cliente. Registrar cobros está incluido en PRO.',
-      'No se restan gastos como alquiler o sueldos. No es un balance contable ni confirma acreditaciones.',
+      'En Cobros también ves lo que salió: cuánto entró, cuánto salió y la diferencia.',
+      'Productos muestra qué se vendió más y qué menos, qué días vendés más y una recomendación de compra estimada con tus propios datos. El resumen lo podés mandar por WhatsApp al taller.',
+      'La ganancia no resta gastos como alquiler o sueldos. No es un balance contable ni confirma acreditaciones.',
     ],
-    captures: [CAPTURES.ganancias, CAPTURES.cobros],
-    captions: ['Ganancias de un mes.', 'Cobros del mes por método de pago.'],
+    captures: [CAPTURES.ganancias, CAPTURES.cobros, CAPTURES.productos],
+    captions: ['Ganancias de un mes.', 'Cobros por método de pago, y lo que entró y salió.', 'Lo que se vendió en el mostrador.'],
   },
   {
     id: 'inventario',
@@ -113,9 +115,10 @@ export const MODULES: ModuleSection[] = [
       'También podés vender algo que no está en el inventario, con su nombre y su precio.',
       'En efectivo te dice cuánto vuelto dar. Si te equivocaste, deshacés la venta en el momento.',
       'Cada venta queda en Cobros con quién la hizo, y su ganancia se ve aparte de la de las reparaciones.',
-      'En Números ves qué se vendió más y qué menos, qué días vendés más y una recomendación de compra estimada con tus propios datos. El resumen lo podés mandar por WhatsApp al taller.',
+      'En Números, la pestaña Productos te dice qué se vende y qué conviene reponer.',
       'No emite facturas ni procesa pagos.',
     ],
+    captures: [CAPTURES.ventas],
   },
   {
     id: 'salidas',
@@ -130,6 +133,7 @@ export const MODULES: ModuleSection[] = [
       'Si algo se cargó mal, se anula con el motivo y queda a la vista.',
       'No paga por vos ni se conecta con tu banco.',
     ],
+    captures: [CAPTURES.salidas],
   },
   {
     id: 'cierre-caja',
@@ -143,8 +147,9 @@ export const MODULES: ModuleSection[] = [
       'Si lo que faltó aparece otro día, se cierra de nuevo y queda compensado.',
       'También puede cerrar un empleado: ve el resultado y sus propios cierres. El titular ve todos.',
       'Cada cierre queda en el historial con quién contó. Si estaba mal, se anula con el motivo.',
-      'Solo cuenta el efectivo que registrás: no se conecta con tu banco ni con MercadoPago.',
+      'Solo cuenta el efectivo que registrás: no se conecta con tu banco ni con Mercado Pago.',
     ],
+    captures: [CAPTURES.cierre],
   },
   {
     id: 'empleados',

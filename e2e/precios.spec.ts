@@ -40,5 +40,7 @@ test('precios: se lee con sesión y sin scroll horizontal en un teléfono angost
 
   await expect(page).toHaveURL(/\/precios$/);
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('article', { name: 'PRO', exact: true })).toContainText(/\$\s14\.900 por mes/);
+  await expect(page.getByRole('region', { name: 'Precio de fundador' })).toContainText('primeros 20 talleres');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

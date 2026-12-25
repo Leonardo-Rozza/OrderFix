@@ -26,11 +26,27 @@ export const CAPTURES = {
   },
   ganancias: {
     name: 'ganancias', kind: 'desktop', phone: 'm-ganancias',
-    alt: 'Ganancias de un mes: total trabajado, costo de repuestos, ganancia y comparación con la inflación.',
+    alt: 'Ganancias de un mes: trabajos entregados, costo de repuestos, ganancia y comparación con la inflación.',
   },
   cobros: {
     name: 'cobros', kind: 'desktop', phone: 'm-cobros',
-    alt: 'Cobros del mes separados por método de pago, lista de cobros registrados y datos para cobrar.',
+    alt: 'Cobros de un mes separados por método de pago, y cuánto entró, cuánto salió y la diferencia.',
+  },
+  productos: {
+    name: 'productos', kind: 'desktop', phone: 'm-productos',
+    alt: 'Productos vendidos en un mes: importe, unidades, ventas por día y comparación con el mes anterior.',
+  },
+  ventas: {
+    name: 'ventas', kind: 'desktop', phone: 'm-ventas',
+    alt: 'Venta de mostrador: los artículos con su precio y su stock, y la cuenta armada con el total a cobrar.',
+  },
+  salidas: {
+    name: 'salidas', kind: 'desktop', phone: 'm-salidas',
+    alt: 'Salidas de un mes: el total y cuánto se fue en mercadería, envíos, alquiler y otros gastos.',
+  },
+  cierre: {
+    name: 'cierre', kind: 'desktop', phone: 'm-cierre',
+    alt: 'Cierre de caja: el efectivo que tendría que haber y el historial de cierres, con lo que coincidió, faltó o sobró.',
   },
   inventario: {
     name: 'inventario', kind: 'desktop', phone: 'm-inventario',

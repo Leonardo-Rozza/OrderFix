@@ -142,6 +142,8 @@ const PLAN_AMOUNT_ASSIGNMENT =
   /(?:\b(?:precio|price|amount|monto|fee|tarifa|cost|costo|valor|rate|charge|importe|cobro)\b|\b(?:monthly|mensual|subscription|suscripcion)(?:_?(?:price|precio|amount|monto|fee|cost|costo|value|valor|rate|tarifa|charge|importe|cobro))?\b|(?:PRO|PLAN|VITE)[_A-Z0-9]*(?:PRICE|PRECIO|AMOUNT|MONTO|RATE|TARIFA|CHARGE|IMPORTE|COBRO))\s*[:=]\s*['"`]?\d[\d._]*/i;
 const PLAN_SPECIFIC_AMOUNT_ASSIGNMENT =
   /(?:\b(?:monthly|mensual|subscription|suscripcion)(?:_?(?:price|precio|amount|monto|fee|cost|costo|value|valor|rate|tarifa|charge|importe|cobro))?\b|(?:PRO|PLAN|VITE)[_A-Z0-9]*(?:PRICE|PRECIO|AMOUNT|MONTO|RATE|TARIFA|CHARGE|IMPORTE|COBRO))\s*[:=]\s*['"`]?\d[\d._]*/i;
+/** The only source file allowed to hold the amounts of PRO; the build may show those amounts and no other. */
+const PUBLIC_PRICE_SOURCE = 'src/config/precioPublico.ts';
 const TEXTUAL_ARTIFACT_EXTENSIONS = new Set([
   '.html',
   '.htm',
@@ -650,7 +652,10 @@ const validateRuntime = async (root) => {
     const fixedProPrice = /\b24(?:[.\s_]?900)\b|\bMP_AMOUNT\b/.test(content);
     const currencyLiteral = /(?:\$\s*|\bARS\s+)\d[\d._\s]*/i.test(content);
     const amountAssignment = PLAN_AMOUNT_ASSIGNMENT.test(content);
-    if (fixedProPrice || (commerceRelated && (currencyLiteral || amountAssignment))) {
+    if (
+      target !== PUBLIC_PRICE_SOURCE &&
+      (fixedProPrice || (commerceRelated && (currencyLiteral || amountAssignment)))
+    ) {
       issues.push(issue('PRO_PRICE_LITERAL_FOUND', target));
     }
     if (
@@ -703,8 +708,24 @@ const collectArtifactFiles = async (root) => {
   return { files, symlinks, missing: false, hasIndex };
 };
 
+/** Matches the published amounts as the site writes them ("$ 24.900"), or nothing when there is no price file. */
+const publishedPricePattern = async (root) => {
+  let source;
+  try {
+    source = await readFile(path.join(root, PUBLIC_PRICE_SOURCE), 'utf8');
+  } catch (error) {
+    if (error?.code === 'ENOENT') return null;
+    throw error;
+  }
+  const amounts = [...source.matchAll(/\b(?:habitual|fundador):\s*(\d[\d_]*)/g)].map(([, digits]) =>
+    digits.replaceAll('_', '').replace(/\B(?=(\d{3})+$)/g, '\\.')
+  );
+  return amounts.length > 0 ? new RegExp(`\\$\\s*(?:${amounts.join('|')})(?![\\d_]|[.,]\\d)`, 'g') : null;
+};
+
 export const validatePublicArtifacts = async (root) => {
   const issues = [];
+  const publishedPrice = await publishedPricePattern(root);
   const { files, symlinks, missing, hasIndex } = await collectArtifactFiles(root);
   if (missing) issues.push(issue('PUBLIC_ARTIFACT_MISSING', 'dist'));
   if (!hasIndex) issues.push(issue('PUBLIC_ARTIFACT_ENTRY_MISSING', 'dist/index.html'));
@@ -729,16 +750,17 @@ export const validatePublicArtifacts = async (root) => {
       }
       continue;
     }
+    const priced = publishedPrice ? content.replace(publishedPrice, 'published-price') : content;
     const currencyAmount =
       '(?:AR\\$|\\$|ARS)\\s*(?:\\d{1,3}(?:[._\\s]\\d{3})+|\\d{3,})(?:,\\d{2})?';
     const hasContextualPlanPrice = new RegExp(
       `(?:PRO|PLAN|SUSCRIPCI[OÓ]N).{0,120}${currencyAmount}|${currencyAmount}.{0,120}(?:PRO|PLAN|SUSCRIPCI[OÓ]N)`,
       'i'
-    ).test(content);
-    const hasNamedPlanAmount = PLAN_SPECIFIC_AMOUNT_ASSIGNMENT.test(content);
+    ).test(priced);
+    const hasNamedPlanAmount = PLAN_SPECIFIC_AMOUNT_ASSIGNMENT.test(priced);
     if (
       /(?:\$\s*(?:\d{1,3}(?:[._\s]\d{3})+(?:,\d{2})?|\d{4,})(?![a-z0-9_$])|\bARS\s+\d{2,})/i.test(
-        content
+        priced
       ) || hasContextualPlanPrice || hasNamedPlanAmount
     ) {
       issues.push(issue('PRO_PRICE_LITERAL_FOUND', target));

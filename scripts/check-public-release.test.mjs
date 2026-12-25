@@ -916,6 +916,38 @@ test('bloquea precio PRO fijo y subida unsigned en código productivo', async ()
   assert.ok(issues.some(({ code }) => code === 'UNSIGNED_UPLOAD_SOURCE_FOUND'));
 });
 
+test('acepta el precio publicado solo desde su archivo y bloquea cualquier otro importe', async () => {
+  const fixture = await createReadyFixture();
+  const check = () => validatePublicRelease({
+    root: fixture.root,
+    environment: validEnvironment,
+    manifestPath: fixture.manifestPath,
+  });
+  const priceTargets = (issues) =>
+    issues.filter(({ code }) => code === 'PRO_PRICE_LITERAL_FOUND').map(({ target }) => target);
+  await mkdir(path.join(fixture.root, 'src/config'), { recursive: true });
+  await writeFile(
+    path.join(fixture.root, 'src/config/precioPublico.ts'),
+    'export const PRECIO_PUBLICO = { habitual: 24_900, fundador: 14_900, meses: 6, talleres: 20 };\n'
+  );
+  assert.deepEqual(priceTargets(await check()), []);
+  await writeFile(path.join(fixture.root, 'src/plan-copy.ts'), "export const text = 'PRO a $ 24.900';\n");
+  assert.deepEqual(priceTargets(await check()), ['src/plan-copy.ts']);
+
+  await mkdir(path.join(fixture.root, 'dist'), { recursive: true });
+  const page = path.join(fixture.root, 'dist/index.html');
+  await writeFile(page, '<main>Plan PRO: $\u00a014.900 por mes. Después, $\u00a024.900 por mes.</main>\n');
+  assert.deepEqual(await validatePublicArtifacts(fixture.root), []);
+  for (const other of ['$\u00a019.900', '$\u00a0124.900', '$\u00a024.900.000', '$\u00a024.9001']) {
+    await writeFile(page, `<main>Plan PRO: ${other} por mes.</main>\n`);
+    assert.deepEqual(
+      await validatePublicArtifacts(fixture.root),
+      [{ code: 'PRO_PRICE_LITERAL_FOUND', target: 'dist/index.html' }],
+      other
+    );
+  }
+});
+
 test('escanea también datos y estilos productivos relacionados con planes', async () => {
   const fixture = await createReadyFixture();
   await writeFile(

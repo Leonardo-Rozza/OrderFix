@@ -35,3 +35,6 @@ TDD on (project configuration), runner `npx vitest run`. RDD off in this clone.
   1366, 390 and 320 px.
 - Known, from before: in `public` mode (not the one production uses) the guard also flags the "$ 99.999.999,99" and dollar
   limits of the forms as PRO amounts. It has to be narrowed before publishing the legal documents.
+- Docker e2e, first run: 316 passed, 3 flaky, 5 failed, all `mobile-webkit` on screens this change does not touch, with the
+  machine overloaded (an iOS simulator from another project). Stopped on the owner's request; the whole suite has to run again
+  and be green before publishing. The owner said to publish both repositories once it is.

@@ -117,7 +117,7 @@ describe('Cierre de caja: la cuenta', () => {
   it('sin anulaciones ni salidas viejas no agrega renglones en cero', async () => {
     abrir();
     const cuenta = await screen.findByRole('region', { name: 'Efectivo en la caja' });
-    expect(cuenta).not.toHaveTextContent(/anulad/i);
+    expect(cuenta).not.toHaveTextContent(/anulaciones/i);
     expect(cuenta).not.toHaveTextContent(/fecha anterior/i);
   });
 

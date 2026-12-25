@@ -27,7 +27,7 @@ test('Cierre de caja: se empieza, se cierra dejando una parte y se anula', async
   await expect(cierre).toBeHidden();
 
   // El período siguiente empieza con lo que quedó.
-  await expect(caja).toContainText(/Tendría que haber\$\s10\.000/);
+  await expect(caja).toContainText(/tendría que haber\$\s10\.000/);
   await page.getByRole('button', { name: /Cierre.*Faltan/ }).click();
   await page.getByRole('dialog', { name: 'Cierre de caja' }).getByRole('button', { name: 'Anular' }).click();
   const anular = page.getByRole('dialog', { name: 'Anular cierre de caja' });

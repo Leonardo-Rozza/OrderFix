@@ -42,6 +42,7 @@ export const COMPARISON: [feature: string, free: string, pro: string][] = [
   ['Ganancias y comparación con la inflación', 'Sí', 'Sí'],
   ['Inventario con stock', 'Solo lectura', 'Sí'],
   ['Cobros, datos para cobrar y resumen digital', 'Solo lectura', 'Sí'],
+  ['Ventas de mostrador, salidas y cierre de caja', 'Solo lectura', 'Sí'],
   ['Respaldo ZIP y reporte Excel', 'Sí', 'Sí'],
 ];
 
@@ -61,6 +62,6 @@ export const BILLING_QUESTIONS = [
   },
   {
     question: '¿Pierdo algo si vuelvo al plan gratis?',
-    answer: 'Lo que cargaste se sigue viendo. Inventario y cobros quedan en solo lectura, y los empleados vuelven a entrar cuando activás PRO.',
+    answer: 'Lo que cargaste se sigue viendo. Inventario, cobros, ventas y caja quedan en solo lectura, y los empleados vuelven a entrar cuando activás PRO.',
   },
 ];

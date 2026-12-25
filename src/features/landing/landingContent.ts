@@ -17,7 +17,7 @@ export const FAQS: Faq[] = [
   { question: '¿Necesito tarjeta para probar?', answer: 'No. Creás tu cuenta y tenés 14 días de prueba sin cargar ninguna tarjeta.' },
   {
     question: '¿Qué pasa cuando termina la prueba?',
-    answer: `Tu taller pasa al plan gratis: hasta ${LIMITE_REPARACIONES_FREE} reparaciones por mes, solo entra el titular, e inventario y cobros quedan en solo lectura. Para seguir con todo, activás PRO cuando quieras.`,
+    answer: `Tu taller pasa al plan gratis: hasta ${LIMITE_REPARACIONES_FREE} reparaciones por mes, solo entra el titular, e inventario, cobros, ventas y caja quedan en solo lectura. Para seguir con todo, activás PRO cuando quieras.`,
   },
   { question: '¿Mis clientes necesitan una cuenta para ver el seguimiento?', answer: 'No. Les pasás un link y ven el estado de su equipo sin registrarse.' },
   {

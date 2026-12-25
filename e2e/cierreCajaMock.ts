@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { mockApi } from './helpers';
+import { mockSalidas } from './salidasMock';
 
 type Fila = Record<string, unknown> & { id: number; hasta: string; dejado: number; estado: string };
 
@@ -8,7 +8,8 @@ const SALIDAS = 5000;
 
 /** Caja con memoria: empieza sin nada, cada conteo cuenta desde el último activo y anular lo vuelve atrás. */
 export const mockCierreCaja = async (page: Page) => {
-  await mockApi(page);
+  // La pantalla se abre desde Salidas.
+  await mockSalidas(page);
   const arqueos: Fila[] = [];
   const ultimo = () => arqueos.find(({ estado }) => estado === 'ACTIVO');
   // Los movimientos entran en el primer período; los siguientes empiezan sin nada nuevo.

@@ -59,22 +59,20 @@ export const buildFeatures = (suscripcion: Suscripcion): Feature[] => {
   const suspendida = suscripcion.estado === 'VENCIDA' || suscripcion.estado === 'CANCELADA';
   const lectura = suscripcion.soloLectura === true;
 
-  // During the trial the free card shows the plan as it will be afterwards, not what the trial grants.
-  const trial = suscripcion.estado === 'TRIAL';
+  // During the trial or with PRO the free card shows what would be left afterwards, not what they have now.
+  const despues = suscripcion.estado === 'TRIAL' || proActual;
 
-  const reparacionesFree: string | boolean = trial
-    ? `${LIMITE_REPARACIONES_FREE} por mes`
-    : freeActual
-    ? suspendida
+  const reparacionesFree: string | boolean = despues
+    ? `Hasta ${LIMITE_REPARACIONES_FREE}`
+    : suspendida
       ? false
       : suscripcion.limiteReparacionesMes === null
         ? 'Ilimitadas'
-        : `${suscripcion.limiteReparacionesMes} por mes`
-    : 'Límite mensual';
+        : `Hasta ${suscripcion.limiteReparacionesMes}`;
   const reparacionesPro: string | boolean = proActual && suspendida ? false : 'Ilimitadas';
 
   // En el plan gratis (o con PRO pausado) inventario, cobros, ventas y caja se ven pero no se modifican.
-  const freeConLectura = (activo: boolean): string | boolean => (trial ? SOLO_LECTURA : freeActual && !suspendida && activo ? true : lectura ? SOLO_LECTURA : false);
+  const freeConLectura = (activo: boolean): string | boolean => (despues ? SOLO_LECTURA : freeActual && !suspendida && activo ? true : lectura ? SOLO_LECTURA : false);
 
   return [
     { label: 'Reparaciones por mes', free: reparacionesFree, pro: reparacionesPro },
@@ -100,7 +98,7 @@ export const buildFeatures = (suscripcion: Suscripcion): Feature[] => {
     },
     {
       label: 'Empleados',
-      free: !trial && freeActual && !suspendida && funciones.empleadosMultiples ? 'Varios' : '1',
+      free: !despues && freeActual && !suspendida && funciones.empleadosMultiples ? 'Varios' : '1',
       pro: proActual && (suspendida || !funciones.empleadosMultiples) ? false : 'Varios',
     },
   ];

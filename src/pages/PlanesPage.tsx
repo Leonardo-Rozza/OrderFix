@@ -92,6 +92,7 @@ export const PlanesPage = () => {
   const precio = renovacion ?? oferta;
   const precioPro = precio ? formatPrecioPro(precio.precioMensual, precio.moneda) : null;
   const promocion = !renovacion && !proActivo && oferta ? detalleOferta(oferta) : null;
+  const eligePlan = isAdmin && !proActivo && !renovacion;
   const cancelable = isAdmin && puedeCancelar(sus);
 
   const suscribir = () => {
@@ -102,9 +103,9 @@ export const PlanesPage = () => {
     <DashboardLayout title="Planes" ownHeading>
       <div className="space-y-5">
         <PageHeader
-          title={isAdmin ? 'Elegí el plan para tu taller' : 'El plan de tu taller'}
+          title={eligePlan ? 'Elegí el plan para tu taller' : 'El plan de tu taller'}
           description={isAdmin
-            ? 'Empezá gratis. PRO incluye inventario, ventas, salidas, cierre de caja, cobros y varios empleados.'
+            ? `${eligePlan ? 'Empezá gratis. ' : ''}PRO incluye inventario, ventas, salidas, cierre de caja, cobros y varios empleados.`
             : 'El titular administra la suscripción. Acá podés consultar las funciones y el uso del taller.'}
         />
 
@@ -140,24 +141,14 @@ export const PlanesPage = () => {
           <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
             <h2 className="text-[16px] font-extrabold">Plan gratis</h2>
             <div className="mt-0.5 text-[13px] text-text-3">
-              {esTrial ? 'Lo que queda al terminar la prueba' : 'Para arrancar a ordenarte'}
+              {esTrial ? 'Lo que queda al terminar la prueba' : plan === 'PRO' ? 'Lo que queda si dejás PRO' : 'Para arrancar a ordenarte'}
             </div>
             <div className="my-4">
               <span className="text-[36px] font-extrabold tracking-tight">Gratis</span>
             </div>
-            {esTrial ? (
-              <div className="w-full rounded-xl bg-surface-2 py-3 text-center text-[13px] font-semibold text-text-3">
-                Al terminar la prueba
-              </div>
-            ) : (
-              <button
-                type="button"
-                disabled
-                className={`w-full rounded-xl py-3 text-[14px] font-bold ${plan === 'FREE' ? 'bg-surface-3 text-text-2' : 'border border-border-strong bg-surface text-text-3'}`}
-              >
-                {plan === 'FREE' ? 'Tu plan actual' : 'Plan gratis'}
-              </button>
-            )}
+            <div className={`w-full rounded-xl py-3 text-center ${plan === 'FREE' && !esTrial ? 'bg-surface-3 text-[14px] font-bold text-text-2' : 'bg-surface-2 text-[13px] font-semibold text-text-3'}`}>
+              {esTrial ? 'Al terminar la prueba' : plan === 'PRO' ? 'Sin costo' : 'Tu plan actual'}
+            </div>
             <div className="mt-5 flex flex-col gap-2.5">
               {features.map((f) => (
                 <FeatureRow key={f.label} value={f.free} label={f.label} />
@@ -168,7 +159,7 @@ export const PlanesPage = () => {
           {/* PRO */}
           <div className={`relative rounded-2xl border-2 bg-surface p-6 shadow-md ${proSuspendido ? 'border-warning' : 'border-primary'}`}>
             <span className={`absolute -top-3 left-6 rounded-full px-3 py-1 text-[11.5px] font-extrabold tracking-wide ${proSuspendido ? 'border border-warning bg-warning-soft text-warning' : 'bg-primary text-primary-fg'}`}>
-              {proActivo ? 'TU PLAN' : proSuspendido ? (sus.estado === 'CANCELADA' ? 'CANCELADO' : 'VENCIDO') : esTrial ? 'PRUEBA ACTIVA' : 'RECOMENDADO'}
+              {proActivo ? 'TU PLAN' : proSuspendido ? (sus.estado === 'CANCELADA' ? 'CANCELADO' : 'VENCIDO') : esTrial ? 'PRUEBA ACTIVA' : renovacion ? (renovacion.estado === 'PAUSADA' ? 'EN PAUSA' : 'PAGO PENDIENTE') : 'RECOMENDADO'}
             </span>
             <div className="flex items-center gap-2">
               <h2 className="text-[16px] font-extrabold">PRO</h2>

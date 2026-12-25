@@ -490,6 +490,8 @@ describe('PlanesPage', () => {
       expect(await screen.findByText(/^\$\s14\.900$/)).toBeVisible();
       expect(screen.queryByText(/31\.234/)).not.toBeInTheDocument();
       expect(screen.getByText(/Te quedan 4 cobros a este precio\. Después pagás \$\s24\.900 por mes\./)).toBeVisible();
+      expect(screen.getByRole('heading', { name: 'El plan de tu taller' })).toBeVisible();
+      expect(screen.queryByText(/Empezá gratis/)).not.toBeInTheDocument();
     });
 
     it.each([
@@ -504,6 +506,7 @@ describe('PlanesPage', () => {
       );
       renderPage();
       expect(await screen.findByText(detalle)).toBeVisible();
+      expect(screen.queryByText('RECOMENDADO')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: contratar })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Cancelar suscripción' }));
       const dialog = screen.getByRole('dialog', { name: 'Cancelar suscripción' });
@@ -620,7 +623,7 @@ describe('PlanesPage', () => {
       renderPage();
       await screen.findByText('Prueba PRO activa');
       const gratis = screen.getByRole('heading', { name: 'Plan gratis' }).parentElement as HTMLElement;
-      expect(within(gratis).getByText('25 por mes')).toBeVisible();
+      expect(within(gratis).getByText('Hasta 25')).toBeVisible();
       expect(within(gratis).getAllByText('Solo lectura')).toHaveLength(3);
       expect(within(gratis).queryByText('Ilimitadas')).not.toBeInTheDocument();
       expect(within(gratis).queryByText('Varios')).not.toBeInTheDocument();

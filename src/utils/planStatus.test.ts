@@ -44,7 +44,7 @@ describe('getStatus', () => {
   });
   it('free column ignores the current entitlements during the trial', () => {
     const rows = buildFeatures(base);
-    expect(rows.find((row) => row.label === 'Reparaciones por mes')?.free).toBe('25 por mes');
+    expect(rows.find((row) => row.label === 'Reparaciones por mes')?.free).toBe('Hasta 25');
     expect(rows.find((row) => row.label.startsWith('Inventario'))?.free).toBe('Solo lectura');
     expect(rows.find((row) => row.label.startsWith('Cobros'))?.free).toBe('Solo lectura');
     expect(rows.find((row) => row.label === 'Empleados')?.free).toBe('1');
@@ -58,6 +58,15 @@ describe('getStatus', () => {
 });
 
 describe('buildFeatures', () => {
+  it('tells a PRO workshop what the free plan would leave it', () => {
+    const funciones = { inventario: true, cobros: true, ventas: true, empleadosMultiples: true };
+    const rows = buildFeatures({ ...free, plan: 'PRO', limiteReparacionesMes: null, soloLectura: false, funciones });
+    const valor = (label: string) => rows.find((row) => row.label.startsWith(label))?.free;
+    expect(valor('Reparaciones')).toBe('Hasta 25');
+    expect([valor('Inventario'), valor('Cobros'), valor('Ventas')]).toEqual(Array(3).fill('Solo lectura'));
+    expect(valor('Empleados')).toBe('1');
+  });
+
   it('shows read-only inventory and cobros on the free plan', () => {
     const rows = buildFeatures(free);
     expect(rows.find((row) => row.label.startsWith('Inventario'))?.free).toBe('Solo lectura');

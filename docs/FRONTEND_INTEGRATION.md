@@ -1097,6 +1097,9 @@ opcionales: aparecen en conflictos de dominio donde el frontend puede tomar una 
   sin romper el contrato.
 - `message` es el texto humano que puede mostrarse. `details` es contexto tipado para completar la
   interfaz (por ejemplo, el pendiente vigente); no lo serialices crudo en un toast.
+- Toda respuesta trae el encabezado `X-Support-Code` (por ejemplo `K7QM-2XRP`), con el que se busca el pedido en los
+  registros del servidor. Mostralo solo en los 5xx con `conCodigoDeAyuda` o `<ErrorState error={…}>`
+  (`src/api/supportCode.ts`); en un 4xx el mensaje ya dice qué corregir.
 - Un error genérico o de validación puede no traer `code/details`. Aplicá siempre un fallback por
   status y, si tampoco hay body JSON (por ejemplo ante ciertos rechazos del filtro de seguridad),
   usá un mensaje local seguro.

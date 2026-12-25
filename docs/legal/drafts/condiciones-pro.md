@@ -88,6 +88,10 @@ La renovación no puede ocultarse en un enlace secundario ni aparecer preaceptad
 
 OrdenFix puede ofrecer una prueba o promoción. Su duración, alcance, precio posterior y necesidad de medio de pago deben aparecer en la oferta.
 
+El precio de fundador se paga durante una cantidad de cobros mensuales informada antes de contratar. Después se cobra el precio habitual informado en la misma oferta. La pantalla del plan muestra cuántos cobros quedan y OrdenFix avisa por email antes del primer cobro al precio habitual. Cuentan los meses pagados: un mes sin pagar no consume la promoción, y quien cancela y vuelve conserva los meses que le quedaban mientras la oferta siga configurada.
+
+Contratar durante la prueba inicia el mes pagado en ese momento: los días de prueba restantes no se suman.
+
 Este borrador no fija una duración. Una comunicación histórica sobre una prueba no modifica la oferta vigente.
 
 Si durante la prueba se habilitan funciones de PRO, la interfaz debe distinguir entre las capacidades temporales y el plan nominal de la cuenta.
@@ -158,9 +162,13 @@ Si un cobro queda pendiente o es rechazado, OrdenFix puede mantener el plan ante
 
 La interfaz debe indicar qué ocurrió, qué funciones siguen disponibles y qué acción puede realizar el Administrador.
 
+Si el primer pago es rechazado, la prueba o el plan gratis siguen como estaban. Con PRO vencido, el Taller conserva el cupo mensual del plan gratis.
+
 OrdenFix no debe realizar reintentos ocultos que contradigan la oferta. La política final de reintentos de cobro debe describirse antes de publicar.
 
 ## 13. Cambios de precio o condiciones
+
+El importe contratado queda asociado a cada suscripción: un cambio del precio publicado no modifica por sí solo las suscripciones existentes.
 
 Un cambio de precio, moneda, frecuencia o prestación se comunica antes de aplicarse a una renovación futura, con la anticipación y el mecanismo que correspondan.
 

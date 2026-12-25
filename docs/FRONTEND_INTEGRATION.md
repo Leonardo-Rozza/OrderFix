@@ -54,7 +54,7 @@ no representa el contrato de carga nuevo. Ver el [plan y contrato de fotos priva
     PATCH, listados, dashboard, ingreso rápido ni seguimiento público. Se borran al entregar.
 12. **TRIAL con experiencia PRO** (§4.2 y §6): mientras `estado: "TRIAL"`, el taller tiene
     reparaciones ilimitadas y todas las capacidades habilitadas aunque `plan` todavía sea `FREE`.
-13. **Checkout MP endurecido** (§4.7): abono mensual de **ARS 24.900**, respuesta validada contra
+13. **Checkout MP endurecido** (§4.7): abono mensual con el precio que informa `ofertaPro`, respuesta validada contra
     `collector_id`/`application_id`, kill switch para nuevos checkouts y reintentos idempotentes.
 14. **Identidad autenticada**: `GET /api/perfil` devuelve por separado el usuario actual y el taller
     al que pertenece. Usalo para mostrar nombre, rol y nombre comercial sin depender del JWT (§4.1.bis).
@@ -249,7 +249,7 @@ Plan y consumo del taller actual. Úsalo para la pantalla de Planes y el banner 
   "estado": "TRIAL",               // TRIAL | ACTIVA | VENCIDA | CANCELADA
   "fechaInicio": "2026-06-16",
   "fechaFinTrial": "2026-06-30",   // null si no aplica
-  "proximoCobro": null,            // fecha del próximo cobro PRO (la setea el webhook de MercadoPago)
+  "proximoCobro": null,            // fecha del próximo cobro PRO (la setea el webhook de Mercado Pago)
   "reparacionesEsteMes": 12,
   "limiteReparacionesMes": null,   // null = ilimitado (TRIAL o PRO/ACTIVA)
   "funciones": {                   // capacidades del plan: el front habilita/oculta según esto
@@ -259,9 +259,27 @@ Plan y consumo del taller actual. Úsalo para la pantalla de Planes y el banner 
     "ventas": true,                // ventas de mostrador
     "salidas": true,               // gastos, compras y retiros
     "arqueos": true                // cierre de caja
+  },
+  "ofertaPro": {                   // lo que pagaría este taller si contrata hoy; null si no se puede informar
+    "precioMensual": 14900,
+    "moneda": "ARS",
+    "contratacionDisponible": false,
+    "precioDespues": 24900,        // null sin precio de fundador
+    "mesesPromocion": 6            // meses que le quedan a este taller a precioMensual; null sin precio de fundador
+  },
+  "renovacion": {                  // la suscripción viva en Mercado Pago; null si no hay
+    "estado": "ACTIVA",            // ACTIVA | PAUSADA
+    "precioMensual": 14900,        // lo contratado, aunque la oferta de hoy sea otra
+    "moneda": "ARS",
+    "precioDespues": 24900,        // null si no hay un cambio de precio previsto
+    "cobrosPromocionRestantes": 4  // cobros que faltan a precioMensual; null si no hay cambio previsto
   }
 }
 ```
+
+**Oferta y renovación:** mientras `renovacion` no sea `null` se administra esa suscripción (qué paga, próximo cobro,
+cancelar) y **no se ofrece contratar**: el backend responde `409` a una segunda. Recién con `renovacion: null` y sin PRO
+vigente se muestra `ofertaPro`. El front nunca calcula importes ni meses.
 
 **Entitlements:** durante `estado: "TRIAL"`, el taller recibe la experiencia PRO completa aunque el campo
 `plan` sea `"FREE"`: funciones habilitadas y reparaciones ilimitadas. En `estado: "ACTIVA"`, las funciones
@@ -543,13 +561,14 @@ RepuestoResponse: `{ id, nombre, descripcion, precio, reparacionId, reparacionEq
 
 ### 4.7 Pagos / Upgrade a PRO — requiere token  (`/api/pagos`)
 
-Suscripción PRO con **cobro mensual recurrente** vía MercadoPago (preapproval).
+Suscripción PRO con **cobro mensual recurrente** vía Mercado Pago (preapproval).
 
-El precio contractual es **ARS 24.900 por mes** (`24900.00`). El monto y la moneda los fija el backend:
-el frontend no los envía ni debe calcularlos.
+El precio habitual es **ARS 24.900 por mes** y el de fundador **ARS 14.900** durante 6 meses, para los primeros 20
+talleres. El backend fija el importe al crear el checkout y lo guarda en esa suscripción: un cambio de precio posterior
+no afecta a quien ya contrató. El frontend no lo envía ni lo calcula; muestra `ofertaPro` y `renovacion` (§4.2).
 
 #### `POST /api/pagos/suscripcion`
-Inicia el checkout. No lleva body (el taller sale del token). Devuelve la URL de MercadoPago.
+Inicia el checkout. No lleva body (el taller sale del token). Devuelve la URL de Mercado Pago.
 ```json
 {
   "preapprovalId": "2c938084abc...",
@@ -557,49 +576,50 @@ Inicia el checkout. No lleva body (el taller sale del token). Devuelve la URL de
 }
 ```
 El front **redirige** al usuario a `initPoint` (`window.location.href = data.initPoint`).
-Al terminar, MercadoPago lo devuelve a `MP_BACK_URL` (por defecto `/suscripcion/resultado` del front).
+Al terminar, Mercado Pago lo devuelve a `MP_BACK_URL` (por defecto `/suscripcion/resultado` del front).
 Cuando MP está habilitado, esa URL debe ser **HTTPS**. Para probar el retorno desde un frontend local
 se necesita una URL HTTPS pública/túnel; `http://localhost:5173/...` sirve únicamente con MP apagado.
 
 - El backend valida la preferencia recibida contra su monto/moneda, `external_reference`,
   `collector_id: MP_COLLECTOR_ID` y `application_id: MP_APPLICATION_ID`, además de exigir un
-  `initPoint` HTTPS de MercadoPago. Si algo no coincide, no entrega el checkout al front.
+  `initPoint` HTTPS de Mercado Pago. Si algo no coincide, no entrega el checkout al front.
 - `MP_CHECKOUT_ENABLED=false` es un **kill switch solo para crear nuevos checkouts**: el POST devuelve
-  `502` ("Los nuevos checkouts están temporalmente deshabilitados"), pero siguen funcionando webhooks,
+  `502` ("La contratación de PRO no está disponible por el momento."), pero siguen funcionando webhooks,
   cancelación y reconciliación. `MP_ENABLED=false` desactiva las llamadas de la integración completa.
 - El POST es **idempotente del lado backend**: persiste una `external_reference` y una
   `X-Idempotency-Key` estables antes de llamar a MP. Ante timeout/`502`, el front puede reintentar el
   mismo POST; no debe generar ni mandar una clave propia. El backend reutiliza el intento recuperable
-  y, si ya existe un checkout pendiente con URL, devuelve el mismo `preapprovalId`/`initPoint`.
+  y, si ya existe un checkout pendiente con URL y el mismo precio, devuelve el mismo `preapprovalId`/`initPoint`. Si el
+  precio cambió, cancela el anterior en Mercado Pago y abre uno nuevo.
 - Si otro request ya lo está creando o ya existe una suscripción activa/pausada, devuelve `409`; mostrá
   el `message` y re-consultá la suscripción en vez de abrir dos checkouts.
 - Tras el pago, el plan **no cambia al instante**: se confirma por webhook (server-to-server). El front debe **re-consultar `GET /api/suscripcion`** al volver (y/o reintentar unos segundos) para ver `plan: "PRO"` / `estado: "ACTIVA"`.
 
 #### `POST /api/pagos/suscripcion/cancelar` — solo ADMIN
-Cancela la suscripción PRO (cancela el preapproval en MercadoPago si existe) y **baja a plan FREE**
-(el taller sigue operando con el tope gratuito). Devuelve la suscripción actualizada (`200`).
+Cancela la suscripción en Mercado Pago y devuelve el plan actualizado (`200`). El período ya pagado **se conserva**:
+`renovacionCancelada: true` y `accesoProHasta` con la fecha en que termina. Sin período pagado no cambia nada más: la
+prueba sigue hasta su fecha y el plan gratis sigue siendo gratis.
 
-#### `POST /api/pagos/webhook` — PÚBLICO (uso interno de MercadoPago)
-Lo llama MercadoPago, **no el frontend**. Los eventos se guardan y procesan de forma durable e idempotente;
+- Se puede llamar siempre que `renovacion` no sea `null`: también en pausa, durante la prueba o con el pago rechazado.
+- `502`: Mercado Pago no confirmó la baja. No cambió nada y se puede repetir: si la primera respuesta se perdió, el
+  backend consulta el estado real antes de volver a fallar.
+
+#### `POST /api/pagos/webhook` — PÚBLICO (uso interno de Mercado Pago)
+Lo llama Mercado Pago, **no el frontend**. Los eventos se guardan y procesan de forma durable e idempotente;
 los reintentos y la reconciliación no duplican efectos, y un evento histórico fuera de orden no puede
 revertir un estado de pago más nuevo. El frontend solo consulta `GET /api/suscripcion`.
 
-Estados relevantes del preapproval:
+Qué ve el front según lo que pase en Mercado Pago:
 
-- `pending`: no activa PRO por sí solo. Si ese vínculo ya había concedido PRO, pasa a
-  `PRO/VENCIDA` hasta recibir una confirmación autorizada; un TRIAL/FREE no se convierte en PRO.
-- `authorized`: `PRO/ACTIVA`, salvo que el pago autorizado más reciente esté en un estado bloqueante.
-- `paused`: conserva `plan: "PRO"`, pasa a `estado: "VENCIDA"` y pierde los entitlements.
-- `canceled`/`cancelled`: vuelve a `FREE/ACTIVA`.
-- Desconocido: nunca concede acceso por defecto y cierra un entitlement PRO previamente concedido
-  dejándolo en `PRO/VENCIDA`.
-
-Estados relevantes de cada cobro autorizado:
-
-- `approved`: activa `PRO/ACTIVA` únicamente si el preapproval vigente está `authorized`; con
-  `pending`, `paused`, cancelado o desconocido se audita sin abrir acceso.
-- `rejected`, `cancelled`/`canceled`, `refunded` o `charged_back`: deja `PRO/VENCIDA` y cierra
-  los entitlements; un `approved` posterior para la misma factura puede reactivar la suscripción.
+| Situación | `plan` / `estado` | Qué más llega |
+|---|---|---|
+| Checkout abierto sin pagar | sin cambios | `renovacion: null` |
+| Suscripción autorizada, pago todavía sin confirmar | sin cambios | `renovacion.estado: "ACTIVA"` |
+| Primer pago rechazado | sin cambios: la prueba o el plan gratis siguen | `cobroRechazado: true` |
+| Pago aprobado | `PRO/ACTIVA` | `accesoProHasta`, un mes calendario desde la aprobación |
+| Renovación rechazada o demorada | `PRO/ACTIVA` hasta 3 días después de la fecha pagada | `margenHasta` |
+| Pausa, reembolso o contracargo | `PRO/VENCIDA`, con el cupo mensual del plan gratis | `renovacion.estado: "PAUSADA"` si está en pausa |
+| Renovación cancelada | `PRO/ACTIVA` hasta la fecha pagada, después `FREE/ACTIVA` | `renovacionCancelada: true`, `renovacion: null` |
 
 ---
 
@@ -1132,10 +1152,11 @@ Para `QR_COBRO_INVALIDO`, `details` depende de la causa: puede ser
 **Flujo de upgrade a PRO:**
 1. Ante el 402 (o desde la pantalla de Plan), el usuario toca "Pasar a PRO".
 2. `POST /api/pagos/suscripcion` → tomás `initPoint` y hacés `window.location.href = initPoint`.
-3. El usuario paga en MercadoPago y vuelve a `MP_BACK_URL` (`/suscripcion/resultado`).
+3. El usuario paga en Mercado Pago y vuelve a `MP_BACK_URL` (`/suscripcion/resultado`).
 4. En esa página, re-consultás `GET /api/suscripcion` con reintentos acotados hasta ver
    `plan: "PRO"` + `estado: "ACTIVA"`. Si todavía no se confirmó, mostrás "Pago pendiente" y
    permitís volver a consultar; `plan: "FREE"` durante TRIAL no significa que el pago haya fallado.
+   Con `cobroRechazado: true` y `renovacion` presente el pago sí fue rechazado: dejás de consultar y lo decís.
 
 ---
 
@@ -1316,7 +1337,7 @@ const { data: resumen } = await api.get<ResumenDigital>(
   `/api/reparaciones/${id}/resumen-digital`,
 );
 
-// iniciar upgrade a PRO (redirige a MercadoPago)
+// iniciar upgrade a PRO (redirige a Mercado Pago)
 const { data } = await api.post<CheckoutResponse>("/api/pagos/suscripcion");
 window.location.href = data.initPoint;
 ```
@@ -1338,9 +1359,9 @@ window.location.href = data.initPoint;
      que devuelve, ofrecé "completar datos" para ir a las pantallas de Cliente/Equipo.
 6. **Repuestos**: ABM, asociación a reparación.
 7. **Plan**: muestra `GET /api/suscripcion` (consumo + estado), comparativa FREE/PRO, botón
-   "Pasar a PRO" (`POST /api/pagos/suscripcion` → redirige a MercadoPago), y maneja el 402. Durante
+   "Pasar a PRO" (`POST /api/pagos/suscripcion` → redirige a Mercado Pago), y maneja el 402. Durante
    TRIAL presenta las capacidades PRO activas aunque el campo `plan` sea FREE.
-8. **Resultado de pago** (`/suscripcion/resultado`): página de retorno de MercadoPago que
+8. **Resultado de pago** (`/suscripcion/resultado`): página de retorno de Mercado Pago que
    re-consulta `GET /api/suscripcion` hasta confirmar el plan PRO; un checkout `pending` no equivale
    a pago aprobado.
 9. **Cobros**: rango de fechas, total del período, desglose por método y movimientos manuales. Debe
@@ -1361,7 +1382,7 @@ window.location.href = data.initPoint;
 - Multi-tenancy con aislamiento total por taller.
 - CRUD de Clientes, Equipos, Reparaciones, Repuestos.
 - Suscripciones freemium (FREE/PRO) con límite mensual y gating 402.
-- **MercadoPago**: checkout de suscripción PRO (`POST /api/pagos/suscripcion`) + **cancelación**
+- **Mercado Pago**: checkout de suscripción PRO (`POST /api/pagos/suscripcion`) + **cancelación**
   (`/cancelar`) + webhook con **firma validada**, inbox idempotente, reconciliación y validación de
   collector/aplicación/monto. *(Requiere la configuración de §10.)*
 - **Carga rápida** de reparación (§4.5), **total** de reparación (mano de obra + repuestos).
@@ -1395,7 +1416,7 @@ window.location.href = data.initPoint;
 
 ---
 
-## 10. Configuración del backend para MercadoPago (no es del front)
+## 10. Configuración del backend para Mercado Pago (no es del front)
 
 La integración viene **desactivada por defecto** (`mercadopago.enabled=false`): el backend arranca igual
 sin tocar nada. Para operar pagos en vivo, definí estas variables **solo en el entorno/secret manager**
@@ -1403,13 +1424,16 @@ sin tocar nada. Para operar pagos en vivo, definí estas variables **solo en el 
 
 | Variable | Default | Descripción |
 |----------|---------|-------------|
-| `MP_ENABLED` | `false` | `true` para activar las llamadas a MercadoPago |
-| `MP_CHECKOUT_ENABLED` | `true` | Kill switch operativo: en `false` frena nuevos checkouts sin apagar webhooks, cancelación ni reconciliación |
-| `MP_ACCESS_TOKEN` | *(vacío)* | Access Token de MercadoPago (las de prueba también empiezan con `APP_USR-`) |
+| `MP_ENABLED` | `false` | `true` para activar las llamadas a Mercado Pago |
+| `MP_CHECKOUT_ENABLED` | `false` | Kill switch operativo: en `false` frena nuevos checkouts sin apagar webhooks, cancelación ni reconciliación |
+| `MP_ACCESS_TOKEN` | *(vacío)* | Access Token de Mercado Pago (las de prueba también empiezan con `APP_USR-`) |
 | `MP_WEBHOOK_SECRET` | *(vacío)* | Clave secreta del webhook (panel MP → Webhooks). **Obligatoria si `MP_ENABLED=true`**: con MP activo y sin secreto, el webhook rechaza todo (fail-closed). |
 | `MP_COLLECTOR_ID` | *(vacío)* | ID esperado de la cuenta cobradora; obligatorio con `MP_ENABLED=true` y validado en cada checkout |
 | `MP_APPLICATION_ID` | *(vacío)* | ID esperado de la aplicación MP; obligatorio con `MP_ENABLED=true` y validado en cada checkout |
-| `MP_AMOUNT` | `24900` | Monto mensual de la suscripción PRO (ARS 24.900) |
+| `MP_AMOUNT` | `24900` | Precio habitual de las suscripciones nuevas. Cambiarlo no modifica las existentes |
+| `MP_FOUNDER_AMOUNT` | `14900` | Precio de fundador; tiene que ser menor que `MP_AMOUNT` |
+| `MP_FOUNDER_MONTHS` | `6` | Meses pagados a ese precio |
+| `MP_FOUNDER_QUOTA` | `20` | Cantidad de talleres; `0` deja de ofrecerlo a talleres nuevos |
 | `MP_CURRENCY` | `ARS` | Moneda |
 | `MP_REASON` | `OrdenFix PRO - Suscripción mensual` | Texto que ve el usuario en el checkout |
 | `MP_BACK_URL` | `http://localhost:5173/suscripcion/resultado` con MP apagado | URL del front a la que vuelve el usuario; debe ser HTTPS cuando `MP_ENABLED=true` |
@@ -1419,7 +1443,7 @@ Con `MP_ENABLED=true`, el backend valida al arrancar que Access Token, webhook s
 application ID son datos de confianza del backend: el frontend no debe recibirlos ni enviarlos.
 También exige una `MP_BACK_URL` HTTPS y la API oficial `https://api.mercadopago.com`.
 
-Además, en el panel de MercadoPago hay que configurar la **URL de notificaciones (webhook)** apuntando a
+Además, en el panel de Mercado Pago hay que configurar la **URL de notificaciones (webhook)** apuntando a
 `https://<tu-backend>/api/pagos/webhook` (en local se usa un túnel tipo ngrok). El endpoint `/api/pagos/webhook`
 es público pero **valida la firma `x-signature`** con `MP_WEBHOOK_SECRET`; el resto de `/api/pagos/**` exige token.
 

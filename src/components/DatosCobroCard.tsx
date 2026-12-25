@@ -68,7 +68,7 @@ export const DatosCobroCard = ({ soloLectura = false }: { soloLectura?: boolean 
             <div className="ofx-skel h-28 w-28 max-w-full rounded-lg" aria-hidden="true" />
           </div>
         ) : datosQuery.isError || !datos ? (
-          <ErrorState
+          <ErrorState error={datosQuery.error}
             message="No pudimos cargar los datos para cobrar."
             onRetry={() => void datosQuery.refetch()}
           />

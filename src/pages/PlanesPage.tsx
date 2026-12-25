@@ -38,7 +38,7 @@ const FeatureRow = ({ value, label, accent }: { value: string | boolean; label: 
 );
 
 export const PlanesPage = () => {
-  const { data: sus, isPending, isError, isFetching, refetch } = useSuscripcionQuery();
+  const { data: sus, isPending, isError, error, isFetching, refetch } = useSuscripcionQuery();
   const { isAdmin } = useAuth();
   const iniciarPago = useIniciarPagoProMutation();
   const cancelar = useCancelarSuscripcionMutation();
@@ -65,7 +65,7 @@ export const PlanesPage = () => {
     return (
       <DashboardLayout title="Planes">
         <div className="rounded-2xl border border-border bg-surface shadow-sm">
-          <ErrorState
+          <ErrorState error={error}
             title="No pudimos verificar tu plan"
             message="No habilitamos funciones hasta confirmar la suscripción. Revisá tu conexión e intentá otra vez."
             onRetry={() => refetch()}

@@ -54,7 +54,7 @@ export const CobrosTab = ({ periodo }: { periodo: PeriodoControl }) => {
       <div role="status" aria-label="Cargando cobros" className="ofx-skel h-24 rounded-2xl" />
     ) : perfil.isError ? (
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-        <ErrorState onRetry={() => void perfil.refetch()} message="No pudimos verificar tu acceso a la caja." />
+        <ErrorState error={perfil.error} onRetry={() => void perfil.refetch()} message="No pudimos verificar tu acceso a la caja." />
       </div>
     ) : (
       <EmptyState
@@ -115,7 +115,7 @@ export const CobrosTab = ({ periodo }: { periodo: PeriodoControl }) => {
                     {mensajePeriodo ? (
                       <ErrorState title="No se puede mostrar ese período" message={mensajePeriodo} />
                     ) : (
-                      <ErrorState onRetry={() => void refetch()} message="No pudimos cargar el resumen de cobros." />
+                      <ErrorState error={error} onRetry={() => void refetch()} message="No pudimos cargar el resumen de cobros." />
                     )}
                   </div>
                 ) : (
@@ -174,7 +174,7 @@ export const CobrosTab = ({ periodo }: { periodo: PeriodoControl }) => {
                 ) : isError || !data ? (
                   mensajePeriodo
                     ? <ErrorState title="No se puede mostrar ese período" message={mensajePeriodo} />
-                    : <ErrorState onRetry={() => void refetch()} message="No pudimos cargar los cobros registrados." />
+                    : <ErrorState error={error} onRetry={() => void refetch()} message="No pudimos cargar los cobros registrados." />
                 ) : data.cobros.length === 0 ? (
                   <EmptyState
                     title={soloHoy ? 'No hay cobros hoy' : 'No hay cobros en el período'}

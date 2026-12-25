@@ -12,6 +12,7 @@ interface Props {
   total: number | undefined;
   isLoading: boolean;
   isError: boolean;
+  error?: unknown;
   onRetry: () => void;
 }
 
@@ -91,7 +92,7 @@ const Desglose = ({ fase, counts }: { fase: FaseMeta; counts: Counts }) => {
  * Devices in the workshop, hanging from a rail as repair tags: one per device, by stage.
  * Closed repairs are a plain number, because they are no longer in the workshop.
  */
-export const RielTaller = ({ counts, total, isLoading, isError, onRetry }: Props) => {
+export const RielTaller = ({ counts, total, isLoading, isError, error, onRetry }: Props) => {
   const [expanded, setExpanded] = useState(false);
   const headingId = useId();
   const detailsId = useId();
@@ -113,7 +114,7 @@ export const RielTaller = ({ counts, total, isLoading, isError, onRetry }: Props
         </div>
       ) : !listo ? (
         <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-          <ErrorState onRetry={onRetry} message="No pudimos cargar la distribución por estado." />
+          <ErrorState error={error} onRetry={onRetry} message="No pudimos cargar la distribución por estado." />
         </div>
       ) : (
         <div ref={scope}>

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { apiClient } from './axios';
 import { getExportFilename } from './mutations/export.mutations';
 import { getRetryAfterSeconds } from '../utils/retryAfter';
+import { getSupportCode } from './supportCode';
 import type { ExportPeriod } from '../utils/exportPeriod';
 import { reauthSecretBody, type ReauthSecret } from '../features/google-auth/contract';
 
@@ -28,12 +29,15 @@ export class AccountExportError extends Error {
   readonly response: { status?: number; headers: Record<string, string> };
   readonly status?: number;
   readonly code?: string;
-  constructor(status?: number, code?: string, retryAfter?: number) {
+  constructor(status?: number, code?: string, retryAfter?: number, supportCode?: string) {
     super('No se pudo completar la operación de exportación.');
     this.name = 'AccountExportError';
     this.status = status;
     this.code = code;
-    this.response = { status, headers: retryAfter == null ? {} : { 'retry-after': String(retryAfter) } };
+    this.response = { status, headers: {
+      ...(retryAfter == null ? {} : { 'retry-after': String(retryAfter) }),
+      ...(supportCode ? { 'x-support-code': supportCode } : {}),
+    } };
   }
 }
 const knownCodes = new Set(['PASSWORD_ACTUAL_INVALIDA', 'GOOGLE_CREDENCIAL_INVALIDA', 'GOOGLE_CONFIRMACION_INVALIDA', 'GOOGLE_NO_RESPONDE', 'REAUTENTICACION_INVALIDA', 'SOLICITUD_INVALIDA',
@@ -51,7 +55,7 @@ const safeError = async (error: unknown): Promise<AccountExportError> => {
   }
   const code = data && typeof data === 'object' && 'code' in data && typeof data.code === 'string'
     && knownCodes.has(data.code) ? data.code : undefined;
-  return new AccountExportError(status, code, getRetryAfterSeconds(error) ?? undefined);
+  return new AccountExportError(status, code, getRetryAfterSeconds(error) ?? undefined, getSupportCode(error));
 };
 
 const perform = async <T>(signal: AbortSignal, operation: () => Promise<T>): Promise<T> => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { conCodigoDeAyuda } from '../api/supportCode';
 import { Navigate } from 'react-router';
 import { AccountExportError, downloadAccountExport, getAccountExportStatus, getCurrentAccountExport,
   reauthenticateExport, requestAccountExport, saveExportDownload,
@@ -32,7 +33,7 @@ const confirmation: Record<Action, { title: string; confirmLabel: string }> = {
   zip: { title: 'Descargar respaldo ZIP', confirmLabel: 'Confirmar descarga' },
   excel: { title: 'Descargar reporte Excel', confirmLabel: 'Confirmar descarga' },
 };
-const errorMessage = (error: unknown) => {
+const mensajeDeFalla = (error: unknown) => {
   const failure = error instanceof AccountExportError ? error : null;
   if (isGoogleRejection(failure?.code)) return 'No pudimos confirmar tu cuenta de Google. Probá de nuevo.';
   if (failure?.code === 'GOOGLE_NO_RESPONDE') return 'Google no respondió. Probá de nuevo en un momento.';
@@ -49,6 +50,7 @@ const errorMessage = (error: unknown) => {
   if (failure?.status === 503) return 'La exportación no está disponible en este momento. Podés volver a intentarlo más tarde.';
   return 'No pudimos completar la operación. Revisá tu conexión y volvé a intentar.';
 };
+const errorMessage = (error: unknown) => conCodigoDeAyuda(mensajeDeFalla(error), error);
 
 const AdminExportPage = () => {
   const { taller, accesoTaller, usuario } = useAccountProfile();
@@ -195,7 +197,7 @@ const AdminExportPage = () => {
       retry.startRetryAfter(error);
       if (submitted && (!(error instanceof AccountExportError) || error.status == null || error.status >= 500)) {
         setUncertain(true); setAction(null);
-        setReadMessage('No pudimos confirmar la solicitud. Consultá el estado antes de volver a solicitar un archivo.');
+        setReadMessage(conCodigoDeAyuda('No pudimos confirmar la solicitud. Consultá el estado antes de volver a solicitar un archivo.', error));
       } else setMessage(errorMessage(error));
     } finally {
       proof = ''; password = '';

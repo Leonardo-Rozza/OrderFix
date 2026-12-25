@@ -16,7 +16,8 @@ interface Props {
   articulos: Articulo[];
   total: number;
   cargando: boolean;
-  error: boolean;
+  /** El error de la consulta, o null si salió bien. */
+  error: unknown;
   onReintentar: () => void;
   /** Cuántos de cada artículo hay en la cuenta. */
   llevados: ReadonlyMap<number, number>;
@@ -63,7 +64,7 @@ export const Estanteria = ({
         </div>
       ) : error ? (
         <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-          <ErrorState onRetry={onReintentar} message="No pudimos cargar los artículos." />
+          <ErrorState error={error} onRetry={onReintentar} message="No pudimos cargar los artículos." />
         </div>
       ) : articulos.length === 0 ? (
         <div className="rounded-2xl border border-border bg-surface shadow-sm">

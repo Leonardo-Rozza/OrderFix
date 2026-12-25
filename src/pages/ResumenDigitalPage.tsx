@@ -49,7 +49,7 @@ export const ResumenDigitalPage = () => {
     return (
       <main className="grid min-h-dvh place-items-center bg-bg px-4 py-8 text-text">
         <div className="w-full max-w-md overflow-hidden rounded-2xl border border-border bg-surface shadow-sm [&_button]:min-h-11">
-          <ErrorState
+          <ErrorState error={resumenQuery.error}
             title="No se pudo cargar el resumen digital"
             message={validId
               ? 'Reintentá o volvé al detalle de la reparación.'

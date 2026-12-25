@@ -9,7 +9,7 @@ const responseFrom = (error: unknown): ErrorResponse | undefined => {
   return (error as { response?: ErrorResponse }).response;
 };
 
-const headerValue = (headers: unknown, name: string): unknown => {
+export const headerValue = (headers: unknown, name: string): unknown => {
   if (!headers || typeof headers !== 'object') return undefined;
 
   const getter = (headers as { get?: (key: string) => unknown }).get;

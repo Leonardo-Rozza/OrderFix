@@ -113,7 +113,7 @@ export const VentasHechas = ({ lecturaPlan }: { lecturaPlan: boolean }) => {
         ) : isError ? (
           mensajePeriodo
             ? <ErrorState title="No se puede mostrar ese período" message={mensajePeriodo} />
-            : <ErrorState onRetry={() => void refetch()} message="No pudimos cargar las ventas." />
+            : <ErrorState error={error} onRetry={() => void refetch()} message="No pudimos cargar las ventas." />
         ) : !data?.content.length ? (
           <EmptyState title={esHoy ? 'Todavía no hay ventas hoy' : 'No hay ventas en el período'} hint={esHoy ? 'Cuando cobres una, aparece acá.' : 'Probá con otras fechas.'} />
         ) : (

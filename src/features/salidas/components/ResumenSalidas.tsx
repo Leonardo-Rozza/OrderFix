@@ -15,10 +15,10 @@ interface Props {
 
 /** Cuánto salió en el período y en qué, sin las anuladas. Solo para el titular. */
 export const ResumenSalidas = ({ desde, hasta, categoria, onCategoria }: Props) => {
-  const { data, isLoading, isError, refetch } = useSalidasResumenQuery({ desde, hasta }, true);
+  const { data, isLoading, isError, error, refetch } = useSalidasResumenQuery({ desde, hasta }, true);
   if (isLoading) return <div role="status" aria-label="Cargando el resumen de salidas" className="ofx-skel h-32 rounded-2xl" />;
   if (isError || !data) {
-    return <div className={`${card} overflow-hidden`}><ErrorState onRetry={() => void refetch()} message="No pudimos cargar el resumen de salidas." /></div>;
+    return <div className={`${card} overflow-hidden`}><ErrorState error={error} onRetry={() => void refetch()} message="No pudimos cargar el resumen de salidas." /></div>;
   }
   // La elegida sigue a la vista aunque quede en cero: es la forma de sacar el filtro.
   const usadas = CATEGORIAS.filter(({ key }) => data.porCategoria[key] > 0 || key === categoria);

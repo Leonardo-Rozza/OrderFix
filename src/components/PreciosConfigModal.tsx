@@ -84,7 +84,7 @@ export const PreciosConfigModal = ({ isOpen, onClose }: Props) => {
           }}
         />
       ) : configQuery.isError ? (
-        <ErrorState message="No pudimos cargar la configuración de precios." onRetry={() => void configQuery.refetch()} />
+        <ErrorState error={configQuery.error} message="No pudimos cargar la configuración de precios." onRetry={() => void configQuery.refetch()} />
       ) : (
         <div role="status" aria-label="Cargando configuración de precios" className="space-y-3">
           <div className="ofx-skel h-12 w-full rounded-lg" />

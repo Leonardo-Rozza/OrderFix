@@ -55,7 +55,7 @@ interface Props {
 export const HistorialArqueos = ({ isAdmin, lecturaPlan, iniciado }: Props) => {
   const { searchParams, updateSearchParams } = useUrlSearchParams(normalizar);
   const page = Number(searchParams.get('page') ?? 0);
-  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useArqueosQuery({ page, size: LIST_PAGE_SIZE });
+  const { data, isLoading, isError, error, isFetching, isPlaceholderData, refetch } = useArqueosQuery({ page, size: LIST_PAGE_SIZE });
   const actualizando = isFetching && isPlaceholderData;
   const [abierto, setAbierto] = useState<Arqueo | null>(null);
   const [anulando, setAnulando] = useState(false);
@@ -82,7 +82,7 @@ export const HistorialArqueos = ({ isAdmin, lecturaPlan, iniciado }: Props) => {
             ))}
           </div>
         ) : isError ? (
-          <ErrorState onRetry={() => void refetch()} message="No pudimos cargar los cierres." />
+          <ErrorState error={error} onRetry={() => void refetch()} message="No pudimos cargar los cierres." />
         ) : !data?.content.length ? (
           <EmptyState title={isAdmin ? 'Todavía no hay cierres' : 'Todavía no cerraste la caja'} hint="Cuando cierres la caja, queda acá." />
         ) : (

@@ -24,6 +24,7 @@ export const ReparacionesEstadoZona = ({
     data,
     isLoading,
     isError,
+    error,
     isFetching,
     isFetchingNextPage,
     isFetchNextPageError,
@@ -119,7 +120,7 @@ export const ReparacionesEstadoZona = ({
           ))
         ) : initialError ? (
           <div className="overflow-hidden rounded-lg border border-border bg-surface">
-            <ErrorState
+            <ErrorState error={error}
               onRetry={() => void refetch()}
               title="No se pudo cargar esta etapa"
               message={`No pudimos consultar ${meta.label.toLowerCase()}. Reintentá sin perder la etapa elegida.`}

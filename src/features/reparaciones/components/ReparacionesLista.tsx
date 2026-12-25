@@ -49,6 +49,7 @@ export const ReparacionesLista = ({
     data,
     isLoading,
     isError,
+    error,
     isFetching,
     isPlaceholderData,
     refetch,
@@ -60,7 +61,7 @@ export const ReparacionesLista = ({
   if (isError || (!isLoading && !data)) {
     return (
       <div className="rounded-2xl border border-border bg-surface">
-        <ErrorState onRetry={() => void refetch()} message="No pudimos cargar las reparaciones." />
+        <ErrorState error={error} onRetry={() => void refetch()} message="No pudimos cargar las reparaciones." />
       </div>
     );
   }

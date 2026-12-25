@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { conCodigoDeAyuda } from '../api/supportCode';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { getWorkshopClosure, reauthenticateWorkshopClosure, submitWorkshopClosure, WorkshopClosureError,
   type WorkshopClosureStatus } from '../api/services/workshopClosure.service';
@@ -20,7 +21,7 @@ import { sessionKey } from '../utils/jwt';
 import { handOffLoginState } from '../store/loginHandoff';
 import { isGoogleRejection } from '../features/google-auth/contract';
 
-const failureMessage = (error: unknown) => {
+const mensajeDeFalla = (error: unknown) => {
   const failure = error instanceof WorkshopClosureError ? error : null;
   if (isGoogleRejection(failure?.code)) return 'No pudimos confirmar tu cuenta de Google. Probá de nuevo.';
   if (failure?.code === 'GOOGLE_NO_RESPONDE') return 'Google no respondió. Probá de nuevo en un momento.';
@@ -34,6 +35,7 @@ const failureMessage = (error: unknown) => {
   if (failure?.status === 400) return 'No pudimos validar la confirmación. Ingresá nuevamente tu contraseña y la frase exacta.';
   return 'No pudimos consultar o preparar la operación. Revisá tu conexión y volvé a intentar.';
 };
+const failureMessage = (error: unknown) => conCodigoDeAyuda(mensajeDeFalla(error), error);
 
 const ClosureUnavailable = () => {
   const heading = useRef<HTMLHeadingElement>(null);

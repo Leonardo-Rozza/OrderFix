@@ -26,7 +26,7 @@ const LIST_PARAMS = { size: LIST_PAGE_SIZE };
 /** Clientes a los que todavía hay que avisar: abre WhatsApp o marca el aviso a mano, con deshacer. */
 export const AvisosPendientesPage = () => {
   const { page, setPage, replacePage, size } = useListParams(LIST_PARAMS);
-  const { data, isLoading, isError, isPlaceholderData, isFetching, refetch } = useAvisosPendientesQuery({ page, size });
+  const { data, isLoading, isError, error, isPlaceholderData, isFetching, refetch } = useAvisosPendientesQuery({ page, size });
   const { registrar, pending: registrando } = useAvisarCliente();
   const deshacer = useDeshacerAvisoMutation();
   const [registrado, setRegistrado] = useState<Registrado | null>(null);
@@ -92,7 +92,7 @@ export const AvisosPendientesPage = () => {
 
         {isError || (!isLoading && !data) ? (
           <div className="rounded-2xl border border-border bg-surface">
-            <ErrorState onRetry={() => void refetch()} message="No pudimos cargar los clientes por avisar." />
+            <ErrorState error={error} onRetry={() => void refetch()} message="No pudimos cargar los clientes por avisar." />
           </div>
         ) : vacia ? (
           <div className="rounded-2xl border border-border bg-surface">

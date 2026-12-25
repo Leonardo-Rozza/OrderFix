@@ -78,7 +78,7 @@ export const OrganizarCategoriasModal = ({ onClose }: { onClose: () => void }) =
           {listado.isLoading ? (
             <div role="status" aria-label="Cargando artículos" className="ofx-skel m-4 h-4 rounded" />
           ) : listado.isError ? (
-            <ErrorState onRetry={() => void listado.refetch()} message="No pudimos cargar los artículos." />
+            <ErrorState error={listado.error} onRetry={() => void listado.refetch()} message="No pudimos cargar los artículos." />
           ) : articulos.length === 0 ? (
             <EmptyState
               title={q ? 'Sin resultados para tu búsqueda' : soloSin ? 'Todos tienen categoría' : 'No hay artículos'}

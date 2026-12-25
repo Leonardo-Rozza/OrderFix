@@ -98,7 +98,7 @@ const porcentaje = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
 
 interface PreciosAtrasadosVacioProps {
   cargando: boolean;
-  error: boolean;
+  error: unknown;
   /** null = sin definir; undefined = no se pudo saber. */
   recargo: number | null | undefined;
   onReintentar: () => void;
@@ -109,7 +109,7 @@ interface PreciosAtrasadosVacioProps {
 const PreciosAtrasadosVacio = ({ cargando, error, recargo, onReintentar, onDefinir }: PreciosAtrasadosVacioProps) => {
   if (cargando) return <div role="status" aria-label="Revisando tus precios" className="ofx-skel m-4 h-4 rounded" />;
   if (error || recargo === undefined) {
-    return <ErrorState onRetry={onReintentar} message="No pudimos revisar tu configuración de precios." />;
+    return <ErrorState error={error} onRetry={onReintentar} message="No pudimos revisar tu configuración de precios." />;
   }
   if (recargo === null) {
     return (
@@ -165,7 +165,7 @@ export const InventarioPage = () => {
   const [categoriasAbierto, setCategoriasAbierto] = useState(false);
 
   const origen = paginada ? listado : enPrecios ? preciosAtrasados : stockBajo;
-  const { isLoading, isError, refetch } = origen;
+  const { isLoading, isError, error, refetch } = origen;
   const refreshing = paginada && listado.isFetching && listado.isPlaceholderData;
   const articulos = useMemo(
     () => (paginada
@@ -297,11 +297,11 @@ export const InventarioPage = () => {
               ))}
             </div>
           ) : isError ? (
-            <ErrorState onRetry={() => refetch()} message="No pudimos cargar el inventario." />
+            <ErrorState error={error} onRetry={() => refetch()} message="No pudimos cargar el inventario." />
           ) : articulos.length === 0 && enPrecios && !debouncedQ ? (
             <PreciosAtrasadosVacio
               cargando={configPrecios.isLoading}
-              error={configPrecios.isError}
+              error={configPrecios.error}
               recargo={configPrecios.data?.recargo}
               onReintentar={() => void configPrecios.refetch()}
               onDefinir={() => setConfigAbierta(true)}

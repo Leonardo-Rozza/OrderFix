@@ -77,7 +77,7 @@ export const UnverifiedSubscriptionPage = () => {
   return <DashboardLayout title="Plan" accountMode ownHeading>
     <PageHeader title="Tu suscripción" description="Podés cancelar una suscripción existente. Para contratar un plan o usar las funciones del taller, primero confirmá tu email." />
     <section className="mt-6 max-w-xl rounded-2xl border border-border bg-surface p-6">
-      {subscription.isPending ? <Loader /> : subscription.isError ? <ErrorState title="No pudimos consultar tu plan" onRetry={() => void subscription.refetch()} /> : <>
+      {subscription.isPending ? <Loader /> : subscription.isError ? <ErrorState error={subscription.error} title="No pudimos consultar tu plan" onRetry={() => void subscription.refetch()} /> : <>
         <h2 className="text-lg font-bold">Plan {subscription.data.plan === 'FREE' ? 'gratis' : 'PRO'}</h2>
         <p className="mt-2 text-sm text-text-2">{active
           ? subscription.data.renovacionCancelada === true

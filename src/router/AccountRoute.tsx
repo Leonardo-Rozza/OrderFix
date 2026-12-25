@@ -107,7 +107,7 @@ const AccountSession = ({ sessionId, children, purpose }: { sessionId: string; c
   // En sesión, un fallo de revalidación con datos no reemplaza la app (se perdería lo que el usuario escribe).
   if (profile.isError && (purpose === 'account' || !profile.data)) return (
     <div className="mx-auto max-w-lg px-4 text-center">
-      <ErrorState title={purpose === 'account' ? 'No pudimos validar tu cuenta' : 'No pudimos validar tu sesión'}
+      <ErrorState error={profile.error} title={purpose === 'account' ? 'No pudimos validar tu cuenta' : 'No pudimos validar tu sesión'}
         message="Revisá tu conexión e intentá de nuevo. Tu sesión sigue abierta."
         onRetry={() => void profile.refetch()} />
       <button type="button" onClick={() => authStore.getState().logout()}

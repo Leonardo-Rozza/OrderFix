@@ -51,7 +51,7 @@ export const GananciasTab = ({ periodo }: { periodo: PeriodoControl }) => {
           {mensajeRango ? (
             <ErrorState title="No se puede mostrar ese período" message={mensajeRango} />
           ) : (
-            <ErrorState onRetry={() => void refetch()} message="No pudimos cargar las ganancias." />
+            <ErrorState error={error} onRetry={() => void refetch()} message="No pudimos cargar las ganancias." />
           )}
         </div>
       ) : data.reparaciones === 0 ? (

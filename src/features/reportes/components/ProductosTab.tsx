@@ -75,7 +75,7 @@ export const ProductosTab = ({ periodo }: { periodo: PeriodoNumeros }) => {
             <div className={`${card} overflow-hidden`}>
               {mensajePeriodo
                 ? <ErrorState title="No se puede mostrar ese período" message={mensajePeriodo} />
-                : <ErrorState onRetry={() => void reporte.refetch()} message="No pudimos cargar el reporte de ventas." />}
+                : <ErrorState error={reporte.error} onRetry={() => void reporte.refetch()} message="No pudimos cargar el reporte de ventas." />}
             </div>
           ) : (
             <>
@@ -114,7 +114,7 @@ export const ProductosTab = ({ periodo }: { periodo: PeriodoNumeros }) => {
 
         {reposicion.isLoading ? <Esqueleto label="Cargando la recomendación de compra" />
           : reposicion.isError || !reposicion.data ? (
-            <div className={`${card} overflow-hidden`}><ErrorState onRetry={() => void reposicion.refetch()} message="No pudimos calcular la recomendación de compra." /></div>
+            <div className={`${card} overflow-hidden`}><ErrorState error={reposicion.error} onRetry={() => void reposicion.refetch()} message="No pudimos calcular la recomendación de compra." /></div>
           ) : (
             <>
               <QueComprar datos={reposicion.data} demora={demora} onDemora={setDemora} hoy={hoy} />

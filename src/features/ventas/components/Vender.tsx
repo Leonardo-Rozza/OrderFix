@@ -190,7 +190,7 @@ export const Vender = () => {
           articulos={vendibles.data?.content ?? []}
           total={vendibles.data?.page?.totalElements ?? 0}
           cargando={vendibles.isLoading}
-          error={vendibles.isError}
+          error={vendibles.error}
           onReintentar={() => void vendibles.refetch()}
           llevados={llevados}
           bloqueada={vender.isPending}

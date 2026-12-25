@@ -21,7 +21,7 @@ export const CierreCajaPage = () => {
   const { isAdmin } = useAuth();
   // Sin PRO se consultan los anteriores, pero no se cierra.
   const lecturaPlan = !arqueos && soloLectura === true;
-  const { data: caja, isError, refetch } = useCajaActualQuery(arqueos || lecturaPlan);
+  const { data: caja, isError, error, refetch } = useCajaActualQuery(arqueos || lecturaPlan);
   const [abierto, setAbierto] = useState<'empezar' | 'cerrar' | null>(null);
   const cerrarModal = () => setAbierto(null);
 
@@ -35,7 +35,7 @@ export const CierreCajaPage = () => {
 
   const estado = !caja ? (
     isError
-      ? <div className={`${card} overflow-hidden`}><ErrorState onRetry={() => void refetch()} message="No pudimos cargar la caja." /></div>
+      ? <div className={`${card} overflow-hidden`}><ErrorState error={error} onRetry={() => void refetch()} message="No pudimos cargar la caja." /></div>
       : <div role="status" aria-label="Cargando la caja" className="ofx-skel h-44 rounded-2xl" />
   ) : caja.iniciado ? (
     <EfectivoEnCaja caja={caja} onReiniciar={isAdmin && !lecturaPlan ? () => setAbierto('empezar') : undefined} />

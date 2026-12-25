@@ -53,7 +53,7 @@ const SessionGate = ({ children }: GuardProps) => {
   if (isError) {
     return (
       <div className="text-center">
-        <ErrorState
+        <ErrorState error={error}
           title="No pudimos validar tu sesión"
           message="Revisá tu conexión e intentá de nuevo. Tu sesión sigue abierta."
           onRetry={() => void refetch()}

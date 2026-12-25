@@ -122,7 +122,7 @@ export const ListaSalidas = ({ isAdmin, hoy, lecturaPlan }: Props) => {
         ) : isError ? (
           mensajePeriodo
             ? <ErrorState title="No se puede mostrar ese período" message={mensajePeriodo} />
-            : <ErrorState onRetry={() => void refetch()} message="No pudimos cargar las salidas." />
+            : <ErrorState error={error} onRetry={() => void refetch()} message="No pudimos cargar las salidas." />
         ) : !data?.content.length ? (
           <EmptyState {...vacio} />
         ) : (

@@ -21,6 +21,7 @@ export const EquipoReparacionesModal = ({ equipo, onClose }: Props) => {
     data: reparacionesData,
     isPending,
     isError,
+    error,
     isSuccess,
     refetch,
   } = useReparacionesPorEquipoQuery(equipo?.id);
@@ -42,7 +43,7 @@ export const EquipoReparacionesModal = ({ equipo, onClose }: Props) => {
           </div>
         ) : isError ? (
           <div role="alert" className="rounded-xl border border-border">
-            <ErrorState
+            <ErrorState error={error}
               message="No pudimos cargar las reparaciones del equipo."
               onRetry={() => void refetch()}
             />

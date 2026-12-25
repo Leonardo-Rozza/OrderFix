@@ -1,6 +1,7 @@
 import { isAxiosError } from 'axios';
 import { z } from 'zod';
 import { apiClient } from '../axios';
+import { getSupportCode } from '../supportCode';
 import { getRetryAfterSeconds } from '../../utils/retryAfter';
 import { reauthSecretBody, type ReauthSecret } from '../../features/google-auth/contract';
 
@@ -40,10 +41,13 @@ export class WorkshopClosureError extends Error {
   readonly status?: number;
   readonly code?: string;
   readonly response: { status?: number; headers: Record<string, string> };
-  constructor(status?: number, code?: string, retryAfter?: number) {
+  constructor(status?: number, code?: string, retryAfter?: number, supportCode?: string) {
     super('No se pudo acreditar la operación del taller.');
     this.name = 'WorkshopClosureError'; this.status = status; this.code = code;
-    this.response = { status, headers: retryAfter == null ? {} : { 'retry-after': String(retryAfter) } };
+    this.response = { status, headers: {
+      ...(retryAfter == null ? {} : { 'retry-after': String(retryAfter) }),
+      ...(supportCode ? { 'x-support-code': supportCode } : {}),
+    } };
   }
 }
 const knownCodes = new Set(['SESION_INVALIDA', 'ACCESO_DENEGADO', 'EMAIL_NO_VERIFICADO',
@@ -55,7 +59,7 @@ const safeError = (error: unknown): WorkshopClosureError => {
   const data: unknown = error.response?.data;
   const code = data && typeof data === 'object' && 'code' in data && typeof data.code === 'string'
     && knownCodes.has(data.code) ? data.code : undefined;
-  return new WorkshopClosureError(error.response?.status, code, getRetryAfterSeconds(error) ?? undefined);
+  return new WorkshopClosureError(error.response?.status, code, getRetryAfterSeconds(error) ?? undefined, getSupportCode(error));
 };
 const config = { timeout: 20_000, errorMode: 'inline' as const, sessionValidation: 'closure' as const };
 const invalid = () => new WorkshopClosureError(400, 'SOLICITUD_INVALIDA');

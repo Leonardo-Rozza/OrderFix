@@ -55,7 +55,7 @@ const Movimiento = ({ movimiento: m }: { movimiento: MovimientoStock }) => (
 /** Historial de stock de un artículo (ajustes y movimientos por órdenes). Se monta sólo mientras está abierto. */
 export const MovimientosArticuloModal = ({ articulo, onClose }: Props) => {
   const [page, setPage] = useState(0);
-  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useMovimientosQuery(articulo.id, page);
+  const { data, isLoading, isError, error, isFetching, isPlaceholderData, refetch } = useMovimientosQuery(articulo.id, page);
   const refreshing = isFetching && isPlaceholderData;
   const movimientos = data?.content ?? [];
 
@@ -85,7 +85,7 @@ export const MovimientosArticuloModal = ({ articulo, onClose }: Props) => {
               ))}
             </div>
           ) : isError ? (
-            <ErrorState onRetry={() => refetch()} message="No pudimos cargar los movimientos." />
+            <ErrorState error={error} onRetry={() => refetch()} message="No pudimos cargar los movimientos." />
           ) : movimientos.length === 0 ? (
             <EmptyState title="No hay movimientos" hint="Acá vas a ver cada ajuste, cada uso en una reparación y cada venta." />
           ) : (

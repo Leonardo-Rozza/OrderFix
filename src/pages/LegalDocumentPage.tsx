@@ -60,7 +60,7 @@ export const LegalTypePage = ({ tipo }: { tipo: LegalDocumentType }) => {
   return (
     <Shell title={TYPE_TITLES[tipo]}>
       {query.isPending && <Loading />}
-      {query.isError && <ErrorState title="No pudimos cargar el documento" onRetry={() => void query.refetch()} />}
+      {query.isError && <ErrorState error={query.error} title="No pudimos cargar el documento" onRetry={() => void query.refetch()} />}
       {query.isSuccess && !document && <Notice>Este documento todavía no está publicado.</Notice>}
       {document && <DocumentBody document={document} />}
     </Shell>
@@ -77,7 +77,7 @@ export const LegalVersionPage = () => {
     <Shell title={query.data?.titulo ?? 'Documento legal'}>
       {!notFound && query.isPending && <Loading />}
       {notFound && <Notice>No encontramos esa versión del documento.</Notice>}
-      {!notFound && query.isError && <ErrorState title="No pudimos cargar el documento" onRetry={() => void query.refetch()} />}
+      {!notFound && query.isError && <ErrorState error={query.error} title="No pudimos cargar el documento" onRetry={() => void query.refetch()} />}
       {!notFound && query.data && <DocumentBody document={query.data} />}
     </Shell>
   );

@@ -29,7 +29,7 @@ const COLUMNAS = {
 export const UsuariosPage = () => {
   const { isAdmin, email } = useAuth();
   const { empleadosMultiples } = useFunciones();
-  const { data: usuarios = [], isLoading, isError, refetch } = useUsuariosQuery(isAdmin);
+  const { data: usuarios = [], isLoading, isError, error, refetch } = useUsuariosQuery(isAdmin);
   const updateUsuario = useUpdateUsuarioMutation();
   const reenviar = useReenviarInvitacionMutation();
   const perfil = usePerfilQuery();
@@ -90,7 +90,7 @@ export const UsuariosPage = () => {
               </div>
             ))
           ) : isError ? (
-            <ErrorState onRetry={() => refetch()} message="No pudimos cargar los empleados." />
+            <ErrorState error={error} onRetry={() => refetch()} message="No pudimos cargar los empleados." />
           ) : usuarios.length === 0 ? (
             <EmptyState title="No hay empleados" hint="Invitá al primer empleado de tu taller." />
           ) : (

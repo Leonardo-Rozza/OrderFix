@@ -19,7 +19,7 @@ const ROW_COLUMNS_SIN_DINERO = 'sm:grid-cols-[124px_minmax(0,1.5fr)_minmax(0,1fr
 
 export const DashboardPage = () => {
   const identity = useSessionIdentity();
-  const { data: stats, isLoading, isError, refetch } = useDashboardQuery('inline');
+  const { data: stats, isLoading, isError, error, refetch } = useDashboardQuery('inline');
   const {
     data: clientesPage,
     isLoading: clientesLoading,
@@ -96,7 +96,7 @@ export const DashboardPage = () => {
           <ExportExcelButton />
         </header>
 
-        <RielTaller counts={counts} total={total} isLoading={isLoading} isError={isError} onRetry={retryDashboard} />
+        <RielTaller counts={counts} total={total} isLoading={isLoading} isError={isError} error={error} onRetry={retryDashboard} />
 
         <section aria-label="Indicadores del taller" aria-busy={kpisLoading}>
           {kpisLoading ? (
@@ -105,7 +105,7 @@ export const DashboardPage = () => {
             </div>
           ) : kpisError || !taller ? (
             <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
-              <ErrorState onRetry={retryKpis} message="No pudimos cargar los indicadores del taller." />
+              <ErrorState error={error} onRetry={retryKpis} message="No pudimos cargar los indicadores del taller." />
             </div>
           ) : (
             <div className={`grid gap-4 ${dinero ? 'lg:grid-cols-2 xl:grid-cols-[1.25fr_1fr_1fr]' : 'lg:grid-cols-2'}`}>
@@ -133,9 +133,9 @@ export const DashboardPage = () => {
                 </div>
               ))
             ) : isError ? (
-              <ErrorState onRetry={retryDashboard} message="No pudimos cargar los ingresos recientes." />
+              <ErrorState error={error} onRetry={retryDashboard} message="No pudimos cargar los ingresos recientes." />
             ) : !dashboardReady ? (
-              <ErrorState onRetry={retryDashboard} message="No pudimos cargar los ingresos recientes." />
+              <ErrorState error={error} onRetry={retryDashboard} message="No pudimos cargar los ingresos recientes." />
             ) : recientes.length === 0 ? (
               <div className="px-[18px] py-7 text-center">
                 <p className="text-[14px] font-bold">Todavía no hay reparaciones</p>

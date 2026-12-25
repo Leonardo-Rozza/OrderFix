@@ -51,7 +51,7 @@ const deviceIcon = (
 export const EquiposPage = () => {
   const { q, onSearch, page, setPage, replacePage, debouncedQ, size, sort, setSort, searchParams, updateSearchParams } = useListParams(EQUIPO_LIST_PARAMS);
   const tipo = (searchParams.get('tipo') || undefined) as TipoEquipo | undefined;
-  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useEquiposQuery({ q: debouncedQ, page, size, sort, tipo });
+  const { data, isLoading, isError, error, isFetching, isPlaceholderData, refetch } = useEquiposQuery({ q: debouncedQ, page, size, sort, tipo });
   const { isAdmin } = useAuth();
   const deleteMutation = useDeleteEquipoMutation();
 
@@ -134,7 +134,7 @@ export const EquiposPage = () => {
           </div>
         ) : isError ? (
           <div className="rounded-2xl border border-border bg-surface">
-            <ErrorState onRetry={() => refetch()} message="No pudimos cargar los equipos." />
+            <ErrorState error={error} onRetry={() => refetch()} message="No pudimos cargar los equipos." />
           </div>
         ) : equipos.length === 0 ? (
           <div className="rounded-2xl border border-border bg-surface">

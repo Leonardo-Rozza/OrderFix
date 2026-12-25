@@ -45,7 +45,7 @@ const COLUMNAS = {
 
 export const ClientesPage = () => {
   const { q, onSearch, page, setPage, replacePage, debouncedQ, size, sort, setSort } = useListParams(CLIENTE_LIST_PARAMS);
-  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useClientesQuery({ q: debouncedQ, page, size, sort });
+  const { data, isLoading, isError, error, isFetching, isPlaceholderData, refetch } = useClientesQuery({ q: debouncedQ, page, size, sort });
   const { isAdmin } = useAuth();
   const deleteMutation = useDeleteClienteMutation();
 
@@ -139,7 +139,7 @@ export const ClientesPage = () => {
               ))}
             </div>
           ) : isError ? (
-            <ErrorState onRetry={() => refetch()} message="No pudimos cargar los clientes." />
+            <ErrorState error={error} onRetry={() => refetch()} message="No pudimos cargar los clientes." />
           ) : clientes.length === 0 ? (
             <EmptyState
               title={debouncedQ ? 'Sin resultados para tu búsqueda' : 'No hay clientes'}

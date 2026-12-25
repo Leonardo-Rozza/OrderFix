@@ -1,12 +1,15 @@
 import { toast } from 'react-hot-toast';
 import axios from 'axios';
 import { getApiErrorBody, mensajeDeCodigo, MENSAJE_INVENTARIO_PRO } from '../api/errors';
+import { conCodigoDeAyuda, ETIQUETA_CODIGO } from '../api/supportCode';
 
 export const showSuccess = (message: string) => toast.success(message);
-export const showError = (message: string) => toast.error(message);
+/** Con código dura más: hay que llegar a copiarlo. */
+export const showError = (message: string) =>
+  message.includes(ETIQUETA_CODIGO) ? toast.error(message, { duration: 12_000 }) : toast.error(message);
 export const showInfo = (message: string) => toast(message);
 
-export const getErrorMessage = (error: unknown, fallback = 'Ocurrió un error. Intentá de nuevo.') => {
+const mensajeDeError = (error: unknown, fallback: string) => {
   // Un código de dominio conocido tiene un mensaje propio; nunca se muestra el texto crudo del servidor.
   const body = getApiErrorBody(error);
   const porCodigo = mensajeDeCodigo(body?.code, body?.details);
@@ -31,3 +34,6 @@ export const getErrorMessage = (error: unknown, fallback = 'Ocurrió un error. I
 
   return fallback;
 };
+
+export const getErrorMessage = (error: unknown, fallback = 'Ocurrió un error. Intentá de nuevo.') =>
+  conCodigoDeAyuda(mensajeDeError(error, fallback), error);

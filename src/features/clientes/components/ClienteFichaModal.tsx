@@ -41,6 +41,7 @@ export const ClienteFichaModal = ({ isOpen, cliente, onClose, onEdit, onDelete, 
     data: equiposData,
     isPending: equiposPending,
     isError: equiposError,
+    error: fallaEquipos,
     isSuccess: equiposSuccess,
     refetch: refetchEquipos,
   } = useEquiposPorClienteQuery(isOpen ? cliente?.id : undefined);
@@ -102,6 +103,7 @@ export const ClienteFichaModal = ({ isOpen, cliente, onClose, onEdit, onDelete, 
           ) : equiposError ? (
             <div role="alert" className="rounded-xl border border-border">
               <ErrorState
+                error={fallaEquipos}
                 message="No pudimos cargar los equipos del cliente."
                 onRetry={() => void refetchEquipos()}
               />

@@ -30,7 +30,7 @@ const COLUMNAS = {
 
 export const RepuestosPage = () => {
   const { q, onSearch, page, setPage, replacePage, debouncedQ, size } = useListParams(REPUESTOS_LIST_OPTIONS);
-  const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useRepuestosQuery({ q: debouncedQ, page, size });
+  const { data, isLoading, isError, error, isFetching, isPlaceholderData, refetch } = useRepuestosQuery({ q: debouncedQ, page, size });
   const { isAdmin } = useAuth();
   const deleteMutation = useDeleteRepuestoMutation();
 
@@ -100,7 +100,7 @@ export const RepuestosPage = () => {
               </div>
             ))
           ) : isError ? (
-            <ErrorState onRetry={() => refetch()} message="No pudimos cargar los repuestos." />
+            <ErrorState error={error} onRetry={() => refetch()} message="No pudimos cargar los repuestos." />
           ) : repuestos.length === 0 ? (
             <EmptyState
               title={debouncedQ ? 'Sin resultados para tu búsqueda' : 'No hay repuestos'}

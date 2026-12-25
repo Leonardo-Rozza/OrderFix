@@ -132,6 +132,20 @@ export const MODULES: ModuleSection[] = [
     ],
   },
   {
+    id: 'cierre-caja',
+    title: 'Cierre de caja',
+    intro: 'Contás el efectivo y sabés si coincide con lo que registraste.',
+    pro: true,
+    points: [
+      'Te dice cuánto efectivo tendría que haber, sumando los cobros y restando las salidas.',
+      'Al cerrar ves si coincide, si falta o si sobra, y anotás por qué.',
+      'Podés dejar una parte para empezar el día siguiente y retirar el resto.',
+      'Un empleado puede cerrar la caja sin ver cuánto tendría que haber; el resultado lo ve el titular.',
+      'Cada cierre queda en el historial con quién contó. Si estaba mal, se anula con el motivo.',
+      'Solo cuenta el efectivo que registrás: no se conecta con tu banco ni con MercadoPago.',
+    ],
+  },
+  {
     id: 'empleados',
     title: 'Empleados',
     intro: 'Cada persona del taller entra con su cuenta, sin compartir la contraseña del titular.',

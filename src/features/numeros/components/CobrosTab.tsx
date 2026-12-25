@@ -23,7 +23,7 @@ const COLUMNAS = {
 
 /** Cobros: what came in during the shared period. An employee sees today only, without a period. */
 export const CobrosTab = ({ periodo }: { periodo: PeriodoControl }) => {
-  const { isAdmin, cobrosHabilitado, lecturaPlan, soloHoy, perfil } = useAccesoNumeros();
+  const { isAdmin, cobrosHabilitado, lecturaPlan, conCierre, soloHoy, perfil } = useAccesoNumeros();
   // Today is fixed when the tab opens, like the month in progress.
   const [hoy] = useState(() => hoyIso());
   const { desde, hasta } = rangoDeCobros(periodo, hoy);
@@ -144,7 +144,7 @@ export const CobrosTab = ({ periodo }: { periodo: PeriodoControl }) => {
                 )}
               </section>
 
-              {data && <EntroSalio caja={data} />}
+              {data && <EntroSalio caja={data} conCierre={conCierre} />}
 
               {/* Lista de cobros */}
               <section

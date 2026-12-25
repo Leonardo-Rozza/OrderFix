@@ -115,6 +115,8 @@ export interface Funciones {
   ventas?: boolean;
   /** Gastos, compras y retiros; ausente en un backend anterior. */
   salidas?: boolean;
+  /** Cierre de caja; ausente en un backend anterior. */
+  arqueos?: boolean;
 }
 
 /** Oferta mensual actual. La disponibilidad no sustituye permisos ni validación del checkout. */

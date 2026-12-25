@@ -28,7 +28,7 @@ export const PLAN_SUMMARIES: { key: PlanKey; name: string; price: string; text: 
     key: 'pro',
     name: 'PRO',
     price: PRICE_NOTE,
-    text: 'Reparaciones sin límite, empleados, inventario con stock, ventas de mostrador, y registro de cobros y salidas.',
+    text: 'Reparaciones sin límite, empleados, inventario con stock, ventas de mostrador, registro de cobros y salidas, y cierre de caja.',
   },
 ];
 

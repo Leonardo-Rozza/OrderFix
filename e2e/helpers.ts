@@ -87,7 +87,7 @@ const defaultSuscripcion = {
   proximoCobro: null,
   reparacionesEsteMes: 0,
   limiteReparacionesMes: null,
-  funciones: { inventario: true, cobros: true, empleadosMultiples: true, ventas: true, salidas: true },
+  funciones: { inventario: true, cobros: true, empleadosMultiples: true, ventas: true, salidas: true, arqueos: true },
 };
 
 export const defaultPerfil = {

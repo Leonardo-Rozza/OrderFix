@@ -4,7 +4,7 @@ import { container, ctaGhost, h2Class, section } from '../public-site/styles';
 
 const PLANS = [
   { name: 'Plan gratis', text: `Hasta ${LIMITE_REPARACIONES_FREE} reparaciones por mes y un usuario, con clientes, presupuestos y seguimiento.` },
-  { name: 'PRO', text: 'Reparaciones sin límite, empleados, inventario con stock, ventas de mostrador, y registro de cobros y salidas.' },
+  { name: 'PRO', text: 'Reparaciones sin límite, empleados, inventario con stock, ventas de mostrador, registro de cobros y salidas, y cierre de caja.' },
 ];
 
 export const PlansTeaser = () => (

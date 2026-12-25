@@ -16,7 +16,7 @@ vi.mock('../components/Navbar', () => ({ Navbar: () => null }));
 vi.mock('../components/BottomNav', () => ({ BottomNav: () => null }));
 vi.mock('../api/queries/suscripcion.queries', async (original) => ({
   ...await original<typeof import('../api/queries/suscripcion.queries')>(),
-  useFunciones: () => ({ inventario: true, cobros: true, ventas: true, salidas: true, empleadosMultiples: true }),
+  useFunciones: () => ({ inventario: true, cobros: true, ventas: true, salidas: true, arqueos: true, empleadosMultiples: true }),
 }));
 
 import { NumerosPage } from './NumerosPage';
@@ -24,6 +24,7 @@ import { InventarioPage } from './InventarioPage';
 import { RepuestosPage } from './RepuestosPage';
 import { VentasPage } from '../features/ventas/pages/VentasPage';
 import { SalidasPage } from '../features/salidas/pages/SalidasPage';
+import { CierreCajaPage } from '../features/arqueos/pages/CierreCajaPage';
 import { UsuariosPage } from './UsuariosPage';
 import { ClientesPage } from '../features/clientes/pages/ClientesPage';
 import { EquiposPage } from '../features/equipos/pages/EquiposPage';
@@ -75,6 +76,7 @@ describe('section title', () => {
     ['Inventario', '/inventario', <InventarioPage />],
     ['Ventas', '/ventas', <VentasPage />],
     ['Salidas', '/salidas', <SalidasPage />],
+    ['Cierre de caja', '/salidas/cierre', <CierreCajaPage />],
     ['Reparaciones', '/reparaciones', <ReparacionesPage />],
     ['Empleados', '/usuarios', <UsuariosPage />],
     ['Números', '/numeros/cobros', <NumerosPage />],
@@ -132,7 +134,7 @@ describe('page frame', () => {
   it.each([
     'pages/DashboardPage', 'features/clientes/pages/ClientesPage', 'features/equipos/pages/EquiposPage',
     'features/reparaciones/pages/ReparacionesPage', 'features/reparaciones/pages/ReparacionDetallePage',
-    'features/reparaciones/pages/AvisosPendientesPage', 'pages/RepuestosPage', 'pages/InventarioPage', 'features/ventas/pages/VentasPage', 'features/salidas/pages/SalidasPage', 'pages/UsuariosPage',
+    'features/reparaciones/pages/AvisosPendientesPage', 'pages/RepuestosPage', 'pages/InventarioPage', 'features/ventas/pages/VentasPage', 'features/salidas/pages/SalidasPage', 'features/arqueos/pages/CierreCajaPage', 'pages/UsuariosPage',
     'pages/NumerosPage', 'features/numeros/components/CobrosTab', 'features/numeros/components/GananciasTab', 'pages/PlanesPage', 'pages/AccountPage', 'pages/AccountExportPage',
     'pages/AccountClosurePage', 'pages/AccountAccessExitPage',
   ])('%s leaves the outer width to the layout and does not enter with an animation', (file) => {

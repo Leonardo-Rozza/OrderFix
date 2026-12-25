@@ -10,6 +10,7 @@ import { useAuth } from '../../../store/auth.store';
 import { hoyIso } from '../../numeros/periodo';
 import { ListaSalidas } from '../components/ListaSalidas';
 import { SalidaFormModal } from '../components/SalidaFormModal';
+import { SeccionesSalidas } from '../components/SeccionesSalidas';
 
 /** Salidas: lo que el taller gasta, compra o retira. */
 export const SalidasPage = () => {
@@ -26,11 +27,13 @@ export const SalidasPage = () => {
         <FeatureLocked titulo="Salidas es una función PRO" detalle="Registrar gastos, compras y retiros, y ver cuánto entró y cuánto salió, está disponible en el plan PRO." />
       ) : (
         <div className="space-y-4">
-          <PageToolbar title="Salidas" info={<ModuleInfo module="salidas" />}>
-            {!lecturaPlan && (
+          <PageToolbar
+            title="Salidas"
+            info={<ModuleInfo module="salidas" />}
+            action={lecturaPlan ? undefined : (
               <button
                 type="button"
-                className={`${btnPrimary} w-full sm:w-auto`}
+                className={btnPrimary}
                 onClick={() => {
                   // Con la pantalla abierta de un día para el otro, «hoy» se vuelve a leer.
                   setHoy(hoyIso());
@@ -40,6 +43,8 @@ export const SalidasPage = () => {
                 Registrar salida
               </button>
             )}
+          >
+            <SeccionesSalidas activa="salidas" />
           </PageToolbar>
           {lecturaPlan && <SoloLecturaBanner seccion="Salidas" />}
           <ListaSalidas isAdmin={isAdmin} hoy={hoy} lecturaPlan={lecturaPlan} />

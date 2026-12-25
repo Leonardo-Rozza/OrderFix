@@ -57,6 +57,7 @@ const protectedRoutes: RouteObject[] = [
   { path: '/ventas', lazy: page(pages.ventas, 'VentasPage') },
   { path: '/ventas/:vista', lazy: page(pages.ventas, 'VentasPage') },
   { path: '/salidas', lazy: page(pages.salidas, 'SalidasPage') },
+  { path: '/salidas/cierre', lazy: page(pages.cierreCaja, 'CierreCajaPage') },
   // `/numeros` without a tab lands on the first one the person can use (the page decides).
   { path: '/numeros', lazy: page(pages.numeros, 'NumerosPage') },
   { path: '/numeros/:tab', lazy: page(pages.numeros, 'NumerosPage') },

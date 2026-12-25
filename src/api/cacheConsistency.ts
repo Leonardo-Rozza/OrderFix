@@ -210,6 +210,7 @@ export const reconcileCobroChanged = async (
   await invalidateKeys(queryClient, [
     queryKeys.cobros.byReparacion(reparacionId),
     queryKeys.caja.all,
+    queryKeys.arqueos.all,
     queryKeys.resumenes.byReparacion(reparacionId),
     queryKeys.reparaciones.detail(reparacionId),
     queryKeys.reparaciones.all,
@@ -223,15 +224,21 @@ export const reconcileVentaChanged = async (queryClient: QueryClient): Promise<v
     queryKeys.ventas.all,
     queryKeys.inventario.all,
     queryKeys.caja.all,
+    queryKeys.arqueos.all,
     queryKeys.ganancias.all,
     queryKeys.reportes.all,
     queryKeys.dashboard.all,
   ]);
 };
 
-/** Una salida cambia su lista, sus totales y la diferencia que se ve en Cobros. */
+/** Una salida cambia su lista, sus totales, la diferencia que se ve en Cobros y el efectivo de la caja. */
 export const reconcileSalidaChanged = async (queryClient: QueryClient): Promise<void> => {
-  await invalidateKeys(queryClient, [queryKeys.salidas.all, queryKeys.caja.all]);
+  await invalidateKeys(queryClient, [queryKeys.salidas.all, queryKeys.caja.all, queryKeys.arqueos.all]);
+};
+
+/** Contar no mueve ningún cobro ni salida: solo cambia la cuenta de la caja y su historial. */
+export const reconcileArqueoChanged = async (queryClient: QueryClient): Promise<void> => {
+  await invalidateKeys(queryClient, [queryKeys.arqueos.all]);
 };
 
 /**
@@ -260,7 +267,7 @@ export const purgeRestrictedSubscriptionData = async (
 ): Promise<void> => {
   if (suscripcion.plan !== 'FREE' || suscripcion.estado === 'TRIAL' || suscripcion.soloLectura === true || !isCurrent()) return;
   const restrictedRoots = [
-    queryKeys.inventario.all, queryKeys.caja.all, queryKeys.cobros.all, queryKeys.ventas.all, queryKeys.salidas.all, queryKeys.reportes.all,
+    queryKeys.inventario.all, queryKeys.caja.all, queryKeys.cobros.all, queryKeys.ventas.all, queryKeys.salidas.all, queryKeys.arqueos.all, queryKeys.reportes.all,
     queryKeys.datosCobro.all, queryKeys.resumenes.all,
   ] as const;
   await Promise.all(restrictedRoots.map(queryKey => queryClient.cancelQueries({ queryKey })));

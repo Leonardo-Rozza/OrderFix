@@ -175,6 +175,11 @@ export const queryKeys = {
     list: (params: SalidasQueryParams) => ['salidas', params] as const,
     resumen: (periodo: { desde: string; hasta: string }) => ['salidas', 'resumen', periodo] as const,
   },
+  arqueos: {
+    all: ['arqueos'] as const,
+    actual: ['arqueos', 'actual'] as const,
+    list: (params: { page: number; size: number }) => ['arqueos', params] as const,
+  },
   precios: {
     all: ['precios'] as const,
     config: ['precios', 'config'] as const,

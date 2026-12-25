@@ -9,7 +9,7 @@ const PRO_SUSCRIPCION = {
   proximoCobro: null,
   reparacionesEsteMes: 1,
   limiteReparacionesMes: null,
-  funciones: { inventario: true, cobros: true, empleadosMultiples: true, ventas: true, salidas: true },
+  funciones: { inventario: true, cobros: true, empleadosMultiples: true, ventas: true, salidas: true, arqueos: true },
 };
 
 const expectInsideViewport = async (locator: Locator, label: string) => {

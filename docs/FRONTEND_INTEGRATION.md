@@ -257,7 +257,8 @@ Plan y consumo del taller actual. Úsalo para la pantalla de Planes y el banner 
     "cobros": true,                // cobros + vista por período + datos de cobro + resumen digital
     "empleadosMultiples": true,    // agregar más de 1 usuario
     "ventas": true,                // ventas de mostrador
-    "salidas": true                // gastos, compras y retiros
+    "salidas": true,               // gastos, compras y retiros
+    "arqueos": true                // cierre de caja
   }
 }
 ```
@@ -891,6 +892,28 @@ sin ninguna, no se muestra una diferencia. El efectivo también depende de que e
 - Un USER registra y ve sólo las suyas de hoy, y anula las suyas durante 10 minutos (`puedeAnular`). El ADMIN puede
   fecharlas hasta 12 meses atrás; nunca en el futuro.
 - No se editan ni se borran, no suman stock y no cambian Ganancias.
+
+#### Cierre de caja (arqueos)
+
+> Función PRO sólo para escribir (`funciones.arqueos`). En el código se llama *arqueo* porque *cierre* es el de la cuenta.
+
+| Método | Ruta | Rol | Resp |
+|--------|------|-----|------|
+| GET | `/api/arqueos/actual` | ADMIN/USER | `200` efectivo desde el último conteo |
+| GET | `/api/arqueos?page&size` | ADMIN/USER | `200` página de Arqueo |
+| POST | `/api/arqueos/inicio` | ADMIN | `201` Arqueo `INICIO` |
+| POST | `/api/arqueos` | ADMIN/USER | `201` Arqueo `CIERRE` |
+| POST | `/api/arqueos/{id}/anulacion` | ADMIN/USER | `200` Arqueo anulado |
+
+- No existe hasta que un ADMIN dice cuánto efectivo hay (`inicio`); antes, `actual.iniciado` es `false`. Repetirlo empieza
+  una cuenta nueva.
+- `esperado = inicial + cobros − salidas + anulaciones`, sólo con `EFECTIVO` y por hora de registro. `anulaciones` es lo que
+  se movió por anular algo de antes del último conteo. Las `salidasAnteriores` (cargadas ahora, con fecha previa a ese
+  conteo) no se restan.
+- `dejado` es lo que queda para el período siguiente; sin mandarlo queda todo. El resto no crea una Salida.
+- El ADMIN manda el `esperado` que tenía en pantalla: si cambió, `409 ARQUEO_CAMBIO` y no se guarda nada.
+- A un USER `cobros`, `salidas`, `anulaciones`, `esperado` y `diferencia` le llegan en `null`, y ve sólo los suyos de hoy.
+- Sólo se anula el último activo: el ADMIN siempre; quien lo registró, durante 10 minutos (`puedeAnular`).
 
 #### Resumen digital de la orden
 

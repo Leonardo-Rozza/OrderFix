@@ -9,7 +9,7 @@ import { API, server } from '../../../test/server';
 import { authStore } from '../../../store/auth.store';
 import type { Salida, SalidasResumen } from '../types';
 
-const { funciones } = vi.hoisted(() => ({ funciones: { salidas: true, soloLectura: false } }));
+const { funciones } = vi.hoisted(() => ({ funciones: { salidas: true, arqueos: true, soloLectura: false } }));
 vi.mock('../../../layouts/DashboardLayout', () => ({ DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('../../../api/queries/suscripcion.queries', () => ({ useFunciones: () => funciones }));
 
@@ -47,8 +47,7 @@ const abrirFormulario = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 beforeEach(() => {
-  funciones.salidas = true;
-  funciones.soloLectura = false;
+  Object.assign(funciones, { salidas: true, arqueos: true, soloLectura: false });
   pedidos = [];
   resumenes = [];
   enviadas = [];
@@ -121,6 +120,18 @@ describe('Salidas: lista y resumen', () => {
     funciones.soloLectura = false;
     abrir();
     expect(screen.getByRole('heading', { name: 'Salidas es una función PRO' })).toBeVisible();
+  });
+
+  it('lleva al cierre de caja, y con un servidor que no lo tiene no lo ofrece', async () => {
+    const { unmount } = abrir();
+    const secciones = within(screen.getByRole('navigation', { name: 'Secciones de Salidas' }));
+    expect(secciones.getByRole('link', { name: 'Salidas' })).toHaveAttribute('aria-current', 'page');
+    expect(secciones.getByRole('link', { name: 'Cierre de caja' })).toHaveAttribute('href', '/salidas/cierre');
+    unmount();
+    funciones.arqueos = false;
+    abrir();
+    expect(await screen.findByRole('button', { name: 'Registrar salida' })).toBeVisible();
+    expect(screen.queryByRole('navigation', { name: 'Secciones de Salidas' })).not.toBeInTheDocument();
   });
 
   it('avisa si no se pudo cargar y deja reintentar', async () => {

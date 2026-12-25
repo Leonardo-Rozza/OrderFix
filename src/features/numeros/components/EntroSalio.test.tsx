@@ -31,6 +31,15 @@ describe('Entró, salió y diferencia', () => {
     expect(screen.queryByText('Diferencia')).not.toBeInTheDocument();
   });
 
+  it.each([0, 2])('lleva al cierre de caja solo si está disponible (%s salidas)', (cantidad) => {
+    const datos = caja(1000, { total: cantidad * 100, cantidad });
+    const { unmount } = renderWithProviders(<EntroSalio caja={datos} conCierre />);
+    expect(screen.getByRole('link', { name: 'Cierre de caja' })).toHaveAttribute('href', '/salidas/cierre');
+    unmount();
+    mostrar(datos);
+    expect(screen.queryByRole('link', { name: 'Cierre de caja' })).not.toBeInTheDocument();
+  });
+
   it.each([null, undefined])('no muestra nada si el servidor no manda las salidas (%s)', (salidas) => {
     mostrar(caja(1000, salidas));
     expect(screen.queryByRole('region')).not.toBeInTheDocument();

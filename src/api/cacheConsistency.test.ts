@@ -11,7 +11,9 @@ import {
   reconcilePresupuestoChanged,
   reconcileReparacionDeleted,
   reconcileReparacionChanged,
+  reconcileSalidaChanged,
   reconcileSuscripcionDegraded,
+  reconcileVentaChanged,
 } from './cacheConsistency';
 import { queryKeys } from './queryKeys';
 
@@ -332,5 +334,18 @@ describe('repair email cache consistency', () => {
     expect(client.getQueryState(current)).toBeUndefined();
     expect(client.getQueryState(older)).toBeUndefined();
     expect(client.getQueryState(other)).toBeDefined();
+  });
+});
+
+describe('el efectivo de la caja', () => {
+  it.each([
+    ['un cobro', (client: QueryClient) => reconcileCobroChanged(client, 13)],
+    ['una venta', reconcileVentaChanged],
+    ['una salida', reconcileSalidaChanged],
+  ])('se vuelve a leer después de %s', async (_, reconciliar) => {
+    const client = createClient();
+    seed(client, queryKeys.arqueos.actual);
+    await reconciliar(client);
+    expect(isInvalidated(client, queryKeys.arqueos.actual)).toBe(true);
   });
 });

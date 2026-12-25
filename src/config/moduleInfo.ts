@@ -40,6 +40,10 @@ export const MODULE_INFO = {
     title: 'Qué hace Salidas',
     text: 'Acá registrás lo que sale del taller: mercadería, envíos, alquiler, sueldos o lo que retirás. En Cobros ves cuánto entró, cuánto salió y la diferencia. Una compra no suma stock (eso se carga en Inventario) y las salidas no cambian tu ganancia: ahí el costo de cada repuesto ya se cuenta cuando lo usás o lo vendés. No se editan ni se borran: si hay un error, se anulan con el motivo. Los sueldos y los retiros los registra solo el titular, y un empleado ve solo las suyas de hoy. No paga nada ni se conecta con tu banco. Es parte del plan PRO.',
   },
+  cierreCaja: {
+    title: 'Qué hace Cierre de caja',
+    text: 'Acá comparás el efectivo que contás con el que tendría que haber: lo que quedó en el conteo anterior, más los cobros en efectivo, menos las salidas en efectivo. Transferencias, tarjetas y MercadoPago no entran. Cerrás cuando querés, y cada cierre cuenta desde el anterior, aunque hayan pasado varios días. El resultado depende de que esté todo registrado: si falta anotar un cobro, va a sobrar. Un empleado puede cerrar la caja, pero no ve cuánto tendría que haber ni si faltó; eso lo ve un administrador. Un cierre no se edita: si está mal, se anula el último con el motivo. Es parte del plan PRO.',
+  },
   empleados: {
     title: 'Qué muestra Empleados',
     text: 'Acá gestionás a las personas que usan el taller con vos: si están activas y si ya confirmaron el email. Solo el titular puede invitar o desactivar empleados. Un empleado nuevo recibe un email para crear su contraseña. Sumar empleados es parte del plan PRO.',

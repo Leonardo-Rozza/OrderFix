@@ -63,7 +63,8 @@ export const useFunciones = (enabled = true) => {
     empleadosMultiples: contratoValido && funciones.empleadosMultiples === true,
     ventas: contratoValido && funciones.ventas === true,
     salidas: contratoValido && funciones.salidas === true,
-    /** Sin PRO: inventario, cobros, ventas y salidas se pueden ver pero no modificar. */
+    arqueos: contratoValido && funciones.arqueos === true,
+    /** Sin PRO: inventario, cobros, ventas, salidas y cierres de caja se pueden ver pero no modificar. */
     soloLectura: contratoValido && query.data?.soloLectura === true,
     isLoading: query.isPending,
     isError: query.isError || (query.isSuccess && funciones == null),

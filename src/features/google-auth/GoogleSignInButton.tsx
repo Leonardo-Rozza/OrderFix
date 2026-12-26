@@ -97,7 +97,7 @@ export const GoogleSignInButton = ({ onCredential, disabled = false, variant = '
       <div role="alert" className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3 text-[13px] leading-snug text-text-2">
         <p className="m-0">{FAILURE_TEXT[status]}</p>
         <button type="button" onClick={() => { setStatus('loading'); setAttempt((n) => n + 1); }}
-          className="min-h-11 self-start rounded-xl border border-border-strong px-4 text-[13px] font-bold text-text">
+          className="min-h-11 self-start rounded-btn border border-border-strong px-4 text-[13px] font-bold text-text">
           Reintentar
         </button>
       </div>

@@ -87,7 +87,7 @@ export const TopBar = ({ accountMode = false, restricted = false, previewMode = 
               onClick={() => navigate('/reparaciones?nuevo=1')}
               aria-label="Nueva reparación"
               title="Nueva reparación"
-              className={`inline-flex h-11 min-w-11 items-center justify-center rounded-md bg-primary px-3 text-primary-fg transition hover:bg-primary-hover ${focusRing}`}
+              className={`inline-flex h-11 min-w-11 items-center justify-center rounded-btn bg-primary px-3 text-primary-fg transition hover:bg-primary-hover ${focusRing}`}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
                 <path d="M12 5v14M5 12h14" />

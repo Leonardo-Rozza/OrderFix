@@ -71,7 +71,7 @@ export const GananciaCard = ({ reparacion: rep, onCargarCosto }: Props) => {
                       type="button"
                       onClick={() => onCargarCosto(repuesto)}
                       aria-label={`Cargar costo de ${repuesto.nombre}`}
-                      className="inline-flex min-h-11 touch-manipulation items-center rounded-md border border-border-strong bg-surface px-3 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0"
+                      className="inline-flex min-h-11 touch-manipulation items-center rounded-btn border border-border-strong bg-surface px-3 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0"
                     >
                       Cargar costo
                     </button>

@@ -8,10 +8,10 @@ type Variante = 'tarjeta' | 'lista' | 'detalle';
 const BASE = 'inline-flex touch-manipulation items-center gap-1.5 font-bold transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60';
 
 const CLASES: Record<Variante, string> = {
-  tarjeta: `${BASE} ml-auto min-h-11 max-w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-[12px] text-text-2 hover:border-primary hover:text-primary`,
+  tarjeta: `${BASE} ml-auto min-h-11 max-w-full rounded-btn border border-border-strong bg-surface px-3 py-2 text-[12px] text-text-2 hover:border-primary hover:text-primary`,
   // On phones the button is plain text on its own line; from lg it is the small bordered button of the column.
-  lista: `${BASE} pointer-events-auto min-h-11 rounded-lg px-2 text-[13px] text-text-2 hover:text-primary lg:min-h-8 lg:border lg:border-border-strong lg:bg-surface lg:px-3 lg:text-[12px]`,
-  detalle: `${BASE} mb-2.5 min-h-11 w-full justify-center rounded-lg bg-primary py-3 text-[14px] text-primary-fg shadow-sm hover:bg-primary-hover sm:min-h-0`,
+  lista: `${BASE} pointer-events-auto min-h-11 rounded-btn px-2 text-[13px] text-text-2 hover:text-primary lg:min-h-8 lg:border lg:border-border-strong lg:bg-surface lg:px-3 lg:text-[12px]`,
+  detalle: `${BASE} mb-2.5 min-h-11 w-full justify-center rounded-btn bg-primary py-3 text-[14px] text-primary-fg shadow-sm hover:bg-primary-hover sm:min-h-0`,
 };
 
 /**

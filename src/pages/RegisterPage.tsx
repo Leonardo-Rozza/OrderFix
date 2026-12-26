@@ -159,7 +159,7 @@ export const RegisterPage = () => {
               <div role="alert" className="rounded-xl bg-danger-soft p-3 text-[13px] text-danger-fg">
                 <p>No pudimos cargar los documentos legales, por eso no podemos crear tu taller todavía.</p>
                 <button type="button" onClick={() => void legal.refetch()} disabled={legal.isFetching}
-                  className="mt-2 min-h-11 rounded-xl border border-border-strong bg-surface px-4 text-[13px] font-bold text-text">
+                  className="mt-2 min-h-11 rounded-btn border border-border-strong bg-surface px-4 text-[13px] font-bold text-text">
                   Reintentar
                 </button>
               </div>

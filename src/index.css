@@ -37,9 +37,11 @@
   --shadow-lg: 0 18px 48px rgba(22, 23, 26, .16);
   --ring: rgba(194, 65, 12, .28);
   --selection: rgba(194, 65, 12, .22);
-  /* Radius scale, strictly increasing: controls (inputs, buttons) = md 12px,
+  /* Radius scale, strictly increasing: controls (inputs, selects) = md 12px,
      cards and panels = 2xl 18px (the `card` class). Tailwind's rounded-* map to these. */
   --r-sm: 8px; --r-md: 12px; --r-lg: 14px; --r-xl: 16px; --r-2xl: 18px;
+  /* Action buttons: a pill at every height, and still a button when the text takes two lines. */
+  --r-btn: 28px;
 }
 
 [data-theme="dark"] {
@@ -120,6 +122,7 @@
   --radius-lg: var(--r-lg);
   --radius-xl: var(--r-xl);
   --radius-2xl: var(--r-2xl);
+  --radius-btn: var(--r-btn);
 
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);

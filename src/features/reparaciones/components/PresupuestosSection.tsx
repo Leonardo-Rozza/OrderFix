@@ -51,7 +51,7 @@ export const PresupuestosSection = ({
         disabled={!presupuestosSuccess}
         aria-disabled={!editable || undefined}
         aria-describedby={editable ? undefined : 'presupuestos-cerrada'}
-        className={`${editable ? '' : 'cursor-not-allowed opacity-50 '}inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50`}
+        className={`${editable ? '' : 'cursor-not-allowed opacity-50 '}inline-flex items-center gap-1 rounded-btn border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50`}
       >
         <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 5v14M5 12h14" />
@@ -148,7 +148,7 @@ export const PresupuestosSection = ({
                   aria-describedby={editable ? undefined : 'presupuestos-cerrada'}
                   title={editable ? undefined : MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA}
                   onClick={() => { if (editable) onResponder(p.id, 'aprobar'); }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-success transition hover:border-success disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-btn border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-success transition hover:border-success disabled:opacity-50"
                 >
                   Aprobar
                 </button>
@@ -159,7 +159,7 @@ export const PresupuestosSection = ({
                   aria-describedby={editable ? undefined : 'presupuestos-cerrada'}
                   title={editable ? undefined : MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA}
                   onClick={() => { if (editable) onResponder(p.id, 'rechazar'); }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-danger hover:text-danger disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-btn border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-danger hover:text-danger disabled:opacity-50"
                 >
                   Rechazar
                 </button>
@@ -182,7 +182,7 @@ export const PresupuestosSection = ({
                   aria-describedby={editable ? undefined : 'presupuestos-cerrada'}
                   title={editable ? undefined : MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA}
                   onClick={() => { if (editable) onRepresupuestar(p.id); }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-btn border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:opacity-50"
                 >
                   <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6" />

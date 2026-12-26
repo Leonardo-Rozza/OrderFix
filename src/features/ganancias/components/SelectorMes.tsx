@@ -12,7 +12,7 @@ interface Props {
   rango?: { desde: string; hasta: string };
 }
 
-const clase = 'grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-md border border-border-strong bg-surface text-text transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-surface';
+const clase = 'grid h-11 w-11 shrink-0 touch-manipulation place-items-center rounded-btn border border-border-strong bg-surface text-text transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-surface';
 
 const Chevron = ({ direccion }: { direccion: 'izquierda' | 'derecha' }) => (
   <svg viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -6,7 +6,7 @@ const MOTIVO_CONTRATACION_APAGADA = 'La contratación de PRO no está disponible
 const SE_RENUEVA = 'Se cobra todos los meses por Mercado Pago hasta que canceles. Cancelás cuando quieras desde esta pantalla.';
 const MES_DESDE_HOY = 'Si pagás hoy, tu mes empieza hoy: los días de prueba que te quedan no se suman.';
 
-const botonContratar = 'min-h-11 w-full rounded-xl bg-primary py-3 text-[14px] font-bold text-primary-fg';
+const botonContratar = 'min-h-11 w-full rounded-btn bg-primary py-3 text-[14px] font-bold text-primary-fg';
 const nota = 'text-[12.5px] leading-relaxed text-text-2';
 
 interface Props {

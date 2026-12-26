@@ -193,7 +193,7 @@ export const EquiposPage = () => {
                   title="Editar"
                   onClick={() => openEdit(e)}
                   disabled={refreshing}
-                  className="absolute right-16 top-4 z-20 grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 opacity-100 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-wait disabled:opacity-60 sm:h-8 sm:w-8 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:right-[52px]"
+                  className="absolute right-16 top-4 z-20 grid h-11 w-11 place-items-center rounded-btn border border-border-strong bg-surface text-text-2 opacity-100 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-wait disabled:opacity-60 sm:h-8 sm:w-8 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:right-[52px]"
                 >
                   <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
@@ -206,7 +206,7 @@ export const EquiposPage = () => {
                   motivo={motivoEliminar}
                   onMotivo={(motivo) => setMotivoTocado(motivo ? { equipoId: e.id, motivo } : null)}
                   disabled={refreshing}
-                  className={`absolute right-4 top-4 z-20 grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface opacity-100 transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-wait disabled:opacity-60 sm:h-8 sm:w-8 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 ${
+                  className={`absolute right-4 top-4 z-20 grid h-11 w-11 place-items-center rounded-btn border border-border-strong bg-surface opacity-100 transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-wait disabled:opacity-60 sm:h-8 sm:w-8 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 ${
                     motivoEliminar ? 'cursor-not-allowed text-text-3' : 'text-text-2 hover:border-danger hover:text-danger'
                   }`}
                 >

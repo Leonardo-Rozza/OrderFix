@@ -21,7 +21,7 @@ interface Props {
 /** El mes anterior llevado a precios de hoy es una estimación: los centavos no dicen nada. */
 const montoEstimado = (monto: number) => formatMoney(Math.round(monto));
 
-const botonSecundario = 'inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-[13px] font-bold text-text transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:w-auto sm:self-start';
+const botonSecundario = 'inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-btn border border-border-strong bg-surface px-4 py-2 text-[13px] font-bold text-text transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:w-auto sm:self-start';
 
 const estilo: Record<DireccionVariacion, { color: string; simbolo: string }> = {
   sube: { color: 'text-success', simbolo: '↑' },
@@ -74,7 +74,7 @@ const FaltaParaGanancia = ({ datos, mes, onIrAlMes }: Omit<Props, 'onEstimar'> &
           <button
             type="button"
             onClick={() => onIrAlMes(anterior)}
-            className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-md border border-border-strong bg-surface px-4 py-2 text-[13px] font-bold text-text transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:w-auto sm:self-start"
+            className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-btn border border-border-strong bg-surface px-4 py-2 text-[13px] font-bold text-text transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:w-auto sm:self-start"
           >
             Ir a {nombreMes(anterior)} y cargar los costos
           </button>

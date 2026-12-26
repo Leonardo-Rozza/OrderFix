@@ -27,7 +27,7 @@ interface Props {
 }
 
 const botonBase =
-  'inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 text-[13px] font-bold text-text-2 transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:h-8 sm:min-h-0 sm:w-8 sm:px-0';
+  'inline-flex min-h-11 touch-manipulation items-center justify-center gap-1.5 rounded-btn border border-border-strong bg-surface px-3 text-[13px] font-bold text-text-2 transition focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:h-8 sm:min-h-0 sm:w-8 sm:px-0';
 
 const Icono = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 24 24" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

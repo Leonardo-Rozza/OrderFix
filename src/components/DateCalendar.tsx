@@ -60,8 +60,8 @@ export default function DateCalendar({ value, min, max, onSelect }: Props) {
         }}
       />
       <div className="mt-2 flex justify-between gap-2 border-t border-border pt-2">
-        <button type="button" onClick={() => onSelect('')} className="min-h-11 rounded-md px-3 text-[13px] font-semibold text-text-2 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]">Limpiar fecha</button>
-        <button type="button" onClick={() => onSelect(todayValue)} disabled={!!dateInputError(todayValue, { min, max })} className="min-h-11 rounded-md px-3 text-[13px] font-bold text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-40">Hoy</button>
+        <button type="button" onClick={() => onSelect('')} className="min-h-11 rounded-btn px-3 text-[13px] font-semibold text-text-2 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]">Limpiar fecha</button>
+        <button type="button" onClick={() => onSelect(todayValue)} disabled={!!dateInputError(todayValue, { min, max })} className="min-h-11 rounded-btn px-3 text-[13px] font-bold text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-40">Hoy</button>
       </div>
     </>
   );

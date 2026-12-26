@@ -15,7 +15,7 @@ interface Props {
 const porcentaje = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
 
 const boton =
-  'inline-flex min-h-11 touch-manipulation items-center justify-center rounded-md border border-border-strong bg-surface px-3 text-[13px] font-bold text-text transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0 sm:py-1.5';
+  'inline-flex min-h-11 touch-manipulation items-center justify-center rounded-btn border border-border-strong bg-surface px-3 text-[13px] font-bold text-text transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0 sm:py-1.5';
 
 /** Debajo del precio de venta: lo que conviene cobrar según el costo. Nunca lo aplica solo. */
 export const SugerenciaPrecio = ({ costo, recargo, precioActual, onUsar, onDefinir }: Props) => {

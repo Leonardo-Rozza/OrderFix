@@ -66,7 +66,7 @@ export const CobrosSection = ({
         onClick={(event) => {
           if (!cobrosSuccess) event.preventDefault();
         }}
-        className={`inline-flex min-h-11 items-center gap-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-[12.5px] font-bold text-text-2 transition sm:min-h-0 sm:px-2.5 sm:py-1 ${cobrosSuccess ? 'hover:border-primary hover:text-primary' : 'pointer-events-none opacity-50'}`}
+        className={`inline-flex min-h-11 items-center gap-1 rounded-btn border border-border-strong bg-surface px-3 py-2 text-[12.5px] font-bold text-text-2 transition sm:min-h-0 sm:px-2.5 sm:py-1 ${cobrosSuccess ? 'hover:border-primary hover:text-primary' : 'pointer-events-none opacity-50'}`}
       >
         Resumen digital
       </Link>
@@ -75,7 +75,7 @@ export const CobrosSection = ({
           onClick={() => onRegistrar()}
           motivo={motivoPlan}
           onMotivo={onMotivo}
-          className="inline-flex min-h-11 cursor-not-allowed items-center gap-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-[12.5px] font-bold text-text-2 opacity-60 sm:min-h-0 sm:px-2.5 sm:py-1"
+          className="inline-flex min-h-11 cursor-not-allowed items-center gap-1 rounded-btn border border-border-strong bg-surface px-3 py-2 text-[12.5px] font-bold text-text-2 opacity-60 sm:min-h-0 sm:px-2.5 sm:py-1"
         >
           Registrar cobro
         </BotonConMotivo>
@@ -96,7 +96,7 @@ export const CobrosSection = ({
                 ? 'La reparación no tiene pendiente de cobro'
                 : undefined
           }
-          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-border-strong bg-surface px-3 py-2 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-2.5 sm:py-1"
+          className="inline-flex min-h-11 items-center gap-1 rounded-btn border border-border-strong bg-surface px-3 py-2 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 sm:px-2.5 sm:py-1"
         >
           <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 5v14M5 12h14" />
@@ -213,7 +213,7 @@ export const CobrosSection = ({
                     onClick={() => onAnular(c)}
                     motivo={motivoPlan}
                     onMotivo={onMotivo}
-                    className="grid h-11 w-11 shrink-0 cursor-not-allowed place-items-center rounded-lg border border-border-strong bg-surface text-text-2 opacity-60 sm:h-8 sm:w-8"
+                    className="grid h-11 w-11 shrink-0 cursor-not-allowed place-items-center rounded-btn border border-border-strong bg-surface text-text-2 opacity-60 sm:h-8 sm:w-8"
                   >
                     <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
@@ -225,7 +225,7 @@ export const CobrosSection = ({
                     aria-label={`Anular cobro de ${formatMoney(c.monto)} del ${formatDate(c.fecha)}`}
                     title="Anular cobro"
                     onClick={() => onAnular(c)}
-                    className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 opacity-100 transition hover:border-danger hover:text-danger focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:h-8 sm:w-8 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-btn border border-border-strong bg-surface text-text-2 opacity-100 transition hover:border-danger hover:text-danger focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:h-8 sm:w-8 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
                   >
                     <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />

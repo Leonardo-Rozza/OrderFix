@@ -108,7 +108,7 @@ export const ReparacionesEstadoZona = ({
               onClick={() => void refetch()}
               disabled={isFetching}
               aria-label={`Actualizar ${meta.label}`}
-              className="mt-2 inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-lg border border-warning px-3 py-2 font-bold transition hover:bg-surface focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
+              className="mt-2 inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-btn border border-warning px-3 py-2 font-bold transition hover:bg-surface focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
             >
               Actualizar
             </button>
@@ -160,7 +160,7 @@ export const ReparacionesEstadoZona = ({
                   onClick={loadNextPage}
                   disabled={interactionsDisabled || isFetching}
                   aria-label={`Reintentar carga en ${meta.label}`}
-                  className="mt-2 inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-lg border border-danger px-3 py-2 font-bold transition hover:bg-surface focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
+                  className="mt-2 inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-btn border border-danger px-3 py-2 font-bold transition hover:bg-surface focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
                 >
                   Reintentar
                 </button>
@@ -180,7 +180,7 @@ export const ReparacionesEstadoZona = ({
                   disabled={interactionsDisabled || isFetching}
                   aria-busy={isFetchingNextPage}
                   aria-label={`Cargar ${nextBatchSize} reparaciones más en ${meta.label}`}
-                  className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-lg border border-primary bg-primary-soft px-3 py-2 text-[12px] font-extrabold text-primary-soft-fg transition hover:bg-primary hover:text-primary-fg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
+                  className="inline-flex min-h-11 w-full touch-manipulation items-center justify-center rounded-btn border border-primary bg-primary-soft px-3 py-2 text-[12px] font-extrabold text-primary-soft-fg transition hover:bg-primary hover:text-primary-fg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0"
                 >
                   {isFetchingNextPage ? 'Cargando más…' : `Cargar ${nextBatchSize} más`}
                 </button>

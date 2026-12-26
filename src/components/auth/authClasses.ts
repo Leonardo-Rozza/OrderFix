@@ -4,7 +4,7 @@ export const authField =
 export const authLabel = 'auth-mono mb-2 short:mb-1 block text-xs short:text-[11px] uppercase tracking-[0.1em] text-text-2';
 export const authError = 'mt-1.5 short:mt-1 text-[12.5px] short:text-xs text-danger-fg';
 export const authButton =
-  'inline-flex h-[54px] short:h-11 w-full items-center justify-center gap-2.5 rounded-xl bg-primary px-4 text-base short:text-[15px] font-bold tracking-[0.02em] text-primary-fg transition hover:bg-primary-hover hover:text-primary-fg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex h-[54px] short:h-11 w-full items-center justify-center gap-2.5 rounded-btn bg-primary px-4 text-base short:text-[15px] font-bold tracking-[0.02em] text-primary-fg transition hover:bg-primary-hover hover:text-primary-fg focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60';
 export const authNotice = 'rounded-xl border border-border bg-surface p-3 short:p-2.5 text-sm short:text-[13px] leading-6 short:leading-5 text-text-2';
 export const authEyebrow = 'auth-mono text-xs uppercase tracking-[0.12em] text-primary';
 export const authTitle = 'm-0 text-[34px] short:text-[26px] font-bold leading-tight tracking-[-0.01em]';
@@ -17,4 +17,4 @@ export const authFieldError = authField.replace('border-border-strong', 'border-
 export const authHeading = 'm-0 text-[28px] short:text-[24px] font-bold leading-tight tracking-[-0.01em]';
 /** Outline twin of `authButton`: same height, radius and type, for "Continuar con Google". */
 export const authGoogleButton =
-  'inline-flex h-[54px] short:h-11 w-full items-center justify-center gap-3 rounded-xl border border-border-strong bg-surface px-4 text-base short:text-[15px] font-bold tracking-[0.02em] text-text transition hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60';
+  'inline-flex h-[54px] short:h-11 w-full items-center justify-center gap-3 rounded-btn border border-border-strong bg-surface px-4 text-base short:text-[15px] font-bold tracking-[0.02em] text-text transition hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60';

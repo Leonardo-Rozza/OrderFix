@@ -44,7 +44,7 @@ export const AccountNameForm = ({ username }: { username: string }) => {
           motivo={sinCambios && !error ? MOTIVO_SIN_CAMBIOS : null}
           onMotivo={setMotivo}
           onClick={() => guardar()}
-          className="inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 py-2.5 text-[14px] font-bold text-primary-fg shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60 aria-disabled:opacity-60 sm:min-h-0"
+          className="inline-flex min-h-11 items-center justify-center rounded-btn bg-primary px-4 py-2.5 text-[14px] font-bold text-primary-fg shadow-sm transition hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-60 aria-disabled:opacity-60 sm:min-h-0"
         >
           {update.isPending ? 'Guardando…' : 'Guardar nombre'}
         </BotonConMotivo>

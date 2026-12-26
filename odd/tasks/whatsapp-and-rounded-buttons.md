@@ -17,8 +17,8 @@ TDD on (Vitest). Native review off in this clone. Publishing needs its own yes.
 
 ## Tasks
 - [x] W1 `BotonWhatsapp` in the repair, the customers to notify, the customer card, the sales summary and the customer page.
-- [ ] W2 Radius of the action buttons in the app, the sign-in screens and the public site.
-- [ ] W3 A cross that is easy to see on the chosen photos.
+- [x] W2 Radius of the action buttons in the app, the sign-in screens and the public site.
+- [x] W3 A cross that is easy to see on the chosen photos.
 - [ ] W4 Full checks, browser tests, a look at phone and desktop size.
 
 ## Known limits

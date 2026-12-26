@@ -105,7 +105,7 @@ export const CostoConMoneda = ({
             <button
               type="button"
               onClick={onConfigurarDolar}
-              className="inline-flex min-h-11 touch-manipulation items-center rounded-md border border-border-strong bg-surface px-3 text-[13px] font-bold text-text transition hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0 sm:py-1.5"
+              className="inline-flex min-h-11 touch-manipulation items-center rounded-btn border border-border-strong bg-surface px-3 text-[13px] font-bold text-text transition hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:min-h-0 sm:py-1.5"
             >
               Cargar mi dólar
             </button>

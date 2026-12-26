@@ -1,7 +1,7 @@
 /** Class names shared by the public pages. */
 
 const btnBase =
-  'inline-flex min-h-[52px] items-center justify-center rounded-xl px-6 text-base font-bold tracking-[0.02em] transition-colors';
+  'inline-flex min-h-[52px] items-center justify-center rounded-btn px-6 text-base font-bold tracking-[0.02em] transition-colors';
 export const ctaPrimary = `${btnBase} bg-primary text-primary-fg hover:bg-primary-hover hover:text-primary-fg`;
 export const ctaGhost = `${btnBase} border border-border-strong text-text hover:border-primary hover:text-text`;
 export const container = 'mx-auto w-full max-w-[1120px] px-4 sm:px-8';

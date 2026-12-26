@@ -17,7 +17,7 @@ export const PublicHeader = () => (
     </nav>
     <nav aria-label="Acceso" className="ml-auto flex items-center gap-1 sm:gap-3">
       <Link to="/login" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-2 text-[15px] font-semibold text-text hover:text-primary sm:px-4">Entrar</Link>
-      <Link to="/register" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-primary px-3 text-[15px] font-bold text-primary-fg hover:bg-primary-hover hover:text-primary-fg sm:px-4">Probar gratis</Link>
+      <Link to="/register" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-btn bg-primary px-3 text-[15px] font-bold text-primary-fg hover:bg-primary-hover hover:text-primary-fg sm:px-4">Probar gratis</Link>
     </nav>
   </header>
 );

@@ -42,8 +42,8 @@ const DAY_MS = 86_400_000;
 /** Inclusive number of days. The noon hour in `parseCalendarDate` keeps daylight saving from skewing it. */
 const countDays = (from: Date, to: Date) => Math.round((to.getTime() - from.getTime()) / DAY_MS) + 1;
 
-const ghostButton = 'min-h-11 rounded-md px-3 text-[13px] font-semibold text-text-2 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]';
-const primaryButton = 'min-h-11 rounded-md bg-primary px-4 text-[13px] font-bold text-primary-fg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-40';
+const ghostButton = 'min-h-11 rounded-btn px-3 text-[13px] font-semibold text-text-2 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]';
+const primaryButton = 'min-h-11 rounded-btn bg-primary px-4 text-[13px] font-bold text-primary-fg hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-40';
 
 const monthStart = (date: Date) => {
   const first = new Date(date);

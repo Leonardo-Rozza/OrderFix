@@ -62,7 +62,7 @@ export const RepuestosSection = ({
           disabled={!repuestosSuccess}
           aria-disabled={!editable || undefined}
           aria-describedby={editable ? undefined : 'repuestos-cerrada'}
-          className={`${editable ? '' : 'cursor-not-allowed opacity-50 '}inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50`}
+          className={`${editable ? '' : 'cursor-not-allowed opacity-50 '}inline-flex items-center gap-1 rounded-btn border border-border-strong bg-surface px-2.5 py-1 text-[12.5px] font-bold text-text-2 transition hover:border-primary hover:text-primary disabled:cursor-not-allowed disabled:opacity-50`}
         >
           <svg viewBox="0 0 24 24" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 5v14M5 12h14" />
@@ -127,7 +127,7 @@ export const RepuestosSection = ({
                   aria-disabled={!editable || undefined}
                   aria-describedby={editable ? undefined : 'repuestos-cerrada'}
                   onClick={() => { if (editable) onEditar(rp); }}
-                  className={`${editable ? '' : 'cursor-not-allowed opacity-50 '}grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:h-8 sm:w-8`}
+                  className={`${editable ? '' : 'cursor-not-allowed opacity-50 '}grid h-11 w-11 place-items-center rounded-btn border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:h-8 sm:w-8`}
                 >
                   <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
                     <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
@@ -140,7 +140,7 @@ export const RepuestosSection = ({
                     aria-disabled={!editable || undefined}
                     aria-describedby={editable ? undefined : 'repuestos-cerrada'}
                     onClick={() => { if (editable) onEliminar(rp); }}
-                    className={`${editable ? '' : 'cursor-not-allowed opacity-50 '}grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-danger hover:text-danger focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:h-8 sm:w-8`}
+                    className={`${editable ? '' : 'cursor-not-allowed opacity-50 '}grid h-11 w-11 place-items-center rounded-btn border border-border-strong bg-surface text-text-2 transition hover:border-danger hover:text-danger focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] sm:h-8 sm:w-8`}
                   >
                     <svg viewBox="0 0 24 24" width={13} height={13} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
                       <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />

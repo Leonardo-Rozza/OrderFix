@@ -30,7 +30,7 @@ export const Pagination = ({ meta, onChange, disabled = false }: Props) => {
             type="button"
             onClick={() => onChange(page - 1)}
             disabled={disabled || primera}
-            className="grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-40 disabled:hover:border-border-strong disabled:hover:text-text-2 sm:h-8 sm:w-8"
+            className="grid h-11 w-11 place-items-center rounded-btn border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-40 disabled:hover:border-border-strong disabled:hover:text-text-2 sm:h-8 sm:w-8"
             aria-label="Anterior"
           >
             <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
@@ -44,7 +44,7 @@ export const Pagination = ({ meta, onChange, disabled = false }: Props) => {
             type="button"
             onClick={() => onChange(page + 1)}
             disabled={disabled || ultima}
-            className="grid h-11 w-11 place-items-center rounded-lg border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-40 disabled:hover:border-border-strong disabled:hover:text-text-2 sm:h-8 sm:w-8"
+            className="grid h-11 w-11 place-items-center rounded-btn border border-border-strong bg-surface text-text-2 transition hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)] disabled:opacity-40 disabled:hover:border-border-strong disabled:hover:text-text-2 sm:h-8 sm:w-8"
             aria-label="Siguiente"
           >
             <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">

@@ -37,7 +37,7 @@ export const EmailVerificationPreview = () => {
             description={section?.description ?? 'Conocé las secciones de tu taller antes de empezar.'}
           />
         </div>
-        <button type="button" disabled className="min-h-11 rounded-md bg-surface-3 px-5 text-sm font-bold text-text-3" aria-describedby="verification-preview-message">
+        <button type="button" disabled className="min-h-11 rounded-btn bg-surface-3 px-5 text-sm font-bold text-text-3" aria-describedby="verification-preview-message">
           {section?.action ?? 'Nueva reparación'}
         </button>
       </div>
@@ -84,7 +84,7 @@ export const UnverifiedSubscriptionPage = () => {
             ? `Renovación cancelada.${expiry ? ` Seguís con PRO hasta el ${expiry}.` : ' Seguís con PRO hasta el final del período que ya pagaste.'}`
             : 'Tu suscripción PRO está activa.'
           : canCancel ? detalleRenovacion(subscription.data).join(' ') : 'No tenés una suscripción PRO activa para cancelar.'}</p>
-        {canCancel && <button type="button" onClick={() => setConfirm(true)} className="mt-4 min-h-11 rounded-lg border border-border px-4 text-sm font-bold text-danger">{cancelLabel}</button>}
+        {canCancel && <button type="button" onClick={() => setConfirm(true)} className="mt-4 min-h-11 rounded-btn border border-border px-4 text-sm font-bold text-danger">{cancelLabel}</button>}
       </>}
     </section>
     <ConfirmDialog isOpen={confirm && canCancel} title={cancelLabel} message={subscription.data ? mensajeCancelar(subscription.data) : 'Se consultará el período vigente antes de confirmar.'} confirmLabel={cancelLabel} cancelLabel={active ? 'Seguir con PRO' : 'No cancelar'} loading={cancel.isPending} onClose={() => setConfirm(false)} onConfirm={async () => {

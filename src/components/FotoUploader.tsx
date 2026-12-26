@@ -64,15 +64,15 @@ export const FotoUploader = ({ id, value = [], onChange, disabled = false, onBus
 
   return (
     <div className="min-w-0 space-y-2">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-4">
         {value.map((file, index) => (
-          <div key={`${file.name}-${index}`} className="relative h-20 w-20">
-            <BlobImage blob={file} alt={`Foto local ${index + 1}`} className="h-20 w-20 rounded-lg object-cover" />
+          <div key={`${file.name}-${index}`} className="relative h-24 w-24">
+            <BlobImage blob={file} alt={`Foto local ${index + 1}`} className="h-24 w-24 rounded-lg object-cover" />
             <button type="button" disabled={disabled} aria-label={`Quitar foto ${index + 1}`} title="Quitar foto"
               className="absolute -right-2 -top-2 grid h-11 w-11 place-items-center disabled:opacity-50"
               onClick={() => onChange(value.filter((_, position) => position !== index))}>
               {/* El área que se toca es más grande que lo que se ve, para no tapar la foto. */}
-              <span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-full border border-border bg-surface text-sm leading-none text-text">×</span>
+              <span aria-hidden="true" className="grid h-7 w-7 place-items-center rounded-full bg-danger text-lg font-bold leading-none text-bg shadow-md ring-2 ring-surface">×</span>
             </button>
           </div>
         ))}

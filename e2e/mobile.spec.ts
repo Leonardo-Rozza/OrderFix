@@ -1536,6 +1536,36 @@ test('por avisar: sin nadie pendiente no hay fila en Inicio y la lista lo dice',
   await expectNoHorizontalOverflow(page);
 });
 
+test('presupuesto nuevo a 320 px: alcanza con el total, ninguna lista se abre sola y el desglose entra', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await seedAuth(context);
+  await mockApi(page, { reparacionDetalle: { estado: 'EN_DIAGNOSTICO', fechaEntrega: null } });
+  let body: unknown;
+  await page.route((url) => url.pathname === '/api/reparaciones/1/presupuestos', async (route) => {
+    if (route.request().method() !== 'POST') return route.fulfill({ json: [] });
+    body = route.request().postDataJSON();
+    return route.fulfill({ status: 201, json: { id: 20 } });
+  });
+  await page.goto('/reparaciones/1');
+  await page.getByRole('button', { name: 'Nuevo', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nuevo presupuesto' });
+  await expect(dialog.getByLabel('Precio total', { exact: true })).toBeVisible();
+  await expect(page.locator('select:focus')).toHaveCount(0);
+  await expectNoHorizontalOverflow(page);
+
+  await dialog.getByRole('button', { name: 'Con desglose' }).click();
+  await dialog.getByLabel('Tipo de ítem').selectOption('REPUESTO');
+  await expect(dialog.getByLabel('Detalle', { exact: true })).toBeVisible();
+  await expectNoHorizontalOverflow(page);
+  await expectDialogButtons(dialog);
+
+  await dialog.getByRole('button', { name: 'Precio total' }).click();
+  await dialog.getByLabel('Precio total', { exact: true }).fill('50000');
+  await dialog.getByRole('button', { name: 'Crear presupuesto' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(body).toMatchObject({ items: [{ tipoItem: 'SIN_DESGLOSE', cantidad: 1, precioUnitario: 50000 }] });
+});
+
 test('fotos del equipo a 320 px: se ve la sección, se agrega una foto y se abre en grande', async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await seedAuth(context);
@@ -1598,8 +1628,9 @@ test('fotos del equipo a 320 px: se ve la sección, se agrega una foto y se abre
   await dialog.getByRole('checkbox').check();
   await expectNoHorizontalOverflow(page);
   await dialog.getByRole('button', { name: 'Confirmar y guardar fotos' }).click();
+  // Se guarda detrás: el diálogo ya se cerró.
   await expect(dialog).toHaveCount(0);
-  expect(payload?.momento).toBe('INGRESO');
+  await expect.poll(() => payload?.momento).toBe('INGRESO');
 
   await arrival.getByRole('button', { name: /Ver foto 1 de cómo llegó/ }).click();
   const viewer = page.getByRole('dialog', { name: 'Cómo llegó · foto 1 de 1' });

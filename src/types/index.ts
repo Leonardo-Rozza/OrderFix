@@ -237,7 +237,8 @@ export interface Foto {
 // ========== PRESUPUESTOS ==========
 export type PresupuestoEstado = 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'VENCIDO';
 export type TipoPresupuesto = 'ORIGINAL' | 'ADICIONAL';
-export type TipoItemPresupuesto = 'MANO_DE_OBRA' | 'REPUESTO';
+/** SIN_DESGLOSE: un precio total cerrado, siempre como única línea. */
+export type TipoItemPresupuesto = 'MANO_DE_OBRA' | 'REPUESTO' | 'SIN_DESGLOSE';
 export type CalidadRepuesto = 'ORIGINAL' | 'ALTERNATIVO' | 'USADO_REACONDICIONADO';
 
 export interface PresupuestoItem {

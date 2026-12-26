@@ -297,10 +297,9 @@ export const Modal = ({
     const panel = panelRef.current;
     if (!panel) return;
     const body = panel.querySelector<HTMLElement>('[data-modal-body]');
-    const initialFocus = initialFocusRef?.current
-      ?? (body ? getFocusable(body)[0] : undefined)
-      ?? getFocusable(panel)[0]
-      ?? panel;
+    const first = (body ? getFocusable(body)[0] : undefined) ?? getFocusable(panel)[0];
+    // En iOS enfocar un `select` lo despliega sin que nadie lo haya tocado: ahí el foco queda en el diálogo.
+    const initialFocus = initialFocusRef?.current ?? (first instanceof HTMLSelectElement ? panel : first) ?? panel;
     // Un panel entra desde fuera de la pantalla: seguir al foco lo haría saltar.
     initialFocus.focus({ preventScroll: isSheet });
   }, [effectiveSuspended, initialFocusRef, isOpen, isSheet]);

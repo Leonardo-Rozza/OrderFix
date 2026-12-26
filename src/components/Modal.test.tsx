@@ -341,6 +341,16 @@ describe('Modal', () => {
     expect(focusSpy).not.toHaveBeenCalled();
   });
 
+  it('no enfoca una lista al abrir: en el iPhone eso la despliega sola', () => {
+    render(
+      <Modal isOpen onClose={vi.fn()} title="Nuevo">
+        <select aria-label="Tipo"><option>Uno</option></select>
+        <input aria-label="Detalle" />
+      </Modal>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Nuevo' })).toHaveFocus();
+  });
+
   it('respeta el foco inicial explícito', async () => {
     const safeActionRef = createRef<HTMLButtonElement>();
     render(

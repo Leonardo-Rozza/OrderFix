@@ -29,6 +29,17 @@ const renderSection = (presupuestos: Presupuesto[], onResponder = vi.fn()) => {
   return onResponder;
 };
 
+describe('PresupuestosSection — sin desglose', () => {
+  it('muestra el total y no una línea inventada', () => {
+    renderSection([budget({ total: 50000, manoDeObraTotal: 0, items: [
+      { descripcion: 'Precio total', cantidad: 1, precioUnitario: 50000, tipoItem: 'SIN_DESGLOSE', calidad: null },
+    ] })]);
+    expect(screen.getAllByText(/50\.000/)).toHaveLength(1);
+    expect(screen.getByText('Precio total, sin desglose')).toBeInTheDocument();
+    expect(screen.queryByText(/1×/)).not.toBeInTheDocument();
+  });
+});
+
 describe('PresupuestosSection — answering', () => {
   it('marks an older pending budget as replaced and offers no answer buttons for it', () => {
     // The list is newest first: id 2 is the latest.

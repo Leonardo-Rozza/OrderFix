@@ -6,7 +6,96 @@ import { server, API } from '../test/server';
 import { PresupuestoFormModal } from './PresupuestoFormModal';
 import { renderWithProviders } from '../test/renderWithProviders';
 
-describe('PresupuestoFormModal', () => {
+type Usuario = ReturnType<typeof userEvent.setup>;
+const conDesglose = (user: Usuario) => user.click(screen.getByRole('button', { name: 'Con desglose' }));
+const detalle = () => screen.getByLabelText(/^detalle/i);
+/** Contesta el alta y devuelve lo que se mandó. */
+const recibir = (reparacionId: number) => {
+  const recibido: { body?: Record<string, unknown> & { items: Array<Record<string, unknown>> } } = {};
+  server.use(http.post(`${API}/reparaciones/${reparacionId}/presupuestos`, async ({ request }) => {
+    recibido.body = (await request.json()) as typeof recibido.body;
+    return HttpResponse.json({ id: 20 }, { status: 201 });
+  }));
+  return recibido;
+};
+const crear = (user: Usuario) => user.click(screen.getByRole('button', { name: 'Crear presupuesto' }));
+
+describe('PresupuestoFormModal — precio total', () => {
+  it('abre con el precio total, sin enfocar ninguna lista, y crea el presupuesto con un solo dato', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const recibido = recibir(7);
+    renderWithProviders(<PresupuestoFormModal isOpen onClose={onClose} reparacionId={7} />);
+
+    expect(screen.getByRole('button', { name: 'Precio total' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByText('El cliente ve solo el total.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Precio total'), '50000');
+    await crear(user);
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(recibido.body).toEqual({
+      items: [{ descripcion: 'Precio total', cantidad: 1, precioUnitario: 50000, tipoItem: 'SIN_DESGLOSE' }],
+      tipo: 'ORIGINAL', validezDias: 7,
+    });
+  });
+
+  it('pide el precio y respeta el máximo', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={7} />);
+
+    await crear(user);
+    expect(await screen.findByText('Cargá el precio')).toBeInTheDocument();
+    // El propio campo no deja escribir más de ocho cifras, el máximo que se puede guardar.
+    await user.type(screen.getByLabelText('Precio total'), '123456789');
+    expect(screen.getByLabelText('Precio total')).toHaveValue('12.345.678');
+  });
+
+  it('cambiar de modo no ensucia el formulario ni arrastra errores del otro', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderWithProviders(<PresupuestoFormModal isOpen onClose={onClose} reparacionId={7} />);
+
+    await crear(user);
+    await screen.findByText('Cargá el precio');
+    await conDesglose(user);
+    expect(screen.queryByText('Cargá el precio')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+});
+
+describe('PresupuestoFormModal — con desglose', () => {
+  it('la mano de obra no exige detalle: si queda vacío, figura "Mano de obra"', async () => {
+    const user = userEvent.setup();
+    const recibido = recibir(7);
+    renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={7} />);
+
+    await conDesglose(user);
+    expect(screen.getByLabelText('Detalle (opcional)')).toHaveAttribute('placeholder', 'Mano de obra');
+    await user.type(screen.getByLabelText(/precio unitario/i), '35000');
+    await crear(user);
+
+    await waitFor(() => expect(recibido.body).toBeDefined());
+    expect(recibido.body!.items).toEqual([
+      { descripcion: 'Mano de obra', cantidad: 1, precioUnitario: 35000, tipoItem: 'MANO_DE_OBRA' },
+    ]);
+  });
+
+  it('un repuesto sí pide qué es, aunque también falte el precio, y al pasar a mano de obra deja de pedirlo', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={7} />);
+
+    await conDesglose(user);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Tipo de ítem' }), 'REPUESTO');
+    await user.type(detalle(), '   ');
+    await crear(user);
+    expect(await screen.findByText('Escribí qué repuesto es')).toBeInTheDocument();
+    expect(screen.getByText('Cargá el precio')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Tipo de ítem' }), 'MANO_DE_OBRA');
+    expect(screen.queryByText('Escribí qué repuesto es')).not.toBeInTheDocument();
+  });
   it('envía desde el footer, recorta el detalle y expone controles táctiles etiquetados', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
@@ -19,12 +108,16 @@ describe('PresupuestoFormModal', () => {
     );
 
     renderWithProviders(<PresupuestoFormModal isOpen onClose={onClose} reparacionId={7} />);
+    await conDesglose(user);
 
     const submit = screen.getByRole('button', { name: /crear presupuesto/i });
     expect(submit).toHaveAttribute('form', 'presupuesto-form');
-    expect(screen.getByRole('button', { name: /quitar ítem/i })).toHaveClass('h-11', 'w-11');
+    expect(screen.queryByRole('button', { name: /quitar ítem/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /agregar ítem/i }));
+    expect(screen.getAllByRole('button', { name: /quitar ítem/i })[1]).toHaveClass('h-11', 'w-11');
+    await user.click(screen.getAllByRole('button', { name: /quitar ítem/i })[1]);
 
-    await user.type(screen.getByLabelText(/^detalle$/i), '  Pin de carga  ');
+    await user.type(screen.getByLabelText(/^detalle/i), '  Pin de carga  ');
     await user.type(screen.getByLabelText(/precio unitario/i), '12000');
     await user.click(submit);
 
@@ -38,34 +131,20 @@ describe('PresupuestoFormModal', () => {
     expect(screen.queryByRole('dialog', { name: '¿Descartar los cambios?' })).not.toBeInTheDocument();
   });
 
-  it('rechaza detalles compuestos sólo por espacios', async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn();
-    renderWithProviders(<PresupuestoFormModal isOpen onClose={onClose} reparacionId={8} />);
-
-    await user.type(screen.getByLabelText(/^detalle$/i), '   ');
-    await user.type(screen.getByLabelText(/precio unitario/i), '100');
-    await user.click(screen.getByRole('button', { name: /crear presupuesto/i }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(/escribí el detalle del ítem/i);
-    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(screen.getByRole('dialog', { name: '¿Descartar los cambios?' })).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
   it('protege filas agregadas y vuelve a limpio al quitar la fila nueva', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     renderWithProviders(<PresupuestoFormModal isOpen onClose={onClose} reparacionId={8} />);
+    await conDesglose(user);
 
     await user.click(screen.getByRole('button', { name: /agregar ítem/i }));
-    expect(screen.getAllByLabelText(/^detalle$/i)).toHaveLength(2);
+    expect(screen.getAllByLabelText(/^detalle/i)).toHaveLength(2);
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('dialog', { name: '¿Descartar los cambios?' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Seguir editando' }));
     await user.click(screen.getAllByRole('button', { name: /quitar ítem/i })[1]);
-    expect(screen.getAllByLabelText(/^detalle$/i)).toHaveLength(1);
+    expect(screen.getAllByLabelText(/^detalle/i)).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
 
     expect(onClose).toHaveBeenCalledOnce();
@@ -76,6 +155,7 @@ describe('PresupuestoFormModal', () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     renderWithProviders(<PresupuestoFormModal isOpen onClose={onClose} reparacionId={8} />);
+    await conDesglose(user);
 
     const tipoItem = screen.getByRole('combobox', { name: 'Tipo de ítem' });
     await user.selectOptions(tipoItem, 'REPUESTO');
@@ -96,8 +176,9 @@ describe('PresupuestoFormModal', () => {
   it('conserva la edición de un ítem al cancelar el descarte', async () => {
     const user = userEvent.setup();
     renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
+    await conDesglose(user);
 
-    const detalle = screen.getByLabelText(/^detalle$/i);
+    const detalle = screen.getByLabelText(/^detalle/i);
     await user.type(detalle, 'Cambio de módulo');
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     await user.click(screen.getByRole('button', { name: 'Seguir editando' }));
@@ -114,8 +195,9 @@ describe('PresupuestoFormModal', () => {
       )),
     );
     renderWithProviders(<PresupuestoFormModal isOpen onClose={onClose} reparacionId={11} />);
+    await conDesglose(user);
 
-    const detalle = screen.getByLabelText(/^detalle$/i);
+    const detalle = screen.getByLabelText(/^detalle/i);
     await user.type(detalle, 'Cambio de módulo');
     await user.type(screen.getByLabelText(/precio unitario/i), '12000');
     await user.click(screen.getByRole('button', { name: /crear presupuesto/i }));
@@ -127,14 +209,20 @@ describe('PresupuestoFormModal', () => {
     expect(screen.getByRole('dialog', { name: '¿Descartar los cambios?' })).toBeInTheDocument();
   });
 
-  it('explains what creating the budget does to the order, by type', async () => {
+  it('el adicional es optativo, y explica qué hace con la reparación', async () => {
     const user = userEvent.setup();
+    const recibido = recibir(8);
     renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
 
+    const adicional = screen.getByRole('checkbox', { name: 'Es un adicional (opcional)' });
+    expect(adicional).not.toBeChecked();
     expect(screen.getByText('Al crearlo, la reparación pasa a Presupuestado.')).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Tipo'), 'ADICIONAL');
+    await user.click(adicional);
     expect(screen.getByText('Al crearlo, la reparación pasa a Esperando adicional.')).toBeInTheDocument();
     expect(screen.queryByText('Al crearlo, la reparación pasa a Presupuestado.')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Precio total'), '9000');
+    await crear(user);
+    await waitFor(() => expect(recibido.body).toMatchObject({ tipo: 'ADICIONAL' }));
   });
 
   it('warns that a new budget replaces the pending one only when there is one', () => {
@@ -153,8 +241,9 @@ describe('PresupuestoFormModal', () => {
   ])('rejects %s outside what the backend accepts', async (_name, label, value, message) => {
     const user = userEvent.setup();
     renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
+    await conDesglose(user);
 
-    await user.type(screen.getByLabelText(/^detalle$/i), 'Pin');
+    await user.type(screen.getByLabelText(/^detalle/i), 'Pin');
     await user.type(screen.getByLabelText(/precio unitario/i), '100');
     const field = screen.getByLabelText(label);
     await user.clear(field);
@@ -167,8 +256,9 @@ describe('PresupuestoFormModal', () => {
   it('rejects a total above 99.999.999,99', async () => {
     const user = userEvent.setup();
     renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
+    await conDesglose(user);
 
-    await user.type(screen.getByLabelText(/^detalle$/i), 'Pin');
+    await user.type(screen.getByLabelText(/^detalle/i), 'Pin');
     await user.type(screen.getByLabelText(/precio unitario/i), '99999999');
     const cantidad = screen.getByLabelText(/^cantidad$/i);
     await user.clear(cantidad);
@@ -181,11 +271,12 @@ describe('PresupuestoFormModal', () => {
   it('stops adding items at 50 and says why', async () => {
     const user = userEvent.setup();
     renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
+    await conDesglose(user);
 
     const add = screen.getByRole('button', { name: /agregar ítem/i });
     for (let i = 0; i < 49; i += 1) await user.click(add);
 
-    expect(screen.getAllByLabelText(/^detalle$/i)).toHaveLength(50);
+    expect(screen.getAllByLabelText(/^detalle/i)).toHaveLength(50);
     expect(add).toBeDisabled();
     expect(screen.getByText('Máximo 50 ítems por presupuesto.')).toBeInTheDocument();
   }, 20_000);
@@ -200,8 +291,9 @@ describe('PresupuestoFormModal', () => {
       }),
     );
     renderWithProviders(<PresupuestoFormModal isOpen onClose={vi.fn()} reparacionId={8} />);
+    await conDesglose(user);
 
-    await user.type(screen.getByLabelText(/^detalle$/i), 'Mano');
+    await user.type(screen.getByLabelText(/^detalle/i), 'Mano');
     await user.type(screen.getByLabelText(/precio unitario/i), '100');
     await user.click(screen.getByRole('button', { name: /crear presupuesto/i }));
 

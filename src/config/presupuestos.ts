@@ -1,9 +1,4 @@
-import type { CalidadRepuesto, TipoItemPresupuesto, TipoPresupuesto } from '../types';
-
-export const TIPO_ITEM_LABEL: Record<TipoItemPresupuesto, string> = {
-  MANO_DE_OBRA: 'Mano de obra',
-  REPUESTO: 'Repuesto',
-};
+import type { CalidadRepuesto, PresupuestoItem, TipoPresupuesto } from '../types';
 
 export const CALIDAD_LABEL: Record<CalidadRepuesto, string> = {
   ORIGINAL: 'Original',
@@ -19,3 +14,6 @@ export const TIPO_PRESUPUESTO_LABEL: Record<TipoPresupuesto, string> = {
 /** Label con fallback para enums que el front todavía no conozca. */
 export const calidadLabel = (c: CalidadRepuesto | null | undefined): string | null =>
   c ? (CALIDAD_LABEL[c] ?? c) : null;
+
+/** El taller dio solo el total: no hay líneas para mostrar. */
+export const esSinDesglose = (items: readonly PresupuestoItem[]) => items.some((item) => item.tipoItem === 'SIN_DESGLOSE');

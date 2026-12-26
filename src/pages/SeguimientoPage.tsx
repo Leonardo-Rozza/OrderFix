@@ -7,7 +7,7 @@ import { EstadoBadge } from '../components/EstadoBadge';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PresupuestoBadge } from '../components/PresupuestoBadge';
 import { NOTA_SEGUIMIENTO, PASOS_SEGUIMIENTO, PASO_LABEL_POR_ESTADO, PASO_SEGUIMIENTO } from '../config/estados';
-import { calidadLabel } from '../config/presupuestos';
+import { calidadLabel, esSinDesglose } from '../config/presupuestos';
 import { formatMoney, formatDate, formatDayAndTime } from '../utils/format';
 import { ContactoTaller } from '../components/seguimiento/ContactoTaller';
 import { useDeviceTheme } from '../hooks/useDeviceTheme';
@@ -264,7 +264,7 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
               <span className="text-[13px] font-extrabold uppercase tracking-wide text-text-3">Presupuesto</span>
               <PresupuestoBadge estado={data.presupuesto.estado} />
             </div>
-            <div className="space-y-1.5">
+            {!esSinDesglose(data.presupuesto.items) && <div className="space-y-1.5">
               {data.presupuesto.items.map((it, i) => (
                 <div key={i} className="flex justify-between gap-3 text-[14px]">
                   <span className="min-w-0 text-text-2">
@@ -278,7 +278,7 @@ const SeguimientoContent = ({ codigo }: { codigo: string | undefined }) => {
                   <span className="font-mono font-semibold">{formatMoney(it.cantidad * it.precioUnitario)}</span>
                 </div>
               ))}
-            </div>
+            </div>}
             <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
               <span className="text-[15px] font-extrabold">Total</span>
               <span className="font-mono text-[18px] font-extrabold text-primary">{formatMoney(data.presupuesto.total)}</span>

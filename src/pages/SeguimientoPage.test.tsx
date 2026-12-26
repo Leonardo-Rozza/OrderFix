@@ -89,6 +89,22 @@ describe('SeguimientoPage — identidad pública', () => {
   });
 });
 
+describe('SeguimientoPage — presupuesto sin desglose', () => {
+  it('el cliente ve solo el total', async () => {
+    const seguimiento = tracking();
+    seguimiento.presupuesto = {
+      ...seguimiento.presupuesto!, total: 50000, manoDeObraTotal: 0,
+      items: [{ descripcion: 'Precio total', cantidad: 1, precioUnitario: 50000, tipoItem: 'SIN_DESGLOSE', calidad: null }],
+    };
+    server.use(http.get(`${API}/seguimiento/ABC123`, () => HttpResponse.json(seguimiento)));
+    renderPage();
+
+    expect(await screen.findAllByText(/50\.000/)).toHaveLength(1);
+    expect(screen.getByText('Total')).toBeVisible();
+    expect(screen.queryByText(/Precio total/)).not.toBeInTheDocument();
+  });
+});
+
 describe('SeguimientoPage — errores públicos', () => {
   it('respeta Retry-After ante 429 y no lo presenta como código inexistente', async () => {
     server.use(

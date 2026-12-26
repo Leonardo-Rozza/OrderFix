@@ -1,7 +1,7 @@
 import { ErrorState } from '../../../components/ErrorState';
 import { PresupuestoBadge } from '../../../components/PresupuestoBadge';
 import { card } from '../../../components/ui';
-import { calidadLabel } from '../../../config/presupuestos';
+import { calidadLabel, esSinDesglose } from '../../../config/presupuestos';
 import { MOTIVO_REPUESTOS_PRESUPUESTOS_CERRADA } from '../../../config/reparacionReglas';
 import type { Presupuesto } from '../../../types';
 import { formatDate, formatDayAndTime, formatMoney } from '../../../utils/format';
@@ -100,7 +100,7 @@ export const PresupuestosSection = ({
               <span className="ml-auto font-mono text-[15px] font-extrabold text-primary">{formatMoney(p.total)}</span>
             </div>
             <div className="mt-2 space-y-1">
-              {p.items.map((it, idx) => (
+              {esSinDesglose(p.items) ? <p className="text-[13px] text-text-2">Precio total, sin desglose</p> : p.items.map((it, idx) => (
                 <div key={idx} className="flex justify-between gap-3 text-[13px] text-text-2">
                   <span className="min-w-0 truncate">
                     {it.cantidad}× {it.descripcion}

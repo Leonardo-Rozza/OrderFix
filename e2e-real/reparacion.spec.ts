@@ -95,11 +95,12 @@ for (const action of ['aprobar', 'rechazar'] as const) {
       const budgets = page.getByRole('region', { name: 'Presupuestos', exact: true });
       await budgets.getByRole('button', { name: 'Nuevo', exact: true }).click();
       const budgetModal = page.getByRole('dialog', { name: 'Nuevo presupuesto', exact: true });
-      await budgetModal.getByLabel('Detalle', { exact: true }).fill('Reparacion de carga');
+      await budgetModal.getByRole('button', { name: 'Con desglose', exact: true }).click();
+      await budgetModal.getByLabel('Detalle (opcional)', { exact: true }).fill('Reparacion de carga');
       await expect(budgetModal.getByLabel('Cantidad', { exact: true })).toHaveValue('1');
       await budgetModal.getByLabel('Precio unitario', { exact: true }).fill('50000');
       await expect(budgetModal.getByLabel('Tipo de ítem', { exact: true })).toHaveValue('MANO_DE_OBRA');
-      await expect(budgetModal.getByLabel('Tipo', { exact: true })).toHaveValue('ORIGINAL');
+      await expect(budgetModal.getByRole('checkbox', { name: 'Es un adicional (opcional)' })).not.toBeChecked();
       await expect(budgetModal.getByLabel('Validez (días)', { exact: true })).toHaveValue('7');
       await noHorizontalOverflow(page);
       const budgetPath = `/api/reparaciones/${repairId}/presupuestos`;

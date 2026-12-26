@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { usePerfilQuery } from '../../../api/queries/perfil.queries';
-import { BotonWhatsapp } from '../../../components/BotonWhatsapp';
-import { Modal } from '../../../components/Modal';
+import { LogoWhatsapp } from '../../../components/LogoWhatsapp';
+import { FormActions, Modal } from '../../../components/Modal';
+import { btnGhost } from '../../../components/ui';
 import { whatsappLink } from '../../../utils/format';
 import { whatsappNumber } from '../../../utils/telefono';
 import { alcanceDe, armarResumen, delPeriodo } from '../resumen';
@@ -31,10 +32,10 @@ export const ResumenWhatsapp = ({ reporte, reposicion, filtro, onClose }: Props)
       onClose={onClose}
       title="Enviar resumen por WhatsApp"
       footer={(
-        <div className="flex items-start justify-center gap-8">
-          {numero && <BotonWhatsapp href={whatsappLink(telefono, texto)}>Enviar al taller</BotonWhatsapp>}
-          <BotonWhatsapp href={elegir} tono={numero ? 'suave' : 'pleno'}>{numero ? 'Elegir otro contacto' : 'Elegir contacto'}</BotonWhatsapp>
-        </div>
+        <FormActions>
+          <a className={btnGhost} href={elegir} target="_blank" rel="noopener noreferrer">{!numero && <LogoWhatsapp />}{numero ? 'Elegir otro contacto' : 'Elegir contacto'}</a>
+          {numero && <a className={btnGhost} href={whatsappLink(telefono, texto)} target="_blank" rel="noopener noreferrer"><LogoWhatsapp />Enviar al taller</a>}
+        </FormActions>
       )}
     >
       <div className="space-y-4">

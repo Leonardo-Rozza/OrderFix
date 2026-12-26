@@ -22,7 +22,7 @@ Gentle AI review: off clone-local by owner decision. Push only after the owner s
   mobile the title stays for screen readers only, because the bottom bar already names the section.
 - **One control height.** Search, selects and buttons in a toolbar are 44 px high. Fields and selects use the 12 px control radius;
   action buttons use `rounded-btn`, a pill (2026-12-26, `whatsapp-and-rounded-buttons.md`).
-- **WhatsApp is its logo.** Whatever opens WhatsApp uses `BotonWhatsapp`: the green circle with its description below.
+- **WhatsApp like Google.** Whatever opens WhatsApp is one of our outline buttons with `LogoWhatsapp` in its green. Never a green button.
 - **No re-entrance.** Pages do not fade and slide in on every visit. Changing section is a short cross-fade, and the
   mark under the active section moves to the new one. `prefers-reduced-motion` turns it off.
 - **Inicio says the state of the workshop**, not a greeting: "9 equipos en el taller, 2 atrasados." Devices hang from a

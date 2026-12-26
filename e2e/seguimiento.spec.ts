@@ -13,7 +13,7 @@ test('seguimiento público: se ve sin estar logueado', async ({ page }) => {
   // Muestra el presupuesto pendiente con opción de aprobar
   await expect(page.getByRole('button', { name: /aprobar presupuesto/i })).toBeVisible();
   // El cliente puede escribirle al taller y la página pide no indexarse
-  await expect(page.getByRole('link', { name: 'Escribile al taller por WhatsApp' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Escribir por WhatsApp' })).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
   // No debe redirigir al login
   await expect(page).toHaveURL(/\/seguimiento\/ABC123/);

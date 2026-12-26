@@ -310,7 +310,7 @@ describe('SeguimientoPage — contacto con el taller', () => {
     serveTracking(tracking());
     renderPage();
 
-    const whatsapp = await screen.findByRole('link', { name: 'Escribile al taller por WhatsApp' });
+    const whatsapp = await screen.findByRole('link', { name: 'Escribir por WhatsApp' });
     const href = new URL(whatsapp.getAttribute('href')!);
     expect(href.origin + href.pathname).toBe('https://wa.me/5491145678900');
     expect(href.searchParams.get('text')).toContain('ABC123');
@@ -322,7 +322,7 @@ describe('SeguimientoPage — contacto con el taller', () => {
     renderPage();
 
     expect(await screen.findByText(/no cargó un teléfono/)).toBeVisible();
-    expect(screen.queryByRole('link', { name: 'Escribile al taller por WhatsApp' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Escribir por WhatsApp' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Llamar' })).not.toBeInTheDocument();
   });
 
@@ -331,7 +331,7 @@ describe('SeguimientoPage — contacto con el taller', () => {
     renderPage();
 
     expect(await screen.findByText('Esta reparación ya terminó')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Escribile al taller por WhatsApp' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Escribir por WhatsApp' })).toBeVisible();
     expect(screen.queryByText('Estado de la reparación')).not.toBeInTheDocument();
     expect(screen.queryByText('Presupuesto')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Samsung/ })).not.toBeInTheDocument();
@@ -452,6 +452,6 @@ describe('SeguimientoPage — conflictos de respuesta', () => {
     const alerta = await screen.findByRole('alert');
     expect(alerta).toHaveTextContent(mensaje);
     expect(alerta).toHaveTextContent(/botones de contacto/);
-    expect(screen.getByRole('link', { name: 'Escribile al taller por WhatsApp' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Escribir por WhatsApp' })).toBeVisible();
   });
 });

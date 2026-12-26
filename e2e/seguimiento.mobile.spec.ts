@@ -28,7 +28,7 @@ test('seguimiento público: el nombre completo del taller se ajusta sin desborda
   await expect(nombre).toBeVisible();
   await expect(page.getByRole('button', { name: /aprobar presupuesto/i })).toBeVisible();
   // El contacto con el taller entra en el ancho del teléfono.
-  await expect(page.getByRole('link', { name: 'Escribile al taller por WhatsApp' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Escribir por WhatsApp' })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 
   const geometry = await nombre.evaluate((element) => {

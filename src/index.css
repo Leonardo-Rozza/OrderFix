@@ -21,6 +21,8 @@
   --chart: #C2410C;
   --primary-soft: #FFEDE3; --primary-soft-fg: #9A3412;
   --danger: #E5484D; --danger-soft: #FCE5E6; --danger-fg: #B42318;
+  /* The green of the WhatsApp logo, darker on white so it can be told apart. */
+  --whatsapp: #1FA855;
   --success: #1A9E5C; --success-soft: #DBF3E4;
   --warning: #B26A00; --warning-soft: #FBEFD3;
   --st-ingresado: #2563EB; --st-ingresado-bg: #DCE7FE;
@@ -53,6 +55,7 @@
   --chart: #E85D10;
   --primary-soft: #3A2216; --primary-soft-fg: #FFB08A;
   --danger: #F87171; --danger-soft: #3A1A18; --danger-fg: #FCA5A5;
+  --whatsapp: #25D366;
   --success: #34D17F; --success-soft: #12291C;
   --warning: #FFB000; --warning-soft: #33270A;
   --st-ingresado: #7DA8FF; --st-ingresado-bg: #1E2433;
@@ -94,6 +97,7 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-danger-fg: var(--danger-fg);
+  --color-whatsapp: var(--whatsapp);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);

@@ -4,7 +4,7 @@ import { Loader } from '../../../components/Loader';
 import { ErrorState } from '../../../components/ErrorState';
 import { BotonConMotivo, MotivoVisible } from '../../../components/BotonConMotivo';
 import { motivoNoEliminarCliente } from '../../../config/clientesReglas';
-import { BotonWhatsapp } from '../../../components/BotonWhatsapp';
+import { LogoWhatsapp } from '../../../components/LogoWhatsapp';
 import { btnPrimary, btnDanger } from '../../../components/ui';
 import { iniciales, formatDate, whatsappLink } from '../../../utils/format';
 import { useEquiposPorClienteQuery } from '../../equipos';
@@ -22,9 +22,9 @@ interface Props {
   restoreFocusRef?: RefObject<HTMLElement | null>;
 }
 
-const Stat = ({ value, label }: { value: string; label: string }) => (
-  <div className="flex-1 rounded-xl border border-border bg-surface-2 p-3 text-center">
-    <div className="font-mono text-[22px] font-extrabold leading-none">{value}</div>
+const Stat = ({ value, label, fecha = false }: { value: string; label: string; fecha?: boolean }) => (
+  <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-border bg-surface-2 p-3 text-center">
+    <div className={fecha ? 'text-[14px] font-bold leading-tight' : 'font-mono text-[22px] font-extrabold leading-none'}>{value}</div>
     <div className="mt-1.5 text-[11.5px] text-text-3">{label}</div>
   </div>
 );
@@ -78,20 +78,23 @@ export const ClienteFichaModal = ({ isOpen, cliente, onClose, onEdit, onDelete, 
             {cliente.direccion && <div className="truncate text-[12.5px] text-text-3">{cliente.direccion}</div>}
           </div>
           {cliente.telefono && (
-            <BotonWhatsapp
+            <a
               href={whatsappLink(cliente.telefono, `Hola ${cliente.nombre}, te escribimos de OrdenFix.`)}
               aria-label={`Escribirle por WhatsApp a ${nombre}`}
-              className="ml-auto shrink-0"
+              title="Escribirle por WhatsApp"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ml-auto grid h-12 w-12 shrink-0 place-items-center rounded-full border border-border-strong bg-surface transition hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--ring)]"
             >
-              Escribirle
-            </BotonWhatsapp>
+              <LogoWhatsapp size={24} />
+            </a>
           )}
         </div>
 
         <div className="flex gap-2.5">
           <Stat value={equiposCount} label="Equipos" />
           <Stat value={cliente.reparacionesCount != null ? String(cliente.reparacionesCount) : '—'} label="Reparaciones" />
-          <Stat value={formatDate(cliente.ultimaVisita)} label="Última visita" />
+          <Stat value={formatDate(cliente.ultimaVisita)} label="Última visita" fecha />
         </div>
 
         <div aria-busy={equiposPending}>

@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { listPrivatePhotos, type PrivatePhoto } from '../../../api/repairPhotos';
+import { usePhotoQueue } from '../../../lib/photoQueue';
 import { authStore } from '../../../store/auth.store';
 import { DeliveryPhotoOffer } from './DeliveryPhotoOffer';
 
@@ -38,6 +39,15 @@ describe('DeliveryPhotoOffer', () => {
     render(<DeliveryPhotoOffer repairId={9} onDone={done} />);
     await waitFor(() => expect(done).toHaveBeenCalledOnce());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('no la ofrece si la foto de entrega todavía se está guardando', async () => {
+    usePhotoQueue.setState({ photos: [{ id: 'a', repairId: 9, momento: 'POST_REPARACION', file: new File(['a'], 'a'), error: null }] });
+    const done = vi.fn();
+    render(<DeliveryPhotoOffer repairId={9} onDone={done} />);
+    await waitFor(() => expect(done).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    act(() => usePhotoQueue.setState({ photos: [] }));
   });
 
   it('no se superpone con otro diálogo abierto', async () => {

@@ -11,7 +11,7 @@ import { UnsavedChangesGuard } from '../../../components/UnsavedChangesGuard';
 import { FormField } from '../../../components/FormField';
 import { FotoUploader } from '../../../components/FotoUploader';
 import { usePerfilQuery } from '../../../api/queries/perfil.queries';
-import { PhotoUploadPanel } from '../../../components/PhotoUploadPanel';
+import { PhotoConsentPanel } from '../../../components/PhotoConsentPanel';
 import { btnGhost, btnPrimary, inputClass } from '../../../components/ui';
 import { ESTADOS, ESTADOS_INICIALES, getEstadoMeta } from '../../../config/estados';
 import { useAuth } from '../../../store/auth.store';
@@ -58,7 +58,6 @@ export const ReparacionFormModal = ({
   const [fotosIngreso, setFotosIngreso] = useState<File[]>([]);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [photoTarget, setPhotoTarget] = useState<PhotoTarget | null>(null);
-  const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [preparingPhotos, setPreparingPhotos] = useState(false);
   const detallesRef = useRef<HTMLDetailsElement>(null);
   const formKeyRef = useRef<string | null>(null);
@@ -86,11 +85,10 @@ export const ReparacionFormModal = ({
     defaultValues: VALORES_POR_DEFECTO,
   });
 
-  const { guardar, saving, blocking } = useGuardarReparacion({
+  const { guardar, saving } = useGuardarReparacion({
     editing,
     credenciales,
     puedeAsignarTecnico: isAdmin && !tecnicos.pending && !tecnicos.error,
-    uploadingPhotos,
     hayFotos: fotosIngreso.length > 0,
     photoTarget,
     setPhotoTarget,
@@ -176,7 +174,7 @@ export const ReparacionFormModal = ({
 
   const partialCloseCopy = photoTarget
     ? {
-      message: 'La reparación ya está guardada. Cerrar descarta solo la selección local pendiente; las fotos guardadas permanecen en la reparación.',
+      message: 'La reparación ya está guardada. Si cerrás ahora, estas fotos no se guardan: después podés agregarlas desde la reparación.',
       discardLabel: 'Cerrar y completar después',
     }
     : undefined;
@@ -185,7 +183,7 @@ export const ReparacionFormModal = ({
     <UnsavedChangesGuard
       isOpen={isOpen}
       isDirty={isDirty || preparingPhotos || Boolean(photoTarget) || fotosIngreso.length > 0}
-      isBusy={blocking}
+      isBusy={saving}
       onClose={onClose}
       onNavigationDiscard={onNavigationDiscard}
       copy={partialCloseCopy}
@@ -196,11 +194,11 @@ export const ReparacionFormModal = ({
           onClose={guard.requestClose}
           title={photoTarget ? 'Fotos de la reparación guardada' : editing ? 'Editar reparación' : 'Nueva reparación'}
           size="lg"
-          preventClose={blocking}
+          preventClose={saving}
           suspended={guard.isSuspended}
           footer={(
             <FormActions>
-              <button type="button" className={btnGhost} onClick={guard.requestClose} disabled={blocking}>
+              <button type="button" className={btnGhost} onClick={guard.requestClose} disabled={saving}>
                 {photoTarget ? 'Cerrar y completar después' : 'Cancelar'}
               </button>
               {!photoTarget && motivoCupo && (
@@ -208,11 +206,9 @@ export const ReparacionFormModal = ({
                   Crear reparación
                 </BotonConMotivo>
               )}
-              {!photoTarget && !motivoCupo && <button type="submit" form="reparacion-form" className={btnPrimary} disabled={blocking || preparingPhotos}>
+              {!photoTarget && !motivoCupo && <button type="submit" form="reparacion-form" className={btnPrimary} disabled={saving || preparingPhotos}>
                 {preparingPhotos
                   ? 'Preparando foto…'
-                  : uploadingPhotos
-                  ? 'Subiendo fotos…'
                   : saving
                     ? 'Guardando…'
                     : editing
@@ -222,11 +218,10 @@ export const ReparacionFormModal = ({
             </FormActions>
           )}
         >
-          {photoTarget ? <PhotoUploadPanel
+          {photoTarget ? <PhotoConsentPanel
             repairId={photoTarget.id}
             photos={fotosIngreso.map((file) => ({ file, momento: 'INGRESO' as const }))}
-            onBusyChange={setUploadingPhotos}
-            onComplete={() => {
+            onDone={() => {
               guard.commitAndClose();
               if (photoTarget.created) onCreated?.(photoTarget.id);
             }}
@@ -251,22 +246,22 @@ export const ReparacionFormModal = ({
               </p>
             )}
             <fieldset
-              disabled={blocking}
-              aria-busy={blocking}
+              disabled={saving}
+              aria-busy={saving}
               className="m-0 min-w-0 space-y-4 border-0 p-0"
             >
               {/* Selector de modo (solo al crear) */}
               {!editing && (
                 <ReparacionFormModoSelector
                   modo={modo}
-                  blocking={blocking}
+                  blocking={saving}
                   onChange={(m) => setValue('modo', m, { shouldDirty: true })}
                 />
               )}
 
               {/* MODO NUEVO: datos mínimos de cliente + equipo */}
               {esRapido && (
-                <ReparacionFormClienteEquipoNuevo control={control} register={register} errors={errors} blocking={blocking} telefono={watch('clienteTelefono')} tipo={tipoNuevo} />
+                <ReparacionFormClienteEquipoNuevo control={control} register={register} errors={errors} blocking={saving} telefono={watch('clienteTelefono')} tipo={tipoNuevo} />
               )}
 
               {/* MODO EXISTENTE: seleccionar equipo */}
@@ -276,7 +271,7 @@ export const ReparacionFormModal = ({
                   errors={errors}
                   enabled={isOpen && !editing && modo === 'existente'}
                   selectedOption={editingEquipoOption}
-                  disabled={!!editing || blocking}
+                  disabled={!!editing || saving}
                   onTipoChange={setTipoSeleccionado}
                 />
               )}
@@ -297,7 +292,7 @@ export const ReparacionFormModal = ({
                   <p id="fotosIngreso-titulo" className="text-[13px] font-bold text-text">Fotos de cómo llegó (opcional)</p>
                   <FotoUploader id="fotosIngreso" value={fotosIngreso} onChange={setFotosIngreso}
                     disabled={saving} onBusyChange={setPreparingPhotos}
-                    hint="Se suben después de crear la reparación, cuando confirmás que el cliente las autorizó." />
+                    hint="Se guardan después de crear la reparación, cuando confirmás que el cliente las autorizó." />
                 </div>
               )}
 
@@ -306,7 +301,7 @@ export const ReparacionFormModal = ({
                   register={register}
                   control={control}
                   errors={errors}
-                  blocking={blocking}
+                  blocking={saving}
                   editando={!!editing}
                   estadosDisponibles={estadosDisponibles}
                   estadoElegido={estadoElegido}

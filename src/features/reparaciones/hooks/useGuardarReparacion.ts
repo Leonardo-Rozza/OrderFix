@@ -26,7 +26,6 @@ interface Options {
   credenciales?: ReparacionCredenciales;
   /** Sólo un administrador con la lista de técnicos cargada puede reasignar. */
   puedeAsignarTecnico: boolean;
-  uploadingPhotos: boolean;
   /** Hay fotos elegidas para subir una vez guardada la orden. */
   hayFotos: boolean;
   photoTarget: PhotoTarget | null;
@@ -48,7 +47,6 @@ export const useGuardarReparacion = ({
   editing,
   credenciales,
   puedeAsignarTecnico,
-  uploadingPhotos,
   hayFotos,
   photoTarget,
   setPhotoTarget,
@@ -67,7 +65,6 @@ export const useGuardarReparacion = ({
   const saving = createMutation.isPending
     || updateMutation.isPending
     || ingresoRapido.isPending;
-  const blocking = saving || uploadingPhotos;
 
   const finishSaved = (id: number, created: boolean, commitAndClose: () => void) => {
     if (hayFotos) {
@@ -79,9 +76,8 @@ export const useGuardarReparacion = ({
   };
 
   const guardar = async (data: ReparacionFormData, commitAndClose: () => void) => {
-    // El botón externo queda deshabilitado, pero este guard también cubre un
-    // submit implícito por Enter mientras el input de archivos sigue trabajando.
-    if (blocking || photoTarget) return;
+    // El botón externo queda deshabilitado, pero este guard también cubre un submit implícito por Enter.
+    if (saving || photoTarget) return;
     setErrorGeneral(null);
 
     const eliminaCredenciales = data.estado === 'ENTREGADO';
@@ -143,5 +139,5 @@ export const useGuardarReparacion = ({
     }
   };
 
-  return { guardar, saving, blocking };
+  return { guardar, saving };
 };

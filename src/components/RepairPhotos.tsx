@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { deletePrivatePhoto, getPrivatePhoto, listPrivatePhotos, type PrivatePhoto } from '../api/repairPhotos';
 import { MOTIVO_FOTOS_CERRADA, MOTIVO_FOTOS_INGRESO_ENTREGADA } from '../config/reparacionReglas';
 import type { EstadoReparacion } from '../features/reparaciones';
+import { onPhotoSaved, usePhotoQueue } from '../lib/photoQueue';
 import { authStore } from '../store/auth.store';
 import type { MomentoFoto } from '../types';
 import { formatDate } from '../utils/format';
 import { sessionKey } from '../utils/jwt';
 import { AddPhotosDialog } from './AddPhotosDialog';
 import { BlobImage } from './BlobImage';
+import { EstadoDeLaCola, MiniaturasEnCola } from './FotosEnCola';
 import { PhotoSourceButtons } from './PhotoSourceButtons';
 import { PhotoViewer } from './PhotoViewer';
 import { btnGhost, card } from './ui';
@@ -55,8 +58,6 @@ interface Props {
   estado: EstadoReparacion;
   /** false: la orden está cerrada. */
   editable: boolean;
-  /** Cambia cuando se guardaron fotos fuera de la sección: vuelve a leer la lista. */
-  version?: number;
 }
 
 export const RepairPhotos = (props: Props) => {
@@ -66,25 +67,39 @@ export const RepairPhotos = (props: Props) => {
   return <RepairPhotosSession key={`${props.repairId}:${session ?? ''}`} {...props} />;
 };
 
-const RepairPhotosSession = ({ repairId, estado, editable, version = 0 }: Props) => {
+const RepairPhotosSession = ({ repairId, estado, editable }: Props) => {
   const [photos, setPhotos] = useState<PrivatePhoto[] | null>(null);
   const [listError, setListError] = useState(false);
   const [reload, setReload] = useState(0);
   const [bytes, setBytes] = useState<Bytes>({});
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ momento: MomentoFoto; files: File[] } | null>(null);
+  const queued = usePhotoQueue(useShallow((state) => state.photos.filter((photo) => photo.repairId === repairId)));
+  const listing = useRef(false);
   // Los bytes privados viven sólo acá: un pedido por foto, abortado al desmontar.
   const requests = useRef(new Map<string, AbortController>());
 
   useEffect(() => {
     const request = new AbortController();
+    listing.current = true;
     void listPrivatePhotos(repairId, request.signal).then((data) => {
       if (request.signal.aborted) return;
       setPhotos(data);
       setListError(false);
-    }).catch(() => { if (!request.signal.aborted) setListError(true); });
+    }).catch(() => { if (!request.signal.aborted) setListError(true); })
+      .finally(() => { if (!request.signal.aborted) listing.current = false; });
     return () => request.abort();
-  }, [repairId, reload, version]);
+  }, [repairId, reload]);
+
+  // Una foto que terminó de guardarse detrás pasa a la lista con los bytes que ya están en el teléfono.
+  useEffect(() => onPhotoSaved((photo, saved) => {
+    if (photo.repairId !== repairId) return;
+    requests.current.set(saved.id, new AbortController());
+    setBytes((value) => ({ ...value, [saved.id]: photo.file }));
+    setPhotos((value) => value && [...value.filter(({ id }) => id !== saved.id), saved]);
+    // Una lista pedida antes de guardarla puede no traerla.
+    if (listing.current) setReload((value) => value + 1);
+  }), [repairId]);
 
   useEffect(() => {
     const current = requests.current;
@@ -135,17 +150,19 @@ const RepairPhotosSession = ({ repairId, estado, editable, version = 0 }: Props)
           {GROUPS.map(({ momento, title, verb }) => {
             const blocked = motivoBloqueo(momento, estado, editable);
             const group = photos?.filter((photo) => photo.momento === momento);
+            const waiting = queued.filter((photo) => photo.momento === momento);
             return (
               <section key={momento} aria-label={title} className="min-w-0 space-y-2">
                 <h3 className="text-[12px] font-extrabold uppercase tracking-wide text-text-3">{title}</h3>
-                {group && group.length === 0 && <p className="text-sm text-text-2">Todavía no hay fotos de {verb}.</p>}
-                {group && group.length > 0 && (
+                {group && group.length + waiting.length === 0 && <p className="text-sm text-text-2">Todavía no hay fotos de {verb}.</p>}
+                {(group?.length ?? 0) + waiting.length > 0 && (
                   <div className="flex flex-wrap gap-2">
-                    {group.map((photo, index) => (
+                    {group?.map((photo, index) => (
                       <Thumbnail key={photo.id} photo={photo} bytes={bytes[photo.id]} onLoad={load}
                         label={`Ver foto ${index + 1} de ${verb}, ${formatDate(photo.createdAt)}`}
                         onOpen={() => open(photo.id)} />
                     ))}
+                    <MiniaturasEnCola photos={waiting} verb={verb} />
                   </div>
                 )}
                 {blocked ? <p className="text-sm text-text-3">{blocked}</p>
@@ -154,6 +171,7 @@ const RepairPhotosSession = ({ repairId, estado, editable, version = 0 }: Props)
             );
           })}
         </div>
+        <EstadoDeLaCola repairId={repairId} photos={queued} />
       </section>
 
       {opened && openedGroup && (
@@ -188,7 +206,7 @@ const RepairPhotosSession = ({ repairId, estado, editable, version = 0 }: Props)
           title={`Agregar fotos de ${GROUPS.find((group) => group.momento === adding.momento)!.verb}`}
           initialFiles={adding.files}
           closeLabel="Cancelar"
-          onClose={() => { setAdding(null); setReload((value) => value + 1); }}
+          onClose={() => setAdding(null)}
         />
       )}
     </>

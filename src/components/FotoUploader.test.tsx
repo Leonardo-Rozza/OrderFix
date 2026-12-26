@@ -47,6 +47,14 @@ describe('FotoUploader — selección local', () => {
     expect(screen.getByRole('alert')).not.toHaveTextContent('secret-name');
     expect(change).not.toHaveBeenCalled();
   });
+  it.each([['video.mov', 'video/quicktime'], ['video.mp4', 'video/mp4']])('dice con todas las letras que los videos no entran: %s', async (name, type) => {
+    const change = vi.fn();
+    const { container } = render(<FotoUploader id="fotos" onChange={change} />);
+    fireEvent.change(container.querySelector('input')!, { target: { files: [file(name, type)] } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Los videos no se pueden guardar, solo fotos.');
+    expect(change).not.toHaveBeenCalled();
+    expect(decodePhoto).not.toHaveBeenCalled();
+  });
   it('entrega la foto ya achicada como JPEG, también si el original es WebP o pesa más de 8 MB', async () => {
     const change = vi.fn();
     const { container } = render(<FotoUploader id="fotos" onChange={change} />);

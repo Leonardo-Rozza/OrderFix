@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RepairPhotos } from './RepairPhotos';
 import { formatDateTime } from '../utils/format';
+import { clearPhotoQueue } from '../lib/photoQueue';
 import { authStore } from '../store/auth.store';
 import {
   deletePrivatePhoto, getPhotoRequirements, getPrivatePhoto, listPrivatePhotos, preparePhotoAttempt, uploadPhotoAttempt,
-  type PhotoAttempt, type PrivatePhoto,
+  PhotoIntentTerminalError, type PhotoAttempt, type PrivatePhoto,
 } from '../api/repairPhotos';
 import { decodePhoto, encodeJpeg } from '../utils/photoCanvas';
 
@@ -43,7 +44,7 @@ beforeEach(() => {
     limites: { maxBytes: 8_000_000, mimeTypes: ['image/jpeg', 'image/png'], maxFotos: 100 },
   });
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { act(() => clearPhotoQueue()); vi.unstubAllGlobals(); });
 
 const section = (repairId = 9) => <RepairPhotos repairId={repairId} estado="EN_PROCESO" editable />;
 
@@ -195,54 +196,65 @@ describe('RepairPhotos — sección', () => {
     expect(llego().querySelector('input[multiple]')).not.toBeNull();
   });
 
-  it('elegir fotos abre el diálogo, las guarda en su momento y actualiza el grupo sin recargar', async () => {
+  const elegir = async (user: ReturnType<typeof userEvent.setup>, group = llego) => {
+    fireEvent.change(group().querySelector('input[multiple]')!, { target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] } });
+    await screen.findByAltText('Foto local 1');
+    await user.click(await screen.findByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Confirmar y guardar fotos' }));
+  };
+
+  it('al confirmar, el diálogo se cierra y la foto se ve enseguida; cuando se guarda se puede abrir sin bajarla de nuevo', async () => {
     const user = userEvent.setup();
-    vi.mocked(listPrivatePhotos).mockResolvedValueOnce([photo]).mockResolvedValue([photo, delivered]);
+    let finish: (value: PrivatePhoto) => void = () => undefined;
     vi.mocked(preparePhotoAttempt).mockResolvedValue({ key: 'k' } as PhotoAttempt);
-    vi.mocked(uploadPhotoAttempt).mockResolvedValue(delivered);
+    vi.mocked(uploadPhotoAttempt).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     render(section());
     await thumb(primera);
-    fireEvent.change(entrego().querySelector('input[multiple]')!, {
-      target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] },
-    });
-    const dialog = screen.getByRole('dialog', { name: 'Agregar fotos de cómo se entregó' });
-    expect(await within(dialog).findByAltText('Foto local 1')).toBeVisible();
-    await user.click(await within(dialog).findByRole('checkbox'));
-    await user.click(within(dialog).getByRole('button', { name: 'Confirmar y guardar fotos' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await elegir(user, entrego);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(entrego()).getByAltText('Foto de cómo se entregó, guardándose')).toBeVisible();
+    expect(within(entrego()).queryByText(/Todavía no hay fotos/)).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Podés seguir trabajando; no cierres OrdenFix hasta que terminen.');
     expect(vi.mocked(preparePhotoAttempt).mock.calls[0][0].momento).toBe('POST_REPARACION');
-    expect(await thumb(/Ver foto 1 de cómo se entregó/)).toBeVisible();
-    expect(listPrivatePhotos).toHaveBeenCalledTimes(2);
+
+    await act(async () => finish(delivered));
+    await user.click(await thumb(/Ver foto 1 de cómo se entregó/));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(await screen.findByAltText('Foto de cómo se entregó')).toBeVisible();
+    expect(vi.mocked(getPrivatePhoto).mock.calls.map((call) => call[1])).toEqual([id]);
   });
 
-  it('las fotos elegidas no se descartan sin preguntar y, tras empezar a guardar, la selección queda fija', async () => {
+  it('las fotos elegidas no se descartan sin preguntar', async () => {
     const user = userEvent.setup();
-    vi.mocked(preparePhotoAttempt).mockResolvedValue({ key: 'k' } as PhotoAttempt);
-    vi.mocked(uploadPhotoAttempt).mockRejectedValue(new Error('red'));
     render(section());
-    fireEvent.change(llego().querySelector('input[multiple]')!, {
-      target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] },
-    });
+    fireEvent.change(llego().querySelector('input[multiple]')!, { target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] } });
     await screen.findByAltText('Foto local 1');
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Seguir editando' }));
-    await user.click(await screen.findByRole('checkbox'));
-    await user.click(screen.getByRole('button', { name: 'Confirmar y guardar fotos' }));
-    await screen.findByText(/No se completó la carga/);
-    expect(screen.getByRole('button', { name: 'Quitar foto 1' })).toBeDisabled();
-    expect(screen.getByText(/para cambiar las fotos, cerrá y elegilas de nuevo/)).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     await user.click(screen.getByRole('button', { name: 'Descartar fotos' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(listPrivatePhotos).toHaveBeenCalledTimes(2);
+    expect(uploadPhotoAttempt).not.toHaveBeenCalled();
   });
 
-  it('un cambio de versión vuelve a leer la lista sin descartar lo ya cargado', async () => {
-    const { rerender } = render(<RepairPhotos repairId={9} estado="ENTREGADO" editable={false} version={0} />);
-    await thumb(primera);
-    vi.mocked(listPrivatePhotos).mockResolvedValue([photo, delivered]);
-    rerender(<RepairPhotos repairId={9} estado="ENTREGADO" editable={false} version={1} />);
-    expect(await thumb(/Ver foto 1 de cómo se entregó/)).toBeVisible();
-    expect(vi.mocked(getPrivatePhoto).mock.calls.filter((call) => call[1] === id)).toHaveLength(1);
+  it('una foto que no se pudo guardar queda a la vista, se reintenta y solo se descarta confirmando', async () => {
+    const user = userEvent.setup();
+    vi.mocked(listPrivatePhotos).mockResolvedValue([]);
+    vi.mocked(preparePhotoAttempt).mockResolvedValue({ key: 'k' } as PhotoAttempt);
+    vi.mocked(uploadPhotoAttempt).mockRejectedValue(new PhotoIntentTerminalError());
+    render(section());
+    await elegir(user);
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se guardó 1 foto.');
+    expect(screen.getByAltText('Foto de cómo llegó, sin guardar')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(uploadPhotoAttempt).toHaveBeenCalledTimes(2));
+    await user.click(await screen.findByRole('button', { name: 'Descartar' }));
+    await user.click(screen.getByRole('button', { name: 'Seguir editando' }));
+    expect(screen.getByAltText('Foto de cómo llegó, sin guardar')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+    await user.click(screen.getByRole('button', { name: 'Descartar fotos' }));
+    expect(screen.queryByAltText('Foto de cómo llegó, sin guardar')).not.toBeInTheDocument();
+    expect(within(llego()).getByText('Todavía no hay fotos de cómo llegó.')).toBeVisible();
   });
 });

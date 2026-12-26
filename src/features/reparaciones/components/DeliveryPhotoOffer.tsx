@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { listPrivatePhotos } from '../../../api/repairPhotos';
 import { AddPhotosDialog } from '../../../components/AddPhotosDialog';
+import { usePhotoQueue } from '../../../lib/photoQueue';
 import { authStore } from '../../../store/auth.store';
 import { sessionKey } from '../../../utils/jwt';
 
@@ -30,7 +31,8 @@ export const DeliveryPhotoOffer = ({ repairId, onDone }: Props) => {
     const request = new AbortController();
     void listPrivatePhotos(repairId, request.signal).then((photos) => {
       if (request.signal.aborted) return;
-      if (photos.some((photo) => photo.momento === 'POST_REPARACION')
+      const waiting = usePhotoQueue.getState().photos.filter((photo) => photo.repairId === repairId);
+      if ([...photos, ...waiting].some((photo) => photo.momento === 'POST_REPARACION')
         || document.querySelector('[role="dialog"][aria-modal="true"]')) done.current();
       else setOffering(true);
     }).catch(() => { if (!request.signal.aborted) done.current(); });

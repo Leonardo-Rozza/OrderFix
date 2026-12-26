@@ -91,7 +91,6 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
 
   const [editOpen, setEditOpen] = useState(false);
   const [ofrecerFoto, setOfrecerFoto] = useState(false);
-  const [versionFotos, setVersionFotos] = useState(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [cambioEstado, setCambioEstado] = useState<{ estadoInicial?: EstadoReparacion } | null>(null);
   const [presupuestoOpen, setPresupuestoOpen] = useState(false);
@@ -189,7 +188,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
               })}
             />
             <OrdenTrabajoCard reparacion={rep} credenciales={credenciales} />
-            {perfil?.fotosHabilitadas && <RepairPhotos repairId={rep.id} estado={rep.estado} editable={editable} version={versionFotos} />}
+            {perfil?.fotosHabilitadas && <RepairPhotos repairId={rep.id} estado={rep.estado} editable={editable} />}
             <PresupuestosSection
               presupuestos={presupuestos}
               pending={presupuestosQuery.isPending}
@@ -293,10 +292,7 @@ const ReparacionDetalleContent = ({ reparacionId }: { reparacionId: number }) =>
       />
 
       {ofrecerFoto && perfil?.fotosHabilitadas && (
-        <DeliveryPhotoOffer repairId={rep.id} onDone={() => {
-          setOfrecerFoto(false);
-          setVersionFotos((version) => version + 1);
-        }} />
+        <DeliveryPhotoOffer repairId={rep.id} onDone={() => setOfrecerFoto(false)} />
       )}
 
       <RepuestoFormModal

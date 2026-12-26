@@ -5,6 +5,7 @@ import { Navbar } from '../components/Navbar';
 import { BottomNav } from '../components/BottomNav';
 import { LimitePlanModal } from '../components/LimitePlanModal';
 import { EmailVerificacionBanner } from '../components/EmailVerificacionBanner';
+import { FotosSinGuardarBanner } from '../components/FotosSinGuardarBanner';
 import { VersionNuevaBanner } from '../components/VersionNuevaBanner';
 import { pageFrame } from '../components/ui';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -36,6 +37,7 @@ export const DashboardLayout = ({ children, title, ownHeading = false, accountMo
     </a>
     <div className="flex min-h-dvh flex-col">
       <VersionNuevaBanner />
+      <FotosSinGuardarBanner />
       <EmailVerificacionBanner />
       <TopBar accountMode={accountOnly} restricted={restricted} previewMode={previewMode} />
       <Navbar restricted={restricted} accountMode={accountOnly} previewMode={previewMode} />

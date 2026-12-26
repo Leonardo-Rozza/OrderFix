@@ -17,6 +17,7 @@ export class PhotoShrinkError extends Error {}
  * descarta los metadatos del original, como la ubicación GPS.
  */
 export const shrinkPhoto = async (file: File): Promise<File> => {
+  if (file.type.startsWith('video/')) throw new PhotoShrinkError('Los videos no se pueden guardar, solo fotos.');
   if (!PHOTO_INPUT_TYPES.some((type) => type === file.type)) {
     throw new PhotoShrinkError('Elegí fotos JPG, PNG o WebP. Si es otro formato, hacele una captura de pantalla.');
   }

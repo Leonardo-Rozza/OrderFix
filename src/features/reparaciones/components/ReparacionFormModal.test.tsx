@@ -859,7 +859,7 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
     vi.mocked(uploadPhotoAttempt).mockReset();
   });
 
-  it.each(['nuevo', 'existente'] as const)('en modo %s un fallo de carga conserva ID y reintenta sólo fotos', async (mode) => {
+  it.each(['nuevo', 'existente'] as const)('en modo %s las fotos se guardan detrás: se sigue a la reparación sin esperar', async (mode) => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     const onCreated = vi.fn();
@@ -871,7 +871,8 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
     const savedPhoto: PrivatePhoto = { id: requirementId, momento: 'INGRESO', mimeType: 'image/jpeg',
       bytes: 5, sha256: 'd'.repeat(64), createdAt: '2026-09-09T00:01:00Z' };
     vi.mocked(preparePhotoAttempt).mockResolvedValue(retainedAttempt);
-    vi.mocked(uploadPhotoAttempt).mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce(savedPhoto);
+    let finish: (value: PrivatePhoto) => void = () => undefined;
+    vi.mocked(uploadPhotoAttempt).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     let creations = 0;
     let updates = 0;
     const bodies: object[] = [];
@@ -910,15 +911,13 @@ describe('ReparacionFormModal — fotos sobre una orden confirmada', () => {
     expect(uploadPhotoAttempt).not.toHaveBeenCalled();
     await user.click(await screen.findByRole('checkbox', { name: /Confirmo que el cliente autorizó registrar fotos/ }));
     await user.click(screen.getByRole('button', { name: 'Confirmar y guardar fotos' }));
-    await screen.findByText(/No se completó la carga de fotos/);
-    expect(creations).toBe(1);
-    expect(onCreated).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Reintentar fotos' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(onCreated).toHaveBeenCalledWith(9);
     expect(creations).toBe(1);
     expect(updates).toBe(0);
-    expect(vi.mocked(uploadPhotoAttempt).mock.calls.map(([id, attempt]) => [id, attempt])).toEqual([[9, retainedAttempt], [9, retainedAttempt]]);
+    expect(vi.mocked(uploadPhotoAttempt).mock.calls.map(([id, attempt]) => [id, attempt])).toEqual([[9, retainedAttempt]]);
+    await act(async () => finish(savedPhoto));
+    expect(showSuccess).toHaveBeenCalledWith('Fotos guardadas');
     expect(preparePhotoAttempt).toHaveBeenCalledOnce();
   });
 

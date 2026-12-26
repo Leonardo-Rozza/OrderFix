@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render as renderPlain, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -10,6 +12,8 @@ vi.mock('../components/Navbar', () => ({ Navbar: () => <nav>nav</nav> }));
 vi.mock('../components/BottomNav', () => ({ BottomNav: () => <nav>bottom</nav> }));
 vi.mock('../components/LimitePlanModal', () => ({ LimitePlanModal: () => null }));
 vi.mock('../components/EmailVerificacionBanner', () => ({ EmailVerificacionBanner: () => null }));
+
+const render = (ui: ReactElement) => renderPlain(ui, { wrapper: MemoryRouter });
 
 beforeEach(() => {
   document.title = 'OrdenFix';

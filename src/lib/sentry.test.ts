@@ -132,7 +132,9 @@ describe('captureError', () => {
     initSentry();
     captureError(errorHttp(503, '/reparaciones/1042/fotos/9f3c-ab?q=Juana', { 'x-support-code': 'K7QM-2XRP' }, 'post'));
     const { error, context } = ultimo();
-    expect(error.name).toBe('ErrorHttp');
+    expect(error.name).toBe('HttpError');
+    // La librería saltea el encabezado del error solo si dice "Error: "; si no, lee la ruta como un archivo.
+    expect(error.stack!.split('\n')[0]).toMatch(/\S*Error: /);
     expect(error.message).toBe('503 en POST /reparaciones/*/fotos/*');
     expect(error).not.toHaveProperty('config');
     expect(context.tags).toEqual({ status: '503', ruta: 'POST /reparaciones/*/fotos/*', supportCode: 'K7QM-2XRP' });

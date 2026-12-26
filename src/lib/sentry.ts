@@ -82,7 +82,8 @@ const rutaDe = (error: AxiosError) => {
   return `${(error.config?.method ?? 'get').toUpperCase()} /${partes.join('/')}`;
 };
 
-const nuevoError = (name: string, message: string) => Object.assign(new Error(message), { name });
+/** El nombre termina en "Error": así la librería reconoce el encabezado y no lee la ruta como una línea del código. */
+const nuevoError = (name: `${string}Error`, message: string) => Object.assign(new Error(message), { name });
 
 /** Reporta un error a Sentry (no-op si no está inicializado). Los 4xx son respuestas esperadas. */
 export const captureError = (error: unknown) => {
@@ -95,7 +96,7 @@ export const captureError = (error: unknown) => {
     // En un celular la conexión se corta seguido: un aviso por carga alcanza para ver que el servidor no responde.
     if (corteInformado || !navigator.onLine) return;
     corteInformado = true;
-    Sentry.captureException(nuevoError('SinRespuesta', 'Sin respuesta del servidor'), {
+    Sentry.captureException(nuevoError('SinRespuestaError', 'Sin respuesta del servidor'), {
       tags: { ruta: rutaDe(error) }, fingerprint: ['http', 'sin-respuesta'],
     });
     return;
@@ -103,7 +104,7 @@ export const captureError = (error: unknown) => {
   if (status < 500) return;
   const ruta = rutaDe(error);
   const supportCode = getSupportCode(error);
-  Sentry.captureException(nuevoError('ErrorHttp', `${status} en ${ruta}`), {
+  Sentry.captureException(nuevoError('HttpError', `${status} en ${ruta}`), {
     tags: { status: String(status), ruta, ...(supportCode && { supportCode }) },
     fingerprint: ['http', String(status), ruta],
   });

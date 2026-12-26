@@ -215,7 +215,7 @@ Estos son los proveedores que utiliza la Plataforma:
 | Resend | Envío de emails de cuenta, invitaciones y avisos de reparación | Email de destino y contenido del mensaje |
 | MercadoPago | Pago de la suscripción PRO | Datos de la suscripción y los que la persona ingrese en MercadoPago |
 | Google | Ingreso opcional con Google y tipografía de la página | Nombre, email e identificador de cuenta al ingresar con Google; dirección IP al cargar la tipografía |
-| Sentry | Diagnóstico de errores, sólo si está activado | Datos técnicos del error y email de la sesión |
+| Sentry | Diagnóstico de errores, sólo si está activado | Datos técnicos del error y números internos del taller y del usuario |
 
 La cotización del dólar y la inflación se consultan al Banco Central. Esa consulta no incluye datos del Taller ni de sus clientes.
 

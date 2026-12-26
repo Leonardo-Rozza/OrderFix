@@ -174,8 +174,8 @@ ambos hosts conviven hasta mover el dominio. Plan y estado:
   en ramas que no son `main`: `npx wrangler versions upload`.
 - Variables de build a copiar desde Vercel (no son variables de runtime del Worker):
   `VITE_API_BASE_URL`, `VITE_LEGAL_EMAIL`, `VITE_PRIVACY_EMAIL`, `VITE_SUPPORT_EMAIL`,
-  `VITE_GOOGLE_AUTH_ENABLED`, `VITE_GOOGLE_CLIENT_ID`, `VITE_SENTRY_DSN` y, sólo si hoy
-  están definidas, `VITE_API_URL` y `VITE_WORKSHOP_CLOSURE_ENABLED`. También las del guard:
+  `VITE_GOOGLE_AUTH_ENABLED`, `VITE_GOOGLE_CLIENT_ID`, `VITE_SENTRY_DSN` (con `SENTRY_ORG` y
+  `SENTRY_AUTH_TOKEN`, ver sección 3) y, sólo si hoy están definidas, `VITE_API_URL` y `VITE_WORKSHOP_CLOSURE_ENABLED`. También las del guard:
   `ORDENFIX_LEGAL_PUBLICATION_MANIFEST` y, si corresponde, `ORDENFIX_RELEASE_GUARD`.
 - El release guard trata a `WORKERS_CI_BRANCH=main` como producción y a las demás ramas
   como preview.
@@ -190,24 +190,17 @@ ambos hosts conviven hasta mover el dominio. Plan y estado:
 
 ## 3. Sentry (monitoreo de errores)
 
-El código ya está integrado (`src/lib/sentry.ts`): captura crashes de React, errores de
-red 5xx y errores de rutas, filtra los 4xx esperables, y asocia el email del usuario
-logueado. **Sin DSN es un no-op total**, así que activarlo es solo conseguir el DSN:
+El código está en `src/lib/sentry.ts`. **Sin `VITE_SENTRY_DSN` no se inicializa ni envía nada.** Los pasos para crear la cuenta,
+cargar las variables y comprobarlo están en el backend: `docs/operations/activar-sentry-y-probar-mercado-pago.md`.
 
-1. En [Sentry](https://sentry.io), confirmar proyecto, permisos, capacidad y política de datos
-   del entorno antes de activarlo; no asumir cuotas vigentes.
-2. **Create Project** → plataforma **React** → nombre `ordenfix-frontend`.
-3. Copiá el **DSN** que te muestra (formato `https://xxxx@yyy.ingest.sentry.io/zzz`).
-   Si no lo ves: Settings → Projects → ordenfix-frontend → Client Keys (DSN).
-4. Pegalo en Vercel como `VITE_SENTRY_DSN` y redeployá.
-5. Configurar alertas y responsable de atención; verificar recepción y datos sanitizados.
-6. Probar un evento sintético controlado en staging bajo autorización. No apagar el
-   backend de producción para comprobar observabilidad.
-
-Notas:
-- En dev no molesta: sin `VITE_SENTRY_DSN` en `.env.local`, no se inicializa.
-- `tracesSampleRate` ya está en 0.1 en producción (10% de las navegaciones) para no
-  quemar la cuota del plan free.
+- **Informa:** pantallas que se rompen, respuestas 500 o más (con ruta, estado y código de ayuda) y un corte de conexión por
+  carga. Los 4xx son respuestas esperadas.
+- **Datos:** el taller va como número interno. No viajan email, búsquedas, clics, consola, cookies ni dirección IP, y no se miden
+  visitas ni tiempos de carga. Al sumar un campo o una integración, actualizar `sentrySanitize.ts` y sus tests.
+- **Tope:** 3 avisos por falla y 20 en total por hora y pestaña (`sentryBudget.ts`), para cuidar el cupo mensual.
+- **Versión:** la compilación agrega `<meta name="app-version">` con los 7 primeros caracteres del commit.
+- **Mapas del código:** se suben sólo con `SENTRY_AUTH_TOKEN` (secreto, sin prefijo `VITE_`) y `SENTRY_ORG`. Nunca quedan en
+  `dist/`. Si la subida falla, la compilación avisa y sigue.
 
 ---
 

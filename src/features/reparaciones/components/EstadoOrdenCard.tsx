@@ -1,3 +1,4 @@
+import { BotonWhatsapp } from '../../../components/BotonWhatsapp';
 import { btnGhost, card } from '../../../components/ui';
 import { ORDEN_CERRADA_SIN_CAMBIOS } from '../../../config/reparacionReglas';
 import { avanceHacia } from '../avance';
@@ -66,18 +67,16 @@ export const EstadoOrdenCard = ({
     ) : (
       <p className="text-[13.5px] font-semibold text-text-2">{ORDEN_CERRADA_SIN_CAMBIOS}</p>
     )}
-    <button
-      onClick={onAvisar}
-      disabled={!clienteTelefono || avisando}
-      aria-busy={avisando}
-      aria-describedby={clienteTelefono ? undefined : 'avisar-motivo'}
-      className={`${btnGhost} mt-2.5 w-full`}
-    >
-      <svg viewBox="0 0 24 24" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.7A8.4 8.4 0 1 1 21 11.5z" />
-      </svg>
-      Avisar al cliente
-    </button>
+    <div className="mt-4 flex justify-center">
+      <BotonWhatsapp
+        onClick={onAvisar}
+        disabled={!clienteTelefono || avisando}
+        aria-busy={avisando}
+        aria-describedby={clienteTelefono ? undefined : 'avisar-motivo'}
+      >
+        Avisar por WhatsApp
+      </BotonWhatsapp>
+    </div>
     {!clienteTelefono && (
       <p id="avisar-motivo" className="mt-2 text-[12.5px] text-text-2">
         Este cliente no tiene teléfono cargado. Agregalo en su ficha para avisarle por WhatsApp, o copiá el link de seguimiento y pasáselo.

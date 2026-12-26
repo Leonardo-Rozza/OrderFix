@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
+import { BotonWhatsapp } from '../../../components/BotonWhatsapp';
 import { EstadoBadge } from '../../../components/EstadoBadge';
-import { btnGhost, btnPrimary } from '../../../components/ui';
+import { btnGhost } from '../../../components/ui';
 import { motivoLabel } from '../avisos';
 import type { AvisoPendiente } from '../types';
 
@@ -34,24 +35,21 @@ export const AvisoPendienteFila = ({ aviso, pending, onWhatsapp, onManual }: Pro
           <span className="text-[13px] font-semibold">{motivoLabel(aviso)}</span>
         </div>
       </div>
-      {/* En el celular van juntos y, si no entran, uno debajo del otro. */}
-      <div className="flex flex-wrap gap-2 sm:w-[220px] sm:shrink-0 sm:flex-col">
-        <button
-          type="button"
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:w-[260px] sm:shrink-0">
+        <BotonWhatsapp
           aria-label={`Avisar por WhatsApp a ${aviso.cliente}`}
           aria-describedby={sinTelefono ? motivoId : undefined}
           disabled={pending || sinTelefono}
           onClick={() => onWhatsapp(aviso)}
-          className={`${btnPrimary} flex-auto`}
         >
           Avisar por WhatsApp
-        </button>
+        </BotonWhatsapp>
         <button
           type="button"
           aria-label={`Ya le avisé a ${aviso.cliente}`}
           disabled={pending}
           onClick={() => onManual(aviso)}
-          className={`${btnGhost} flex-auto`}
+          className={btnGhost}
         >
           Ya le avisé
         </button>

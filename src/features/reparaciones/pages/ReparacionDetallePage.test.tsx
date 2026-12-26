@@ -267,7 +267,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
 
     it('records a WhatsApp notice with the tab opened in the click', async () => {
       renderPage();
-      await userEvent.click(screen.getByRole('button', { name: 'Avisar al cliente' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Avisar por WhatsApp' }));
 
       expect(window.open).toHaveBeenCalledTimes(1);
       expect(mocks.registrarAviso).toHaveBeenCalledWith({ reparacionId: 7, canal: 'WHATSAPP', ventana });
@@ -278,7 +278,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       mocks.registrarAviso.mockReturnValue(new Promise((resolve) => { terminar = resolve; }));
       renderPage();
 
-      await userEvent.dblClick(screen.getByRole('button', { name: 'Avisar al cliente' }));
+      await userEvent.dblClick(screen.getByRole('button', { name: 'Avisar por WhatsApp' }));
 
       expect(mocks.registrarAviso).toHaveBeenCalledTimes(1);
       expect(window.open).toHaveBeenCalledTimes(1);
@@ -289,10 +289,10 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       mocks.registrarAviso.mockRejectedValue(new Error('boom'));
       renderPage();
 
-      await userEvent.click(screen.getByRole('button', { name: 'Avisar al cliente' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Avisar por WhatsApp' }));
 
       expect(screen.queryByText(/Avisado/)).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Avisar al cliente' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Avisar por WhatsApp' })).toBeEnabled();
     });
 
     it('shows the last notice and undoes it', async () => {
@@ -310,7 +310,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
       renderPage();
       expect(screen.queryByText('Si no mandaste el mensaje, deshacelo.')).not.toBeInTheDocument();
 
-      await userEvent.click(screen.getByRole('button', { name: 'Avisar al cliente' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Avisar por WhatsApp' }));
 
       expect(await screen.findByText('Si no mandaste el mensaje, deshacelo.')).toBeVisible();
     });
@@ -329,7 +329,7 @@ describe('ReparacionDetallePage — estados honestos de subconsultas', () => {
     reparacion.codigoSeguimiento = 'synthetic-tracking';
     try {
       renderPage();
-      const whatsapp = screen.getByRole('button', { name: 'Avisar al cliente' });
+      const whatsapp = screen.getByRole('button', { name: 'Avisar por WhatsApp' });
       const email = screen.getByRole('region', { name: 'Notificación por email' });
       expect(whatsapp).toBeDisabled();
       expect(email).toHaveTextContent('Estado de email 7');

@@ -4,7 +4,8 @@ import { Loader } from '../../../components/Loader';
 import { ErrorState } from '../../../components/ErrorState';
 import { BotonConMotivo, MotivoVisible } from '../../../components/BotonConMotivo';
 import { motivoNoEliminarCliente } from '../../../config/clientesReglas';
-import { btnGhost, btnPrimary, btnDanger } from '../../../components/ui';
+import { BotonWhatsapp } from '../../../components/BotonWhatsapp';
+import { btnPrimary, btnDanger } from '../../../components/ui';
 import { iniciales, formatDate, whatsappLink } from '../../../utils/format';
 import { useEquiposPorClienteQuery } from '../../equipos';
 import type { Cliente } from '../types';
@@ -76,6 +77,15 @@ export const ClienteFichaModal = ({ isOpen, cliente, onClose, onEdit, onDelete, 
             <div className="truncate text-[13px] text-text-2">{contacto || 'Sin contacto cargado'}</div>
             {cliente.direccion && <div className="truncate text-[12.5px] text-text-3">{cliente.direccion}</div>}
           </div>
+          {cliente.telefono && (
+            <BotonWhatsapp
+              href={whatsappLink(cliente.telefono, `Hola ${cliente.nombre}, te escribimos de OrdenFix.`)}
+              aria-label={`Escribirle por WhatsApp a ${nombre}`}
+              className="ml-auto shrink-0"
+            >
+              Escribirle
+            </BotonWhatsapp>
+          )}
         </div>
 
         <div className="flex gap-2.5">
@@ -139,21 +149,9 @@ export const ClienteFichaModal = ({ isOpen, cliente, onClose, onEdit, onDelete, 
           >
             Eliminar
           </BotonConMotivo>
-          <div className="flex flex-col-reverse gap-3 sm:flex-row">
-            {cliente.telefono && (
-              <a
-                href={whatsappLink(cliente.telefono, `Hola ${cliente.nombre}, te escribimos de OrdenFix.`)}
-                target="_blank"
-                rel="noreferrer"
-                className={btnGhost}
-              >
-                WhatsApp
-              </a>
-            )}
-            <button type="button" className={btnPrimary} onClick={onEdit}>
-              Editar datos
-            </button>
-          </div>
+          <button type="button" className={btnPrimary} onClick={onEdit}>
+            Editar datos
+          </button>
         </div>
         <MotivoVisible motivo={motivoVisible} />
       </div>

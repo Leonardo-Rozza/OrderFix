@@ -3,10 +3,11 @@ import { Link } from 'react-router';
 import { getApiErrorBody, mensajeDeCodigo } from '../../../api/errors';
 import { useArticuloQuery } from '../../../api/queries/inventario.queries';
 import { useFunciones } from '../../../api/queries/suscripcion.queries';
+import { BotonWhatsapp } from '../../../components/BotonWhatsapp';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorState } from '../../../components/ErrorState';
 import { OrganizarCategoriasModal } from '../../../components/OrganizarCategoriasModal';
-import { btnGhost, btnPrimary, card } from '../../../components/ui';
+import { btnGhost, card } from '../../../components/ui';
 import { useAuth } from '../../../store/auth.store';
 import { formatDate } from '../../../utils/format';
 import { hoyIso, rangoDeCobros, type PeriodoNumeros } from '../../numeros/periodo';
@@ -63,9 +64,9 @@ export const ProductosTab = ({ periodo }: { periodo: PeriodoNumeros }) => {
     <div className="min-w-0 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <FiltrosReporte filtro={filtro} onFiltrar={filtrar} producto={elegido.data?.nombre} medida={medida} onMedida={setMedida} />
-        <button type="button" className={`${btnPrimary} w-full sm:w-auto`} disabled={!data || actualizando} onClick={() => setResumenAbierto(true)}>
+        <BotonWhatsapp className="mx-auto sm:mx-0" disabled={!data || actualizando} onClick={() => setResumenAbierto(true)}>
           Enviar resumen por WhatsApp
-        </button>
+        </BotonWhatsapp>
       </div>
       {actualizando && <p role="status" className="px-1 text-[13px] font-semibold text-text-2">Actualizando…</p>}
 

@@ -1,215 +1,165 @@
 import * as Sentry from '@sentry/react';
-import { describe, expect, it, vi } from 'vitest';
-import { captureError, initSentry, sanitizeSentryPayload, toSafeSentryError } from './sentry';
+import type { ErrorEvent } from '@sentry/react';
+import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { authStore } from '../store/auth.store';
+import { captureError, initSentry } from './sentry';
 
 vi.mock('@sentry/react', () => ({
   init: vi.fn(),
   setUser: vi.fn(),
+  setTag: vi.fn(),
   captureException: vi.fn(),
-  browserTracingIntegration: vi.fn(),
+  breadcrumbsIntegration: vi.fn((options: object) => ({ name: 'Breadcrumbs', options })),
 }));
 
 const trackingCode = 'synthetic-tracking-secret-42';
-const trackingPath = `/seguimiento/${trackingCode}`;
-const trackingRepresentations = [
-  trackingPath,
-  trackingPath.replaceAll('/', '\\/'),
-  trackingPath.replaceAll('/', '\\\\/'),
-  encodeURIComponent(trackingPath),
-  encodeURIComponent(trackingPath).replaceAll('%2F', '%2f'),
-  `/seguimiento/${encodeURIComponent('synthetic tracking secret')}`,
-];
+const token = (claims: object) => `x.${btoa(JSON.stringify(claims))}.y`;
 
-describe('sanitizeSentryPayload', () => {
-  it('filtra credenciales anidadas y el body JSON serializado de Axios', () => {
-    const original = {
+const iniciar = () => {
+  initSentry();
+  return vi.mocked(Sentry.init).mock.calls.at(-1)![0]!;
+};
+type Opciones = ReturnType<typeof iniciar>;
+const enviar = (options: Opciones, event: object, originalException?: unknown) =>
+  options.beforeSend!(event as ErrorEvent, { originalException }) as ErrorEvent | null;
+
+const errorHttp = (status: number | undefined, url: string, headers: Record<string, string> = {}, method = 'get') => {
+  const config = { url, method, headers: new AxiosHeaders({ Authorization: 'Bearer token-crudo' }), data: '{"nombre":"Juana"}' };
+  const response = status === undefined ? undefined
+    : { status, statusText: '', data: { mensaje: 'Juana' }, headers, config } as AxiosResponse;
+  return new AxiosError(status ? `Request failed with status code ${status}` : 'Network Error', 'ERR', config, {}, response);
+};
+const ultimo = () => {
+  const [error, context] = vi.mocked(Sentry.captureException).mock.calls.at(-1)!;
+  return { error: error as Error, context: context as { tags?: Record<string, string>; fingerprint?: string[] } };
+};
+
+beforeEach(() => {
+  vi.stubEnv('VITE_SENTRY_DSN', 'https://synthetic@telemetry.invalid/1');
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  authStore.getState().logout();
+  document.head.querySelector('meta[name="app-version"]')?.remove();
+});
+
+describe('initSentry', () => {
+  it('sin dirección no inicia nada', () => {
+    vi.stubEnv('VITE_SENTRY_DSN', '');
+    initSentry();
+    expect(Sentry.init).not.toHaveBeenCalled();
+    expect(Sentry.setUser).not.toHaveBeenCalled();
+  });
+
+  it('identifica la sesión por el número de taller, nunca por el email', () => {
+    authStore.setState({ token: token({ sub: 'juana@correo.com', tallerId: 12 }), email: 'juana@correo.com', isAuthenticated: true });
+    iniciar();
+    expect(Sentry.setUser).toHaveBeenLastCalledWith({ id: 'taller-12' });
+    expect(Sentry.setTag).toHaveBeenLastCalledWith('workshopId', '12');
+    authStore.getState().logout();
+    expect(Sentry.setUser).toHaveBeenLastCalledWith(null);
+    expect(Sentry.setTag).toHaveBeenLastCalledWith('workshopId', undefined);
+    expect(JSON.stringify([vi.mocked(Sentry.setUser).mock.calls, vi.mocked(Sentry.setTag).mock.calls])).not.toContain('juana');
+  });
+
+  it('informa la versión publicada y no mide navegación ni visitas', () => {
+    document.head.insertAdjacentHTML('beforeend', '<meta name="app-version" content="6612f48">');
+    const options = iniciar();
+    expect(options.release).toBe('ordenfix-web@6612f48');
+    expect(options.sendDefaultPii).toBe(false);
+    expect(options).not.toHaveProperty('tracesSampleRate');
+
+    const elegir = options.integrations as (defaults: { name: string }[]) => { name: string; options?: object }[];
+    const elegidas = elegir([{ name: 'BrowserSession' }, { name: 'Breadcrumbs' }, { name: 'GlobalHandlers' }, { name: 'Dedupe' }]);
+    expect(elegidas.map(({ name }) => name)).toEqual(['GlobalHandlers', 'Dedupe', 'Breadcrumbs']);
+    // Los clics llevan la etiqueta del botón, que puede nombrar a un cliente; la consola, cualquier cosa.
+    expect(elegidas.at(-1)!.options).toMatchObject({ dom: false, console: false });
+  });
+
+  it('envía solo lo necesario del evento', () => {
+    const evento = enviar(iniciar(), {
+      message: `codigoSeguimiento=${trackingCode}`,
       request: {
-        pinDesbloqueo: '1234',
-        nested: {
-          patronDesbloqueo: 'L invertida',
-          password: 'clave-admin',
-          'contraseña-confirmacion': 'clave-admin',
-          observaciones: 'sin tapa',
-        },
+        url: `https://www.orden-fix.com.ar/seguimiento/${trackingCode}?q=Juana`,
+        headers: { Referer: 'https://www.orden-fix.com.ar/clientes?q=Juana', 'User-Agent': 'Safari' },
+        cookies: { sesion: 'abc' }, data: 'Juana', query_string: 'q=Juana',
       },
-      config: {
-        data: JSON.stringify({ pinDesbloqueo: '9999', descripcionProblema: 'No carga' }),
-        headers: {
-          Authorization: 'Bearer token-super-secreto',
-          Cookie: 'session=abc',
-          'Set-Cookie': 'refresh=xyz',
-        },
-      },
-      message: 'payload patronDesbloqueo=Z con Bearer jwt.visible.firma y continuar',
-    };
-
-    const sanitized = sanitizeSentryPayload(original);
-
-    expect(sanitized.request.pinDesbloqueo).toBe('[Filtered]');
-    expect(sanitized.request.nested.patronDesbloqueo).toBe('[Filtered]');
-    expect(sanitized.request.nested.password).toBe('[Filtered]');
-    expect(sanitized.request.nested['contraseña-confirmacion']).toBe('[Filtered]');
-    expect(sanitized.request.nested.observaciones).toBe('sin tapa');
-    expect(sanitized.config.data).not.toContain('9999');
-    expect(sanitized.config.headers.Authorization).toBe('[Filtered]');
-    expect(sanitized.config.headers.Cookie).toBe('[Filtered]');
-    expect(sanitized.config.headers['Set-Cookie']).toBe('[Filtered]');
-    expect(sanitized.message).not.toContain('patronDesbloqueo=Z');
-    expect(sanitized.message).not.toContain('jwt.visible.firma');
-    expect(original.request.pinDesbloqueo).toBe('1234');
-  });
-
-  it('filtra contraseña y pruebas de exportación en body, headers y breadcrumbs', () => {
-    const source = { config: {
-      url: '/cuenta/reauthenticaciones', data: JSON.stringify({ passwordActual: 'clave-exportacion' }),
-      headers: { 'X-Reauth-Token': 'prueba-exportacion' },
-    }, response: { reauthToken: 'prueba-exportacion' }, message: 'X-Reauth-Token=prueba-exportacion' };
-    const clean = sanitizeSentryPayload(source);
-    expect(JSON.stringify(clean)).not.toMatch(/clave-exportacion|prueba-exportacion/);
-    expect(clean.config.url).toBe('/cuenta/reauthenticaciones');
-  });
-
-  it('preserva el resto del evento y soporta referencias repetidas', () => {
-    const shared = { estado: 'EN_PROCESO', pinDesbloqueo: '0000' };
-    const sanitized = sanitizeSentryPayload({ first: shared, second: shared });
-
-    expect(sanitized.first).toBe(sanitized.second);
-    expect(sanitized.first).toEqual({ estado: 'EN_PROCESO', pinDesbloqueo: '[Filtered]' });
-  });
-
-  it('convierte AxiosError a un Error nuevo sin body ni headers crudos', () => {
-    const original = Object.assign(
-      new Error('Falló Authorization=Bearer token-crudo'),
-      {
-        config: {
-          data: JSON.stringify({ password: 'admin123' }),
-          headers: { Authorization: 'Bearer token-crudo', Cookie: 'session=abc' },
-        },
-        response: { status: 500 },
-      },
-    );
-
-    const safe = toSafeSentryError(original);
-
-    expect(safe).not.toBe(original);
-    expect(safe.message).not.toContain('token-crudo');
-    expect(safe).not.toHaveProperty('config');
-    expect(safe).not.toHaveProperty('response');
-  });
-
-  it.each(['codigoSeguimiento', 'CODIGO_SEGUIMIENTO', 'código-seguimiento']) (
-    'redacts a nested tracking bearer secret in the %s field', (key) => {
-      const original = { response: { data: [{ [key]: trackingCode, estado: 'COMPLETADO' }] } };
-
-      const sanitized = sanitizeSentryPayload(original);
-
-      expect(sanitized.response.data[0][key]).toBe('[Filtered]');
-      expect(sanitized.response.data[0].estado).toBe('COMPLETADO');
-      expect(original.response.data[0][key]).toBe(trackingCode);
-    },
-  );
-
-  it.each([
-    JSON.stringify({ codigoSeguimiento: trackingCode, estado: 'COMPLETADO' }),
-    JSON.stringify(JSON.stringify({ codigoSeguimiento: trackingCode, estado: 'COMPLETADO' })),
-    `codigoSeguimiento=${trackingCode} status=500`,
-    `'codigoSeguimiento': '${trackingCode}', estado=COMPLETADO`,
-  ])('redacts serialized tracking fields while retaining safe diagnostics: %s', (data) => {
-    const sanitized = sanitizeSentryPayload({ request: { data } });
-
-    expect(sanitized.request.data).not.toContain(trackingCode);
-    expect(sanitized.request.data).toContain('[Filtered]');
-    expect(sanitized.request.data).toMatch(/COMPLETADO|status=500/);
-  });
-
-  it.each(trackingRepresentations)('redacts a tracking URL representation: %s', (url) => {
-    const original = {
-      request: { url: `https://frontend.invalid${url}?estado=COMPLETADO` },
-      contexts: { trace: { data: { url } } },
-      breadcrumbs: [{ category: 'http', data: { url, status_code: 500 } }],
-      transaction: `GET ${url}`,
-      message: `Failed at ${url} after 42ms`,
-    };
-
-    const sanitized = sanitizeSentryPayload(original);
-
-    expect(JSON.stringify(sanitized)).not.toMatch(/synthetic|tracking%20secret/);
-    expect(sanitized.message).toContain('[Filtered]');
-    expect(sanitized.message).toContain('after 42ms');
-    expect(sanitized.request.url).toContain('?estado=COMPLETADO');
-    expect(sanitized.breadcrumbs[0].data.status_code).toBe(500);
-    expect(original.contexts.trace.data.url).toBe(url);
-  });
-
-  it('preserves encoded query and fragment diagnostics after removing the tracking segment', () => {
-    const url = encodeURIComponent(`https://frontend.invalid${trackingPath}?estado=COMPLETADO#details`);
-    const sanitized = sanitizeSentryPayload({ url });
-
-    expect(sanitized.url).not.toContain(trackingCode);
-    expect(sanitized.url).toContain('%3Festado%3DCOMPLETADO%23details');
-  });
-
-  it('preserves non-tracking URLs, shared references and cycles', () => {
-    const shared = { url: '/reparaciones/42', codigoSeguimiento: trackingCode };
-    const original: { first: typeof shared; second: typeof shared; self?: unknown } = {
-      first: shared,
-      second: shared,
-    };
-    original.self = original;
-
-    const sanitized = sanitizeSentryPayload(original);
-
-    expect(sanitized.first).toBe(sanitized.second);
-    expect(sanitized.self).toBe(sanitized);
-    expect(sanitized.first).toEqual({ url: '/reparaciones/42', codigoSeguimiento: '[Filtered]' });
-    expect(original.first.codigoSeguimiento).toBe(trackingCode);
-  });
-
-  it('sanitizes Error message, name and stack without retaining private Error metadata', () => {
-    const original = Object.assign(new Error(`GET ${trackingPath} returned HTTP 500`), {
-      name: `RequestError codigoSeguimiento=${trackingCode}`,
-      stack: `RequestError at https://frontend.invalid${trackingPath}\n    at repair.ts:42:3`,
-      config: { data: { codigoSeguimiento: trackingCode } },
+      extra: { __serialized__: { nombre: 'Juana' } },
+      user: { id: 'taller-12', email: 'juana@correo.com', ip_address: '1.2.3.4' },
+      breadcrumbs: [{ category: 'xhr', data: { url: '/clientes?q=Juana', status_code: 500 } }],
+      exception: { values: [{ type: 'Error', value: 'Boom' }] },
+    })!;
+    expect(JSON.stringify(evento)).not.toMatch(/Juana|juana|abc|1\.2\.3\.4|synthetic/);
+    expect(evento.request).toEqual({
+      url: 'https://www.orden-fix.com.ar/seguimiento/[Filtered]?q=[Filtered]', headers: { 'User-Agent': 'Safari' },
     });
-
-    const sanitized = toSafeSentryError(original);
-
-    expect([sanitized.message, sanitized.name, sanitized.stack].join('\n')).not.toContain(trackingCode);
-    expect(sanitized.message).toContain('HTTP 500');
-    expect(sanitized.stack).toContain('repair.ts:42:3');
-    expect(sanitized).not.toHaveProperty('config');
-    expect(original.message).toContain(trackingCode);
+    expect(evento.user).toEqual({ id: 'taller-12' });
+    expect(evento.breadcrumbs![0].data!.status_code).toBe(500);
+    expect(evento.exception!.values![0].value).toBe('Boom');
   });
 
-  it('filters tracking secrets through each registered telemetry hook without sending', () => {
-    vi.stubEnv('VITE_SENTRY_DSN', 'https://synthetic@telemetry.invalid/1');
-    try {
-      initSentry();
-      const options = vi.mocked(Sentry.init).mock.calls.at(-1)?.[0];
-      const source = {
-        request: { url: trackingPath },
-        message: `codigoSeguimiento=${trackingCode}`,
-        extra: { codigoSeguimiento: trackingCode },
-      };
-      const hooks = [options?.beforeSend, options?.beforeBreadcrumb, options?.beforeSendTransaction];
-
-      hooks.forEach((hook) => {
-        expect(hook).toBeTypeOf('function');
-        const sanitized = (hook as (event: typeof source, hint: object) => unknown)(source, {});
-        expect(JSON.stringify(sanitized)).not.toContain(trackingCode);
-        expect(JSON.stringify(sanitized)).toContain('[Filtered]');
-      });
-      expect(Sentry.captureException).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllEnvs();
-    }
+  it('filtra también lo que se anota antes de la falla', () => {
+    const limpia = iniciar().beforeBreadcrumb!({ category: 'navigation', data: { to: `/seguimiento/${trackingCode}` } }, {});
+    expect(JSON.stringify(limpia)).not.toContain(trackingCode);
   });
 
-  it('captures only a sanitized diagnostic Error, not the original tracking URL', () => {
-    captureError(new Error(`Request failed for ${trackingPath}`));
+  it('no repite los errores HTTP: ya los informa el interceptor', () => {
+    const options = iniciar();
+    expect(enviar(options, { message: 'x' }, errorHttp(500, '/clientes'))).toBeNull();
+    expect(enviar(options, { message: 'x' }, errorHttp(404, '/clientes'))).toBeNull();
+    expect(enviar(options, { message: 'x' }, new Error('otro'))).not.toBeNull();
+  });
 
-    const captured = vi.mocked(Sentry.captureException).mock.calls.at(-1)?.[0] as Error;
-    expect(captured.message).toContain('[Filtered]');
-    expect(captured.message).not.toContain(trackingCode);
+  it('una falla que se repite no gasta el cupo del mes, y vuelve a avisar a la hora siguiente', () => {
+    vi.useFakeTimers();
+    const options = iniciar();
+    const boom = () => enviar(options, { exception: { values: [{ type: 'Error', value: 'Boom' }] } });
+    const cuantas = (veces: number, probar: () => unknown) => Array.from({ length: veces }, probar).filter(Boolean).length;
+    expect(cuantas(50, boom)).toBe(3);
+    let numero = 0;
+    const distinta = () => enviar(options, { exception: { values: [{ type: 'Error', value: `Falla ${numero++}` }] } });
+    expect(cuantas(50, distinta)).toBe(17);
+    vi.advanceTimersByTime(3_600_000);
+    expect(cuantas(50, boom)).toBe(3);
+  });
+});
+
+describe('captureError', () => {
+  it('une una falla del servidor con su registro por el código de ayuda', () => {
+    initSentry();
+    captureError(errorHttp(503, '/reparaciones/1042/fotos/9f3c-ab?q=Juana', { 'x-support-code': 'K7QM-2XRP' }, 'post'));
+    const { error, context } = ultimo();
+    expect(error.name).toBe('ErrorHttp');
+    expect(error.message).toBe('503 en POST /reparaciones/*/fotos/*');
+    expect(error).not.toHaveProperty('config');
+    expect(context.tags).toEqual({ status: '503', ruta: 'POST /reparaciones/*/fotos/*', supportCode: 'K7QM-2XRP' });
+    expect(context.fingerprint).toEqual(['http', '503', 'POST /reparaciones/*/fotos/*']);
+  });
+
+  it('un corte de internet se avisa una sola vez, y nunca si el equipo está sin conexión', () => {
+    initSentry();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    captureError(errorHttp(undefined, '/clientes'));
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    captureError(errorHttp(undefined, '/clientes'));
+    captureError(errorHttp(undefined, '/ventas'));
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+    expect(ultimo().error.message).toBe('Sin respuesta del servidor');
+    expect(ultimo().context.fingerprint).toEqual(['http', 'sin-respuesta']);
+  });
+
+  it('los rechazos esperados no se informan', () => {
+    captureError(errorHttp(409, '/clientes'));
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it('informa cualquier otro error sin el código de seguimiento', () => {
+    captureError(new Error(`Request failed for /seguimiento/${trackingCode}`));
+    expect(ultimo().error.message).toBe('Request failed for /seguimiento/[Filtered]');
   });
 });

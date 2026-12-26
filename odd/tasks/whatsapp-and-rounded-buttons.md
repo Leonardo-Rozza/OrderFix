@@ -1,6 +1,6 @@
 # WhatsApp button with its logo, and rounder action buttons
 
-Status: in progress. Authorized by the owner on 2026-12-26: finish this before publishing the pending branches.
+Status: finished, not published. Authorized by the owner on 2026-12-26: finish this before publishing the pending branches.
 Branch `feat/botones-redondos-whatsapp`, on top of `feat/presupuesto-simple-y-fotos`. Web only, no API change.
 TDD on (Vitest). Native review off in this clone. Publishing needs its own yes.
 
@@ -23,7 +23,7 @@ TDD on (Vitest). Native review off in this clone. Publishing needs its own yes.
 - [x] W2 Radius of the action buttons in the app, the sign-in screens and the public site.
 - [x] W3 A cross that is easy to see on the chosen photos.
 - [x] W5 Sign-in without scroll in Chrome on an iPhone; device icon centred with its text in the repair.
-- [ ] W4 Full checks, browser tests, a look at phone and desktop size.
+- [x] W4 Full checks, browser tests, a look at phone and desktop size.
 
 ## Known limits
 - Creating a workshop still scrolls on a phone (five fields), and sign-in scrolls about 57 px on an iPhone SE.

@@ -15,7 +15,7 @@ interface AuthLayoutProps {
 }
 
 const Sheet = ({ children }: { children: ReactNode }) => (
-  <div data-auth-sheet className="w-full max-w-[420px] short:max-w-[520px] rounded-3xl border border-[#2C2F35] bg-bg p-6 sm:p-9 short:p-4">
+  <div data-auth-sheet className="w-full max-w-[420px] short:max-w-[520px] rounded-3xl border border-[#2C2F35] bg-bg p-5 sm:p-9 short:p-4">
     {children}
   </div>
 );
@@ -27,7 +27,7 @@ export const AuthLayout = ({ variant, title, children }: AuthLayoutProps) => {
   useAuthPageChrome();
   if (variant === 'centered') {
     return (
-      <div ref={scope} className="auth-a flex flex-col items-center justify-center gap-6 short:gap-3 px-5 py-8 sm:px-6 sm:py-10 short:py-3">
+      <div ref={scope} className="auth-a flex flex-col items-center justify-center gap-4 sm:gap-6 short:gap-3 px-5 py-4 sm:px-6 sm:py-10 short:py-3">
         <AuthMark />
         <Sheet>{children}</Sheet>
       </div>
@@ -47,7 +47,7 @@ export const AuthLayout = ({ variant, title, children }: AuthLayoutProps) => {
           </p>
         </div>
       </section>
-      <section className="flex flex-col items-center justify-center gap-6 px-5 py-8 sm:px-8 sm:py-12 short:py-3">
+      <section className="flex flex-col items-center justify-center gap-4 sm:gap-6 px-5 py-4 sm:px-8 sm:py-12 short:py-3">
         <AuthMark className="lg:hidden" />
         <Sheet>{children}</Sheet>
       </section>

@@ -13,7 +13,8 @@
   --success: #34d17f; --success-soft: #0e2f1e;
   --warning: #ffb000; --warning-soft: #3a2c08;
   --ring: rgba(255, 106, 26, 0.22);
-  min-height: 100dvh;
+  /* The small viewport: with the browser bars on screen the page still ends where they start. */
+  min-height: 100svh;
   color: var(--text);
   font-family: 'Archivo', system-ui, sans-serif;
   background-color: #16171a;
@@ -29,6 +30,9 @@ html.auth-page body {
   background-color: #16171a;
   color-scheme: dark;
 }
+/* The app shell measures 100dvh; here nothing may be taller than the visible part. */
+html.auth-page body,
+html.auth-page #root { min-height: 100svh; }
 
 .auth-a ::selection { background: rgba(255, 106, 26, 0.3); }
 .auth-mono { font-family: 'IBM Plex Mono', ui-monospace, monospace; }

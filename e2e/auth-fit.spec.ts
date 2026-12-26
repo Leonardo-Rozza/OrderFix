@@ -48,3 +48,15 @@ test.describe('auth screens fit short desktop viewports without scrolling', () =
     await expect(page.locator('h1')).toHaveCSS('font-size', '26px');
   });
 });
+
+test('sign-in fits between the bars of Chrome on an iPhone without scrolling', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium', 'sets its own viewport');
+  await prepare(page);
+  await page.route('http://localhost:8080/api/legales/documentos', (route) => route.fulfill({ json: [] }));
+  for (const size of [{ width: 393, height: 660 }, { width: 375, height: 630 }]) {
+    await page.setViewportSize(size);
+    await page.goto('/login');
+    await expect(page.getByRole('button', { name: /Google/ })).toBeVisible();
+    expect(await overflow(page)).toEqual({ page: 0, inner: 0 });
+  }
+});

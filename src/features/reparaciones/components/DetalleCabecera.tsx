@@ -20,7 +20,7 @@ export const DetalleCabecera = ({ reparacion: rep, onVerOrigen }: Props) => {
   return (
     <>
       <div className={`${card} p-5`}>
-        <div className="flex flex-wrap items-start gap-3.5">
+        <div className="flex flex-wrap items-center gap-3.5">
           <span className="grid h-14 w-14 flex-shrink-0 place-items-center rounded-2xl bg-surface-3 text-text-2">
             <svg viewBox="0 0 24 24" width={28} height={28} fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
               <rect x="6" y="2" width="12" height="20" rx="2.5" />

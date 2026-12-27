@@ -67,6 +67,12 @@ describe('buildFeatures', () => {
     expect(valor('Empleados')).toBe(false);
   });
 
+  it.each(['VENCIDA', 'CANCELADA'] as const)('lists what PRO includes even when the workshop has it %s', (estado) => {
+    const pro = (rows: ReturnType<typeof buildFeatures>) => rows.map((row) => [row.label, row.pro]);
+    expect(pro(buildFeatures({ ...free, plan: 'PRO', estado, soloLectura: true }))).toEqual(pro(buildFeatures(free)));
+    expect(buildFeatures({ ...free, plan: 'PRO', estado }).every((row) => row.pro !== false && row.pro !== 'Solo lectura')).toBe(true);
+  });
+
   it('shows read-only inventory and cobros on the free plan', () => {
     const rows = buildFeatures(free);
     expect(rows.find((row) => row.label.startsWith('Inventario'))?.free).toBe('Solo lectura');

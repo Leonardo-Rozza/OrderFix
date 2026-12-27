@@ -588,6 +588,11 @@ describe('PlanesPage', () => {
       renderPage();
       expect(await screen.findByText(detalle)).toBeVisible();
       expect(screen.queryByText('RECOMENDADO')).not.toBeInTheDocument();
+      if (respuesta.renovacion.estado === 'PAUSADA') {
+        expect(screen.getByText('Plan PRO en pausa')).toBeVisible();
+        expect(screen.getByText('EN PAUSA')).toBeVisible();
+        expect(screen.queryByText(/vencido/i)).not.toBeInTheDocument();
+      }
       expect(screen.queryByRole('button', { name: contratar })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Cancelar suscripción' }));
       const dialog = screen.getByRole('dialog', { name: 'Cancelar suscripción' });

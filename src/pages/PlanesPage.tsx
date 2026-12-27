@@ -159,7 +159,7 @@ export const PlanesPage = () => {
           {/* PRO */}
           <div className={`relative rounded-2xl border-2 bg-surface p-6 shadow-md ${proSuspendido ? 'border-warning' : 'border-primary'}`}>
             <span className={`absolute -top-3 left-6 rounded-full px-3 py-1 text-[11.5px] font-extrabold tracking-wide ${proSuspendido ? 'border border-warning bg-warning-soft text-warning' : 'bg-primary text-primary-fg'}`}>
-              {proActivo ? 'TU PLAN' : proSuspendido ? (sus.estado === 'CANCELADA' ? 'CANCELADO' : 'VENCIDO') : esTrial ? 'PRUEBA ACTIVA' : renovacion ? (renovacion.estado === 'PAUSADA' ? 'EN PAUSA' : 'PAGO PENDIENTE') : 'RECOMENDADO'}
+              {proActivo ? 'TU PLAN' : proSuspendido ? (sus.estado === 'CANCELADA' ? 'CANCELADO' : sus.renovacion?.estado === 'PAUSADA' ? 'EN PAUSA' : 'VENCIDO') : esTrial ? 'PRUEBA ACTIVA' : renovacion ? (renovacion.estado === 'PAUSADA' ? 'EN PAUSA' : 'PAGO PENDIENTE') : 'RECOMENDADO'}
             </span>
             <div className="flex items-center gap-2">
               <h2 className="text-[16px] font-extrabold">PRO</h2>

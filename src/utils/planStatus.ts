@@ -69,13 +69,13 @@ export const buildFeatures = (suscripcion: Suscripcion): Feature[] => {
       : suscripcion.limiteReparacionesMes === null
         ? 'Ilimitadas'
         : `Hasta ${suscripcion.limiteReparacionesMes}`;
-  const reparacionesPro: string | boolean = proActual && suspendida ? false : 'Ilimitadas';
 
-  // En el plan gratis (o con PRO pausado) inventario, cobros, ventas y caja se ven pero no se modifican.
+  // En el plan gratis inventario, cobros, ventas y caja se ven pero no se modifican.
+  // La columna PRO dice siempre lo que PRO incluye: lo que el taller tiene hoy va en el aviso de arriba.
   const freeConLectura = (activo: boolean): string | boolean => (despues ? SOLO_LECTURA : freeActual && !suspendida && activo ? true : lectura ? SOLO_LECTURA : false);
 
   return [
-    { label: 'Reparaciones por mes', free: reparacionesFree, pro: reparacionesPro },
+    { label: 'Reparaciones por mes', free: reparacionesFree, pro: 'Ilimitadas' },
     { label: 'Clientes, equipos y repuestos', free: true, pro: true },
     { label: 'Tablero por estado', free: true, pro: true },
     { label: 'Presupuestos', free: true, pro: true },
@@ -84,22 +84,22 @@ export const buildFeatures = (suscripcion: Suscripcion): Feature[] => {
     {
       label: 'Inventario con stock',
       free: freeConLectura(funciones.inventario),
-      pro: proActual ? (suspendida ? (lectura ? SOLO_LECTURA : false) : funciones.inventario) : true,
+      pro: true,
     },
     {
       label: 'Cobros manuales, datos para cobrar y resumen digital',
       free: freeConLectura(funciones.cobros),
-      pro: proActual ? (suspendida ? (lectura ? SOLO_LECTURA : false) : funciones.cobros) : true,
+      pro: true,
     },
     {
       label: 'Ventas de mostrador, salidas y cierre de caja',
       free: freeConLectura(funciones.ventas === true),
-      pro: proActual && suspendida ? (lectura ? SOLO_LECTURA : false) : true,
+      pro: true,
     },
     {
       label: 'Empleados',
       free: !despues && freeActual && !suspendida && funciones.empleadosMultiples ? 'Varios' : false,
-      pro: proActual && (suspendida || !funciones.empleadosMultiples) ? false : 'Varios',
+      pro: 'Varios',
     },
   ];
 };
@@ -163,7 +163,7 @@ export const getStatus = (suscripcion: Suscripcion) => {
   }
 
   if (suscripcion.estado === 'VENCIDA' || suscripcion.estado === 'CANCELADA') {
-    const estado = suscripcion.estado === 'VENCIDA' ? 'vencido' : 'cancelado';
+    const estado = suscripcion.estado === 'CANCELADA' ? 'cancelado' : suscripcion.renovacion?.estado === 'PAUSADA' ? 'en pausa' : 'vencido';
     return {
       title: `Plan ${suscripcion.plan === 'FREE' ? 'gratis' : 'PRO'} ${estado}`,
       detail: `Las funciones PRO están pausadas${suscripcion.limiteReparacionesMes === null ? '' : `. Podés seguir cargando hasta ${suscripcion.limiteReparacionesMes} reparaciones por mes`}. Abajo ves qué podés hacer.`,

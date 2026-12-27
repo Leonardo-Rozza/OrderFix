@@ -600,6 +600,23 @@ describe('PlanesPage', () => {
       expect(await screen.findByRole('button', { name: contratar })).toBeEnabled();
     });
 
+    it('en pausa con días pagados sigue PRO, y al cancelar puede volver a activarla', async () => {
+      const pausada = { ...proActiva, accesoProHasta: '2030-01-27T15:00:00Z', renovacionCancelada: false, renovacion: { ...renovacion, estado: 'PAUSADA' } };
+      const cancelada = { ...pausada, renovacion: null, renovacionCancelada: true };
+      let actual: object = pausada;
+      server.use(
+        http.get(`${API}/suscripcion`, () => HttpResponse.json(actual)),
+        http.post(`${API}/pagos/suscripcion/cancelar`, () => { actual = cancelada; return HttpResponse.json(cancelada); }),
+      );
+      renderPage();
+      expect(await screen.findByText('Plan PRO activo')).toBeVisible();
+      expect(screen.getByText(/en pausa en Mercado Pago.*Seguís con PRO hasta el 27\/01\/2030/)).toBeVisible();
+      expect(screen.queryByText(/Próximo cobro/)).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Cancelar renovación' }));
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar renovación' }));
+      expect(await screen.findByRole('button', { name: 'Volver a activar la renovación' })).toBeEnabled();
+    });
+
     it('el empleado no ve lo que paga el taller ni puede cancelar', async () => {
       authStore.getState().login(employeeToken, 'empleado@ordenfix.test');
       server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...proActiva, renovacion })));

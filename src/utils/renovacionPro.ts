@@ -72,7 +72,12 @@ export const detalleRenovacion = (suscripcion: Suscripcion): string[] => {
   const renovacion = getRenovacionPro(suscripcion);
   if (!renovacion) return [];
   if (renovacion.estado === 'PAUSADA') {
-    return ['Está en pausa en Mercado Pago y no se cobra.', 'Reactivala ahí para volver a PRO, o cancelala para poder contratar de nuevo.'];
+    // La pausa la pone el vendedor: el taller la resuelve cancelando y activando otra, sin depender de Mercado Pago.
+    if (esProActivo(suscripcion) && courtesyLabel(suscripcion)) return ['Además tenés una suscripción en pausa en Mercado Pago: no se cobra.'];
+    const hasta = esProActivo(suscripcion) ? paidAccessLabel(suscripcion) : null;
+    return hasta
+      ? ['La renovación está en pausa en Mercado Pago y no se cobra.', `Seguís con PRO hasta el ${hasta}.`, 'Para que no se corte, cancelala y volvé a activarla desde acá.']
+      : ['Está en pausa en Mercado Pago y no se cobra.', 'Para volver a PRO, cancelala y contratá de nuevo desde acá.'];
   }
   if (esProActivo(suscripcion)) {
     const cortesia = courtesyLabel(suscripcion)

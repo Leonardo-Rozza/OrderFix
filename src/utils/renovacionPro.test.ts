@@ -65,9 +65,12 @@ describe('detalleRenovacion', () => {
     expect(detalleRenovacion({ ...pro, proximoCobro: null, renovacion: activa })).toEqual([]);
   });
 
-  it('en pausa explica las dos salidas', () => {
-    expect(texto(detalleRenovacion({ ...pro, estado: 'VENCIDA', renovacion: { ...activa, estado: 'PAUSADA' } }))).toBe(
-      'Está en pausa en Mercado Pago y no se cobra. Reactivala ahí para volver a PRO, o cancelala para poder contratar de nuevo.');
+  it('en pausa dice hasta cuándo sigue PRO y cómo retomarla sin salir de OrdenFix', () => {
+    const pausada = { ...pro, accesoProHasta: '2027-01-24T15:00:00Z', renovacion: { ...activa, estado: 'PAUSADA' as const } };
+    expect(texto(detalleRenovacion(pausada))).toBe(
+      'La renovación está en pausa en Mercado Pago y no se cobra. Seguís con PRO hasta el 24/01/2027. Para que no se corte, cancelala y volvé a activarla desde acá.');
+    expect(texto(detalleRenovacion({ ...pausada, estado: 'VENCIDA' }))).toBe(
+      'Está en pausa en Mercado Pago y no se cobra. Para volver a PRO, cancelala y contratá de nuevo desde acá.');
   });
 
   it('con el primer pago rechazado dice que nada cambió y qué hacer', () => {

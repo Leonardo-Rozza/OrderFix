@@ -5,11 +5,13 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import type { ReactNode } from 'react';
 import { http, HttpResponse } from 'msw';
 import { SuscripcionResultadoPage, PagoSinConfirmar } from './SuscripcionResultadoPage';
+import { guardarMotivoPago, leerMotivoPago, motivoDe, olvidarMotivoPago } from '../features/planes/retornoPago';
 import { ProtectedRoute } from '../router/guards';
 import { authStore } from '../store/auth.store';
 import { queryClient } from '../api/queryClient';
 import { SUSCRIPCION_KEY } from '../api/queries/suscripcion.queries';
 import { API, server } from '../test/server';
+import type { Suscripcion } from '../types';
 
 vi.mock('../layouts/DashboardLayout', () => ({
   DashboardLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -61,6 +63,7 @@ afterEach(() => {
   cleanup();
   queryClient.clear();
   authStore.getState().logout();
+  olvidarMotivoPago();
 });
 
 describe('SuscripcionResultadoPage — retorno con guard y caché reales', () => {
@@ -76,22 +79,22 @@ describe('SuscripcionResultadoPage — retorno con guard y caché reales', () =>
       return HttpResponse.json(remoto);
     }));
     const router = renderReturn();
-    expect(await screen.findByRole('heading', { name: /ya sos pro/i })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: /tu plan pro está activo/i })).toBeVisible();
     const consultasConfirmadas = consultas;
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ir al inicio' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Ir al inicio' }));
     expect(await screen.findByRole('heading', { name: 'Inicio del taller' })).toBeVisible();
     // Una baja remota/webhook posterior no avisa al navegador ya abierto.
     remoto = free;
     retenerRespuesta = true;
     try {
       await act(async () => { await router.navigate(-1); });
-      expect(screen.queryByRole('heading', { name: /ya sos pro/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: /tu plan pro está activo/i })).not.toBeInTheDocument();
       expect(screen.getByRole('heading', { name: /confirmando tu suscripción/i })).toBeVisible();
       await waitFor(() => expect(consultas).toBeGreaterThan(consultasConfirmadas));
       release();
       await waitFor(() => expect(queryClient.getQueryData(SUSCRIPCION_KEY)).toMatchObject({ plan: 'FREE', estado: 'ACTIVA' }));
-      expect(screen.queryByRole('heading', { name: /ya sos pro/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: /tu plan pro está activo/i })).not.toBeInTheDocument();
     } finally { release(); }
   }, 10000);
 
@@ -104,12 +107,12 @@ describe('SuscripcionResultadoPage — retorno con guard y caché reales', () =>
     }));
     renderReturn();
     expect(await screen.findByRole('heading', { name: /confirmando tu suscripción/i })).toBeVisible();
-    expect(screen.queryByRole('heading', { name: /ya sos pro/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /tu plan pro está activo/i })).not.toBeInTheDocument();
     await waitFor(() => expect(queryClient.getQueryState(SUSCRIPCION_KEY)?.fetchStatus).toBe('idle'));
     const consultasPendientes = consultas;
     remoto = pro;
 
-    expect(await screen.findByRole('heading', { name: /ya sos pro/i }, { timeout: 6000 })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: /tu plan pro está activo/i }, { timeout: 6000 })).toBeVisible();
     expect(consultas).toBe(consultasPendientes + 1);
   }, 8000);
 
@@ -129,13 +132,13 @@ describe('SuscripcionResultadoPage — retorno con guard y caché reales', () =>
 
     expect(await screen.findByText('No pudimos validar tu sesión', {}, { timeout: 9500 })).toBeVisible();
     expect(screen.queryByText('Todavía no pudimos confirmarlo')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: /ya sos pro/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /tu plan pro está activo/i })).not.toBeInTheDocument();
     expect(authStore.getState().isAuthenticated).toBe(true);
     const consultasAntesDeReintentar = consultas;
     fase = 'confirmado';
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
 
-    await waitFor(() => expect(screen.getByRole('heading', { name: /ya sos pro/i })).toBeVisible());
+    await waitFor(() => expect(screen.getByRole('heading', { name: /tu plan pro está activo/i })).toBeVisible());
     expect(consultas).toBeGreaterThan(consultasAntesDeReintentar);
   }, 15000);
 });
@@ -155,7 +158,7 @@ describe('pago rechazado', () => {
   it('un PRO vigente manda sobre un rechazo de la renovación', async () => {
     server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...pro, cobroRechazado: true, renovacion })));
     renderReturn();
-    expect(await screen.findByRole('heading', { name: /ya sos pro/i })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: /tu plan pro está activo/i })).toBeVisible();
   });
 });
 
@@ -163,16 +166,42 @@ describe('volver a activar la renovación', () => {
   const cancelada = { ...pro, renovacionCancelada: true, accesoProHasta: '2030-01-27T15:00:00Z' };
 
   it('seguir siendo PRO no alcanza: confirma recién cuando la renovación está activa', async () => {
+    guardarMotivoPago('reactivacion');
     let remoto: object = cancelada;
     server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(remoto)));
     renderReturn();
     expect(await screen.findByRole('heading', { name: /confirmando tu suscripción/i })).toBeVisible();
     await waitFor(() => expect(queryClient.getQueryData(SUSCRIPCION_KEY)).toMatchObject({ renovacionCancelada: true }));
-    expect(screen.queryByRole('heading', { name: 'Ya sos PRO' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Tu renovación está activa' })).not.toBeInTheDocument();
     remoto = { ...cancelada, renovacionCancelada: false, proximoCobro: '2030-01-27' };
     await act(async () => { await queryClient.refetchQueries({ queryKey: SUSCRIPCION_KEY }); });
-    expect(await screen.findByRole('heading', { name: 'Ya sos PRO' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Tu renovación está activa' })).toBeVisible();
     expect(screen.getByText(/El próximo cobro es el 27\/01\/2030/)).toBeVisible();
+  });
+});
+
+describe('primer pago', () => {
+  it('festeja una sola vez, con el próximo cobro y cada función a un toque', async () => {
+    guardarMotivoPago('alta');
+    const renovacion = { estado: 'ACTIVA', precioMensual: 14900, moneda: 'ARS', precioDespues: 24900, cobrosPromocionRestantes: 5 };
+    server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...pro, proximoCobro: '2030-01-27', renovacion })));
+    renderReturn();
+    expect(await screen.findByRole('heading', { name: '¡Tu taller ya es PRO!' })).toBeVisible();
+    expect(screen.getByText(/El próximo cobro es el 27\/01\/2030, de \$\s14\.900\./)).toBeVisible();
+    for (const [nombre, destino] of [
+      ['Reparaciones sin límite', '/reparaciones'], ['Inventario', '/inventario'], ['Ventas de mostrador', '/ventas'],
+      ['Salidas y cierre de caja', '/salidas'], ['Cobros y números', '/numeros'], ['Empleados', '/usuarios'],
+    ]) {
+      expect(screen.getByRole('link', { name: new RegExp(`^${nombre}`) })).toHaveAttribute('href', destino);
+    }
+    expect(leerMotivoPago()).toBeNull();
+  });
+
+  it('quien ya tiene PRO vuelve a activar; el resto contrata', () => {
+    expect(motivoDe({ ...pro, renovacionCancelada: true } as Suscripcion)).toBe('reactivacion');
+    expect(motivoDe({ ...pro, estado: 'VENCIDA' } as Suscripcion)).toBe('alta');
+    expect(motivoDe(free as Suscripcion)).toBe('alta');
+    expect(motivoDe(undefined)).toBe('alta');
   });
 });
 
@@ -199,7 +228,7 @@ describe('PagoSinConfirmar', () => {
   it('no usa emoji en la confirmación de PRO', async () => {
     server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(pro)), http.get(`${API}/perfil`, () => HttpResponse.json(perfil)));
     renderReturn();
-    const titulo = await screen.findByRole('heading', { name: /ya sos pro/i }, { timeout: 6000 });
-    expect(titulo).toHaveTextContent(/^Ya sos PRO$/);
+    const titulo = await screen.findByRole('heading', { name: /tu plan pro está activo/i }, { timeout: 6000 });
+    expect(titulo).toHaveTextContent(/^Tu plan PRO está activo$/);
   }, 8000);
 });

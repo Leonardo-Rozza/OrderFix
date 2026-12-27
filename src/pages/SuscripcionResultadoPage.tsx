@@ -5,8 +5,10 @@ import { DashboardLayout } from '../layouts/DashboardLayout';
 import { btnPrimary, btnGhost } from '../components/ui';
 import { getRenovacionPro } from '../utils/renovacionPro';
 import { suscripcionQueryOptions, useSubscriptionExpiry } from '../api/queries/suscripcion.queries';
+import { ProConfirmado } from '../features/planes/ProConfirmado';
+import { leerMotivoPago, olvidarMotivoPago } from '../features/planes/retornoPago';
 import type { Suscripcion } from '../types';
-import { formatCalendarDate, paidAccessLabel } from '../utils/subscriptionPresentation';
+import { paidAccessLabel } from '../utils/subscriptionPresentation';
 
 const POLL_MS = 4000;
 const TIMEOUT_MS = 60000; // dejamos de reintentar tras 1 min
@@ -27,6 +29,7 @@ export const SuscripcionResultadoPage = () => {
   const client = useQueryClient();
   useSubscriptionExpiry();
   const [timedOut, setTimedOut] = useState(false);
+  const [motivo] = useState(leerMotivoPago);
 
   const { data: sus, isError, isSuccess, isFetchedAfterMount, refetch } = useQuery({
     ...suscripcionQueryOptions(client),
@@ -43,7 +46,6 @@ export const SuscripcionResultadoPage = () => {
   // Si la consulta falla (agotados los retries), mostramos el estado de "no
   // confirmado" con reintento en vez de dejar el spinner girando hasta el timeout.
   const rechazado = isFetchedAfterMount && isSuccess && !confirmado && fueRechazado(sus);
-  const proximoCobro = formatCalendarDate(sus?.proximoCobro);
   const polling = !confirmado && !rechazado && !timedOut && !isError;
 
   // Dejar de reintentar tras TIMEOUT_MS (el efecto se reinicia al volver a pollear).
@@ -53,31 +55,29 @@ export const SuscripcionResultadoPage = () => {
     return () => clearTimeout(t);
   }, [polling]);
 
+  // El festejo es de una sola vez: al recargar queda la confirmación común.
+  useEffect(() => {
+    if (confirmado) olvidarMotivoPago();
+  }, [confirmado]);
+
   const reintentar = () => {
     setTimedOut(false);
     refetch();
   };
 
+  if (confirmado) {
+    return (
+      <DashboardLayout title="Suscripción" ownHeading>
+        <div className="sm:py-2"><ProConfirmado motivo={motivo} suscripcion={sus} /></div>
+      </DashboardLayout>
+    );
+  }
+
   return (
     <DashboardLayout title="Suscripción" ownHeading>
       <div className="ofx-in mx-auto grid max-w-[480px] place-items-center py-10 text-center">
         <div className="w-full rounded-2xl border border-border bg-surface p-8 shadow-sm">
-          {confirmado ? (
-            <>
-              <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-success-soft text-success">
-                <svg viewBox="0 0 24 24" width={28} height={28} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-              </span>
-              <h1 className="mt-4 text-[20px] font-extrabold">Ya sos PRO</h1>
-              <p className="mt-2 text-[14px] text-text-2">
-                Tu suscripción quedó activa.{proximoCobro ? ` El próximo cobro es el ${proximoCobro}.` : ''} Ahora tenés reparaciones ilimitadas y todas las funciones PRO.
-              </p>
-              <button type="button" className={`${btnPrimary} mt-6 w-full`} onClick={() => navigate('/dashboard')}>
-                Ir al inicio
-              </button>
-            </>
-          ) : rechazado ? (
+          {rechazado ? (
             <PagoRechazado onPlanes={() => navigate('/planes')} onRetry={reintentar} />
           ) : polling ? (
             <>

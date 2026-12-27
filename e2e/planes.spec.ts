@@ -77,21 +77,22 @@ test('planes: ADMIN contrata una vez y el retorno confirma sólo con un GET PRO,
   await page.getByRole('button', { name: /suscribirme a pro/i }).click();
   await expect(page).toHaveURL(/\/suscripcion\/resultado$/);
   await expect(page.getByRole('heading', { name: /confirmando tu suscripción/i })).toBeVisible();
-  await expect(page.getByRole('heading', { name: /ya sos pro/i })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /ya es pro|está activo/i })).toHaveCount(0);
   expect(checkouts).toBe(1);
 
   await page.clock.fastForward(60_000);
   await expect(page.getByRole('heading', { name: 'Todavía no pudimos confirmarlo' })).toBeVisible();
   await expect(page.getByText(/si mercado pago te cobró/i)).toBeVisible();
   await expect(page.getByText(/escribí a soporte con la fecha del pago/i)).toBeVisible();
-  await expect(page.getByRole('heading', { name: /ya sos pro/i })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /ya es pro|está activo/i })).toHaveCount(0);
   // Una lectura posterior confirma la suscripción; la URL de retorno no lo hace.
   await page.route('**/api/suscripcion', (route) => route.fulfill({ json: {
     ...free, plan: 'PRO', limiteReparacionesMes: null,
     funciones: { inventario: true, cobros: true, empleadosMultiples: true },
   } }));
   await page.getByRole('button', { name: 'Reintentar' }).click();
-  await expect(page.getByRole('heading', { name: /ya sos pro/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '¡Tu taller ya es PRO!' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Inventario Tu stock/ })).toHaveAttribute('href', '/inventario');
   expect(checkouts).toBe(1);
 });
 

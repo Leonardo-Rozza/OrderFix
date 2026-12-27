@@ -8,6 +8,7 @@ import { reconcileSuscripcionDegraded } from '../cacheConsistency';
 import { captureSubscriptionSession, isSubscriptionSessionCurrent } from '../subscriptionSession';
 import { paidAccessLabel } from '../../utils/subscriptionPresentation';
 import { openCheckout } from '../../utils/checkoutRedirect';
+import { guardarMotivoPago, motivoDe } from '../../features/planes/retornoPago';
 
 // Inicia la suscripción PRO en Mercado Pago y devuelve la URL de checkout.
 const iniciarPagoPro = async (): Promise<CheckoutResponse> => {
@@ -25,6 +26,7 @@ export const useIniciarPagoProMutation = () => {
   return useMutation({
     mutationFn: iniciarPagoPro,
     onSuccess: (data) => {
+      guardarMotivoPago(motivoDe(queryClient.getQueryData<Suscripcion>(SUSCRIPCION_KEY)));
       // Un link ausente o que no sea https nunca se abre: se avisa en lugar de navegar.
       if (!openCheckout(data?.initPoint)) {
         showError('No pudimos abrir el pago. Probá de nuevo en un momento.');

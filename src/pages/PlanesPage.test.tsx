@@ -459,7 +459,66 @@ describe('PlanesPage', () => {
     expect(screen.queryByText(/UTC/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cancelar renovación' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /contratar|activar pro|suscribirme/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Volver a activar la renovación' })).toBeEnabled();
     expect(cancellations).toBe(1);
+  });
+
+  describe('volver a activar la renovación', () => {
+    const reactivar = 'Volver a activar la renovación';
+    const cancelada = {
+      ...proActiva, renovacionCancelada: true, accesoProHasta: '2030-11-08T10:45:00-03:00', renovacion: null,
+      ofertaPro: { precioMensual: 14900, moneda: 'ARS', contratacionDisponible: true, precioDespues: 24900, mesesPromocion: 5 },
+    };
+
+    it('dice que hoy no se cobra, cuándo es el próximo cobro y cuánto, y abre Mercado Pago', async () => {
+      let altas = 0;
+      server.use(
+        http.get(`${API}/suscripcion`, () => HttpResponse.json(cancelada)),
+        http.post(`${API}/pagos/suscripcion`, () => { altas++; return HttpResponse.json({ preapprovalId: 'pre-2', initPoint: 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=pre-2' }); }),
+      );
+      renderPage();
+      const boton = await screen.findByRole('button', { name: reactivar });
+      expect(boton).toHaveAccessibleDescription(/Hoy no se te cobra nada: el próximo cobro es el 08\/11\/2030, de \$\s14\.900/);
+      expect(boton).toHaveAccessibleDescription(/«días gratis»: son los que ya pagaste/);
+      expect(screen.getByText(/Precio de fundador durante 5 meses\. Después, \$\s24\.900 por mes\./)).toBeVisible();
+      await userEvent.click(boton);
+      await waitFor(() => expect(navegaciones).toHaveLength(1));
+      expect(altas).toBe(1);
+    });
+
+    it('el último día pagado avisa que se cobra hoy y que el mes se suma', async () => {
+      const hoy = new Date();
+      hoy.setHours(23, 59, 59, 0);
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...cancelada, accesoProHasta: hoy.toISOString() })));
+      renderPage();
+      expect(await screen.findByRole('button', { name: reactivar })).toHaveAccessibleDescription(/Se te cobran \$\s14\.900 hoy y el mes nuevo se suma a lo que ya pagaste/);
+    });
+
+    it('con la contratación apagada queda a la vista y explica por qué no se puede', async () => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({ ...cancelada, ofertaPro: { ...cancelada.ofertaPro, contratacionDisponible: false } })));
+      renderPage();
+      const boton = await screen.findByRole('button', { name: reactivar });
+      expect(boton).toHaveAttribute('aria-disabled', 'true');
+      expect(boton).toHaveAccessibleDescription(/no está disponible por el momento/);
+    });
+
+    it.each([
+      ['con la renovación en marcha', { ...cancelada, renovacionCancelada: false }],
+      ['con PRO de cortesía', { ...cancelada, cortesiaProHasta: '2030-12-31' }],
+    ])('no aparece %s', async (_, respuesta) => {
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(respuesta)));
+      renderPage();
+      expect(await screen.findByText('Tu plan actual')).toBeVisible();
+      expect(screen.queryByRole('button', { name: reactivar })).not.toBeInTheDocument();
+    });
+
+    it('el empleado no la ve', async () => {
+      authStore.getState().login(employeeToken, 'empleado@ordenfix.test');
+      server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(cancelada)));
+      renderPage();
+      expect(await screen.findByText('Tu plan actual')).toBeVisible();
+      expect(screen.queryByRole('button', { name: reactivar })).not.toBeInTheDocument();
+    });
   });
 
 
@@ -649,7 +708,8 @@ describe('PlanesPage', () => {
       expect(within(gratis).getAllByText('Solo lectura')).toHaveLength(3);
       expect(within(gratis).queryByText('Ilimitadas')).not.toBeInTheDocument();
       expect(within(gratis).queryByText('Varios')).not.toBeInTheDocument();
-      expect(within(gratis).getByText('1')).toBeVisible();
+      // El plan gratis es para el titular solo: no incluye empleados, ni siquiera uno.
+      expect(within(gratis).getByText('Empleados')).toHaveClass('text-text-3');
     });
 
     it('no ofrece una acción en la tarjeta gratis', async () => {

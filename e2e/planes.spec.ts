@@ -201,3 +201,36 @@ test('planes: una suscripción en pausa se cancela desde el teléfono y recién 
   await page.screenshot({ path: capture, fullPage: true, animations: 'disabled' });
   await testInfo.attach('planes-precio-fundador', { path: capture, contentType: 'image/png' });
 });
+
+test('planes: con la renovación cancelada se vuelve a activar desde el teléfono sabiendo cuándo se cobra', async ({ page, context }, testInfo) => {
+  await page.setViewportSize({ width: 393, height: 660 });
+  await seedAuth(context);
+  await mockApi(page, {
+    suscripcion: {
+      ...free, plan: 'PRO', limiteReparacionesMes: null, renovacion: null, renovacionCancelada: true,
+      accesoProHasta: '2030-01-27T15:00:00Z',
+      funciones: { inventario: true, cobros: true, ventas: true, empleadosMultiples: true },
+      ofertaPro: { precioMensual: 14900, moneda: 'ARS', contratacionDisponible: true, precioDespues: 24900, mesesPromocion: 5 },
+    },
+  });
+  let altas = 0;
+  await page.route('**/api/pagos/suscripcion', (route) => {
+    altas++;
+    return route.fulfill({ json: { preapprovalId: 'pre-2', initPoint: 'https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=pre-2' } });
+  });
+  await page.route('https://www.mercadopago.com.ar/**', (route) => route.fulfill({ contentType: 'text/html', body: '<h1>Mercado Pago</h1>' }));
+
+  await page.goto('/planes');
+  const reactivar = page.getByRole('button', { name: 'Volver a activar la renovación' });
+  await expect(reactivar).toBeEnabled();
+  await expect(page.getByText(/Hoy no se te cobra nada: el próximo cobro es el 27\/01\/2030, de \$\s14\.900/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const capture = testInfo.outputPath('planes-reactivar.png');
+  await reactivar.evaluate((boton) => boton.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: capture, animations: 'disabled' });
+  await testInfo.attach('planes-reactivar', { path: capture, contentType: 'image/png' });
+
+  await reactivar.click();
+  await expect(page.getByRole('heading', { name: 'Mercado Pago' })).toBeVisible();
+  expect(altas).toBe(1);
+});

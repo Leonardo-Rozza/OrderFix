@@ -159,7 +159,29 @@ describe('pago rechazado', () => {
   });
 });
 
+describe('volver a activar la renovación', () => {
+  const cancelada = { ...pro, renovacionCancelada: true, accesoProHasta: '2030-01-27T15:00:00Z' };
+
+  it('seguir siendo PRO no alcanza: confirma recién cuando la renovación está activa', async () => {
+    let remoto: object = cancelada;
+    server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(remoto)));
+    renderReturn();
+    expect(await screen.findByRole('heading', { name: /confirmando tu suscripción/i })).toBeVisible();
+    await waitFor(() => expect(queryClient.getQueryData(SUSCRIPCION_KEY)).toMatchObject({ renovacionCancelada: true }));
+    expect(screen.queryByRole('heading', { name: 'Ya sos PRO' })).not.toBeInTheDocument();
+    remoto = { ...cancelada, renovacionCancelada: false, proximoCobro: '2030-01-27' };
+    await act(async () => { await queryClient.refetchQueries({ queryKey: SUSCRIPCION_KEY }); });
+    expect(await screen.findByRole('heading', { name: 'Ya sos PRO' })).toBeVisible();
+    expect(screen.getByText(/El próximo cobro es el 27\/01\/2030/)).toBeVisible();
+  });
+});
+
 describe('PagoSinConfirmar', () => {
+  it('con días ya pagados dice que siguen y no manda a soporte', () => {
+    render(<PagoSinConfirmar hasta="27/01/2030" onRetry={vi.fn()} onPlanes={vi.fn()} />);
+    expect(screen.getByText(/Seguís con PRO hasta el 27\/01\/2030/)).toBeVisible();
+    expect(screen.queryByText(/soporte/)).not.toBeInTheDocument();
+  });
   it('dice qué hacer si Mercado Pago cobró pero PRO todavía no está activo', () => {
     const onRetry = vi.fn();
     const onPlanes = vi.fn();

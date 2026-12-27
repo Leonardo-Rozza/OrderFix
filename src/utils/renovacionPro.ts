@@ -1,7 +1,7 @@
 import type { OfertaPro, RenovacionPro, Suscripcion } from '../types';
 import { courtesyLabel } from './planStatus';
 import { formatPrecioPro } from './precioPro';
-import { cancellationMessage, formatCalendarDate } from './subscriptionPresentation';
+import { cancellationMessage, formatCalendarDate, paidAccessLabel } from './subscriptionPresentation';
 
 const importe = (valor: unknown): valor is number => typeof valor === 'number' && Number.isFinite(valor) && valor > 0;
 
@@ -29,6 +29,21 @@ const esProActivo = (suscripcion: Suscripcion) => suscripcion.plan === 'PRO' && 
 export const puedeCancelar = (suscripcion: Suscripcion): boolean =>
   getRenovacionPro(suscripcion) !== null
   || (esProActivo(suscripcion) && !courtesyLabel(suscripcion) && suscripcion.renovacionCancelada !== true);
+
+/** Con el período pagado en curso y la renovación cancelada, se puede volver a activar sin esperar a que termine. */
+export const puedeReactivar = (suscripcion: Suscripcion): boolean =>
+  esProActivo(suscripcion) && suscripcion.renovacionCancelada === true && !courtesyLabel(suscripcion)
+  && !getRenovacionPro(suscripcion) && paidAccessLabel(suscripcion) !== null;
+
+/** Cuándo y cuánto se cobra al volver a activar. Mercado Pago recién espera a partir del día siguiente. */
+export const mensajeReactivar = (suscripcion: Suscripcion, oferta: OfertaPro): string => {
+  const precio = formatPrecioPro(oferta.precioMensual, oferta.moneda);
+  const hasta = paidAccessLabel(suscripcion);
+  if (hasta === formatCalendarDate(hoy())) {
+    return `Se te cobran ${precio} hoy y el mes nuevo se suma a lo que ya pagaste.`;
+  }
+  return `Hoy no se te cobra nada: el próximo cobro es el ${hasta}, de ${precio}. Mercado Pago te pide la tarjeta de nuevo y muestra estos días como «días gratis»: son los que ya pagaste.`;
+};
 
 /** «Renovación» mientras haya un período pagado en curso; si no, lo que se cancela es la suscripción. */
 export const textoCancelar = (suscripcion: Suscripcion): string =>

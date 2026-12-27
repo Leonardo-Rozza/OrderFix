@@ -6,12 +6,17 @@ import { btnPrimary, btnGhost } from '../components/ui';
 import { getRenovacionPro } from '../utils/renovacionPro';
 import { suscripcionQueryOptions, useSubscriptionExpiry } from '../api/queries/suscripcion.queries';
 import type { Suscripcion } from '../types';
+import { formatCalendarDate, paidAccessLabel } from '../utils/subscriptionPresentation';
 
 const POLL_MS = 4000;
 const TIMEOUT_MS = 60000; // dejamos de reintentar tras 1 min
 
 /** Mercado Pago rechazó el pago de una suscripción viva: esperar no lo va a cambiar en esta pantalla. */
 const fueRechazado = (sus: Suscripcion | undefined) => sus?.cobroRechazado === true && getRenovacionPro(sus) !== null;
+
+/** Quien canceló sigue siendo PRO por lo que ya pagó: volver a activar se confirma cuando la renovación vuelve. */
+const quedoActiva = (sus: Suscripcion | undefined) =>
+  sus?.plan === 'PRO' && sus.estado === 'ACTIVA' && sus.renovacionCancelada !== true;
 
 /**
  * Página de retorno de Mercado Pago (/suscripcion/resultado).
@@ -28,17 +33,17 @@ export const SuscripcionResultadoPage = () => {
     refetchOnMount: 'always',
     refetchInterval: (query) => {
       const d = query.state.data;
-      const ok = d?.plan === 'PRO' && d?.estado === 'ACTIVA';
-      if (ok || fueRechazado(d) || timedOut || query.state.status === 'error') return false;
+      if (quedoActiva(d) || fueRechazado(d) || timedOut || query.state.status === 'error') return false;
       return POLL_MS;
     },
   });
   // Volver por historial puede traer un PRO anterior en caché. El resultado
   // requiere una lectura exitosa de este montaje, incluso si esa caché está fresca.
-  const confirmado = isFetchedAfterMount && isSuccess && sus?.plan === 'PRO' && sus?.estado === 'ACTIVA';
+  const confirmado = isFetchedAfterMount && isSuccess && quedoActiva(sus);
   // Si la consulta falla (agotados los retries), mostramos el estado de "no
   // confirmado" con reintento en vez de dejar el spinner girando hasta el timeout.
   const rechazado = isFetchedAfterMount && isSuccess && !confirmado && fueRechazado(sus);
+  const proximoCobro = formatCalendarDate(sus?.proximoCobro);
   const polling = !confirmado && !rechazado && !timedOut && !isError;
 
   // Dejar de reintentar tras TIMEOUT_MS (el efecto se reinicia al volver a pollear).
@@ -66,7 +71,7 @@ export const SuscripcionResultadoPage = () => {
               </span>
               <h1 className="mt-4 text-[20px] font-extrabold">Ya sos PRO</h1>
               <p className="mt-2 text-[14px] text-text-2">
-                Tu suscripción quedó activa. Ahora tenés reparaciones ilimitadas y todas las funciones PRO.
+                Tu suscripción quedó activa.{proximoCobro ? ` El próximo cobro es el ${proximoCobro}.` : ''} Ahora tenés reparaciones ilimitadas y todas las funciones PRO.
               </p>
               <button type="button" className={`${btnPrimary} mt-6 w-full`} onClick={() => navigate('/dashboard')}>
                 Ir al inicio
@@ -83,7 +88,7 @@ export const SuscripcionResultadoPage = () => {
               </p>
             </>
           ) : (
-            <PagoSinConfirmar onRetry={reintentar} onPlanes={() => navigate('/planes')} />
+            <PagoSinConfirmar hasta={sus?.renovacionCancelada === true ? paidAccessLabel(sus) : null} onRetry={reintentar} onPlanes={() => navigate('/planes')} />
           )}
         </div>
       </div>
@@ -121,16 +126,27 @@ const PagoRechazado = ({ onRetry, onPlanes }: { onRetry: () => void; onPlanes: (
   </>
 );
 
+interface PagoSinConfirmarProps {
+  /** Hasta cuándo sigue PRO quien estaba volviendo a activar la renovación. */
+  hasta?: string | null;
+  onRetry: () => void;
+  onPlanes: () => void;
+}
+
 /** El retorno de Mercado Pago no pudo confirmar PRO: explica qué hacer si el cobro ya se hizo. */
-export const PagoSinConfirmar = ({ onRetry, onPlanes }: { onRetry: () => void; onPlanes: () => void }) => (
+export const PagoSinConfirmar = ({ hasta, onRetry, onPlanes }: PagoSinConfirmarProps) => (
   <>
     <IconoAviso />
     <h1 className="mt-4 text-[20px] font-extrabold">Todavía no pudimos confirmarlo</h1>
     <p className="mt-2 text-[14px] text-text-2">
-      Si Mercado Pago te cobró, esperá unos minutos y volvé a revisar desde Planes: la confirmación puede demorar.
+      {hasta
+        ? `Seguís con PRO hasta el ${hasta}. Si ya confirmaste en Mercado Pago, volvé a consultar en unos minutos.`
+        : 'Si Mercado Pago te cobró, esperá unos minutos y volvé a revisar desde Planes: la confirmación puede demorar.'}
     </p>
     <p className="mt-2 text-[14px] text-text-2">
-      Si pasa un rato y PRO sigue sin activarse, escribí a soporte con la fecha del pago.
+      {hasta
+        ? 'Si no llegaste a terminar, podés volver a activar la renovación desde tu plan.'
+        : 'Si pasa un rato y PRO sigue sin activarse, escribí a soporte con la fecha del pago.'}
     </p>
     <div className="mt-6 flex flex-col gap-3">
       <button type="button" className={btnPrimary} onClick={onRetry}>

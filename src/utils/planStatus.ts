@@ -98,7 +98,7 @@ export const buildFeatures = (suscripcion: Suscripcion): Feature[] => {
     },
     {
       label: 'Empleados',
-      free: !despues && freeActual && !suspendida && funciones.empleadosMultiples ? 'Varios' : '1',
+      free: !despues && freeActual && !suspendida && funciones.empleadosMultiples ? 'Varios' : false,
       pro: proActual && (suspendida || !funciones.empleadosMultiples) ? false : 'Varios',
     },
   ];

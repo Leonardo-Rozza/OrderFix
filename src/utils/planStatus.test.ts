@@ -47,7 +47,7 @@ describe('getStatus', () => {
     expect(rows.find((row) => row.label === 'Reparaciones por mes')?.free).toBe('Hasta 25');
     expect(rows.find((row) => row.label.startsWith('Inventario'))?.free).toBe('Solo lectura');
     expect(rows.find((row) => row.label.startsWith('Cobros'))?.free).toBe('Solo lectura');
-    expect(rows.find((row) => row.label === 'Empleados')?.free).toBe('1');
+    expect(rows.find((row) => row.label === 'Empleados')?.free).toBe(false);
   });
   it('uses plan gratis wording and never mixes English', () => {
     expect(getStatus(free).title).toBe('Plan gratis activo');
@@ -64,7 +64,7 @@ describe('buildFeatures', () => {
     const valor = (label: string) => rows.find((row) => row.label.startsWith(label))?.free;
     expect(valor('Reparaciones')).toBe('Hasta 25');
     expect([valor('Inventario'), valor('Cobros'), valor('Ventas')]).toEqual(Array(3).fill('Solo lectura'));
-    expect(valor('Empleados')).toBe('1');
+    expect(valor('Empleados')).toBe(false);
   });
 
   it('shows read-only inventory and cobros on the free plan', () => {

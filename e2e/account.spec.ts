@@ -39,7 +39,7 @@ for (const role of ['ADMIN', 'USER'] as const) {
 
       await page.goto('/cuenta');
       await expect(page.getByRole('heading', { name: 'Tu cuenta' })).toBeVisible();
-      await expect(page.getByText(/No pudimos consultar tu historial legal/)).toBeVisible();
+      await expect(page.getByText(/No pudimos consultar los documentos que aceptaste/)).toBeVisible();
       await expect(page.getByText('Todavía no aceptaste documentos.')).toHaveCount(0);
       await expect(page.locator('main').getByText('cuenta.personal.con.un.nombre.largo@taller-prueba.test', { exact: true })).toBeVisible();
       await expect(page.locator('main').getByText(role === 'ADMIN' ? 'Titular' : 'Empleado', { exact: true })).toBeVisible();
@@ -47,7 +47,7 @@ for (const role of ['ADMIN', 'USER'] as const) {
       if (role === 'USER') await expect(page.getByRole('link', { name: 'Dar de baja mi acceso' })).toBeVisible();
       await expect(page.getByRole('button', { name: /Cerrar taller|Exportar datos|Solicitar baja/i })).toHaveCount(0);
 
-      await page.getByRole('button', { name: 'Reintentar historial' }).click();
+      await page.getByRole('button', { name: 'Reintentar' }).click();
       await expect(page.getByRole('link', { name: 'Leer Condiciones de uso versión 2026-08' })).toHaveAttribute('href', '/legales/7');
       expect(requests.filter((request) => request.includes('/suscripcion'))).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

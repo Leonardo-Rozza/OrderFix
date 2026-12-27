@@ -167,10 +167,10 @@ test('el titular administra empleados y USER opera sólo dentro de su taller', a
     // El mismo navegador primero lee actos del titular y luego cambia de usuario;
     // el empleado nunca debe heredar esa evidencia, aunque comparta el taller.
     const ownerHistorySession = await login(exitPage, email);
-    await openAccountHistory(exitPage, 'Registro de cuenta', docs);
+    await openAccountHistory(exitPage, 'Aceptado al crear la cuenta', docs);
     await exitPage.getByRole('button', { name: 'Cerrar sesión', exact: true }).click();
     await expect(exitPage).toHaveURL(/\/login$/);
-    await expect(exitPage.getByRole('region', { name: 'Tu historial legal', exact: true })).toHaveCount(0);
+    await expect(exitPage.getByRole('region', { name: 'Términos y privacidad', exact: true })).toHaveCount(0);
     expect(await storedTokenMatches(exitPage, ownerHistorySession.token)).toBe(false);
     const exitSession = await login(exitPage, employeeEmail, password, { reuseLoginPage: true });
     const secondEmployeePage = await isolatedPage();
@@ -184,7 +184,7 @@ test('el titular administra empleados y USER opera sólo dentro de su taller', a
     expect(anonymousExport).toBe(401);
 
     // The employee's own history lists only what they accepted at the gate, never the owner's registration.
-    await openAccountHistory(exitPage, 'Nueva aceptación', docs, { navigateInApp: true });
+    await openAccountHistory(exitPage, 'Aceptado al ingresar', docs, { navigateInApp: true });
     const employeePrivacy = exitPage.getByRole('region', { name: 'Privacidad, datos y baja', exact: true });
     await expect(employeePrivacy.getByText('Las solicitudes sobre tus datos personales todavía no se gestionan desde la app.', { exact: true })).toBeVisible();
     await expect(employeePrivacy.getByText('Contacto todavía no disponible.', { exact: true })).toHaveCount(3);

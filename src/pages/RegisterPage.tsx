@@ -13,7 +13,6 @@ import { hasApiErrorCode } from '../api/errors';
 import { documentSetKey, LEGAL_OUTDATED_CODE, legalPath } from '../api/legal';
 import { useLegalDocumentsQuery } from '../api/queries/legal.queries';
 import { MENSAJE_PASSWORD_LARGA, passwordFitsBytes } from '../utils/password';
-import { LegalFooterLinks } from '../components/LegalLinks';
 import { GoogleSignInSection } from '../features/google-auth/GoogleSignInSection';
 import { GoogleRegistrationStep } from '../features/google-auth/GoogleRegistrationStep';
 import { useGoogleSignIn } from '../features/google-auth/useGoogleSignIn';
@@ -210,7 +209,6 @@ export const RegisterPage = () => {
             ¿Ya tenés cuenta?{' '}
             <Link to="/login" className="font-bold">Iniciá sesión</Link>
           </p>
-          <LegalFooterLinks />
       </div>
     </AuthLayout>
   );

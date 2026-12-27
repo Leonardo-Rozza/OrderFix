@@ -50,6 +50,7 @@ describe('LegalReacceptanceGate', () => {
     );
     renderGate();
     const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveAccessibleName('Términos y privacidad');
     expect(within(dialog).getByRole('link', { name: 'Términos y Condiciones' })).toHaveAttribute('href', '/terminos');
     expect(within(dialog).getByRole('link', { name: 'Términos y Condiciones' })).toHaveAttribute('target', '_blank');
     expect(within(dialog).getByRole('link', { name: 'Política de Privacidad' })).toHaveAttribute('href', '/privacidad');

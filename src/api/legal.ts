@@ -39,6 +39,10 @@ export const legalPath = (tipo: LegalDocumentType) => (tipo === 'TERMINOS' ? '/t
 /** Identifies an exact set of versions, so consent given to one set never carries over to another. */
 export const documentSetKey = (documents: LegalDocument[]) => documents.map(({ id }) => id).sort((a, b) => a - b).join(',');
 
+/** Terms first everywhere: the server answers in alphabetical order. */
+const parseDocuments = (data: unknown): LegalDocument[] =>
+  z.array(documentSchema).parse(data).sort((a, b) => Number(b.tipo === 'TERMINOS') - Number(a.tipo === 'TERMINOS'));
+
 /**
  * Public: an empty list means nothing is published and the app behaves as before.
  * A backend without this endpoint answers 403 or 404, which means the same. This is safe:
@@ -47,7 +51,7 @@ export const documentSetKey = (documents: LegalDocument[]) => documents.map(({ i
 export const getPublishedDocuments = async (signal?: AbortSignal): Promise<LegalDocument[]> => {
   try {
     const { data } = await publicClient.get<unknown>('/legales/documentos', { signal, timeout: 15_000 });
-    return z.array(documentSchema).parse(data);
+    return parseDocuments(data);
   } catch (error) {
     if (isAxiosError(error) && [403, 404].includes(error.response?.status ?? 0)) return [];
     throw error;
@@ -63,7 +67,7 @@ export const getLegalDocument = async (id: number, signal?: AbortSignal): Promis
 /** Documents the signed-in user has not accepted yet. */
 export const getPendingDocuments = async (signal?: AbortSignal): Promise<LegalDocument[]> => {
   const { data } = await apiClient.get<unknown>('/legales/pendientes', { signal, timeout: 15_000, errorMode: 'inline' });
-  return z.array(documentSchema).parse(data);
+  return parseDocuments(data);
 };
 
 /** Acceptance history of the signed-in user, newest first. */

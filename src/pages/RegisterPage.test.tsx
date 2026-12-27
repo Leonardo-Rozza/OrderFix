@@ -79,6 +79,8 @@ describe('registro', () => {
     expect(terms).toHaveAttribute('target', '_blank');
     expect(terms).toHaveAttribute('rel', expect.stringContaining('noopener'));
     expect(within(field).getByRole('link', { name: 'Política de Privacidad' })).toHaveAttribute('href', '/privacidad');
+    // The checkbox already links both: no second pair of links at the bottom.
+    expect(screen.queryByRole('navigation', { name: 'Documentos legales' })).not.toBeInTheDocument();
 
     await submit(user);
     expect(await screen.findByRole('alert', { name: '' })).toBeDefined();

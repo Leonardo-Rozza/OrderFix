@@ -7,7 +7,7 @@ import { formatDateTimeLong } from '../utils/format';
 import { btnGhost, card } from './ui';
 
 const contextLabels: Record<LegalAcceptance['contexto'], string> = {
-  REGISTRO: 'Registro de cuenta', REACEPTACION: 'Nueva aceptación',
+  REGISTRO: 'Aceptado al crear la cuenta', REACEPTACION: 'Aceptado al ingresar',
 };
 
 /** Documents accepted by the current user, newest first, each linking to the exact version. */
@@ -19,13 +19,13 @@ export const AccountLegalHistory = () => {
 
   return <section aria-labelledby={titleId} className={`${card} min-w-0 space-y-4 p-4 sm:p-5`}>
     <div className="space-y-1">
-      <h2 id={titleId} className="text-base font-extrabold">Tu historial legal</h2>
+      <h2 id={titleId} className="text-base font-extrabold">Términos y privacidad</h2>
       <p className="text-sm text-text-2">Los documentos que aceptaste, con la versión de cada uno.</p>
     </div>
-    {query.isPending && <p role="status" className="text-sm">Cargando tu historial legal…</p>}
+    {query.isPending && <p role="status" className="text-sm">Cargando los documentos que aceptaste…</p>}
     {query.isError && <div className="space-y-2">
-      <p role="alert" className="text-sm text-danger-fg">No pudimos consultar tu historial legal. Este error no indica que no tengas registros.</p>
-      <button type="button" className={btnGhost} onClick={() => void query.refetch()}>Reintentar historial</button>
+      <p role="alert" className="text-sm text-danger-fg">No pudimos consultar los documentos que aceptaste. Este error no indica que no tengas registros.</p>
+      <button type="button" className={btnGhost} onClick={() => void query.refetch()}>Reintentar</button>
     </div>}
     {query.isSuccess && query.data.length === 0 && <p className="text-sm text-text-2">Todavía no aceptaste documentos.</p>}
     {query.isSuccess && query.data.length > 0 && <ul className="space-y-3">

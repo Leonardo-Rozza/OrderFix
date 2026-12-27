@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { authButton, authError, authEyebrow, authField, authFormStack, authLabel, authLead, authNotice, authStack, authTitle } from '../../components/auth/authClasses';
-import { LegalFooterLinks } from '../../components/LegalLinks';
 import { useGoogleAuthMutation } from '../../api/mutations/googleAuth.mutations';
 import { getApiErrorBody, hasApiErrorCode, mensajeDeCodigo } from '../../api/errors';
 import { documentSetKey, LEGAL_OUTDATED_CODE, legalPath } from '../../api/legal';
@@ -184,7 +183,6 @@ export const GoogleRegistrationStep = ({ pending, onSession, onCancel }: Props) 
         className="min-h-11 text-center text-sm font-bold text-text-2 hover:underline">
         Usar otra cuenta
       </button>
-      <LegalFooterLinks />
     </div>
   );
 };

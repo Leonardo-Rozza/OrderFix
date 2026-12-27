@@ -1,4 +1,5 @@
 import type { OfertaPro, Suscripcion } from '../../types';
+import { ContractTermsNote } from '../../components/LegalLinks';
 import { btnGhost } from '../../components/ui';
 import { detalleRenovacion, getRenovacionPro, puedeCancelar, textoCancelar } from '../../utils/renovacionPro';
 
@@ -82,6 +83,7 @@ export const ProPlanActions = ({ suscripcion, oferta, isAdmin, contratando, onCo
         {contratando ? 'Redirigiendo…' : texto}
       </button>
       <p id="contratacion-condiciones" className={nota}>{esTrial ? `${SE_RENUEVA} ${MES_DESDE_HOY}` : SE_RENUEVA}</p>
+      <ContractTermsNote className={nota} />
     </div>
   );
 };

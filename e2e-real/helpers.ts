@@ -173,7 +173,7 @@ export const verifyNoPasswordStorage = async (page: Page) => {
 /** Acceptance ids a user accepted through the re-acceptance gate, by email (filled by `login`). */
 export const gateAcceptances = new Map<string, number[]>();
 
-export const gateDialog = (page: Page) => page.getByRole('dialog', { name: 'Actualizamos nuestros documentos legales', exact: true });
+export const gateDialog = (page: Page) => page.getByRole('dialog', { name: 'Términos y privacidad', exact: true });
 
 /** Accepts the blocking re-acceptance dialog and returns the document ids sent. */
 export const acceptGate = async (page: Page): Promise<number[]> => {
@@ -341,7 +341,7 @@ export const verifyPasswordRecovery = async (page: Page, email: string, previous
 };
 /** Opens Cuenta and checks that the acceptance history lists each document once, with the given context and a link to its version. */
 export const openAccountHistory = async (
-  page: Page, contextLabel: 'Registro de cuenta' | 'Nueva aceptación', docs: LegalDoc[], options: { navigateInApp?: boolean } = {},
+  page: Page, contextLabel: 'Aceptado al crear la cuenta' | 'Aceptado al ingresar', docs: LegalDoc[], options: { navigateInApp?: boolean } = {},
 ) => {
   const historyPromise = page.waitForResponse((response) => matches(response.url(), '/api/legales/aceptaciones') && response.request().method() === 'GET');
   if (options.navigateInApp) {
@@ -357,7 +357,7 @@ export const openAccountHistory = async (
   expect(response.status()).toBe(200);
   const history = await response.json() as { documentoId: number; contexto: string }[];
   expect(history.map((item) => item.documentoId).sort()).toEqual(docs.map((doc) => doc.id).sort());
-  const section = page.getByRole('region', { name: 'Tu historial legal', exact: true });
+  const section = page.getByRole('region', { name: 'Términos y privacidad', exact: true });
   await expect(section.getByRole('listitem')).toHaveCount(docs.length);
   for (const doc of docs) {
     await expect(section.getByRole('link', { name: `Leer ${doc.titulo} versión ${doc.version}`, exact: true }))

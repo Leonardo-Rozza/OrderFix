@@ -59,7 +59,7 @@ export const LegalReacceptanceGate = ({ children }: { children: ReactNode }) => 
         isOpen
         layer="global"
         size="md"
-        title="Actualizamos nuestros documentos legales"
+        title="Términos y privacidad"
         showCloseButton={false}
         preventClose
         onClose={() => undefined}

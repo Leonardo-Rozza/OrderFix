@@ -21,6 +21,16 @@ describe('legal api', () => {
     expect(await getPublishedDocuments()).toEqual([]);
   });
 
+  it('puts the terms before the privacy policy, whatever the order of the answer', async () => {
+    const privacy = doc({ id: 6, tipo: 'PRIVACIDAD', titulo: 'Política de Privacidad' });
+    server.use(
+      http.get(`${API}/legales/documentos`, () => HttpResponse.json([privacy, doc()])),
+      http.get(`${API}/legales/pendientes`, () => HttpResponse.json([privacy, doc()])),
+    );
+    expect((await getPublishedDocuments()).map(({ tipo }) => tipo)).toEqual(['TERMINOS', 'PRIVACIDAD']);
+    expect((await getPendingDocuments()).map(({ tipo }) => tipo)).toEqual(['TERMINOS', 'PRIVACIDAD']);
+  });
+
   it('rejects documents outside the contract', async () => {
     server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([doc({ tipo: 'OTRO' })])));
     await expect(getPublishedDocuments()).rejects.toThrow();

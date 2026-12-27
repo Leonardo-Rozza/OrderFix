@@ -41,7 +41,7 @@ test('crea una cuenta aceptando los documentos publicados y ve su historial', as
   let token = '';
   const session = verifySession(page, email, async () => {
     // Mientras el email está pendiente, Cuenta ya muestra la aceptación registrada.
-    await openAccountHistory(page, 'Registro de cuenta', docs);
+    await openAccountHistory(page, 'Aceptado al crear la cuenta', docs);
     await expect(page.getByRole('button', { name: 'Ya lo confirmé', exact: true })).toBeVisible();
     expect(await storedTokenMatches(page, token)).toBe(true);
   });
@@ -54,18 +54,18 @@ test('crea una cuenta aceptando los documentos publicados y ve su historial', as
   expect(typeof token === 'string' && token.length > 0).toBe(true);
   verifyRegistrationRequest(response.request(), docs);
   await session();
-  const historyIds = await openAccountHistory(page, 'Registro de cuenta', docs);
+  const historyIds = await openAccountHistory(page, 'Aceptado al crear la cuenta', docs);
   await expect(page.getByRole('button', { name: 'Ya lo confirmé', exact: true })).toHaveCount(0);
   expect(await storedTokenMatches(page, token)).toBe(true);
   await verifyNoPasswordStorage(page);
 
   // Cada elemento del historial lleva a esa versión exacta, pública.
-  await page.getByRole('region', { name: 'Tu historial legal', exact: true })
+  await page.getByRole('region', { name: 'Términos y privacidad', exact: true })
     .getByRole('link', { name: `Leer ${terms.titulo} versión ${terms.version}`, exact: true }).click();
   await expect(page).toHaveURL(`${new URL(page.url()).origin}/legales/${terms.id}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Términos y Condiciones' })).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole('region', { name: 'Tu historial legal', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Términos y privacidad', exact: true })).toBeVisible();
 
   const recovery = await verifyPasswordRecovery(page, email, token, emailFor('reset-missing', info));
   saveEvidence({ case: 'created', project: info.project.name, email, documentIds: docs.map((doc) => doc.id), historyDocumentIds: historyIds, recovery });

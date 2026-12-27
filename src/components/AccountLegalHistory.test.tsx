@@ -26,13 +26,13 @@ describe('AccountLegalHistory', () => {
       acceptance(),
     ])));
     const { container } = mount();
-    expect(await screen.findByRole('heading', { name: 'Tu historial legal' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Términos y privacidad' })).toBeInTheDocument();
     const items = await screen.findAllByRole('listitem');
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent('Política de Privacidad');
     expect(items[0]).toHaveTextContent('versión 2.0');
-    expect(items[0]).toHaveTextContent('Nueva aceptación');
-    expect(items[1]).toHaveTextContent('Registro de cuenta');
+    expect(items[0]).toHaveTextContent('Aceptado al ingresar');
+    expect(items[1]).toHaveTextContent('Aceptado al crear la cuenta');
     expect(container.querySelectorAll('time')[1]).toHaveAttribute('datetime', '2026-12-11T12:30:00Z');
     expect(screen.getByRole('link', { name: /Política de Privacidad.*2\.0/ })).toHaveAttribute('href', '/legales/9');
     expect(screen.getByRole('link', { name: /Términos y Condiciones.*1\.0/ })).toHaveAttribute('href', '/legales/7');
@@ -52,9 +52,9 @@ describe('AccountLegalHistory', () => {
       return calls === 1 ? new HttpResponse(null, { status: 500 }) : HttpResponse.json([acceptance()]);
     }));
     mount();
-    expect(await screen.findByRole('alert')).toHaveTextContent(/No pudimos consultar tu historial legal/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/No pudimos consultar los documentos que aceptaste/);
     expect(screen.queryByText(/Todavía no aceptaste/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Reintentar historial' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByRole('link', { name: /Términos y Condiciones/ })).toBeInTheDocument();
   });
 

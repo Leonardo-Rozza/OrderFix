@@ -268,6 +268,28 @@ describe('PlanesPage', () => {
     expect(mutations).toBe(0);
   });
 
+  it('al contratar enlaza los términos vigentes, y sin términos publicados no dice nada', async () => {
+    const terminos = {
+      id: 7, tipo: 'TERMINOS', version: '1.0', titulo: 'Términos y Condiciones', sha256: 'a'.repeat(64),
+      publicadoEn: '2026-12-11T12:00:00Z', contenido: '# Términos',
+    };
+    const oferta = { ...freeActiva, ofertaPro: { precioMensual: 24900, moneda: 'ARS', contratacionDisponible: true } };
+    server.use(
+      http.get(`${API}/suscripcion`, () => HttpResponse.json(oferta)),
+      http.get(`${API}/legales/documentos`, () => HttpResponse.json([terminos])),
+    );
+    renderPage();
+    const enlace = await screen.findByRole('link', { name: 'Términos y Condiciones' });
+    expect(enlace).toHaveAttribute('href', '/terminos');
+    expect(enlace).toHaveAttribute('target', '_blank');
+
+    cleanup();
+    server.use(http.get(`${API}/legales/documentos`, () => HttpResponse.json([])));
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Suscribirme a PRO' })).toBeEnabled();
+    expect(screen.queryByText(/Se aplican los/)).not.toBeInTheDocument();
+  });
+
   it('muestra precio y moneda del servicio con contratación apagada sin iniciar solicitudes', async () => {
     let checkouts = 0;
     server.use(

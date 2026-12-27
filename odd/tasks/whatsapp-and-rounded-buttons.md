@@ -1,6 +1,6 @@
 # WhatsApp button with its logo, and rounder action buttons
 
-Status: finished, not published. Authorized by the owner on 2026-12-26: finish this before publishing the pending branches.
+Status: published on 2026-12-26 (`3ef9b11`). Authorized by the owner on 2026-12-26: finish this before publishing the pending branches.
 Branch `feat/botones-redondos-whatsapp`, on top of `feat/presupuesto-simple-y-fotos`. Web only, no API change.
 TDD on (Vitest). Native review off in this clone. Publishing needs its own yes.
 

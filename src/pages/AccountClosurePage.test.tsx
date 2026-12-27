@@ -73,7 +73,8 @@ describe('AccountClosurePage — confirmación por titular y recuperación', () 
     expect(screen.getByRole('status')).toHaveTextContent('Consultando el estado');
     expect(await screen.findByRole('heading', { name: 'El taller está abierto' })).toBeVisible();
     expect(screen.getByText(/Durante los 7 días/)).toBeVisible();
-    expect(screen.getByText(/no confirma el envío de correos ni la cancelación/)).toBeVisible();
+    expect(screen.getByText(/no confirma el envío de correos ni elimina de inmediato/)).toBeVisible();
+    expect(screen.getByText(/la renovación se cancela en Mercado Pago.*no se te cobra más.*si restaurás el taller/)).toBeVisible();
     expect(screen.getByText(/Exportar es opcional/)).toBeVisible();
     expect(screen.getByText(/Todavía no hay confirmaciones/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Consultar respaldos' })).toHaveAttribute('href', '/cuenta/exportacion');

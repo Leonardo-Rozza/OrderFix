@@ -39,7 +39,7 @@ export const AccountContacts = ({ isAdmin, tallerTelefono, workshopClosureAvaila
       </p>
       {isAdmin ? (
         workshopClosureAvailable ? <div className="mt-2 space-y-2 text-[13.5px] leading-relaxed text-text-2">
-          <p>Podés consultar el cierre y la restauración del acceso al taller. Cerrar restringe el acceso de todos los usuarios; no elimina de inmediato tus datos ni confirma la cancelación de una suscripción.</p>
+          <p>Podés consultar el cierre y la restauración del acceso al taller. Cerrar restringe el acceso de todos los usuarios; no elimina de inmediato tus datos. Si pagás PRO, también cancela la renovación.</p>
           <Link to="/cuenta/cierre" className="inline-flex min-h-11 items-center rounded-md font-bold text-primary underline focus-visible:outline focus-visible:outline-primary">Cierre y restauración del taller</Link>
         </div> : <p className="mt-2 text-[13.5px] leading-relaxed text-text-2">
           El cierre del taller todavía no está disponible en esta pantalla.

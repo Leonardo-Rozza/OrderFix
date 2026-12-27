@@ -220,13 +220,15 @@ const AdminWorkshopClosure = () => {
               <div><dt className="font-bold text-text-2">Restauración disponible hasta</dt><dd className="mt-1 font-bold">{formatDateTimeLong(status.reversibleHasta!)}</dd></div>
               <div><dt className="font-bold text-text-2">Referencia de cierre</dt><dd className="mt-1 break-all font-mono text-[12px]">{status.referencia}</dd></div>
             </dl>
-            <p className="mt-4 text-sm leading-6 text-text-2">Restaurar vuelve a habilitar el acceso y requiere que cada usuario inicie sesión otra vez. No renueva automáticamente tu suscripción ni amplía el plazo del cierre.</p>
+            <p className="mt-4 text-sm leading-6 text-text-2">Restaurar vuelve a habilitar el acceso y requiere que cada usuario inicie sesión otra vez. No amplía el plazo del cierre.</p>
+            <p className="mt-3 text-sm leading-6 text-text-2">Si te quedaban días de PRO pagados, los recuperás hasta su fecha. La renovación sigue cancelada: la podés volver a activar desde Plan.</p>
           </> : <div className="mt-3 space-y-3 text-sm leading-6 text-text-2">
             <p>Al confirmar, se restringirá el acceso al taller y se cerrarán las sesiones del titular y de los empleados.</p>
             <p>Durante los 7 días posteriores a la confirmación, el titular podrá volver a ingresar a Cuenta para restaurar el acceso. La fecha exacta quedará registrada.</p>
+            <p>Si pagás PRO, la renovación se cancela en Mercado Pago en los minutos siguientes y no se te cobra más. Cerrar no genera una devolución por los días que quedan: si restaurás el taller, los seguís usando hasta su fecha.</p>
             <p>No se podrán crear nuevos respaldos. Si ya hay un ZIP listo y válido, podrá descargarse mientras siga disponible; el cierre no extiende su vencimiento.</p>
           </div>}
-          <p className="mt-4 text-sm leading-6 text-text-2">El cierre no confirma el envío de correos ni la cancelación de la renovación de OrdenFix. Tampoco elimina de inmediato tus datos, reparaciones o evidencia.</p>
+          <p className="mt-4 text-sm leading-6 text-text-2">El cierre no confirma el envío de correos ni elimina de inmediato tus datos, reparaciones o evidencia.</p>
           <p className="mt-4 text-xs text-text-3">Estado consultado el {formatDateTimeLong(status.observadoEn)}.</p>
         </section>
         <section aria-labelledby="closure-export-title" className={`${card} p-4 sm:p-5`}>

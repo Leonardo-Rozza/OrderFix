@@ -139,13 +139,14 @@ export interface RenovacionPro {
   cobrosPromocionRestantes: number | null;
 }
 
+/** Los datos de facturación llegan en null al empleado: null es «no informado», no «no». */
 export interface Suscripcion {
   /** Server-confirmed paid expiry; absent on older backends. */
   accesoProHasta?: string | null;
   /** True only after confirmed renewal cancellation, independent of paid access. */
-  renovacionCancelada?: boolean;
+  renovacionCancelada?: boolean | null;
   /** The latest monthly charge was rejected and the renewal is still on. */
-  cobroRechazado?: boolean;
+  cobroRechazado?: boolean | null;
   /** End of the extra days PRO lasts while a renewal charge is pending or rejected; null otherwise. */
   margenHasta?: string | null;
   plan: Plan;

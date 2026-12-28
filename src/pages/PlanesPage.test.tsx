@@ -281,6 +281,20 @@ describe('PlanesPage', () => {
     expect(mutations).toBe(0);
   });
 
+  it('sin los datos de facturación, el empleado ve su plan y ningún error de precio', async () => {
+    authStore.getState().login(employeeToken, 'empleado@ordenfix.test');
+    server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json({
+      ...proActiva, proximoCobro: null, ofertaPro: null, accesoProHasta: null, renovacionCancelada: null,
+      cortesiaProHasta: null, cobroRechazado: null, margenHasta: null, renovacion: null,
+    })));
+    renderPage();
+
+    expect(await screen.findByText('Plan PRO activo')).toBeVisible();
+    expect(screen.getByText('Tu plan actual')).toBeVisible();
+    expect(screen.queryByText('Precio y contratación no disponibles')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reintentar oferta PRO' })).not.toBeInTheDocument();
+  });
+
   it('al contratar enlaza los términos vigentes, y sin términos publicados no dice nada', async () => {
     const terminos = {
       id: 7, tipo: 'TERMINOS', version: '1.0', titulo: 'Términos y Condiciones', sha256: 'a'.repeat(64),

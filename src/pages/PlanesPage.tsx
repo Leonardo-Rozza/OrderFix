@@ -170,6 +170,7 @@ export const PlanesPage = () => {
             </div>
             <div className="mt-0.5 text-[13px] text-text-3">Todo lo que tu taller necesita</div>
             <div className="my-4">
+              {/* Al empleado el servidor no le informa el precio: su ausencia no es un error. */}
               {cortesia ? (
                 <div className="text-[18px] font-extrabold leading-tight text-success">{cortesia}</div>
               ) : precioPro ? (
@@ -178,7 +179,7 @@ export const PlanesPage = () => {
                   <div className="mt-1 text-[13px] font-semibold text-text-3">por mes</div>
                   {promocion && <p className="mt-2 text-[13px] font-semibold text-text-2">{promocion}</p>}
                 </>
-              ) : (
+              ) : isAdmin && (
                 <div className="rounded-xl border border-border bg-surface-2 p-3 text-[13px] text-text-2">
                   <p className="font-bold">Precio y contratación no disponibles</p>
                   <p className="mt-1">No pudimos confirmar la oferta PRO. Las funciones de tu plan se mantienen.</p>

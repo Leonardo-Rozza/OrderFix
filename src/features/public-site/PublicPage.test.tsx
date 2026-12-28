@@ -41,6 +41,9 @@ describe('PublicPage', () => {
     for (const [name, href] of [['Funciones', '/funciones'], ['Precios', '/precios'], ['Términos', '/terminos'], ['Privacidad', '/privacidad'], ['Entrar', '/login']]) {
       expect(footer.getByRole('link', { name })).toHaveAttribute('href', href);
     }
+    const rights = within(footer.getByRole('navigation', { name: 'Derechos del consumidor' }));
+    expect(rights.getByRole('link', { name: 'Botón de arrepentimiento' })).toHaveAttribute('href', '/arrepentimiento');
+    expect(rights.getByRole('link', { name: 'Botón de baja de servicio' })).toHaveAttribute('href', '/baja');
     expect(footer.getByText(new RegExp(String(new Date().getFullYear())))).toBeInTheDocument();
   });
 });

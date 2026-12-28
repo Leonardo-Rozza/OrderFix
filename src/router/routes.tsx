@@ -94,6 +94,9 @@ const appRoutes: RouteObject[] = [
     },
   },
   { path: '/legales/:id', lazy: page(pages.legal, 'LegalVersionPage') },
+  // Baja y arrepentimiento: se piden sin sesión, y con sesión tampoco redirigen.
+  { path: '/baja', lazy: page(pages.solicitudes, 'BajaPage') },
+  { path: '/arrepentimiento', lazy: page(pages.solicitudes, 'ArrepentimientoPage') },
   // Landing pública, importada en estático: es el HTML prerenderizado y no puede esperar un chunk.
   { path: '/', element: <LandingRoute><LandingPage /></LandingRoute> },
   // Ídem para las otras páginas públicas; se leen con o sin sesión.

@@ -15,14 +15,14 @@ describe('AccountContacts', () => {
 
   afterEach(() => vi.unstubAllEnvs());
 
-  it('explicita los contactos faltantes y no inventa un canal ni una solicitud', () => {
+  it('explicita los contactos faltantes y deja pedir el cierre igual', () => {
     render(<AccountContacts isAdmin tallerTelefono={null} />);
 
     expect(screen.getAllByText('Contacto todavía no disponible.')).toHaveLength(3);
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Pedir el cierre de la cuenta' })).toHaveAttribute('href', '/baja?pedido=cuenta');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.getByText(/Las solicitudes sobre tus datos personales todavía no se gestionan/)).toBeVisible();
-    expect(screen.getByText(/El cierre del taller todavía no está disponible/)).toBeVisible();
   });
 
   it('valida cada contacto aunque no sea una compilación de lanzamiento público', () => {

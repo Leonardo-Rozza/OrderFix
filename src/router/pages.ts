@@ -29,6 +29,7 @@ export const pages = {
   numeros: () => import('../pages/NumerosPage'),
   seguimiento: () => import('../pages/SeguimientoPage'),
   legal: () => import('../pages/LegalDocumentPage'),
+  solicitudes: () => import('../features/solicitudes/ConsumerRequestPages'),
   cuenta: () => import('../pages/AccountPage'),
   cuentaBajaAcceso: () => import('../pages/AccountAccessExitPage'),
   cuentaExportacion: () => import('../pages/AccountExportPage'),

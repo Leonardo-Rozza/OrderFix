@@ -70,6 +70,15 @@ describe('public pages', () => {
   });
 });
 
+describe('consumer buttons', () => {
+  it.each([['/baja', 'Baja de servicio'], ['/arrepentimiento', 'Arrepentimiento']])('%s opens with and without a session', async (path, heading) => {
+    const router = open(path);
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(path);
+    authStore.getState().login(tokenVigente(), 'a@a.com', true);
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe(path));
+  });
+});
 /** Moved routes: they keep answering, redirecting to the new one. */
 const LEGACY_PATHS = ['/caja', '/ganancias'];
 /** Prerendered public pages: imported statically so the HTML never waits for a chunk. */

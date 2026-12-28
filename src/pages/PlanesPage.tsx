@@ -2,6 +2,7 @@ import { buildFeatures, courtesyLabel, getStatus } from '../utils/planStatus';
 import { useState } from 'react';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { PageHeader } from '../components/PageHeader';
+import { ConsumerRightsLinks } from '../components/ConsumerRightsLinks';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorState } from '../components/ErrorState';
 import { Loader } from '../components/Loader';
@@ -207,6 +208,7 @@ export const PlanesPage = () => {
             </div>
           </div>
         </div>
+        {isAdmin && <ConsumerRightsLinks look="text" />}
       </div>
 
       <ConfirmDialog

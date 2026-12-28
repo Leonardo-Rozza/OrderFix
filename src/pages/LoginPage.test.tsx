@@ -119,6 +119,12 @@ describe('Login con documentos legales', () => {
     expect(screen.queryByRole('navigation', { name: 'Documentos legales' })).not.toBeInTheDocument();
   });
 
+  it('shows the consumer buttons without depending on the published documents', () => {
+    mount(undefined);
+    expect(screen.getByRole('link', { name: 'Botón de arrepentimiento' })).toHaveAttribute('href', '/arrepentimiento');
+    expect(screen.getByRole('link', { name: 'Botón de baja de servicio' })).toHaveAttribute('href', '/baja');
+  });
+
   it.each([
     ['idle', 'Cerramos tu sesión por inactividad. Ingresá de nuevo.'],
     ['max', 'Tu sesión venció. Ingresá de nuevo.'],

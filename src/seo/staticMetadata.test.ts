@@ -147,7 +147,7 @@ describe('crawler files', () => {
   it('robots.txt allows the public pages, blocks the app and points at the sitemap', () => {
     const lines = read('public/robots.txt').split('\n').map((l) => l.trim());
     expect(lines).toContain('User-agent: *');
-    for (const path of ['/', '/funciones', '/precios', '/register', '/login', '/terminos', '/privacidad', '/legales/']) {
+    for (const path of ['/', '/funciones', '/precios', '/register', '/login', '/terminos', '/privacidad', '/legales/', '/baja', '/arrepentimiento']) {
       expect(lines).toContain(`Allow: ${path}`);
     }
     for (const path of ['/dashboard', '/clientes', '/equipos', '/reparaciones', '/repuestos', '/inventario', '/caja', '/ganancias', '/numeros', '/usuarios', '/planes', '/cuenta', '/suscripcion', '/seguimiento/', '/reset-password', '/invitacion', '/verificar-email']) {

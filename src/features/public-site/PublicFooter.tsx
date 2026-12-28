@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { ConsumerRightsLinks } from '../../components/ConsumerRightsLinks';
 import { container } from './styles';
 
 const LINKS = [
@@ -11,7 +12,8 @@ const LINKS = [
 
 export const PublicFooter = () => (
   <footer className="border-t border-border">
-    <div className={`${container} flex flex-col gap-3 py-8 sm:flex-row sm:items-center sm:justify-between`}>
+    <ConsumerRightsLinks look="button" className={`${container} pt-8`} />
+    <div className={`${container} flex flex-col gap-3 pb-8 pt-4 sm:flex-row sm:items-center sm:justify-between`}>
       <p className="m-0 text-[14px] text-text-2">© {new Date().getFullYear()} OrdenFix</p>
       <nav aria-label="Pie de página" className="flex flex-wrap gap-x-6 text-[15px]">
         {LINKS.map(([to, label]) => (

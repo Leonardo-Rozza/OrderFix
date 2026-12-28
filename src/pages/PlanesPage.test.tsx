@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { delay, http, HttpResponse } from 'msw';
+import { MemoryRouter } from 'react-router';
 import type { ReactNode } from 'react';
 import { server, API } from '../test/server';
 import { authStore } from '../store/auth.store';
@@ -72,7 +73,7 @@ const renderPage = () => {
   });
   return render(
     <QueryClientProvider client={client}>
-      <PlanesPage />
+      <MemoryRouter><PlanesPage /></MemoryRouter>
     </QueryClientProvider>,
   );
 };
@@ -110,6 +111,18 @@ describe('PlanesPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent(/verificando tu plan/i);
     expect(screen.queryByRole('button', { name: /suscribirme|activar pro|contratar pro/i })).not.toBeInTheDocument();
     expect(await screen.findByText(/plan gratis activo/i)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['titular', adminToken, true],
+    ['empleado', employeeToken, false],
+  ])('muestra los botones de baja y arrepentimiento solo a quien contrata (%s)', async (_quien, token, visibles) => {
+    authStore.getState().login(token, 'alguien@ordenfix.test');
+    server.use(http.get(`${API}/suscripcion`, () => HttpResponse.json(proActiva)));
+    renderPage();
+    expect(await screen.findByText(/plan pro activo/i)).toBeInTheDocument();
+    expect(screen.queryAllByRole('link', { name: 'Botón de baja de servicio' })).toHaveLength(visibles ? 1 : 0);
+    expect(screen.queryAllByRole('link', { name: 'Botón de arrepentimiento' })).toHaveLength(visibles ? 1 : 0);
   });
 
   it('permite reintentar si no se pudo consultar la suscripción', async () => {

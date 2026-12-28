@@ -7,6 +7,8 @@ Allow: /login
 Allow: /terminos
 Allow: /privacidad
 Allow: /legales/
+Allow: /baja
+Allow: /arrepentimiento
 Disallow: /dashboard
 Disallow: /clientes
 Disallow: /equipos

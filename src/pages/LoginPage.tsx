@@ -12,7 +12,6 @@ import { AuthLayout } from '../components/auth/AuthLayout';
 import { authButton, authError, authEyebrow, authField, authLabel, authLead, authNotice, authStack, authTitle } from '../components/auth/authClasses';
 import { PasswordInput } from '../components/PasswordInput';
 import { useRetryAfter } from '../hooks/useRetryAfter';
-import { ConsumerRightsLinks } from '../components/ConsumerRightsLinks';
 import { LegalFooterLinks } from '../components/LegalLinks';
 import { GoogleSignInSection } from '../features/google-auth/GoogleSignInSection';
 import { GoogleRegistrationStep } from '../features/google-auth/GoogleRegistrationStep';
@@ -181,7 +180,6 @@ export const LoginPage = () => {
           <Link to="/register" className="font-bold">Creá tu taller</Link>
         </p>
         <LegalFooterLinks />
-        <ConsumerRightsLinks look="text" className="-mt-2 short:mt-0" />
       </div>
     </AuthLayout>
   );

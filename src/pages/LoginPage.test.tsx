@@ -119,10 +119,9 @@ describe('Login con documentos legales', () => {
     expect(screen.queryByRole('navigation', { name: 'Documentos legales' })).not.toBeInTheDocument();
   });
 
-  it('shows the consumer buttons without depending on the published documents', () => {
+  it('leaves the consumer buttons to the public site: nobody comes here to leave', () => {
     mount(undefined);
-    expect(screen.getByRole('link', { name: 'Botón de arrepentimiento' })).toHaveAttribute('href', '/arrepentimiento');
-    expect(screen.getByRole('link', { name: 'Botón de baja de servicio' })).toHaveAttribute('href', '/baja');
+    expect(screen.queryByRole('navigation', { name: 'Derechos del consumidor' })).not.toBeInTheDocument();
   });
 
   it.each([

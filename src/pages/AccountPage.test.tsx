@@ -114,6 +114,24 @@ describe('AccountPage', () => {
 
     expect(screen.queryByLabelText('Teléfono')).not.toBeInTheDocument();
     expect(screen.getByText('+54 11 4567-8900')).toBeVisible();
-    expect(screen.getByText('Solo el titular puede cambiar el teléfono del taller.')).toBeVisible();
+    expect(screen.getByText('Solo el titular puede cambiar el nombre y el teléfono del taller.')).toBeVisible();
+  });
+
+  it('lets the owner rename the workshop, and only the owner', () => {
+    const { unmount } = render(<AccountPage />);
+    expect(screen.getByRole('heading', { name: 'Nombre del taller' })).toBeVisible();
+    expect(screen.getByLabelText('Nombre que ven tus clientes')).toHaveValue('Taller del Centro');
+    unmount();
+
+    mocks.profile.mockReturnValue({ ...profile, usuario: { ...profile.usuario, role: 'USER' } });
+    render(<AccountPage />);
+    expect(screen.queryByLabelText('Nombre que ven tus clientes')).not.toBeInTheDocument();
+    expect(screen.getByText('Taller del Centro')).toBeVisible();
+  });
+
+  it('hides the workshop name change while the workshop is closing', () => {
+    mocks.profile.mockReturnValue({ ...profile, accesoTaller: 'RESTRICTED' });
+    render(<AccountPage />);
+    expect(screen.queryByLabelText('Nombre que ven tus clientes')).not.toBeInTheDocument();
   });
 });

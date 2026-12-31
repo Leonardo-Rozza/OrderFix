@@ -26,6 +26,24 @@ export const useUpdateNombrePerfilMutation = () => {
   });
 };
 
+/** El titular cambia el nombre del taller. */
+export const useUpdateNombreTallerMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (nombre: string) => {
+      await apiClient.patch('/taller/nombre', { nombre });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: PERFIL_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['account-session'] });
+      // Los resúmenes ya abiertos llevan el nombre del taller.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.resumenes.all });
+      showSuccess('Guardamos el nombre del taller');
+    },
+    onError: (error) => showError(getErrorMessage(error, 'No se pudo guardar el nombre del taller')),
+  });
+};
+
 /** El titular cambia el teléfono público del taller (el link de seguimiento arma sus botones con él). */
 export const useUpdateTelefonoTallerMutation = () => {
   const queryClient = useQueryClient();

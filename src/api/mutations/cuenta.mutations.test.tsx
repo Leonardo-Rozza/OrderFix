@@ -9,7 +9,7 @@ import { API, server } from '../../test/server';
 const toast = vi.hoisted(() => ({ showSuccess: vi.fn(), showError: vi.fn() }));
 vi.mock('../../utils/toast', async (original) => ({ ...await original<typeof import('../../utils/toast')>(), ...toast }));
 
-import { useCambiarPasswordMutation, useUpdateNombrePerfilMutation } from './cuenta.mutations';
+import { useCambiarPasswordMutation, useUpdateNombrePerfilMutation, useUpdateNombreTallerMutation } from './cuenta.mutations';
 
 const fakeToken = (sid: string) => {
   const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '');
@@ -43,6 +43,24 @@ describe('useUpdateNombrePerfilMutation', () => {
     expect(body).toEqual({ username: 'Ana Nueva' });
     const keys = invalidate.mock.calls.map(([filter]) => (filter as { queryKey: unknown[] }).queryKey[0]);
     expect(keys).toEqual(expect.arrayContaining(['perfil', 'account-session', 'usuarios']));
+  });
+});
+
+describe('useUpdateNombreTallerMutation', () => {
+  it('renames the workshop and refreshes everything that shows its name', async () => {
+    let body: unknown;
+    server.use(http.patch(`${API}/taller/nombre`, async ({ request }) => {
+      body = await request.json();
+      return HttpResponse.json({});
+    }));
+    const client = newClient();
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const { result } = renderHook(() => useUpdateNombreTallerMutation(), { wrapper: makeWrapper(client) });
+    act(() => result.current.mutate('Taller Nuevo'));
+    await waitFor(() => expect(toast.showSuccess).toHaveBeenCalledWith('Guardamos el nombre del taller'));
+    expect(body).toEqual({ nombre: 'Taller Nuevo' });
+    const keys = invalidate.mock.calls.map(([filter]) => (filter as { queryKey: unknown[] }).queryKey[0]);
+    expect(keys).toEqual(expect.arrayContaining(['perfil', 'account-session', 'recibo']));
   });
 });
 

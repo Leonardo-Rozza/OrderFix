@@ -1,6 +1,7 @@
 import { AccountContacts } from '../components/AccountContacts';
 import { AccountLegalHistory } from '../components/AccountLegalHistory';
 import { AccountNameForm } from '../components/AccountNameForm';
+import { AccountNombreTallerForm } from '../components/AccountNombreTallerForm';
 import { AccountPasswordForm } from '../components/AccountPasswordForm';
 import { AccountTelefonoTallerForm } from '../components/AccountTelefonoTallerForm';
 import { DashboardLayout } from '../layouts/DashboardLayout';
@@ -46,12 +47,13 @@ export const AccountPage = () => {
                   </div>
                 ))}
               </dl>
-              {!isAdmin && <p className="mt-4 text-[13px] leading-relaxed text-text-2">Solo el titular puede cambiar el teléfono del taller.</p>}
+              {!isAdmin && <p className="mt-4 text-[13px] leading-relaxed text-text-2">Solo el titular puede cambiar el nombre y el teléfono del taller.</p>}
             </section>
 
             {/* Con el taller en cierre el servidor rechaza estos cambios (423 CUENTA_EN_CIERRE). */}
             {!restricted && <>
               <AccountNameForm key={usuario.username} username={usuario.username} />
+              {isAdmin && <AccountNombreTallerForm key={`nombre-${taller.nombre}`} nombre={taller.nombre} />}
               {isAdmin && <AccountTelefonoTallerForm key={taller.telefono ?? ''} telefono={taller.telefono} />}
               <AccountPasswordForm googleOnly={usuario.tienePassword === false} email={usuario.email} />
             </>}

@@ -57,7 +57,8 @@ describe('AccountTelefonoTallerForm', () => {
     await user.clear(input);
     await user.click(screen.getByRole('button', { name: 'Guardar teléfono' }));
     expect(await screen.findByText('El teléfono es requerido')).toBeInTheDocument();
-    await user.type(input, 'abc');
+    await user.type(input, 'casa 123');
+    expect(input).toHaveValue('123');
     await user.click(screen.getByRole('button', { name: 'Guardar teléfono' }));
     expect(await screen.findByText('Ingresá un teléfono válido, por ejemplo 11 5555-0000')).toBeInTheDocument();
     await user.clear(input);

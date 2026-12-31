@@ -18,6 +18,7 @@ import { useAuth } from '../store/auth.store';
 import { AYUDA_STOCK_MINIMO } from '../config/inventarioReglas';
 import { useConfigPrecios } from '../hooks/useConfigPrecios';
 import { dolaresAPesos, formatPesos } from '../utils/precios';
+import { EnteroInput } from './CampoFiltrado';
 
 type FormData = ArticuloFormData;
 
@@ -264,19 +265,17 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {!editing && (
             <FormField label="Stock inicial" error={errors.stock?.message} htmlFor="stock">
-              <input id="stock" type="number" step="1" min="0" {...register('stock', { valueAsNumber: true })} className={inputClass(!!errors.stock)} placeholder="0" />
+              <EnteroInput id="stock" digitos={7} {...register('stock', { valueAsNumber: true })} hasError={!!errors.stock} placeholder="0" />
             </FormField>
           )}
           <FormField label="Stock mínimo" error={errors.stockMinimo?.message} htmlFor="stockMinimo">
             {(accessibility) => (
               <>
-                <input
+                <EnteroInput
                   id="stockMinimo"
-                  type="number"
-                  step="1"
-                  min="0"
+                  digitos={7}
                   {...register('stockMinimo', { valueAsNumber: true })}
-                  className={inputClass(!!errors.stockMinimo)}
+                  hasError={!!errors.stockMinimo}
                   placeholder="0"
                   aria-invalid={accessibility['aria-invalid']}
                   aria-describedby={['stockMinimo-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}

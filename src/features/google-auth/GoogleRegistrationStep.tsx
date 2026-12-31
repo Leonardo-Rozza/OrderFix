@@ -12,11 +12,14 @@ import { showSuccess } from '../../utils/toast';
 import { GOOGLE_ERROR_CODES, type GoogleSessionResponse } from './contract';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import type { PendingGoogleRegistration } from './useGoogleSignIn';
+import { texto } from '../../utils/texto';
+import { MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX, esTelefonoValido } from '../../utils/telefono';
+import { TelefonoInput } from '../../components/CampoFiltrado';
 
 const stepSchema = z.object({
-  nombreTaller: z.string().trim().min(1, 'El nombre del taller es requerido').max(120, 'Máximo 120 caracteres'),
-  nombreAdmin: z.string().trim().min(1, 'Tu nombre es requerido').max(50, 'Máximo 50 caracteres'),
-  telefonoTaller: z.string().trim().max(20, 'Máximo 20 caracteres').optional().or(z.literal('')),
+  nombreTaller: texto(120).min(1, 'El nombre del taller es requerido'),
+  nombreAdmin: texto(50).min(1, 'Tu nombre es requerido'),
+  telefonoTaller: texto(TELEFONO_MAX).refine((valor) => valor === '' || esTelefonoValido(valor), MENSAJE_TELEFONO_INVALIDO).optional(),
 });
 type StepData = z.infer<typeof stepSchema>;
 
@@ -124,7 +127,7 @@ export const GoogleRegistrationStep = ({ pending, onSession, onCancel }: Props) 
           </div>
           <div>
             <label htmlFor="google-telefono" className={authLabel}>Teléfono <span className="font-normal text-text-3">(opcional)</span></label>
-            <input id="google-telefono" type="tel" disabled={busy} autoComplete="tel" placeholder="11 3333 4444" {...register('telefonoTaller')}
+            <TelefonoInput id="google-telefono" maxLength={TELEFONO_MAX} disabled={busy} autoComplete="tel" placeholder="11 3333 4444" {...register('telefonoTaller')}
               className={authField} aria-invalid={!!errors.telefonoTaller} aria-describedby={errors.telefonoTaller ? 'google-telefono-error' : undefined} />
             {errors.telefonoTaller && <p id="google-telefono-error" role="alert" className={authError}>{errors.telefonoTaller.message}</p>}
           </div>

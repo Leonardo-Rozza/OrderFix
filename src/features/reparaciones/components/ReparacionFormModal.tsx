@@ -20,7 +20,7 @@ import { tipoEquipoLabel, type TipoEquipo } from '../../equipos';
 import { useGuardarReparacion, type PhotoTarget } from '../hooks/useGuardarReparacion';
 import { useTecnicosAsignables } from '../hooks/useTecnicosAsignables';
 import { clienteLabel, transicionesDe } from '../reparacion';
-import { VALORES_POR_DEFECTO, valoresDeAlta, valoresDeEdicion } from '../reparacionForm';
+import { CAMPOS_EN_DETALLES, VALORES_POR_DEFECTO, valoresDeAlta, valoresDeEdicion } from '../reparacionForm';
 import { reparacionFormSchema, MAX, type ReparacionFormData } from '../schemas';
 import type { CuentaVinculada, Reparacion, ReparacionCredenciales } from '../types';
 import { ReparacionFormClienteEquipoNuevo } from './ReparacionFormClienteEquipoNuevo';
@@ -155,10 +155,14 @@ export const ReparacionFormModal = ({
   }, [isOpen, editing, credenciales, reset, setValue, token]);
 
   const onInvalid = (invalid: typeof errors) => {
-    if (!invalid.garantiaDias) return;
+    const campos = Object.keys(invalid);
+    const plegado = campos.find((campo) => CAMPOS_EN_DETALLES.has(campo));
+    if (!plegado) return;
     if (detallesRef.current) detallesRef.current.open = true;
+    // Si además hay un error a la vista, el foco queda en ese: es el primero que se corrige.
+    if (campos.some((campo) => !CAMPOS_EN_DETALLES.has(campo))) return;
     window.requestAnimationFrame(() => {
-      const field = document.getElementById('garantiaDias');
+      const field = document.getElementById(plegado);
       field?.focus();
       field?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
     });

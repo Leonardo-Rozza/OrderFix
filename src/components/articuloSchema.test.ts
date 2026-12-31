@@ -45,6 +45,6 @@ describe('articuloSchema (topes del backend)', () => {
     expect(mensajes({ stockMinimo: 2.5 }).stockMinimo).toBe('Tiene que ser un número entero');
     expect(mensajes({ stockMinimo: -3 }).stockMinimo).toBe('Mínimo 0');
     expect(mensajes({ stockMinimo: Number.NaN }).stockMinimo).toBeUndefined();
-    expect(mensajes({ stock: 3_000_000_000 }).stock).toBe('Máximo 2.147.483.647');
+    expect(mensajes({ stock: 3_000_000_000 }).stock).toBe('Máximo 1.000.000');
   });
 });

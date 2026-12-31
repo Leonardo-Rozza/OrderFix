@@ -10,8 +10,10 @@ import { useConfigPrecios } from '../hooks/useConfigPrecios';
 import { precioQueSube } from '../utils/precios';
 import { usePrecioConCosto } from '../hooks/usePrecioConCosto';
 import { useAuth } from '../store/auth.store';
-import { MOTIVO_MAX } from './articuloSchema';
+import { MOTIVO_MAX, STOCK_MAX } from './articuloSchema';
 import type { Articulo } from '../types';
+import { errorDeTexto, limpiarTexto } from '../utils/texto';
+import { EnteroInput } from './CampoFiltrado';
 
 const ETIQUETA_TIPO = { entrada: 'Entrada', salida: 'Salida' } as const;
 
@@ -42,16 +44,20 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
   const cant = Number(cantidad);
   const esEnteroPositivo = Number.isInteger(cant) && cant > 0;
   const dejaStockNegativo = tipo === 'salida' && esEnteroPositivo && cant > articulo.stock;
-  const motivoLargo = motivo.trim().length > MOTIVO_MAX;
-  const valido = esEnteroPositivo && !dejaStockNegativo && !motivoLargo;
+  const motivoLimpio = limpiarTexto(motivo);
+  const motivoInvalido = errorDeTexto(motivoLimpio, MOTIVO_MAX);
+  const pasaElTope = cant > STOCK_MAX || (tipo === 'entrada' && articulo.stock + cant > STOCK_MAX);
+  const valido = esEnteroPositivo && !dejaStockNegativo && !pasaElTope && !motivoInvalido;
   const delta = tipo === 'entrada' ? cant : -cant;
   const cantidadError =
     (intentoEnvio || cantidad !== '') && !esEnteroPositivo
       ? 'La cantidad debe ser un número entero mayor a 0'
       : dejaStockNegativo
         ? `La salida no puede superar el stock actual (${articulo.stock})`
-        : errorServidor.cantidad;
-  const motivoError = motivoLargo ? `Máximo ${MOTIVO_MAX} caracteres` : errorServidor.motivo;
+        : pasaElTope
+          ? 'Un artículo puede tener hasta 1.000.000 de unidades'
+          : errorServidor.cantidad;
+  const motivoError = motivoInvalido ?? errorServidor.motivo;
   const costoTocado = costo.valor !== guardado.valor || costo.moneda !== guardado.moneda;
   // Vacío o cero es "no lo sé": se suma el stock y queda el costo que ya tenía.
   const costoNuevo = pideCosto && costoTocado && costo.valor !== '' && costo.valor > 0 ? costo.valor : null;
@@ -68,7 +74,7 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
       await ajustar.mutateAsync({
         id: articulo.id,
         delta,
-        motivo: motivo.trim() || undefined,
+        motivo: motivoLimpio || undefined,
         ...(costoNuevo !== null && { [costo.moneda === 'USD' ? 'costoUsd' : 'costo']: costoNuevo, cambiarPrecio: subePrecio }),
       });
     } catch (error) {
@@ -145,18 +151,16 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
         </div>
 
         <FormField label="Cantidad" error={cantidadError} htmlFor="cantidad">
-          <input
+          <EnteroInput
             id="cantidad"
-            type="number"
-            min="1"
-            step="1"
+            digitos={7}
             value={cantidad}
             onChange={(e) => {
               setCantidad(e.target.value);
               setIntentoEnvio(false);
               setErrorServidor((previo) => ({ ...previo, cantidad: undefined }));
             }}
-            className={inputClass(!!cantidadError)}
+            hasError={!!cantidadError}
             placeholder="0"
           />
         </FormField>

@@ -3,9 +3,10 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FormActions, Modal } from './Modal';
 import { FormField } from './FormField';
+import { PorcentajeInput } from './CampoFiltrado';
 import { MoneyInput } from './MoneyInput';
 import { ErrorState } from './ErrorState';
-import { btnGhost, btnPrimary, inputClass } from './ui';
+import { btnGhost, btnPrimary } from './ui';
 import { usePreciosConfigQuery } from '../api/queries/precios.queries';
 import { useGuardarPreciosConfigMutation } from '../api/mutations/precios.mutations';
 import { getCamposInvalidos } from '../api/errors';
@@ -180,14 +181,11 @@ const Contenido = ({ config, saving, onGuardar }: ContenidoProps) => {
         <FormField label="Cuánto le sumás al costo (%)" error={errors.recargo?.message} htmlFor="recargo">
           {(accessibility) => (
             <>
-              <input
+              <PorcentajeInput
                 id="recargo"
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
                 placeholder="Ej: 40"
                 {...register('recargo')}
-                className={inputClass(!!errors.recargo)}
+                hasError={!!errors.recargo}
                 aria-invalid={accessibility['aria-invalid']}
                 aria-describedby={['recargo-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}
               />

@@ -235,8 +235,7 @@ describe('PresupuestoFormModal — con desglose', () => {
   });
 
   it.each([
-    ['cantidad', /^cantidad$/i, '10000', 'La cantidad máxima es 9999'],
-    ['cantidad con decimales', /^cantidad$/i, '1.5', 'La cantidad tiene que ser un número entero'],
+    ['cantidad', /^cantidad$/i, '0', 'La cantidad mínima es 1'],
     ['validez', /validez/i, '366', 'Máx. 365'],
   ])('rejects %s outside what the backend accepts', async (_name, label, value, message) => {
     const user = userEvent.setup();

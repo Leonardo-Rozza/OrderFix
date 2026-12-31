@@ -74,7 +74,7 @@ describe('AjusteStockModal', () => {
     renderUI(<AjusteStockModal articulo={articulo} onClose={vi.fn()} />);
 
     const cantidad = screen.getByLabelText(/cantidad/i);
-    await user.type(cantidad, '1.5');
+    await user.type(cantidad, '0');
     expect(screen.getByRole('alert')).toHaveTextContent(/número entero mayor a 0/i);
     expect(cantidad).toHaveAttribute('aria-invalid', 'true');
 
@@ -131,7 +131,7 @@ describe('AjusteStockModal', () => {
 
     await waitFor(() => expect(cantidad).toBeDisabled());
     expect(salida).toBeDisabled();
-    expect(cantidad).toHaveValue(2);
+    expect(cantidad).toHaveValue('2');
 
     releaseRequest?.();
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());

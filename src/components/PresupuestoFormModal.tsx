@@ -13,6 +13,7 @@ import { inputClass, btnGhost, btnPrimary } from './ui';
 import { useCrearPresupuestoMutation } from '../api/mutations/presupuestos.mutations';
 import { showError } from '../utils/toast';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
+import { EnteroInput } from './CampoFiltrado';
 
 const MODOS = [
   { valor: 'TOTAL', label: 'Precio total' },
@@ -114,17 +115,15 @@ export const PresupuestoFormModal = ({ isOpen, onClose, reparacionId, hasPending
               ) : <PresupuestoItems form={form} />}
 
               <FormField label="Nota para el cliente (la ve en el link)" error={errors.observaciones?.message} htmlFor="observaciones">
-                <textarea id="observaciones" rows={2} {...register('observaciones')} className={`${inputClass()} resize-none`} placeholder="Ej: demora 48hs, garantía 30 días…" />
+                <textarea id="observaciones" rows={2} maxLength={1000} {...register('observaciones')} className={`${inputClass(!!errors.observaciones)} resize-none`} placeholder="Ej: demora 48hs, garantía 30 días…" />
               </FormField>
 
               <FormField label="Validez (días)" error={errors.validezDias?.message} htmlFor="validezDias">
-                <input
+                <EnteroInput
                   id="validezDias"
-                  type="number"
-                  min="1"
-                  step="1"
+                  digitos={3}
                   {...register('validezDias', { valueAsNumber: true })}
-                  className={inputClass(!!errors.validezDias)}
+                  hasError={!!errors.validezDias}
                 />
               </FormField>
 

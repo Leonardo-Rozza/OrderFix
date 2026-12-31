@@ -8,6 +8,7 @@ import { FormField } from './FormField';
 import { FormActions, Modal } from './Modal';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { btnDanger, btnGhost, inputClass } from './ui';
+import { errorDeTexto, limpiarRenglones } from '../utils/texto';
 
 interface Props {
   isOpen: boolean;
@@ -44,14 +45,15 @@ export const CobroAnulacionModal = ({ isOpen, onClose, reparacionId, cobro }: Pr
     event.preventDefault();
     if (!cobro || yaAnulado) return;
 
-    const motivoNormalizado = motivo.trim();
+    const motivoNormalizado = limpiarRenglones(motivo);
     if (!motivoNormalizado) {
       setValidationError('El motivo es requerido');
       motivoRef.current?.focus();
       return;
     }
-    if (motivoNormalizado.length > 255) {
-      setValidationError('Máximo 255 caracteres');
+    const invalido = errorDeTexto(motivoNormalizado, 255);
+    if (invalido) {
+      setValidationError(invalido);
       motivoRef.current?.focus();
       return;
     }

@@ -117,7 +117,7 @@ describe('RepuestoFormModal', () => {
 
     expect(screen.getByLabelText(/^nombre/i)).toHaveValue('Módulo OLED');
     expect(screen.getByLabelText(/precio/i)).toHaveValue('12.500');
-    expect(screen.getByLabelText(/cantidad/i)).toHaveValue(1);
+    expect(screen.getByLabelText(/cantidad/i)).toHaveValue('1');
 
     await user.click(screen.getByRole('button', { name: /crear repuesto/i }));
     await waitFor(() => expect(body).toBeDefined());
@@ -488,7 +488,7 @@ describe('RepuestoFormModal', () => {
 
       expect(await screen.findByText('Disponible: 5')).toBeVisible();
       const cantidad = screen.getByLabelText(/cantidad/i);
-      expect(cantidad).toHaveValue(2);
+      expect(cantidad).toHaveValue('2');
 
       await user.clear(cantidad);
       await user.type(cantidad, '6');

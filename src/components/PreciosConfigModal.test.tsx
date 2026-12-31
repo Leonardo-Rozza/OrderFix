@@ -123,7 +123,7 @@ describe('PreciosConfigModal', () => {
   it.each([
     ['1001', 'El máximo es 1.000 %'],
     ['-5', 'Escribí un número de 0 en adelante'],
-    ['abc', 'Escribí un número de 0 en adelante'],
+    ['1,2,3', 'Escribí un número de 0 en adelante'],
     ['12,345', 'Máximo 2 decimales'],
   ])('valida el recargo %s', async (texto, mensaje) => {
     const user = userEvent.setup();

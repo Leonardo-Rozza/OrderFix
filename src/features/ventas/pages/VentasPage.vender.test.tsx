@@ -133,6 +133,12 @@ describe('Ventas — vender', () => {
     await user.type(buscador, '7791234567890{Enter}');
     await waitFor(() => expect(cuenta().getByLabelText('Cantidad de Funda iPhone 13')).toHaveValue('2'));
 
+    // "1,5" escrito a mano es 1, nunca 15 unidades cobradas.
+    const cantidad = cuenta().getByLabelText('Cantidad de Funda iPhone 13');
+    await user.clear(cantidad);
+    await user.type(cantidad, '1,5');
+    expect(cantidad).toHaveValue('1');
+
     await user.type(buscador, '7790000000001{Enter}');
     expect(await screen.findByText('Ningún artículo tiene el código 7790000000001.')).toBeVisible();
     expect(buscador).toHaveValue('');

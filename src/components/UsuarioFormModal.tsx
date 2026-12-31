@@ -9,10 +9,11 @@ import { useCreateUsuarioMutation } from '../api/mutations/usuarios.mutations';
 import type { UsuarioCreate } from '../types';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { getApiErrorBody, mensajeDeCodigo } from '../api/errors';
+import { limpiarTexto, texto } from '../utils/texto';
 
 const schema = z.object({
-  username: z.string().trim().min(1, 'El nombre es requerido').max(50, 'Máximo 50'),
-  email: z.string().trim().min(1, 'El email es requerido').email('Email inválido'),
+  username: texto(50, 'Máximo 50').min(1, 'El nombre es requerido'),
+  email: z.string().overwrite(limpiarTexto).min(1, 'El email es requerido').email('Email inválido').max(120, 'Máximo 120 caracteres'),
 });
 
 type FormData = z.infer<typeof schema>;

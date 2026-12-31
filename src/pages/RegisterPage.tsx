@@ -17,12 +17,15 @@ import { GoogleSignInSection } from '../features/google-auth/GoogleSignInSection
 import { GoogleRegistrationStep } from '../features/google-auth/GoogleRegistrationStep';
 import { useGoogleSignIn } from '../features/google-auth/useGoogleSignIn';
 import type { GoogleSessionResponse } from '../features/google-auth/contract';
+import { limpiarTexto, texto } from '../utils/texto';
+import { MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX, esTelefonoValido } from '../utils/telefono';
+import { TelefonoInput } from '../components/CampoFiltrado';
 
 const registerSchema = z.object({
-  nombreTaller: z.string().trim().min(1, 'El nombre del taller es requerido').max(120, 'Máximo 120 caracteres'),
-  telefonoTaller: z.string().trim().max(20, 'Máximo 20 caracteres').optional().or(z.literal('')),
-  nombreAdmin: z.string().trim().min(1, 'Tu nombre es requerido').max(50, 'Máximo 50 caracteres'),
-  email: z.string().trim().min(1, 'El email es requerido').email('Email inválido'),
+  nombreTaller: texto(120).min(1, 'El nombre del taller es requerido'),
+  telefonoTaller: texto(TELEFONO_MAX).refine((valor) => valor === '' || esTelefonoValido(valor), MENSAJE_TELEFONO_INVALIDO).optional(),
+  nombreAdmin: texto(50).min(1, 'Tu nombre es requerido'),
+  email: z.string().overwrite(limpiarTexto).min(1, 'El email es requerido').email('Email inválido').max(254, 'Máximo 254 caracteres'),
   password: z.string().min(6, 'Mínimo 6 caracteres').refine(passwordFitsBytes, MENSAJE_PASSWORD_LARGA),
 });
 
@@ -134,7 +137,7 @@ export const RegisterPage = () => {
               </div>
               <div>
                 <label htmlFor="registro-telefono" className={labelClass}>Teléfono <span className="font-normal text-text-3">(opcional)</span></label>
-                <input disabled={busy} id="registro-telefono" type="tel" autoComplete="tel" placeholder="11 3333 4444" {...register('telefonoTaller')} className={fieldClass} aria-invalid={!!errors.telefonoTaller} aria-describedby={errors.telefonoTaller ? 'registro-telefono-error' : undefined} />
+                <TelefonoInput disabled={busy} id="registro-telefono" maxLength={TELEFONO_MAX} autoComplete="tel" placeholder="11 3333 4444" {...register('telefonoTaller')} className={fieldClass} aria-invalid={!!errors.telefonoTaller} aria-describedby={errors.telefonoTaller ? 'registro-telefono-error' : undefined} />
                 {errors.telefonoTaller && <p id="registro-telefono-error" role="alert" className={errClass}>{errors.telefonoTaller.message}</p>}
               </div>
             </div>

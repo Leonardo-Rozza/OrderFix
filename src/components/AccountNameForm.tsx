@@ -3,6 +3,7 @@ import { BotonConMotivo, MotivoVisible } from './BotonConMotivo';
 import { FormField } from './FormField';
 import { inputClass } from './ui';
 import { useUpdateNombrePerfilMutation } from '../api/mutations/cuenta.mutations';
+import { errorDeTexto, limpiarTexto } from '../utils/texto';
 
 const MOTIVO_SIN_CAMBIOS = 'Cambiá el nombre para poder guardarlo.';
 
@@ -12,13 +13,14 @@ export const AccountNameForm = ({ username }: { username: string }) => {
   const [nombre, setNombre] = useState(username);
   const [error, setError] = useState<string | undefined>();
   const [motivo, setMotivo] = useState<string | null>(null);
-  const limpio = nombre.trim();
+  const limpio = limpiarTexto(nombre);
   const sinCambios = limpio === username;
 
   const guardar = (event?: FormEvent) => {
     event?.preventDefault();
     if (!limpio) { setError('El nombre es requerido'); return; }
-    if (limpio.length > 50) { setError('Máximo 50'); return; }
+    const invalido = errorDeTexto(limpio, 50);
+    if (invalido) { setError(invalido); return; }
     setError(undefined);
     update.mutate(limpio);
   };

@@ -17,6 +17,7 @@ import type { VentaCreate } from '../types';
 import { ArticuloSueltoModal } from './ArticuloSueltoModal';
 import { CuentaVenta, type ErrorCobro } from './CuentaVenta';
 import { Estanteria } from './Estanteria';
+import { limpiarTexto } from '../../../utils/texto';
 
 /** Un código de barras tiene seis dígitos o más; menos que eso es alguien buscando. */
 const ES_CODIGO = /^\d{6,}$/;
@@ -25,7 +26,7 @@ const CUENTA_LLENA = `Entran hasta ${MAX_LINEAS} artículos distintos por venta.
 const pedidoDe = ({ operacionId, metodo, referencia, lineas }: ReturnType<typeof cuentaVentaStore.getState>): VentaCreate | null => (metodo ? {
   operacionId,
   metodo,
-  ...(metodo !== 'EFECTIVO' && referencia.trim() ? { referencia: referencia.trim() } : {}),
+  ...(metodo !== 'EFECTIVO' && limpiarTexto(referencia) ? { referencia: limpiarTexto(referencia) } : {}),
   items: lineas.map(({ articuloId, nombre, cantidad, precio }) => ({
     ...(articuloId === null ? { nombre } : { articuloId }), cantidad, precio: precio || 0,
   })),

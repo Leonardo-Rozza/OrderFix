@@ -41,9 +41,18 @@ describe('AccountNombreTallerForm', () => {
     const bodies = capture();
     renderWithProviders(<AccountNombreTallerForm nombre="Taller del Centro" />);
     await user.clear(input());
-    await user.type(input(), '  Ñandú   & Cía. 📱 {Enter}');
+    await user.type(input(), '  Ñandú   & Cía. {Enter}');
     await waitFor(() => expect(toast.showSuccess).toHaveBeenCalledWith('Guardamos el nombre del taller'));
-    expect(bodies).toEqual([{ nombre: 'Ñandú & Cía. 📱' }]);
+    expect(bodies).toEqual([{ nombre: 'Ñandú & Cía.' }]);
+  });
+
+  it('says that emojis do not go in the name', async () => {
+    const user = userEvent.setup();
+    const bodies = capture();
+    renderWithProviders(<AccountNombreTallerForm nombre="Taller del Centro" />);
+    await user.type(input(), ' 📱{Enter}');
+    expect(await screen.findByText('Acá va solo texto: sacá los emojis.')).toBeInTheDocument();
+    expect(bodies).toEqual([]);
   });
 
   it('explains an empty or too long name before sending', async () => {

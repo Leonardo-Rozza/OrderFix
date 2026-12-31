@@ -13,6 +13,7 @@ import { TelefonoWhatsappAyuda } from '../../../components/TelefonoWhatsappAyuda
 import { TELEFONO_MAX } from '../../../utils/telefono';
 import { crearSchema, type ClienteFormData as FormData } from '../schemas';
 import type { Cliente, ClienteCreate, ClienteUpdate } from '../types';
+import { TelefonoInput } from '../../../components/CampoFiltrado';
 
 interface Props {
   isOpen: boolean;
@@ -112,7 +113,7 @@ export const ClienteFormModal = ({ isOpen, onClose, editing }: Props) => {
             </div>
 
             <FormField label="Teléfono" required error={errors.telefono?.message} htmlFor="telefono">
-              <input id="telefono" type="tel" maxLength={TELEFONO_MAX} {...register('telefono')} className={inputClass(!!errors.telefono)} placeholder="+54 9 11 5555-1234" />
+              <TelefonoInput id="telefono" maxLength={TELEFONO_MAX} {...register('telefono')} hasError={!!errors.telefono} placeholder="+54 9 11 5555-1234" />
             </FormField>
             <TelefonoWhatsappAyuda value={watch('telefono')} />
 

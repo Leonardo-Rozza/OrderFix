@@ -48,6 +48,6 @@ describe('AccountNameForm', () => {
     await user.clear(screen.getByLabelText('Nombre'));
     await user.type(screen.getByLabelText('Nombre'), 'x'.repeat(51));
     await user.click(screen.getByRole('button', { name: 'Guardar nombre' }));
-    expect(await screen.findByText('Máximo 50')).toBeInTheDocument();
+    expect(await screen.findByText('Máximo 50 caracteres')).toBeInTheDocument();
   });
 });

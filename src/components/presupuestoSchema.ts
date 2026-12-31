@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { PresupuestoItemCreate } from '../types';
+import { texto, textoLargo } from '../utils/texto';
 
 export const MAX_ITEMS = 50;
 const MAX_TOTAL = 99_999_999.99;
@@ -10,7 +11,7 @@ export type ModoPresupuesto = 'TOTAL' | 'DESGLOSE';
 const precio = z.number({ message: 'Cargá el precio' }).min(0, 'El precio no puede ser negativo');
 
 const item = z.object({
-  descripcion: z.string().trim(),
+  descripcion: texto(255),
   cantidad: z.number({ message: 'Cargá la cantidad' }).int('La cantidad tiene que ser un número entero').min(1, 'La cantidad mínima es 1').max(9999, 'La cantidad máxima es 9999'),
   precioUnitario: precio,
   tipoItem: z.enum(['MANO_DE_OBRA', 'REPUESTO']),
@@ -26,7 +27,7 @@ const item = z.object({
 type Item = z.infer<typeof item>;
 
 const comun = z.object({
-  observaciones: z.string().optional(),
+  observaciones: textoLargo(1000).optional(),
   adicional: z.boolean(),
   validezDias: z.number({ message: 'Días' }).int('Ingresá días enteros').min(1, 'Mín. 1').max(365, 'Máx. 365'),
 });

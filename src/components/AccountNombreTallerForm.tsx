@@ -3,6 +3,7 @@ import { BotonConMotivo, MotivoVisible } from './BotonConMotivo';
 import { FormField } from './FormField';
 import { inputClass } from './ui';
 import { useUpdateNombreTallerMutation } from '../api/mutations/cuenta.mutations';
+import { errorDeTexto, limpiarTexto } from '../utils/texto';
 
 const NOMBRE_MAX = 120;
 const MOTIVO_SIN_CAMBIOS = 'Cambiá el nombre para poder guardarlo.';
@@ -14,14 +15,15 @@ export const AccountNombreTallerForm = ({ nombre }: { nombre: string }) => {
   const [error, setError] = useState<string | undefined>();
   const [motivo, setMotivo] = useState<string | null>(null);
   // El servidor deja un solo espacio entre palabras: se compara y se manda igual.
-  const limpio = valor.trim().replace(/\s+/g, ' ');
+  const limpio = limpiarTexto(valor);
   const sinCambios = limpio === nombre;
 
   const guardar = (event?: FormEvent) => {
     event?.preventDefault();
     if (sinCambios) { setMotivo(MOTIVO_SIN_CAMBIOS); return; }
     if (!limpio) { setError('El nombre del taller es requerido'); return; }
-    if (limpio.length > NOMBRE_MAX) { setError(`Máximo ${NOMBRE_MAX} caracteres`); return; }
+    const invalido = errorDeTexto(limpio, NOMBRE_MAX);
+    if (invalido) { setError(invalido); return; }
     setError(undefined);
     update.mutate(limpio);
   };

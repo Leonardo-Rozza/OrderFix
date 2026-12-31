@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { dateInputError } from '../../utils/dateInput';
+import { texto, textoLargo } from '../../utils/texto';
 
 export const DETALLE_MAX = 200;
 export const MOTIVO_MAX = 200;
@@ -14,7 +15,7 @@ export const salidaSchema = (hoy: string) => z.object({
   monto: z.number({ message: 'Poné el monto' }).positive('Poné el monto'),
   categoria: z.enum(['MERCADERIA', 'ENVIOS', 'SERVICIOS', 'SUELDOS', 'RETIRO', 'OTRO'], { message: 'Elegí en qué se fue' }),
   metodo: z.enum(['EFECTIVO', 'TRANSFERENCIA', 'TARJETA', 'MERCADOPAGO', 'OTRO'], { message: 'Elegí cómo se pagó' }),
-  detalle: z.string().trim().max(DETALLE_MAX, `Máximo ${DETALLE_MAX} caracteres`),
+  detalle: texto(DETALLE_MAX),
   fecha: z.string().superRefine((fecha, contexto) => {
     const mensaje = !fecha ? 'Poné la fecha'
       : dateInputError(fecha) ? 'Esa fecha no existe'
@@ -32,6 +33,6 @@ export const salidaSchema = (hoy: string) => z.object({
 export type SalidaForm = z.infer<ReturnType<typeof salidaSchema>>;
 
 export const anulacionSchema = z.object({
-  motivo: z.string().trim().min(1, 'Contá por qué se anula').max(MOTIVO_MAX, `Máximo ${MOTIVO_MAX} caracteres`),
+  motivo: textoLargo(MOTIVO_MAX).min(1, 'Contá por qué se anula'),
 });
 export type AnulacionForm = z.infer<typeof anulacionSchema>;

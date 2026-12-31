@@ -55,7 +55,7 @@ describe('ClienteFormModal', () => {
     expect(await screen.findByText(/el nombre es requerido/i)).toBeInTheDocument();
   });
 
-  it('rechaza un teléfono con letras antes de enviar y explica el formato', async () => {
+  it('un teléfono no toma letras; si queda corto, explica el formato antes de enviar', async () => {
     const user = userEvent.setup();
     let llamado = false;
     server.use(http.post(`${API}/clientes`, () => { llamado = true; return HttpResponse.json({ id: 1 }); }));
@@ -63,7 +63,8 @@ describe('ClienteFormModal', () => {
 
     await user.type(screen.getByLabelText(/^nombre/i), 'Pedro');
     await user.type(screen.getByLabelText(/apellido/i), 'Gómez');
-    await user.type(screen.getByLabelText(/teléfono/i), 'abc');
+    await user.type(screen.getByLabelText(/teléfono/i), 'casa 123');
+    expect(screen.getByLabelText(/teléfono/i)).toHaveValue('123');
     await user.click(screen.getByRole('button', { name: /crear cliente/i }));
 
     expect(await screen.findByText('Ingresá un teléfono válido, por ejemplo 11 5555-0000')).toBeVisible();
@@ -94,7 +95,7 @@ describe('ClienteFormModal', () => {
     renderUI(<ClienteFormModal isOpen onClose={vi.fn()} editing={editing} />);
 
     await user.clear(screen.getByLabelText(/teléfono/i));
-    await user.type(screen.getByLabelText(/teléfono/i), 'xyz');
+    await user.type(screen.getByLabelText(/teléfono/i), '123');
     await user.click(screen.getByRole('button', { name: /guardar/i }));
 
     expect(await screen.findByText('Ingresá un teléfono válido, por ejemplo 11 5555-0000')).toBeVisible();

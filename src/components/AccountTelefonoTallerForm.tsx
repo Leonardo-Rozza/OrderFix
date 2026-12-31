@@ -2,9 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { BotonConMotivo, MotivoVisible } from './BotonConMotivo';
 import { FormField } from './FormField';
 import { TelefonoWhatsappAyuda } from './TelefonoWhatsappAyuda';
-import { inputClass } from './ui';
 import { useUpdateTelefonoTallerMutation } from '../api/mutations/cuenta.mutations';
 import { MENSAJE_TELEFONO_INVALIDO, TELEFONO_MAX, esTelefonoValido } from '../utils/telefono';
+import { limpiarTexto } from '../utils/texto';
+import { TelefonoInput } from './CampoFiltrado';
 
 const MOTIVO_SIN_CAMBIOS = 'Cambiá el teléfono para poder guardarlo.';
 
@@ -15,7 +16,7 @@ export const AccountTelefonoTallerForm = ({ telefono }: { telefono: string | nul
   const [valor, setValor] = useState(actual);
   const [error, setError] = useState<string | undefined>();
   const [motivo, setMotivo] = useState<string | null>(null);
-  const limpio = valor.trim();
+  const limpio = limpiarTexto(valor);
   const sinCambios = limpio === actual && limpio !== '';
 
   const guardar = (event?: FormEvent) => {
@@ -33,14 +34,12 @@ export const AccountTelefonoTallerForm = ({ telefono }: { telefono: string | nul
       <p className="mt-2 text-[13.5px] leading-relaxed text-text-2">Tus clientes lo usan para escribirte por WhatsApp o llamarte desde el link de seguimiento.</p>
       <form onSubmit={guardar} noValidate className="mt-4 space-y-3">
         <FormField label="Teléfono" error={error} htmlFor="account-telefono-taller">
-          <input
+          <TelefonoInput
             id="account-telefono-taller"
-            type="tel"
-            inputMode="tel"
             value={valor}
             onChange={(e) => { setValor(e.target.value); setMotivo(null); if (error) setError(undefined); }}
             disabled={update.isPending}
-            className={inputClass(!!error)}
+            hasError={!!error}
           />
         </FormField>
         <TelefonoWhatsappAyuda value={valor} />

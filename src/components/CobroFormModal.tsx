@@ -15,14 +15,15 @@ import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { authStore, isChargeSessionCurrent } from '../store/auth.store';
 import { chargeAccount, chargeGeneration, readPendingCharge, prepareCharge, allowChargeCorrection, clearPendingCharge, type PendingCharge } from '../utils/pendingCharge';
 import { getApiErrorBody } from '../api/errors';
+import { texto, textoLargo } from '../utils/texto';
 
 const schema = z.object({
   monto: z.number({ message: 'El monto es requerido' }).positive('Debe ser mayor a 0')
     .max(99999999.99, 'El monto admite hasta 8 dígitos enteros')
     .multipleOf(0.01, 'El monto admite hasta 2 decimales'),
   metodo: z.enum(['EFECTIVO', 'TRANSFERENCIA', 'TARJETA', 'MERCADOPAGO', 'OTRO']),
-  referencia: z.string().max(120, 'Máximo 120 caracteres').optional(),
-  observaciones: z.string().max(255, 'Máximo 255 caracteres').optional(),
+  referencia: texto(120).optional(),
+  observaciones: textoLargo(255).optional(),
 });
 
 type FormData = z.infer<typeof schema>;

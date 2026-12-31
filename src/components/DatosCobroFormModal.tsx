@@ -17,12 +17,12 @@ import { FormActions, Modal } from './Modal';
 import { QrCobroUploader, type QrCobroDraft } from './QrCobroUploader';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { btnGhost, btnPrimary, inputClass } from './ui';
+import { texto } from '../utils/texto';
 
-const optionalText = (max: number) => z.string().max(max, `Máximo ${max} caracteres`);
 const schema = z.object({
-  alias: optionalText(120),
-  titular: optionalText(160),
-  entidad: optionalText(120),
+  alias: texto(120),
+  titular: texto(160),
+  entidad: texto(120),
   mostrarEnResumen: z.boolean(),
   empleadosVenCajaDelDia: z.boolean(),
 });

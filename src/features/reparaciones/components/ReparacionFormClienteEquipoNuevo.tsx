@@ -6,6 +6,7 @@ import { inputClass } from '../../../components/ui';
 import { TELEFONO_MAX } from '../../../utils/telefono';
 import { MarcaModeloFields, TIPOS_EQUIPO, TIPO_EQUIPO_LABEL, type TipoEquipo } from '../../equipos';
 import { MAX, type ReparacionFormData } from '../schemas';
+import { TelefonoInput } from '../../../components/CampoFiltrado';
 
 interface Props {
   control: Control<ReparacionFormData>;
@@ -33,7 +34,7 @@ export const ReparacionFormClienteEquipoNuevo = ({ control, register, errors, bl
         </FormField>
       </div>
       <FormField label="Teléfono" required error={errors.clienteTelefono?.message} htmlFor="clienteTelefono">
-        <input id="clienteTelefono" type="tel" maxLength={TELEFONO_MAX} {...register('clienteTelefono')} className={inputClass(!!errors.clienteTelefono)} placeholder="+54 9 11 5555-1234" />
+        <TelefonoInput id="clienteTelefono" maxLength={TELEFONO_MAX} {...register('clienteTelefono')} hasError={!!errors.clienteTelefono} placeholder="+54 9 11 5555-1234" />
       </FormField>
       <TelefonoWhatsappAyuda value={telefono} />
 

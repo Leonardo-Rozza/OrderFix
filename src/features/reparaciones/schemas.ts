@@ -5,13 +5,13 @@ import { dateInputError } from '../../utils/dateInput';
 import { errorDeMonto } from '../../components/repuestoSchema';
 import { TIPOS_EQUIPO } from '../equipos';
 import type { EstadoReparacion } from './types';
+import { texto, textoExacto, textoLargo } from '../../utils/texto';
 
 /** Largos máximos: los mismos @Size del backend (un texto más largo nunca llega a enviarse). */
 export const MAX = {
   nombre: 60, marca: 60, modelo: 60, descripcion: 255, patron: 60, pin: 20,
   accesorios: 255, condiciones: 500, observaciones: 1000, garantiaCondiciones: 1000,
 } as const;
-const texto = (max: number) => z.string().max(max, `Máximo ${max} caracteres`).optional();
 
 export const num = (v: number | '' | undefined): number | undefined =>
   v === '' || v === undefined || Number.isNaN(v) ? undefined : v;
@@ -22,14 +22,14 @@ export const reparacionFormSchema = z
     equipoId: z.union([z.number(), z.nan()]).optional(),
     equipoTipo: z.enum(TIPOS_EQUIPO),
     // Cliente nuevo (datos mínimos)
-    clienteNombre: texto(MAX.nombre),
-    clienteApellido: texto(MAX.nombre),
-    clienteTelefono: z.string().max(TELEFONO_MAX, `Máximo ${TELEFONO_MAX} caracteres`).optional(),
+    clienteNombre: texto(MAX.nombre).optional(),
+    clienteApellido: texto(MAX.nombre).optional(),
+    clienteTelefono: texto(TELEFONO_MAX).optional(),
     // Equipo nuevo (datos mínimos)
-    marca: texto(MAX.marca),
-    modelo: texto(MAX.modelo),
+    marca: texto(MAX.marca).optional(),
+    modelo: texto(MAX.modelo).optional(),
     // Reparación
-    descripcionProblema: z.string().trim().min(1, 'Describí el problema').max(MAX.descripcion, `Máximo ${MAX.descripcion} caracteres`),
+    descripcionProblema: textoLargo(MAX.descripcion).min(1, 'Describí el problema'),
     // Derivado de la config para no desincronizarse cuando se agreguen estados.
     estado: z.enum(Object.keys(ESTADOS) as [EstadoReparacion, ...EstadoReparacion[]]),
     precioEstimado: z.union([z.number().min(0), z.nan(), z.literal('')]).optional(),
@@ -37,11 +37,11 @@ export const reparacionFormSchema = z
     fechaIngreso: z.string().optional().refine((value) => !value || !dateInputError(value), 'Ingresá una fecha válida en formato dd/mm/aaaa.'),
     fechaEstimadaEntrega: z.string().optional().refine((value) => !value || !dateInputError(value), 'Ingresá una fecha válida en formato dd/mm/aaaa.'),
     // Orden de trabajo ampliada (opcional)
-    patronDesbloqueo: texto(MAX.patron),
-    pinDesbloqueo: texto(MAX.pin),
-    accesorios: texto(MAX.accesorios),
-    condicionesIngreso: texto(MAX.condiciones),
-    observaciones: texto(MAX.observaciones),
+    patronDesbloqueo: textoExacto(MAX.patron).optional(),
+    pinDesbloqueo: textoExacto(MAX.pin).optional(),
+    accesorios: texto(MAX.accesorios).optional(),
+    condicionesIngreso: textoLargo(MAX.condiciones).optional(),
+    observaciones: textoLargo(MAX.observaciones).optional(),
     tecnicoId: z.union([z.number(), z.nan()]).optional(),
     // Riesgos del ingreso (contrato §4.5)
     mojado: z.boolean(),
@@ -52,7 +52,7 @@ export const reparacionFormSchema = z
     clienteConoceCredenciales: z.boolean(),
     // Garantía (opcional: si no se manda, el backend usa su default al entregar)
     garantiaDias: z.union([z.number().min(1, 'Mín. 1').max(3650, 'Máx. 3650 días (10 años)').refine(Number.isInteger, 'Ingresá días enteros'), z.nan(), z.literal('')]).optional(),
-    garantiaCondiciones: texto(MAX.garantiaCondiciones),
+    garantiaCondiciones: textoLargo(MAX.garantiaCondiciones).optional(),
   })
   .superRefine((val, ctx) => {
     if (val.modo === 'existente') {

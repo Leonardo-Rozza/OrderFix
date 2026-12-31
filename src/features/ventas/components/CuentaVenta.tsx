@@ -7,6 +7,7 @@ import { formatMoney } from '../../../utils/format';
 import { totalDe, VUELTO_MAXIMO } from '../calculos';
 import { LineaCuenta } from './LineaCuenta';
 import { Pago } from './Pago';
+import { tieneEmojis } from '../../../utils/texto';
 
 /** Por qué no se cobró. `conflicto`: esa cuenta ya es una venta, con otros datos. */
 export type ErrorCobro = { tipo: 'mensaje'; texto: string } | { tipo: 'conflicto'; numero: number | null };
@@ -61,7 +62,8 @@ export const CuentaVenta = ({ cobrando, deshaciendo, error, aviso, onCobrar, onD
   const total = totalDe(lineas);
   const vuelto = metodo === 'EFECTIVO' && pagaCon !== '' ? pagaCon - total : 0;
   const lineaMal = lineas.some((linea) => !linea.precio || linea.archivado || (linea.stock !== null && linea.cantidad > linea.stock));
-  const falta = lineaMal ? 'Corregí lo marcado para poder cobrar.'
+  const referenciaMal = metodo !== null && metodo !== 'EFECTIVO' && tieneEmojis(referencia);
+  const falta = lineaMal || referenciaMal ? 'Corregí lo marcado para poder cobrar.'
     : !metodo ? 'Elegí cómo te pagó.'
       : vuelto < 0 ? `Con eso no alcanza: faltan ${formatMoney(-vuelto)}.`
         : vuelto >= VUELTO_MAXIMO ? `Fijate con cuánto paga: el vuelto daría ${formatMoney(vuelto)}.`

@@ -7,6 +7,7 @@ import { AYUDA_ACCESO_EQUIPO, type TipoEquipo } from '../../equipos';
 import { MAX, type ReparacionFormData } from '../schemas';
 import type { CuentaVinculada } from '../types';
 import { ReparacionFormRiesgos } from './ReparacionFormRiesgos';
+import { EnteroInput } from '../../../components/CampoFiltrado';
 
 export interface TecnicosAsignables {
   activos: { id: number; username: string }[];
@@ -93,13 +94,11 @@ export const ReparacionFormDetallesIngreso = ({
       )}
       <div className="grid grid-cols-1 gap-4 border-t border-border pt-3.5 sm:grid-cols-2">
         <FormField label="Garantía (días)" error={errors.garantiaDias?.message} htmlFor="garantiaDias">
-          <input
+          <EnteroInput
             id="garantiaDias"
-            type="number"
-            min="1"
-            step="1"
+            digitos={4}
             {...register('garantiaDias', { valueAsNumber: true })}
-            className={inputClass(!!errors.garantiaDias)}
+            hasError={!!errors.garantiaDias}
             placeholder="90 (default del sistema)"
           />
         </FormField>

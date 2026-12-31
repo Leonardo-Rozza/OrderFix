@@ -5,6 +5,7 @@ import { METODOS } from '../../../config/cobros';
 import type { MetodoPago } from '../../../types';
 import { formatMoney } from '../../../utils/format';
 import { pagosProbables, REFERENCIA_MAX, VUELTO_MAXIMO } from '../calculos';
+import { errorDeTexto, tieneEmojis } from '../../../utils/texto';
 
 interface Props {
   total: number;
@@ -62,8 +63,8 @@ export const Pago = ({ total, metodo, referencia, pagaCon, onCambiar }: Props) =
       </div>
     )}
     {metodo !== null && metodo !== 'EFECTIVO' && (
-      <FormField label="Referencia (opcional)" htmlFor="venta-referencia">
-        <input id="venta-referencia" type="text" autoComplete="off" maxLength={REFERENCIA_MAX} value={referencia} onChange={(event) => onCambiar({ referencia: event.target.value })} className={inputClass()} placeholder="Ej: n.º de operación" />
+      <FormField label="Referencia (opcional)" error={errorDeTexto(referencia, REFERENCIA_MAX)} htmlFor="venta-referencia">
+        <input id="venta-referencia" type="text" autoComplete="off" maxLength={REFERENCIA_MAX} value={referencia} onChange={(event) => onCambiar({ referencia: event.target.value })} className={inputClass(tieneEmojis(referencia))} placeholder="Ej: n.º de operación" />
       </FormField>
     )}
   </div>

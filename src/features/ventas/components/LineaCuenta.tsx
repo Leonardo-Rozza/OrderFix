@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EnteroInput } from '../../../components/CampoFiltrado';
 import { MoneyInput } from '../../../components/MoneyInput';
 import { formatMoney } from '../../../utils/format';
 import type { LineaVenta } from '../../../store/cuentaVenta.store';
@@ -22,14 +23,13 @@ const Cantidad = ({ nombre, cantidad, onCambiar }: { nombre: string; cantidad: n
   return (
     <div className="flex items-center rounded-md border border-border-strong bg-surface">
       <button type="button" className={boton} aria-label={`Uno menos de ${nombre}`} disabled={cantidad <= 1} onClick={() => onCambiar(cantidad - 1)}>−</button>
-      <input
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
+      <EnteroInput
+        digitos={4}
+        sinAviso
         aria-label={`Cantidad de ${nombre}`}
         value={borrador ?? String(cantidad)}
         onChange={(event) => {
-          const digitos = event.target.value.replace(/\D/g, '').slice(0, 4);
+          const digitos = event.target.value;
           setBorrador(digitos === '' ? '' : null);
           if (digitos) onCambiar(Number(digitos));
         }}

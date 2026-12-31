@@ -7,13 +7,14 @@ import { sendConsumerRequest, type ConsumerRequestType } from '../../api/solicit
 import { authButton, authError, authField } from '../../components/auth/authClasses';
 import { useAuth } from '../../store/auth.store';
 import type { SentRequest } from './ConsumerRequestReceipt';
+import { limpiarTexto, textoLargo } from '../../utils/texto';
 
 const MAX_REASON = 1000;
 
 const schema = z.object({
   tipo: z.enum(['BAJA_PLAN', 'BAJA_CUENTA', 'ARREPENTIMIENTO'], 'Elegí qué querés hacer.'),
-  email: z.string().trim().min(1, 'Ingresá tu email.').email('Ingresá un email válido.').max(254, 'El email es demasiado largo.'),
-  motivo: z.string().trim().max(MAX_REASON, `Escribí hasta ${MAX_REASON} caracteres.`),
+  email: z.string().overwrite(limpiarTexto).min(1, 'Ingresá tu email.').email('Ingresá un email válido.').max(254, 'El email es demasiado largo.'),
+  motivo: textoLargo(MAX_REASON, `Escribí hasta ${MAX_REASON} caracteres.`),
   sitioWeb: z.string(),
 });
 

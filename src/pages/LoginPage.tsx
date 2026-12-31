@@ -17,9 +17,10 @@ import { GoogleSignInSection } from '../features/google-auth/GoogleSignInSection
 import { GoogleRegistrationStep } from '../features/google-auth/GoogleRegistrationStep';
 import { useGoogleSignIn } from '../features/google-auth/useGoogleSignIn';
 import type { GoogleSessionResponse } from '../features/google-auth/contract';
+import { limpiarTexto } from '../utils/texto';
 
 const loginSchema = z.object({
-  email: z.string().trim().min(1, 'El email es requerido').email('Email inválido'),
+  email: z.string().overwrite(limpiarTexto).min(1, 'El email es requerido').email('Email inválido'),
   password: z.string().min(1, 'La contraseña es requerida'),
 });
 

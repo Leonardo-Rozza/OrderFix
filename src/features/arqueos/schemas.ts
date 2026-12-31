@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { textoLargo } from '../../utils/texto';
 
 export const NOTA_MAX = 200;
 
@@ -12,7 +13,7 @@ export const cierreSchema = z.object({
   contado: z.number({ message: 'Poné cuánto contaste. Si no hay nada, poné 0' }),
   queda: z.enum(['TODO', 'PARTE']),
   dejado: z.number().optional(),
-  nota: z.string().trim().max(NOTA_MAX, `Máximo ${NOTA_MAX} caracteres`),
+  nota: textoLargo(NOTA_MAX),
 }).superRefine(({ queda, dejado, contado }, contexto) => {
   if (queda !== 'PARTE') return;
   const mensaje = dejado === undefined ? 'Poné cuánto dejás. Si no dejás nada, poné 0'

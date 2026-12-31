@@ -7,6 +7,7 @@ import { inputClass, btnGhost, btnPrimary } from './ui';
 import { useReclamoGarantiaMutation } from '../features/reparaciones';
 import { ordenLabel } from '../features/reparaciones';
 import type { Reparacion } from '../features/reparaciones';
+import { errorDeTexto, limpiarRenglones } from '../utils/texto';
 
 interface Props {
   isOpen: boolean;
@@ -34,9 +35,14 @@ export const ReclamoGarantiaModal = ({ isOpen, onClose, reparacion }: Props) => 
 
   const onSubmit = async (e: React.FormEvent, commitAndClose: () => void) => {
     e.preventDefault();
-    const desc = descripcion.trim();
+    const desc = limpiarRenglones(descripcion);
     if (!desc) {
       setError('Contanos qué problema tiene el equipo');
+      return;
+    }
+    const invalido = errorDeTexto(desc, 255);
+    if (invalido) {
+      setError(invalido);
       return;
     }
     let nueva: Reparacion;

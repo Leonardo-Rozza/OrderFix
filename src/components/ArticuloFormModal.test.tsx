@@ -259,16 +259,20 @@ describe('ArticuloFormModal', () => {
     expect(alertas.map((a) => a.textContent)).toEqual(expect.arrayContaining(['Máximo 255 caracteres', 'Máximo 60 caracteres']));
   });
 
-  it('rechaza un stock inicial con decimales', async () => {
+  it('el stock inicial no toma decimales ni pasa de un millón', async () => {
     const user = userEvent.setup();
     renderWithProviders(<ArticuloFormModal isOpen onClose={vi.fn()} editing={null} />);
 
     await user.type(screen.getByLabelText(/^nombre/i), 'Pantalla');
     await user.type(screen.getByLabelText(/precio venta/i), '10');
-    await user.type(screen.getByLabelText(/stock inicial/i), '1.5');
+    const stock = screen.getByLabelText(/stock inicial/i);
+    await user.type(stock, '1,5');
+    expect(stock).toHaveValue('1');
+    await user.clear(stock);
+    await user.type(stock, '1000001');
     await user.click(screen.getByRole('button', { name: /crear artículo/i }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Tiene que ser un número entero');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Máximo 1.000.000');
   });
 
   it('muestra bajo su campo lo que el servidor marcó y deja el formulario abierto', async () => {

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { CATEGORIA_MAX } from './articuloSchema';
 import { CategoriaInput } from './CategoriaInput';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
@@ -10,6 +11,7 @@ import { useAsignarCategoriaMutation } from '../api/mutations/inventario.mutatio
 import { useInventarioQuery } from '../api/queries/inventario.queries';
 import { INVENTARIO_DEFAULT_SORT } from '../config/lists';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
+import { errorDeTexto, limpiarTexto } from '../utils/texto';
 
 const LISTADOS = 100;
 
@@ -31,8 +33,8 @@ export const OrganizarCategoriasModal = ({ onClose }: { onClose: () => void }) =
   // Lo marcado que ya no está a la vista no cuenta: nadie cambia un artículo que no ve.
   const elegidos = articulos.filter(({ id }) => marcados.has(id)).map(({ id }) => id);
   const todos = articulos.length > 0 && elegidos.length === articulos.length;
-  const nombre = categoria.trim();
-  const falta = elegidos.length === 0 ? 'Marcá los artículos que van juntos.' : nombre === '' ? 'Elegí o escribí la categoría.' : null;
+  const nombre = limpiarTexto(categoria);
+  const falta = elegidos.length === 0 ? 'Marcá los artículos que van juntos.' : nombre === '' ? 'Elegí o escribí la categoría.' : errorDeTexto(nombre, CATEGORIA_MAX) ?? null;
 
   const marcar = (id: number) => setMarcados((previos) => {
     const siguientes = new Set(previos);

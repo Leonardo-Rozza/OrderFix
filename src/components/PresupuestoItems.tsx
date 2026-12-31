@@ -5,6 +5,7 @@ import { Select } from './Select';
 import { FILA_VACIA, MAX_ITEMS, type PresupuestoFormData } from './presupuestoSchema';
 import { inputClass } from './ui';
 import { formatMoney } from '../utils/format';
+import { EnteroInput } from './CampoFiltrado';
 
 const etiqueta = 'mb-1 block text-[12px] font-bold text-text-2';
 
@@ -91,13 +92,11 @@ export const PresupuestoItems = ({ form }: { form: UseFormReturn<PresupuestoForm
                 <div className="grid min-w-0 grid-cols-[minmax(0,0.75fr)_minmax(0,1.35fr)] items-start gap-2 sm:contents">
                   <div className="min-w-0">
                     <label htmlFor={`item-${i}-cantidad`} className={etiqueta}>Cantidad</label>
-                    <input
+                    <EnteroInput
                       id={`item-${i}-cantidad`}
-                      type="number"
-                      min="1"
-                      step="1"
+                      digitos={4}
                       {...register(`items.${i}.cantidad`, { valueAsNumber: true })}
-                      className={inputClass(!!error?.cantidad)}
+                      hasError={!!error?.cantidad}
                       aria-invalid={!!error?.cantidad}
                       aria-describedby={error?.cantidad ? `item-${i}-cantidad-error` : undefined}
                       aria-required="true"

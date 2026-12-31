@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { texto, textoLargo } from '../utils/texto';
 
 /** Topes del backend (`RepuestoRequestDTO`): nombre 120, descripción 255, precio DECIMAL(10,2). */
 export const NOMBRE_MAX = 120;
@@ -23,8 +24,8 @@ interface Opciones {
 }
 
 export const crearRepuestoSchema = ({ usaCantidad, disponible }: Opciones) => z.object({
-  nombre: z.string().trim().min(1, 'El nombre es requerido').max(NOMBRE_MAX, `Máximo ${NOMBRE_MAX} caracteres`),
-  descripcion: z.string().max(DESCRIPCION_MAX, `Máximo ${DESCRIPCION_MAX} caracteres`).optional().or(z.literal('')),
+  nombre: texto(NOMBRE_MAX).min(1, 'El nombre es requerido'),
+  descripcion: textoLargo(DESCRIPCION_MAX).optional().or(z.literal('')),
   precio: z
     .number({ message: 'El precio es requerido' })
     .min(0, 'Mínimo 0')

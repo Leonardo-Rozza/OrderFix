@@ -28,6 +28,8 @@ import { useAuth } from '../store/auth.store';
 import { useConfigPrecios } from '../hooks/useConfigPrecios';
 import { dolaresAPesos } from '../utils/precios';
 import type { Repuesto, RepuestoCreate, RepuestoUpdate } from '../types';
+import { sinEmojis } from '../utils/texto';
+import { EnteroInput } from './CampoFiltrado';
 
 type FormData = RepuestoFormData;
 
@@ -248,7 +250,7 @@ export const RepuestoFormModal = ({
                       field.onChange(v ?? '');
                       setArticuloElegido(option?.meta);
                       if (option?.meta) {
-                        setValue('nombre', option.meta.nombre, { shouldDirty: true, shouldValidate: true });
+                        setValue('nombre', sinEmojis(option.meta.nombre), { shouldDirty: true, shouldValidate: true });
                         setValue('precio', option.meta.precio, { shouldDirty: true, shouldValidate: true });
                         setValue('cantidad', 1, { shouldDirty: true });
                         // Sin costo en el artículo el campo queda vacío: no se arrastra uno de otro artículo.
@@ -356,14 +358,12 @@ export const RepuestoFormModal = ({
             <FormField label="Cantidad (descuenta stock)" htmlFor="cantidad" error={errors.cantidad?.message}>
               {(accessibility) => (
                 <>
-                  <input
+                  <EnteroInput
                     id="cantidad"
-                    type="number"
-                    step="1"
-                    min="1"
+                    digitos={7}
                     {...register('cantidad', { valueAsNumber: true, onChange: () => { if (puedeCambiarCantidad) void trigger('cantidad'); } })}
                     disabled={!puedeCambiarCantidad}
-                    className={inputClass(!!errors.cantidad)}
+                    hasError={!!errors.cantidad}
                     placeholder="1"
                     aria-invalid={accessibility['aria-invalid']}
                     aria-describedby={['cantidad-ayuda', accessibility['aria-describedby']].filter(Boolean).join(' ')}

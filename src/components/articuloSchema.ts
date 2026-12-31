@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { PRECIO_MAX } from './repuestoSchema';
+import { texto, textoLargo } from '../utils/texto';
 
-/** Topes del backend (`ArticuloRequestDTO`): nombre 120, descripción 255, SKU 60, importes DECIMAL(10,2), stock int. */
+/** Topes del backend (`ArticuloRequestDTO`): nombre 120, descripción 255, SKU 60, importes DECIMAL(10,2), stock hasta un millón. */
 export const NOMBRE_MAX = 120;
 export const DESCRIPCION_MAX = 255;
 export const SKU_MAX = 60;
 export const CATEGORIA_MAX = 40;
-export const STOCK_MAX = 2_147_483_647;
+export const STOCK_MAX = 1_000_000;
 export const MOTIVO_MAX = 255;
 
 const MAXIMO_IMPORTE = 'Máximo $99.999.999,99';
@@ -18,10 +19,10 @@ const esNumero = (valor: unknown): valor is number => typeof valor === 'number' 
 const tieneDosDecimales = (valor: number) => Math.abs(valor * 100 - Math.round(valor * 100)) < 1e-6;
 
 export const articuloSchema = z.object({
-  nombre: z.string().trim().min(1, 'El nombre es requerido').max(NOMBRE_MAX, `Máximo ${NOMBRE_MAX} caracteres`),
-  sku: z.string().max(SKU_MAX, `Máximo ${SKU_MAX} caracteres`).optional(),
-  descripcion: z.string().max(DESCRIPCION_MAX, `Máximo ${DESCRIPCION_MAX} caracteres`).optional(),
-  categoria: z.string().max(CATEGORIA_MAX, `Máximo ${CATEGORIA_MAX} caracteres`).optional(),
+  nombre: texto(NOMBRE_MAX).min(1, 'El nombre es requerido'),
+  sku: texto(SKU_MAX).optional(),
+  descripcion: textoLargo(DESCRIPCION_MAX).optional(),
+  categoria: texto(CATEGORIA_MAX).optional(),
   precio: z
     .number({ message: 'El precio es requerido' })
     .min(0, 'Mínimo 0')
@@ -42,7 +43,7 @@ export const articuloSchema = z.object({
     if (!esNumero(valor)) continue;
     if (!Number.isInteger(valor)) ctx.addIssue({ code: 'custom', path: [campo], message: 'Tiene que ser un número entero' });
     else if (valor < 0) ctx.addIssue({ code: 'custom', path: [campo], message: 'Mínimo 0' });
-    else if (valor > STOCK_MAX) ctx.addIssue({ code: 'custom', path: [campo], message: 'Máximo 2.147.483.647' });
+    else if (valor > STOCK_MAX) ctx.addIssue({ code: 'custom', path: [campo], message: 'Máximo 1.000.000' });
   }
 });
 

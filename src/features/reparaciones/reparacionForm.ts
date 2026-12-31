@@ -230,7 +230,7 @@ const CAMPOS_DEL_FORMULARIO = new Set([
   'garantiaDias', 'garantiaCondiciones',
 ]);
 /** Campos que viven dentro del bloque plegable "Detalles de ingreso". */
-const CAMPOS_EN_DETALLES = new Set([
+export const CAMPOS_EN_DETALLES = new Set([
   'patronDesbloqueo', 'pinDesbloqueo', 'accesorios', 'condicionesIngreso', 'observaciones', 'garantiaDias',
   'tecnicoId', 'garantiaCondiciones',
 ]);

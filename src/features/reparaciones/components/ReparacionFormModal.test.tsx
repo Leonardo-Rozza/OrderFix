@@ -310,11 +310,28 @@ describe('ReparacionFormModal — alta rápida (modo nuevo)', () => {
     await completarMinimos(user);
     const telefono = screen.getByLabelText(/teléfono/i);
     await user.clear(telefono);
-    await user.type(telefono, 'abc');
+    await user.type(telefono, '123');
     await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
 
     expect(await screen.findByText('Ingresá un teléfono válido, por ejemplo 11 5555-0000')).toBeVisible();
     expect(telefono).toHaveAttribute('aria-invalid', 'true');
+    expect(posts).toBe(0);
+  });
+
+  it('pide sacar los emojis de cada texto, también de los detalles plegados, y no envía nada', async () => {
+    const user = userEvent.setup();
+    let posts = 0;
+    server.use(http.post(`${API}/reparaciones/ingreso-rapido`, () => { posts += 1; return HttpResponse.json({}, { status: 201 }); }));
+    renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+    await completarMinimos(user);
+    await user.type(screen.getByLabelText(/^nombre/i), ' 🔧');
+    const observaciones = screen.getByLabelText('Observaciones internas');
+    await user.type(observaciones, 'Ojo 👀');
+    observaciones.closest('details')!.open = false;
+    await user.click(screen.getByRole('button', { name: 'Crear reparación' }));
+
+    expect(await screen.findAllByText('Acá va solo texto: sacá los emojis.')).toHaveLength(2);
+    expect(observaciones.closest('details')).toHaveAttribute('open');
     expect(posts).toBe(0);
   });
 

@@ -14,6 +14,7 @@ import { useCrearPresupuestoMutation } from '../api/mutations/presupuestos.mutat
 import { showError } from '../utils/toast';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 import { EnteroInput } from './CampoFiltrado';
+import { registroEntero } from '../utils/entero';
 
 const MODOS = [
   { valor: 'TOTAL', label: 'Precio total' },
@@ -122,7 +123,9 @@ export const PresupuestoFormModal = ({ isOpen, onClose, reparacionId, hasPending
                 <EnteroInput
                   id="validezDias"
                   digitos={3}
-                  {...register('validezDias', { valueAsNumber: true })}
+                  minimo={1}
+                  maximo={365}
+                  {...register('validezDias', registroEntero)}
                   hasError={!!errors.validezDias}
                 />
               </FormField>

@@ -8,6 +8,7 @@ import { MAX, type ReparacionFormData } from '../schemas';
 import type { CuentaVinculada } from '../types';
 import { ReparacionFormRiesgos } from './ReparacionFormRiesgos';
 import { EnteroInput } from '../../../components/CampoFiltrado';
+import { registroEntero } from '../../../utils/entero';
 
 export interface TecnicosAsignables {
   activos: { id: number; username: string }[];
@@ -97,9 +98,12 @@ export const ReparacionFormDetallesIngreso = ({
           <EnteroInput
             id="garantiaDias"
             digitos={4}
-            {...register('garantiaDias', { valueAsNumber: true })}
+            minimo={1}
+            maximo={3650}
+            vacio={90}
+            {...register('garantiaDias', registroEntero)}
             hasError={!!errors.garantiaDias}
-            placeholder="90 (default del sistema)"
+            placeholder="90 por defecto"
           />
         </FormField>
         <FormField label="Condiciones de garantía" error={errors.garantiaCondiciones?.message} htmlFor="garantiaCondiciones">

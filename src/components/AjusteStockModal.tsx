@@ -154,6 +154,8 @@ export const AjusteStockModal = ({ onClose, articulo }: Props) => {
           <EnteroInput
             id="cantidad"
             digitos={7}
+            minimo={1}
+            maximo={STOCK_MAX}
             value={cantidad}
             onChange={(e) => {
               setCantidad(e.target.value);

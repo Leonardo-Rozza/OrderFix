@@ -12,7 +12,7 @@ export const MOTIVO_MAX = 255;
 
 const MAXIMO_IMPORTE = 'Máximo $99.999.999,99';
 
-/** Un campo numérico vacío llega como '' o NaN (inputs con `valueAsNumber`). */
+/** Un campo numérico vacío llega como ''. */
 const opcional = z.union([z.number(), z.nan(), z.literal('')]).optional();
 
 const esNumero = (valor: unknown): valor is number => typeof valor === 'number' && !Number.isNaN(valor);

@@ -318,6 +318,11 @@ describe('ReparacionFormModal — alta rápida (modo nuevo)', () => {
     expect(posts).toBe(0);
   });
 
+  it('la garantía arranca vacía', () => {
+    renderUI(<ReparacionFormModal isOpen onClose={vi.fn()} editing={null} />);
+    expect(screen.getByLabelText('Garantía (días)')).toHaveValue('');
+  });
+
   it('pide sacar los emojis de cada texto, también de los detalles plegados, y no envía nada', async () => {
     const user = userEvent.setup();
     let posts = 0;

@@ -6,6 +6,7 @@ import { FILA_VACIA, MAX_ITEMS, type PresupuestoFormData } from './presupuestoSc
 import { inputClass } from './ui';
 import { formatMoney } from '../utils/format';
 import { EnteroInput } from './CampoFiltrado';
+import { registroEntero } from '../utils/entero';
 
 const etiqueta = 'mb-1 block text-[12px] font-bold text-text-2';
 
@@ -74,7 +75,7 @@ export const PresupuestoItems = ({ form }: { form: UseFormReturn<PresupuestoForm
                   </button>
                 )}
               </div>
-              <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-[minmax(0,1fr)_80px_144px] sm:items-start sm:gap-2">
+              <div className="grid min-w-0 grid-cols-1 gap-2.5 sm:grid-cols-[minmax(0,1fr)_104px_144px] sm:items-start sm:gap-2">
                 <div className="min-w-0">
                   <label htmlFor={`item-${i}-descripcion`} className={etiqueta}>{esRepuesto ? 'Detalle' : 'Detalle (opcional)'}</label>
                   <input
@@ -89,13 +90,14 @@ export const PresupuestoItems = ({ form }: { form: UseFormReturn<PresupuestoForm
                   />
                   <ErrorDeCampo id={`item-${i}-descripcion-error`} mensaje={error?.descripcion?.message} />
                 </div>
-                <div className="grid min-w-0 grid-cols-[minmax(0,0.75fr)_minmax(0,1.35fr)] items-start gap-2 sm:contents">
+                <div className="grid min-w-0 grid-cols-1 items-start gap-2 min-[380px]:grid-cols-2 sm:contents">
                   <div className="min-w-0">
                     <label htmlFor={`item-${i}-cantidad`} className={etiqueta}>Cantidad</label>
                     <EnteroInput
                       id={`item-${i}-cantidad`}
                       digitos={4}
-                      {...register(`items.${i}.cantidad`, { valueAsNumber: true })}
+                      minimo={1}
+                      {...register(`items.${i}.cantidad`, registroEntero)}
                       hasError={!!error?.cantidad}
                       aria-invalid={!!error?.cantidad}
                       aria-describedby={error?.cantidad ? `item-${i}-cantidad-error` : undefined}

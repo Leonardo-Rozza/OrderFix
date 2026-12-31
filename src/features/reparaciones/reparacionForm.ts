@@ -50,7 +50,7 @@ export const VALORES_POR_DEFECTO: Partial<ReparacionFormData> = {
   tieneCuentaVinculada: 'NINGUNA',
   clienteConoceCredenciales: false,
   tecnicoId: Number.NaN,
-  garantiaDias: Number.NaN,
+  garantiaDias: '',
 };
 
 /** Valores de una orden existente; los secretos sólo vienen de la ficha autenticada. */
@@ -82,7 +82,7 @@ export const valoresDeEdicion = (
     editing.tieneCuentaVinculada ?? 'NINGUNA',
     editing.clienteConoceCredenciales,
   ),
-  garantiaDias: editing.garantiaDias ?? Number.NaN,
+  garantiaDias: editing.garantiaDias ?? '',
   garantiaCondiciones: editing.garantiaCondiciones ?? '',
 });
 
@@ -114,7 +114,7 @@ export const valoresDeAlta = (fechaIngreso: string = toLocalDateInputValue()): R
   tieneBloqueoPantalla: false,
   tieneCuentaVinculada: 'NINGUNA',
   clienteConoceCredenciales: false,
-  garantiaDias: Number.NaN,
+  garantiaDias: '',
   garantiaCondiciones: '',
 });
 

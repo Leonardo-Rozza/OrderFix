@@ -259,6 +259,12 @@ describe('ArticuloFormModal', () => {
     expect(alertas.map((a) => a.textContent)).toEqual(expect.arrayContaining(['Máximo 255 caracteres', 'Máximo 60 caracteres']));
   });
 
+  it('un artículo nuevo arranca con los números vacíos', () => {
+    renderWithProviders(<ArticuloFormModal isOpen onClose={vi.fn()} editing={null} />);
+    expect(screen.getByLabelText(/stock inicial/i)).toHaveValue('');
+    expect(screen.getByLabelText(/stock mínimo/i)).toHaveValue('');
+  });
+
   it('el stock inicial no toma decimales ni pasa de un millón', async () => {
     const user = userEvent.setup();
     renderWithProviders(<ArticuloFormModal isOpen onClose={vi.fn()} editing={null} />);

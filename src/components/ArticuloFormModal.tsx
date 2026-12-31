@@ -12,13 +12,14 @@ import { inputClass, btnGhost, btnPrimary } from './ui';
 import { useCreateArticuloMutation, useUpdateArticuloMutation } from '../api/mutations/inventario.mutations';
 import type { Articulo, ArticuloCreate, ArticuloUpdate } from '../types';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
-import { articuloSchema, type ArticuloFormData } from './articuloSchema';
+import { articuloSchema, STOCK_MAX, type ArticuloFormData } from './articuloSchema';
 import { getCamposInvalidos } from '../api/errors';
 import { useAuth } from '../store/auth.store';
 import { AYUDA_STOCK_MINIMO } from '../config/inventarioReglas';
 import { useConfigPrecios } from '../hooks/useConfigPrecios';
 import { dolaresAPesos, formatPesos } from '../utils/precios';
 import { EnteroInput } from './CampoFiltrado';
+import { registroEntero } from '../utils/entero';
 
 type FormData = ArticuloFormData;
 
@@ -70,10 +71,8 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
       precio: editing?.precio ?? ('' as unknown as number),
       // Un artículo cargado en dólares muestra su importe en dólares, no la conversión.
       costo: editing?.costoUsd ?? editing?.costo ?? '',
-      // Los inputs nativos con `valueAsNumber` representan el vacío como NaN;
-      // usar el mismo valor como baseline evita un dirty espurio.
-      stock: Number.NaN,
-      stockMinimo: editing?.stockMinimo ?? Number.NaN,
+      stock: '',
+      stockMinimo: editing?.stockMinimo ?? '',
     });
   }, [isOpen, editing, reset]);
 
@@ -265,7 +264,7 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {!editing && (
             <FormField label="Stock inicial" error={errors.stock?.message} htmlFor="stock">
-              <EnteroInput id="stock" digitos={7} {...register('stock', { valueAsNumber: true })} hasError={!!errors.stock} placeholder="0" />
+              <EnteroInput id="stock" digitos={7} maximo={STOCK_MAX} {...register('stock', registroEntero)} hasError={!!errors.stock} placeholder="0" />
             </FormField>
           )}
           <FormField label="Stock mínimo" error={errors.stockMinimo?.message} htmlFor="stockMinimo">
@@ -274,7 +273,8 @@ export const ArticuloFormModal = ({ isOpen, onClose, editing }: Props) => {
                 <EnteroInput
                   id="stockMinimo"
                   digitos={7}
-                  {...register('stockMinimo', { valueAsNumber: true })}
+                  maximo={STOCK_MAX}
+                  {...register('stockMinimo', registroEntero)}
                   hasError={!!errors.stockMinimo}
                   placeholder="0"
                   aria-invalid={accessibility['aria-invalid']}

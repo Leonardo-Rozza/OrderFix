@@ -30,6 +30,7 @@ import { dolaresAPesos } from '../utils/precios';
 import type { Repuesto, RepuestoCreate, RepuestoUpdate } from '../types';
 import { sinEmojis } from '../utils/texto';
 import { EnteroInput } from './CampoFiltrado';
+import { registroEntero } from '../utils/entero';
 
 type FormData = RepuestoFormData;
 
@@ -361,7 +362,10 @@ export const RepuestoFormModal = ({
                   <EnteroInput
                     id="cantidad"
                     digitos={7}
-                    {...register('cantidad', { valueAsNumber: true, onChange: () => { if (puedeCambiarCantidad) void trigger('cantidad'); } })}
+                    minimo={1}
+                    maximo={disponible === undefined ? undefined : Math.max(1, disponible)}
+                    vacio={1}
+                    {...register('cantidad', { ...registroEntero, onChange: () => { if (puedeCambiarCantidad) void trigger('cantidad'); } })}
                     disabled={!puedeCambiarCantidad}
                     hasError={!!errors.cantidad}
                     placeholder="1"

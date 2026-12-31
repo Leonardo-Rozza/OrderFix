@@ -10,6 +10,12 @@ describe('campos de los formularios', () => {
     expect(formularios.filter(([, codigo]) => /<input[^>]*type="number"/.test(codigo)).map(([ruta]) => ruta)).toEqual([]);
   });
 
+  it('un número registrado usa registroEntero: valueAsNumber escribe "NaN" en el campo vacío', () => {
+    // En un desplegable no se lee: tecnicoId es una lista.
+    expect(formularios.flatMap(([, codigo]) => [...codigo.matchAll(/register\(([^,()]+), \{[^}]*valueAsNumber/g)].map(([, campo]) => campo)))
+      .toEqual(["'tecnicoId'"]);
+  });
+
   it('los textos de un esquema usan texto, textoLargo o textoExacto', () => {
     const sueltos = formularios.flatMap(([ruta, codigo]) => [...codigo.matchAll(/^\s*(\w+): z\.string\(\)(?!\.overwrite)/gm)]
       .map(([, campo]) => `${ruta.split('/').at(-1)}: ${campo}`));

@@ -25,7 +25,7 @@ const Cantidad = ({ nombre, cantidad, onCambiar }: { nombre: string; cantidad: n
       <button type="button" className={boton} aria-label={`Uno menos de ${nombre}`} disabled={cantidad <= 1} onClick={() => onCambiar(cantidad - 1)}>−</button>
       <EnteroInput
         digitos={4}
-        sinAviso
+        compacto
         aria-label={`Cantidad de ${nombre}`}
         value={borrador ?? String(cantidad)}
         onChange={(event) => {

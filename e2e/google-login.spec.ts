@@ -80,7 +80,8 @@ test('Google: el botón propio mide lo mismo que Ingresar y no desborda en 320 p
   await expect(google).toBeEnabled();
   const primary = await page.getByRole('button', { name: 'Ingresar' }).boundingBox();
   const own = await google.boundingBox();
-  expect(own?.height).toBe(primary?.height);
+  // El navegador redondea la posición y la resta deja una diferencia de cienmilésimas de píxel.
+  expect(own?.height ?? 0).toBeCloseTo(primary?.height ?? 0, 2);
   expect(own?.height ?? 0).toBeGreaterThanOrEqual(44);
   expect(own?.width ?? 0).toBeGreaterThanOrEqual(44);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
